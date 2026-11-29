@@ -77,6 +77,7 @@
 - アウトライン付き3行ロゴ（案。本人がアウトラインを検討中）：brand/merry-the-south-3line-outline-cream.png（オリーブ文字＋生成りの縁）、brand/merry-the-south-3line-outline-olive.png（生成りの文字＋オリーブの縁）。刺繍の目安をすべて満たすのは横70mm（縦約41mm、私の計算）。糸の色は3色から4色に増える
 - 縁をくっつけて字間・行間を詰めたアウトライン版（本人の希望）：brand/merry-the-south-3line-outline-tight-cream.png / -olive.png。横60mmで、文字どうしの間隔約2.2mm以上、縁の太さ約1.2mm、文字の高さ約8.8mm、縦約35mm（私の計算。刺繍プリント.comの目安は満たす）
 - 3行版ロゴ（MERRY / THE / $OUTH）：brand/merry-the-south-3line-a.png（左そろえ）と -b.png（THE の字間を広げて幅をそろえた版）。ニット帽の正面向き。ニット帽にはA（左そろえ）を使うと本人が決定。その後、THE を中央に置いた版 -c.png と、行間を狭くした -c-tight.png を依頼（採用は未確認）
+- ロゴのアニメーション（2026年11月29日作成）：video/merry-the-south-logo-anim.mp4（縦1080×1920、8秒、音なし。1行版ロゴが刺繍のように左から縫われていく演出）。作り直し用：video/make_logo_anim.py
 - 各ロゴ・ブランド名の関係（どれが主ブランドか）：不明
 - 絵柄の作り方（自作か、生成ツールか）と商用利用の可否：不明
 
