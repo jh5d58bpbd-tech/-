@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f2a33">
 <title>出面と請求</title>
-<meta name="claude:search" content="一人親方・職人向けの出面記録と請求書作成の試作品。現場と人工をタップで記録すると、元請ごとの締め日・支払日で集計し、インボイスの記載項目つき請求書を作る。未請求・遅延・入金済みが一覧で分かり、経費を記録して確定申告の準備用CSVも出せる。昨日と同じボタン、月カレンダー、週まとめ入力、残業、現場メモ（住所・担当者・電話）、現場ごとの収支、元請別の年間集計つき。スマホ向けの白とオレンジの業務アプリ風の画面。">
+<meta name="claude:search" content="一人親方・職人向けの出面記録と請求書作成の試作品。現場と人工をタップで記録すると、元請ごとの締め日・支払日で集計し、インボイスの記載項目つき請求書を作る。未請求・遅延・入金済みが一覧で分かり、経費を記録して確定申告の準備用CSVも出せる。昨日と同じボタン、月カレンダー、週まとめ入力、現場をその場で新規追加、残業、現場メモ（住所・担当者・電話）、現場ごとの収支、元請別の年間集計つき。スマホ向けの白とオレンジの業務アプリ風の画面。">
 <style>
 :root{
   color-scheme:light;
@@ -101,6 +101,8 @@ textarea{width:100%;min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace;
 .ot{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .ot .chip{padding:10px 0;font-size:14px}
 #sMemo{min-height:80px;margin-top:0;font-family:inherit;font-size:16px;line-height:1.5}
+.chip.add{border-style:dashed;color:var(--accent);background:transparent}
+.nsbox{background:var(--soft);border-radius:12px;padding:4px 12px 12px;margin-top:8px}
 /* 請求書 */
 .inv{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:22px 18px;font-size:12px;line-height:1.55}
 .inv h3{text-align:center;font-size:20px;letter-spacing:.5em;margin:0 0 16px;padding-left:.5em}
@@ -144,6 +146,16 @@ textarea{width:100%;min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace;
     <input type="date" id="recDate">
     <div class="lblrow"><label>現場</label><button class="link" id="memoBtn">現場メモを見る</button></div>
     <div class="grid" id="siteChips"></div>
+    <div class="nsbox" id="nsBox" hidden>
+      <label for="nsName">新しい現場名</label><input id="nsName" placeholder="〇〇邸 足場">
+      <label for="nsClient">元請</label><select id="nsClient"></select>
+      <div id="nsNewClient" hidden>
+        <label for="ncName">新しい元請の名前</label><input id="ncName" placeholder="株式会社〇〇">
+        <label for="ncUnit">1人工の単価（税抜・円）</label><input id="ncUnit" type="number" inputmode="numeric" placeholder="20000">
+        <p class="note" style="margin:6px 0 0">締め日は末日・支払日は翌月末で登録します。あとから「設定」で変えられます。</p>
+      </div>
+      <div class="mrow" style="margin-top:12px"><button class="btn ghost" id="nsCancel" style="margin:0">やめる</button><button class="btn" id="nsSave" style="margin:0">追加して選ぶ</button></div>
+    </div>
     <label>人工</label>
     <div class="nk" id="nkChips"></div>
     <label>残業（時間・任意）</label>
@@ -475,11 +487,12 @@ $("copyBtn").onclick=function(){
 function renderRec(){
   if(!$("recDate").value)$("recDate").value=today();
   var sc=$("siteChips");
-  if(!S.sites.length){sc.innerHTML='<p class="note" style="grid-column:1/-1">まだ現場がありません。「設定」で元請と現場を追加するか、お試し用のデータを入れてください。</p>';}
+  var addChip='<button class="chip add" id="nsOpen" data-new="1">＋ 新しい現場<small>名前を入れて追加</small></button>';
+  if(!S.sites.length){sc.innerHTML=addChip+'<p class="note" style="grid-column:1/-1;margin:4px 0 0">まだ現場がありません。「＋ 新しい現場」から追加できます。</p>';if(!nsTouched)openNs();}
   else{
     if(!site(selSite))selSite=S.sites[0].id;
     sc.innerHTML=S.sites.map(function(s){var c=client(s.clientId);
-      return '<button class="chip'+(s.id===selSite?' sel':'')+'" data-s="'+s.id+'">'+esc(s.name)+'<small>'+esc(c?c.name:"")+'｜'+yen(unitOf(s))+'</small></button>';}).join("");
+      return '<button class="chip'+(s.id===selSite?' sel':'')+'" data-s="'+s.id+'">'+esc(s.name)+'<small>'+esc(c?c.name:"")+'｜'+yen(unitOf(s))+'</small></button>';}).join("")+addChip;
   }
   $("nkChips").innerHTML=NINKU.map(function(n){return '<button class="chip'+(n===selNk?' sel':'')+'" data-n="'+n+'">'+n+'</button>';}).join("");
   $("otChips").innerHTML=OT.map(function(n){return '<button class="chip'+(n===selOt?' sel':'')+'" data-o="'+n+'">'+(n?n:'なし')+'</button>';}).join("");
@@ -502,7 +515,28 @@ function renderRec(){
     :'<p class="note">この月の記録はまだありません。</p>';
 }
 var lpTimer=null, lpDone=false;
-$("siteChips").addEventListener("click",function(e){var b=e.target.closest("[data-s]");if(!b)return;if(lpDone){lpDone=false;return;}selSite=b.dataset.s;renderRec();});
+var nsTouched=false;
+function nsClientOpts(){
+  $("nsClient").innerHTML=S.clients.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join("")+'<option value="__new">＋ 新しい元請</option>';
+  var sc=site(selSite);$("nsClient").value=sc&&client(sc.clientId)?sc.clientId:(S.clients[0]?S.clients[0].id:"__new");
+  $("nsNewClient").hidden=$("nsClient").value!=="__new";}
+function openNs(){nsClientOpts();$("nsBox").hidden=false;}
+function closeNs(){nsTouched=true;$("nsBox").hidden=true;["nsName","ncName","ncUnit"].forEach(function(k){$(k).value="";});}
+$("nsClient").addEventListener("change",function(){$("nsNewClient").hidden=this.value!=="__new";});
+$("nsCancel").onclick=closeNs;
+$("nsSave").onclick=function(){
+  var n=$("nsName").value.trim(),cid=$("nsClient").value;
+  if(!n){toast("現場名を入れてください");$("nsName").focus();return;}
+  if(cid==="__new"){var cn=$("ncName").value.trim(),cu=+$("ncUnit").value;
+    if(!cn||!(cu>0)){toast("新しい元請の名前と単価を入れてください");return;}
+    var same=S.clients.find(function(c){return c.name===cn;});
+    if(same)cid=same.id;else{var nc={id:uid(),name:cn,unit:cu,close:31,pay:"m1end",otUnit:0};S.clients.push(nc);cid=nc.id;}}
+  var dup=S.sites.find(function(x){return x.name===n&&x.clientId===cid;});
+  if(dup){selSite=dup.id;closeNs();save();renderRec();toast("「"+n+"」はもう登録済みなので、それを選びました");return;}
+  var ns={id:uid(),name:n,clientId:cid,addr:"",person:"",tel:"",memo:""};
+  S.sites.push(ns);selSite=ns.id;closeNs();save();renderRec();
+  toast("「"+n+"」を追加しました。人工を選んで「記録する」");};
+$("siteChips").addEventListener("click",function(e){if(e.target.closest("[data-new]")){if($("nsBox").hidden){openNs();$("nsName").focus();}else closeNs();return;}var b=e.target.closest("[data-s]");if(!b)return;if(lpDone){lpDone=false;return;}selSite=b.dataset.s;renderRec();});
 $("siteChips").addEventListener("pointerdown",function(e){var b=e.target.closest("[data-s]");if(!b)return;lpDone=false;clearTimeout(lpTimer);
   lpTimer=setTimeout(function(){lpDone=true;selSite=b.dataset.s;renderRec();showMemo(site(b.dataset.s));},550);});
 ["pointerup","pointerleave","pointercancel"].forEach(function(ev){$("siteChips").addEventListener(ev,function(){clearTimeout(lpTimer);});});
@@ -800,7 +834,7 @@ function show(v){
   window.scrollTo(0,0);
 }
 document.querySelector("nav").addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(b)show(b.dataset.v);});
-show(S.clients.length?"rec":"set");
+show("rec");
 })();
 </script>
 </body>
