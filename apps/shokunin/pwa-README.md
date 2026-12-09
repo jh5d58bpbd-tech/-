@@ -22,3 +22,6 @@
 - 現場ごとの単価、経費タブ、確定申告の準備用CSV、初回は空の状態で始まる、を追加（詳しくは prototype/README.md）
 - 既に載せている場合は、新しい netlify-upload.zip を Netlify のサイト画面の「Deploys」にドラッグして入れ替える
 - 将来対応：領収書の写真添付
+
+## 変更点（2026年12月9日・VERSION v4・Phase 1）
+- 昨日と同じ、カレンダー表示、元請別の年間集計、請求書を送る導線を追加（詳しくは prototype/README.md）

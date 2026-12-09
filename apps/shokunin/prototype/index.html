@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f2a33">
 <title>出面と請求</title>
-<meta name="claude:search" content="一人親方・職人向けの出面記録と請求書作成の試作品。現場と人工をタップで記録すると、元請ごとの締め日・支払日で集計し、インボイスの記載項目つき請求書を作る。未請求・遅延・入金済みが一覧で分かり、経費を記録して確定申告の準備用CSVも出せる。スマホ向けの白とオレンジの業務アプリ風の画面。">
+<meta name="claude:search" content="一人親方・職人向けの出面記録と請求書作成の試作品。現場と人工をタップで記録すると、元請ごとの締め日・支払日で集計し、インボイスの記載項目つき請求書を作る。未請求・遅延・入金済みが一覧で分かり、経費を記録して確定申告の準備用CSVも出せる。昨日と同じボタン、月カレンダー、元請別の年間集計つき。スマホ向けの白とオレンジの業務アプリ風の画面。">
 <style>
 :root{
   color-scheme:light;
@@ -67,6 +67,20 @@ nav button.on{color:var(--accent)}
 .mbox p{margin:0 0 6px;font-size:16px;font-weight:600;line-height:1.5}
 .mrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 textarea,#eMemo{width:100%;min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#e9e6e0;border-radius:12px;padding:3px;margin:22px 0 10px}
+.seg button{background:none;padding:9px 0;font-size:14px;font-weight:600;color:var(--sub);border-radius:10px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.calhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhd b{font-size:16px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .w{font-size:11px;color:var(--sub);padding:2px 0}
+.cal .w.sun,.cal .d.sun .n{color:var(--warn)}
+.cal .d{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:48px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;color:var(--ink)}
+.cal .d .n{font-size:13px;font-weight:600}
+.cal .d .k{font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent);border-radius:99px;padding:0 6px;line-height:16px}
+.cal .d.today{border-color:var(--ink)}
+.cal .d.sel{border:2px solid var(--accent);background:var(--soft)}
+.cal .e{visibility:hidden}
 /* 請求書 */
 .inv{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:22px 18px;font-size:12px;line-height:1.55}
 .inv h3{text-align:center;font-size:20px;letter-spacing:.5em;margin:0 0 16px;padding-left:.5em}
@@ -109,9 +123,22 @@ textarea,#eMemo{width:100%;min-height:120px;font:12px/1.4 ui-monospace,Menlo,mon
     <label>人工</label>
     <div class="nk" id="nkChips"></div>
     <button class="btn" id="recBtn">記録する</button>
+    <button class="btn ghost" id="copyBtn">昨日と同じ</button>
   </div>
-  <h2 id="recListTitle">今月の出面</h2>
-  <div class="card" id="recList"></div>
+  <div class="seg" role="tablist"><button id="modeList" class="on">リスト</button><button id="modeCal">カレンダー</button></div>
+  <div id="listBox">
+    <h2 id="recListTitle" style="margin-top:0">今月の出面</h2>
+    <div class="card" id="recList"></div>
+  </div>
+  <div id="calBox" hidden>
+    <div class="card">
+      <div class="calhd"><button class="btn small ghost" id="calPrev" aria-label="前の月">◀ 前月</button><b id="calTitle"></b><button class="btn small ghost" id="calNext" aria-label="次の月">翌月 ▶</button></div>
+      <div class="cal" id="calGrid"></div>
+      <p class="note" id="calSum" style="margin:8px 0 0"></p>
+    </div>
+    <h2 id="calDayTitle" style="margin-top:0"></h2>
+    <div class="card" id="calDay"></div>
+  </div>
 </section>
 
 <!-- 集計 -->
@@ -125,6 +152,9 @@ textarea,#eMemo{width:100%;min-height:120px;font:12px/1.4 ui-monospace,Menlo,mon
     <div class="card"><div class="note">今月の経費</div><div class="amt" style="font-size:20px" id="sumExp">0円</div></div>
     <div class="card"><div class="note">今月の収支（稼ぎ税抜 − 経費）</div><div class="amt" style="font-size:20px" id="sumNet">0円</div></div>
   </div>
+  <h2 id="yearTitle">元請別の年間</h2>
+  <div class="card" id="yearList"></div>
+  <p class="note">平均単価＝稼ぎ（税抜）÷ 人工。税込は元請ごとの年間合計に10%を足した目安です。未入金は「請求済み」にしてまだ入金されていない分で、請求していない分は含みません。</p>
   <h2>元請ごとの請求</h2>
   <div class="card" id="sumList"></div>
   <p class="note">「未請求」は締め日を過ぎたのに請求書を作っていない分です。「遅延」は支払日を過ぎても入金済みにしていない分です。</p>
@@ -305,7 +335,46 @@ function allPeriods(){
 }
 
 /* ---------- 記録 ---------- */
-var selSite=null, selNk=1;
+var selSite=null, selNk=1, recMode="list", calYM=null, calSel=null;
+function prevDay(s){var d=parse(s);d.setDate(d.getDate()-1);return ymd(d);}
+function renderCal(){
+  if(!calYM)calYM=($("recDate").value||today()).slice(0,7);
+  var y=+calYM.slice(0,4),m=+calYM.slice(5,7)-1,first=new Date(y,m,1).getDay(),n=lastDay(y,m),t=today();
+  $("calTitle").textContent=y+"年"+(m+1)+"月";
+  var sum={};S.days.forEach(function(d){if(d.date.slice(0,7)===calYM)sum[d.date]=(sum[d.date]||0)+d.ninku;});
+  var h="日月火水木金土".split("").map(function(w,i){return '<div class="w'+(i===0?' sun':'')+'">'+w+'</div>';}).join("");
+  for(var i=0;i<first;i++)h+='<div class="d e"></div>';
+  for(var dd=1;dd<=n;dd++){var ds=calYM+"-"+pad(dd),wd=(first+dd-1)%7;
+    h+='<button class="d'+(wd===0?' sun':'')+(ds===t?' today':'')+(ds===calSel?' sel':'')+'" data-day="'+ds+'"><span class="n">'+dd+'</span>'+(sum[ds]?'<span class="k">'+sum[ds]+'</span>':'')+'</button>';}
+  $("calGrid").innerHTML=h;
+  var days=Object.keys(sum).length,nk=Object.keys(sum).reduce(function(a,k){return a+sum[k];},0);
+  $("calSum").textContent=(m+1)+"月："+days+"日出勤・"+nk+"人工・"+yen(amountOf(S.days.filter(function(d){return d.date.slice(0,7)===calYM;})))+"（税抜）";
+  if(calSel&&calSel.slice(0,7)===calYM){
+    var list=S.days.filter(function(d){return d.date===calSel;});
+    $("calDayTitle").textContent=jp(calSel)+"の出面";
+    $("calDay").innerHTML=list.length?list.map(function(d){var s=site(d.siteId)||{name:"（削除した現場）"};
+      return '<div class="row"><div class="l"><div class="t">'+esc(s.name)+'</div><div class="s">'+d.ninku+'人工 × '+yen(d.unit)+'</div></div><span class="amt">'+yen(d.ninku*d.unit)+'</span></div>';}).join("")+
+      (list.length>1?'<div class="row"><div class="t">合計</div><span class="amt">'+yen(amountOf(list))+'</span></div>':'')
+      :'<p class="note">この日の記録はありません。上の「記録する」で、この日の出面を入れられます。</p>';
+    $("calDayTitle").hidden=false;$("calDay").hidden=false;
+  }else{$("calDayTitle").hidden=true;$("calDay").hidden=true;}
+}
+$("modeList").onclick=function(){recMode="list";renderRec();};
+$("modeCal").onclick=function(){recMode="cal";calYM=($("recDate").value||today()).slice(0,7);renderRec();};
+$("calPrev").onclick=function(){var y=+calYM.slice(0,4),m=+calYM.slice(5,7)-2;if(m<0){m=11;y--;}calYM=y+"-"+pad(m+1);renderCal();};
+$("calNext").onclick=function(){var y=+calYM.slice(0,4),m=+calYM.slice(5,7);if(m>11){m=0;y++;}calYM=y+"-"+pad(m+1);renderCal();};
+$("calGrid").addEventListener("click",function(e){var b=e.target.closest("[data-day]");if(!b)return;
+  calSel=b.dataset.day;$("recDate").value=calSel;renderRec();});
+$("copyBtn").onclick=function(){
+  var tgt=$("recDate").value||today(), src=prevDay(tgt);
+  var list=S.days.filter(function(d){return d.date===src&&site(d.siteId);});
+  if(!list.length){toast(jp(src)+"の記録がないのでコピーできません");return;}
+  for(var i=0;i<list.length;i++){var c=client(site(list[i].siteId).clientId);
+    if(c&&invoiceFor(c.id,periodKey(tgt,c.close))){toast(jp(tgt)+"は請求書を作成済みの締めなので記録できません（"+c.name+"）");return;}}
+  var go=function(){list.forEach(function(d){S.days.push({id:uid(),date:tgt,siteId:d.siteId,ninku:d.ninku,unit:d.unit});});
+    save();renderRec();toast(jp(src)+"の記録 "+list.length+"件を "+jp(tgt)+" にコピーしました");};
+  if(S.days.some(function(d){return d.date===tgt;}))ask(jp(tgt)+"にはもう記録があります。それに足してコピーしますか？",go);else go();
+};
 function renderRec(){
   if(!$("recDate").value)$("recDate").value=today();
   var sc=$("siteChips");
@@ -323,6 +392,13 @@ function renderRec(){
   if(todo.length)a+='<div class="alert">請求していない締めが '+todo.length+' 件あります → 「集計」で確認</div>';
   if(late.length)a+='<div class="alert">支払日を過ぎた未入金が '+late.length+' 件あります</div>';
   $("recAlert").innerHTML=a;
+  // 昨日と同じ（選んだ日の前日をコピー）
+  var tgt=$("recDate").value||today();
+  $("copyBtn").textContent=tgt===today()?"昨日と同じ":"前日と同じ（"+jp(prevDay(tgt)).replace(/（.）/,"")+"）";
+  // リスト／カレンダー
+  $("modeList").classList.toggle("on",recMode==="list");$("modeCal").classList.toggle("on",recMode==="cal");
+  $("listBox").hidden=recMode!=="list";$("calBox").hidden=recMode!=="cal";
+  if(recMode==="cal")renderCal();
   // 今月の一覧
   var base=parse($("recDate").value||today()), ym=base.getFullYear()+"-"+pad(base.getMonth()+1);
   $("recListTitle").textContent=(base.getMonth()+1)+"月の出面";
@@ -359,6 +435,19 @@ function renderSum(){
   $("sumExp").textContent=yen(ex);
   $("sumNet").textContent=(net<0?"−":"")+yen(Math.abs(net));
   $("sumNet").style.color=net<0?"var(--warn)":"";
+  var yy=today().slice(0,4);
+  $("yearTitle").textContent="元請別の年間（"+yy+"年）";
+  var rows=S.clients.map(function(c){
+    var ds=S.days.filter(function(d){var s=site(d.siteId);return s&&s.clientId===c.id&&d.date.slice(0,4)===yy;});
+    var sub=amountOf(ds),nk=ds.reduce(function(t,d){return t+d.ninku;},0);
+    var unpaid=S.invoices.filter(function(i){return i.clientId===c.id&&!i.paid;}).reduce(function(t,i){return t+i.total;},0);
+    return {c:c,sub:sub,inc:sub+Math.floor(sub*TAX),nk:nk,avg:nk?Math.round(sub/nk):0,unpaid:unpaid};
+  }).filter(function(r){return r.sub>0||r.unpaid>0;}).sort(function(a,b){return b.sub-a.sub;});
+  $("yearList").innerHTML=rows.length?rows.map(function(r){
+    return '<div class="row"><div class="l"><div class="t">'+esc(r.c.name)+'</div><div class="s">'+r.nk+'人工｜平均単価 '+yen(r.avg)+'｜税込 '+yen(r.inc)+'</div>'+
+      (r.unpaid?'<div class="s" style="color:var(--warn);font-weight:600">未入金 '+yen(r.unpaid)+'</div>':'<div class="s">未入金 0円</div>')+'</div>'+
+      '<div style="text-align:right"><div class="amt">'+yen(r.sub)+'</div><div class="s" style="font-size:11px;color:var(--sub)">税抜</div></div></div>';}).join("")
+    :'<p class="note">今年の記録はまだありません。</p>';
   var ps=allPeriods();
   $("sumList").innerHTML=ps.length?ps.map(function(p){var c=client(p.clientId),ds=daysOf(p.clientId,p.key),st=status(p.clientId,p.key),inv=invoiceFor(p.clientId,p.key);
     var amt=inv?inv.total:Math.floor(amountOf(ds)*(1+TAX));
@@ -418,11 +507,22 @@ function renderInv(){
     '</div>';
   var st=status(c.id,invSel.key);
   $("invActions").innerHTML='<button class="btn" id="printBtn">PDFで保存・印刷</button>'+
+    '<p class="note" style="margin:8px 0 0">保存したPDFは、LINEやメールでそのまま元請に送れます。</p>'+
+    '<button class="btn ghost" id="shareBtn">LINEなどで金額と内容を送る</button>'+
     (inv?'<p class="note" style="margin-top:10px">'+jpFull(inv.issued)+' に請求済み'+(inv.paid?'・'+jpFull(inv.paid)+' に入金済み':'')+'</p>'
         :'<button class="btn ghost" id="sentBtn">送ったので「請求済み」にする</button>')+
     (st[0]==="run"?'<p class="note" style="margin-top:10px">この締めはまだ途中です（締め日：'+jpFull(r.to)+'）。</p>':'')+
     '<p class="note">PDFにするには、印刷の画面で「PDFとして保存」を選びます（スマホは共有ボタン→プリント→PDF）。URLで開いた画面では印刷が動かないことがあります。そのときは、この請求書の画面をスクリーンショットで見てください。</p>';
   $("printBtn").onclick=function(){window.print();};
+  var shareText=c.name+" 御中\n請求書番号："+no+"\n対象期間："+jpFull(r.from)+"〜"+jpFull(r.to)+"\nご請求金額："+yen(total)+"（税込）\nお支払期限："+jpFull(due)+(me.bank?"\nお振込先："+me.bank:"")+"\n請求書のPDFもお送りします。"+(me.name?"\n"+me.name:"");
+  $("shareBtn").onclick=function(){
+    if(navigator.share){navigator.share({title:"請求書 "+no,text:shareText}).catch(function(e){if(e&&e.name!=="AbortError")fallbackShare();});}
+    else fallbackShare();
+  };
+  function fallbackShare(){
+    try{navigator.clipboard.writeText(shareText).then(function(){toast("送る文をコピーしました。LINEに貼り付けて送ってください");},function(){window.print();});}
+    catch(e){window.print();}
+  }
   if($("sentBtn"))$("sentBtn").onclick=function(){S.invoices.push({id:uid(),clientId:c.id,key:invSel.key,issued:today(),due:due,total:total,paid:null});save();renderInv();toast("請求済みにしました");};
 }
 $("invClient").addEventListener("change",function(){invSel={clientId:this.value,key:""};renderInv();});
