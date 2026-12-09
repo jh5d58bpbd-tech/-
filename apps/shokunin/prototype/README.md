@@ -122,3 +122,12 @@
 - 画像には alt「恋太郎」。読み込みに失敗した画像は消え、画面は崩れない
 - 画像の追加のしかた：index.html の `var KOI={…}` の joy・invoice・worried・sleep に `data:image/png;base64,…` を入れる。切り抜きは design/character/cut.py（白背景を透明にして高さをそろえる）
 - 配置の確認画像（4種の画像の代わりに基本ポーズを入れて確認したもの）：design/恋太郎_配置.png
+
+## 変更点（2026年12月9日・恋太郎の表情4種・VERSION v12）
+- 届いた4種（喜ぶ・請求書・困っている・寝ている）を切り抜いて透明にし、assets/ に置いた（koitaro-joy / invoice / worried / sleep.png）。元の画像は design/character/koitaro-○○-元画像.webp
+- 寝ている：記録・経費・集計の空の画面の中央（120px）
+- 困っている：集計の未請求・遅延のアラートの左（48px）。「！」マークも残した
+- 請求書を持つ：請求書タブの見出し横（64px）
+- 喜ぶ：仕様どおりトーストには使わない（assets/ に置いただけ。index.html には入れていない）
+- 3種は色数を256色に減らしてファイルを小さくした（見た目はほぼ同じ。index.html は約190KB）
+- 配置の画面：design/恋太郎_配置.png
