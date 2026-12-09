@@ -1,6 +1,6 @@
 // 電波がなくても開けるように、アプリの画面をスマホに保存しておく仕組み。
 // 中身を更新したら VERSION の数字を上げる（上げると、次に開いたときに新しい画面に入れ替わる）。
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = "dezura-" + VERSION;
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-180.png"];
 

@@ -17,3 +17,8 @@
 
 ## アイコン
 - 今は案C（「正」の字）。候補は `icon-candidates/`。変えるときは `pwa/icons/` の3つの画像を差し替える
+
+## 変更点（2026年12月9日・VERSION v3）
+- 現場ごとの単価、経費タブ、確定申告の準備用CSV、初回は空の状態で始まる、を追加（詳しくは prototype/README.md）
+- 既に載せている場合は、新しい netlify-upload.zip を Netlify のサイト画面の「Deploys」にドラッグして入れ替える
+- 将来対応：領収書の写真添付
