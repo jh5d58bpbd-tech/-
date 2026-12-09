@@ -106,25 +106,55 @@ textarea{width:100%;min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace;
 .chip.add{border-style:dashed;color:var(--accent);background:transparent}
 .nsbox{background:var(--soft);border-radius:12px;padding:4px 12px 12px;margin-top:8px}
 /* 請求書 */
-.inv{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:22px 18px;font-size:12px;line-height:1.55}
-.inv h3{text-align:center;font-size:20px;letter-spacing:.5em;margin:0 0 16px;padding-left:.5em}
-.inv .to{font-size:15px;font-weight:700;border-bottom:1px solid #111;display:inline-block;padding-bottom:2px;margin-bottom:8px}
-.inv .hd{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.inv .from{text-align:right;margin-left:auto}
-.inv .total{margin:14px 0;border:2px solid #111;padding:8px 12px;display:flex;justify-content:space-between;font-size:15px;font-weight:700}
-.inv table{width:100%;border-collapse:collapse;margin-top:6px}
-.inv th,.inv td{border:1px solid #bbb;padding:5px 6px;text-align:left}
-.inv th{background:#f2f2f2;font-weight:600}
-.inv td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.inv .sum{width:auto;margin-left:auto;margin-top:10px}
+/* 請求書：本人の見積書と同じ書式（オレンジの見出し・左に件名の欄・右に発行者・6列の明細・小計/消費税/合計・税率ごとの内訳・備考） */
+.inv{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:16px 14px 20px;font-size:11px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.inv table{border-collapse:collapse}
+.inv .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .inv .warn{color:#b00;font-weight:700}
+.inv-no{display:flex;justify-content:flex-end}
+.inv-no div{width:30%;min-width:150px;border-bottom:1.5px solid #111;padding:0 2px 2px}
+.inv-top{display:grid;grid-template-columns:46% 1fr;gap:0 9%;align-items:end;margin:12px 0 22px;padding:0 0 0 5%}
+.inv-ttl{background:#ee9a36;color:#fff;font-size:1.7em;font-weight:700;letter-spacing:.06em;border-radius:7px;padding:3px 12px}
+.inv-to{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;border-bottom:1.5px solid #111;padding:12px 0 4px;font-size:1.3em;font-weight:700}
+.inv-to span:last-child{font-weight:400}
+.inv-info{width:100%;margin-top:12px}
+.inv-info th,.inv-info td{border:0;border-bottom:1.5px solid #111;padding:4px 0 1px;text-align:left;font-weight:400;vertical-align:bottom}
+.inv-info th{width:40%;white-space:nowrap}
+.inv-info td{padding-left:4px}
+.inv-info tr.amt td{text-align:right;font-weight:700}
+.inv-from{border-bottom:1.5px solid #111;padding:0 2px 3px;margin-bottom:6px}
+.inv-from .nm{font-weight:700;font-size:1.1em}
+.inv-items{width:100%;table-layout:fixed}
+.inv-items th,.inv-items td{border:1px solid #111;padding:5px;text-align:left;font-weight:400;overflow-wrap:anywhere;vertical-align:top}
+.inv-items thead th{background:#ececec}
+.inv-items tbody tr{height:2.45em}
+.inv-items .c1{width:26.6%}.inv-items .c2{width:23.4%}.inv-items .c3{width:8.6%}.inv-items .c4{width:10.8%}.inv-items .c5{width:10.8%}.inv-items .c6{width:19.8%}
+.inv-sum{width:50%;margin-left:auto}
+.inv-sum table{width:100%}
+.inv-sum th,.inv-sum td{border:1px solid #111;border-top:0;padding:5px;font-weight:400}
+.inv-sum th{background:#ececec;text-align:left;width:39%}
+.inv-rate{display:grid;grid-template-columns:1fr auto 1fr auto;gap:0 6px;border:1px solid #111;border-top:0;padding:3px 5px;font-size:.78em}
+.inv-rate span:nth-child(2){border-right:1.5px solid #111;padding-right:6px}
+.inv-note{border:1px solid #111;margin-top:14px}
+.inv-note .h{background:#ececec;text-align:center;border-bottom:1px solid #111;padding:3px}
+.inv-note .b{min-height:6.5em;padding:6px 8px;white-space:pre-wrap}
+/* スマホの画面では、上の部分を縦に並べ、明細の列幅を数字が収まる幅にする（印刷は見積書と同じ並び） */
+@media screen and (max-width:560px){
+  .inv-top{grid-template-columns:1fr;gap:14px;padding:0}
+  .inv-from{justify-self:end;min-width:62%}
+  .inv{font-size:10.5px}
+  .inv-items .c1{width:20%}.inv-items .c2{width:21%}.inv-items .c3{width:10%}.inv-items .c4{width:9%}.inv-items .c5{width:19%}.inv-items .c6{width:21%}
+  .inv-items th,.inv-items td{padding:4px 3px}
+  .inv-items td:nth-child(2),.inv-items th{white-space:nowrap;overflow-wrap:normal}
+  .inv-sum{width:70%}
+}
 @media print{
-  @page{size:A4;margin:14mm}
+  @page{size:A4;margin:10mm 9mm}
   body{background:#fff;padding:0}
   header,nav,.noprint,.toast{display:none!important}
   main{max-width:none;padding:0}
   section{display:none!important} section#v-inv{display:block!important}
-  .inv{border:0;padding:0;font-size:11pt}
+  .inv{border:0;padding:0;font-size:9.5pt}
 }
 
 /* ===== かわいいデザイン（上書き） ===== */
@@ -256,8 +286,7 @@ details.more .btn.ghost{margin-top:10px}
 .btn.xl{font-size:19px;padding:17px}
 /* 請求書はきちんとした見た目のまま */
 .inv{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-weight:400;border-radius:8px;box-shadow:none}
-.inv th{font-weight:600}
-@media print{header,nav,.recbar{display:none!important}.inv{box-shadow:none;border:0}}
+@media print{header,nav,.recbar{display:none!important}.inv{box-shadow:none;border:0}html,body{background:#fff!important}}
 </style>
 </head>
 <body>
@@ -866,21 +895,42 @@ function renderInv(){
   var r=periodRange(invSel.key,c.close), issued=inv?inv.issued:today(), due=dueDate(invSel.key,c.pay);
   var no="INV-"+invSel.key.replace("-","")+"-"+(S.clients.indexOf(c)+1);
   var me=S.me, regOk=/^T\d{13}$/.test((me.reg||"").trim());
+  var sl=function(x){var d=parse(x);return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();};
+  var uniq=function(arr){return arr.filter(function(v,i){return v&&arr.indexOf(v)===i;});};
+  var names=uniq(ds.map(function(d){return (site(d.siteId)||{}).name||"";})), addrs=uniq(ds.map(function(d){return (site(d.siteId)||{}).addr||"";}));
+  var rows=[];
+  lines.forEach(function(l){rows.push([esc(l.site),jp(l.date),l.ninku,"人工",yen(l.unit),yen(l.ninku*l.unit)]);
+    if(l.ot>0&&l.otUnit>0)rows.push([esc(l.site)+" 残業",jp(l.date),l.ot,"時間",yen(l.otUnit),yen(l.ot*l.otUnit)]);});
+  while(rows.length<12)rows.push(["","","","","",""]);
   $("invView").innerHTML='<div class="inv">'+
-    '<h3>請求書</h3>'+
-    '<div class="hd"><div><div class="to">'+esc(c.name)+'　御中</div><div>下記のとおりご請求申し上げます。</div></div>'+
-    '<div class="from"><div>請求日：'+jpFull(issued)+'</div><div>請求書番号：'+no+'</div><br>'+
-    '<div style="font-weight:700;font-size:13px">'+(esc(me.name)||'<span class="warn">（屋号・氏名を設定）</span>')+'</div>'+
-    (me.addr?'<div>'+esc(me.addr)+'</div>':'')+(me.tel?'<div>TEL '+esc(me.tel)+'</div>':'')+
-    (regOk?'<div>登録番号：'+esc(me.reg.trim())+'</div>':'<div class="noprint warn">登録番号が未設定です（このままでは適格請求書になりません。印刷には載りません）</div>')+'</div></div>'+
-    '<div class="total"><span>ご請求金額（税込）</span><span>'+yen(total)+'</span></div>'+
-    '<div>対象期間：'+jpFull(r.from)+'〜'+jpFull(r.to)+'　／　お支払期限：'+jpFull(due)+'</div>'+
-    '<table><thead><tr><th>取引日</th><th>内容</th><th class="n">数量</th><th class="n">単価</th><th class="n">金額</th></tr></thead><tbody>'+
-    lines.map(function(l){return '<tr><td>'+jp(l.date)+'</td><td>'+esc(l.site)+'</td><td class="n">'+l.ninku+'人工</td><td class="n">'+yen(l.unit)+'</td><td class="n">'+yen(l.ninku*l.unit)+'</td></tr>'+
-      ((l.ot>0&&l.otUnit>0)?'<tr><td>'+jp(l.date)+'</td><td>'+esc(l.site)+' 残業</td><td class="n">'+l.ot+'時間</td><td class="n">'+yen(l.otUnit)+'</td><td class="n">'+yen(l.ot*l.otUnit)+'</td></tr>':'');}).join("")+
+    '<div class="inv-no"><div>No.　'+no+'</div></div>'+
+    '<div class="inv-top"><div>'+
+      '<div class="inv-ttl">御請求書</div>'+
+      '<div class="inv-to"><span>'+esc(c.name)+'</span><span>御中</span></div>'+
+      '<table class="inv-info">'+
+        '<tr><th>工事名</th><td>'+names.map(esc).join("、")+'</td></tr>'+
+        '<tr><th>対象期間</th><td>'+sl(r.from)+'〜'+sl(r.to)+'</td></tr>'+
+        '<tr><th>工事場所</th><td>'+addrs.map(esc).join("、")+'</td></tr>'+
+        '<tr><th>御請求日</th><td>'+sl(issued)+'</td></tr>'+
+        '<tr><th>お支払期限</th><td>'+sl(due)+'</td></tr>'+
+        '<tr class="amt"><th>御請求金額（税込）</th><td>'+yen(total)+'</td></tr>'+
+      '</table></div>'+
+      '<div class="inv-from"><div class="nm">'+(esc(me.name)||'<span class="warn">（屋号・氏名を設定）</span>')+'</div>'+
+        (me.addr?'<div>'+esc(me.addr)+'</div>':'')+(me.tel?'<div>TEL '+esc(me.tel)+'</div>':'')+
+        (regOk?'<div>登録番号：'+esc(me.reg.trim())+'</div>':'<div class="noprint warn">登録番号が未設定です（このままでは適格請求書になりません。印刷には載りません）</div>')+'</div>'+
+    '</div>'+
+    '<table class="inv-items"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>'+
+    '<thead><tr><th>名称</th><th>日付</th><th>数量</th><th>単位</th><th>単価</th><th>金額</th></tr></thead><tbody>'+
+    rows.map(function(x){return '<tr><td>'+x[0]+'</td><td>'+x[1]+'</td><td class="r">'+x[2]+'</td><td>'+x[3]+'</td><td class="r">'+x[4]+'</td><td class="r">'+x[5]+'</td></tr>';}).join("")+
     '</tbody></table>'+
-    '<table class="sum"><tr><th>10%対象（税抜）</th><td class="n">'+yen(sub)+'</td></tr><tr><th>消費税（10%）</th><td class="n">'+yen(tax)+'</td></tr><tr><th>合計（税込）</th><td class="n"><b>'+yen(total)+'</b></td></tr></table>'+
-    (me.bank?'<p style="margin-top:12px">お振込先：'+esc(me.bank)+'</p>':'')+
+    '<div class="inv-sum"><table>'+
+      '<tr><th>小計</th><td class="r">'+yen(sub)+'</td></tr>'+
+      '<tr><th>消費税</th><td class="r">'+yen(tax)+'</td></tr>'+
+      '<tr><th>合計</th><td class="r">'+yen(total)+'</td></tr></table>'+
+      '<div class="inv-rate"><span>8%対象</span><span class="r">0円</span><span>消費税額</span><span class="r">0円</span></div>'+
+      '<div class="inv-rate"><span>10%対象</span><span class="r">'+yen(sub)+'</span><span>消費税額</span><span class="r">'+yen(tax)+'</span></div>'+
+    '</div>'+
+    '<div class="inv-note"><div class="h">備考</div><div class="b">'+(me.bank?'お振込先：'+esc(me.bank):'')+'</div></div>'+
     '</div>';
   var st=status(c.id,invSel.key);
   $("invTop").innerHTML='<button class="btn xl" id="printBtn" style="margin:0 0 6px">PDFで保存する</button>'+
