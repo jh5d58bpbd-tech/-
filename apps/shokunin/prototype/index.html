@@ -169,6 +169,8 @@ nav button.on{color:var(--accent)}
   <div class="card">
     <button class="btn ghost" id="demoBtn">お試し用のデータを入れる</button>
     <button class="btn ghost" id="expBtn">バックアップを保存（JSON）</button>
+    <button class="btn ghost" id="impBtn">バックアップから戻す</button>
+    <input type="file" id="impFile" accept="application/json,.json" style="display:none">
     <button class="btn ghost" id="resetBtn" style="color:var(--warn)">すべてのデータを消す</button>
     <p class="note">試作品のため、データはこのブラウザの中だけに保存されます。ブラウザのデータを消すと消えます。</p>
   </div>
@@ -408,6 +410,13 @@ $("demoBtn").onclick=function(){
   save(); selSite=null; invSel=null; show("rec"); toast("お試し用のデータを入れました");
 };
 $("expBtn").onclick=function(){var blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});var u=URL.createObjectURL(blob);var a=document.createElement("a");a.href=u;a.download="dezura-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);};
+$("impBtn").onclick=function(){$("impFile").click();};
+$("impFile").addEventListener("change",function(){var f=this.files&&this.files[0];this.value="";if(!f)return;
+  var r=new FileReader();r.onload=function(){var d;try{d=JSON.parse(r.result);}catch(e){toast("読み込めないファイルです");return;}
+    if(!d||!Array.isArray(d.clients)||!Array.isArray(d.sites)||!Array.isArray(d.days)||!Array.isArray(d.invoices)){toast("このアプリのバックアップではありません");return;}
+    if(!confirm("今のデータを、バックアップの内容に置き換えます。よろしいですか？"))return;
+    S=Object.assign(blank(),d);save();selSite=null;invSel=null;show("rec");toast("バックアップから戻しました（出面 "+S.days.length+"件）");};
+  r.readAsText(f);});
 $("resetBtn").onclick=function(){if(confirm("すべてのデータを消します。元に戻せません。よろしいですか？")){S=blank();save();selSite=null;invSel=null;show("rec");toast("消しました");}};
 
 /* ---------- 画面切り替え ---------- */
