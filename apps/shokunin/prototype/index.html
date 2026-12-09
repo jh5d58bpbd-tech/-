@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f2a33">
+<meta name="theme-color" content="#ffd45c">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <title>出面と請求</title>
 <meta name="claude:search" content="一人親方・職人向けの出面記録と請求書作成の試作品。現場と人工をタップで記録すると、元請ごとの締め日・支払日で集計し、インボイスの記載項目つき請求書を作る。未請求・遅延・入金済みが一覧で分かり、経費を記録して確定申告の準備用CSVも出せる。昨日と同じボタン、月カレンダー、週まとめ入力、現場をその場で新規追加、残業、現場メモ（住所・担当者・電話）、現場ごとの収支、元請別の年間集計つき。スマホ向けの白とオレンジの業務アプリ風の画面。">
 <style>
@@ -124,12 +126,93 @@ textarea{width:100%;min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace;
   section{display:none!important} section#v-inv{display:block!important}
   .inv{border:0;padding:0;font-size:11pt}
 }
+
+/* ===== かわいいデザイン（上書き） ===== */
+:root{
+  --bg:#fff8ee; --card:#ffffff; --ink:#2f3a4a; --sub:#8b8a94; --line:#f1e3d2;
+  --accent:#ff8a3d; --accent-dk:#e56f22; --accent-ink:#ffffff; --ok:#2fa57c; --warn:#e5566b; --soft:#fff0e2;
+  --yellow:#ffd45c; --mint:#e3f6ee; --pink:#ffe9ee; --butter:#fff6d6; --r:20px;
+}
+html,body{font-family:"M PLUS Rounded 1c",-apple-system,BlinkMacSystemFont,"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;font-weight:500}
+body{background:var(--bg)}
+header{background:var(--yellow);color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding-bottom:14px;border-bottom:3px solid #f2bf3d;
+  background-image:radial-gradient(circle at 12px 12px,rgba(255,255,255,.35) 2px,transparent 2.5px);background-size:22px 22px}
+header h1{font-size:20px;font-weight:800;letter-spacing:.06em}
+header p{opacity:.75;font-size:11px}
+.mascot{width:52px;height:52px;flex:none;animation:bob 3s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.mascot{animation:none}}
+h2{color:var(--ink);font-weight:800;font-size:15px;letter-spacing:.02em;display:flex;align-items:center;gap:6px}
+h2::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.card{border:2px solid var(--line);border-radius:var(--r);box-shadow:0 3px 0 var(--line)}
+label{color:var(--sub);font-weight:700}
+input,select,textarea{border:2px solid var(--line);border-radius:14px;background:#fffdf9}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,138,61,.18)}
+.btn{border-radius:99px;box-shadow:0 4px 0 var(--accent-dk);font-weight:800;letter-spacing:.04em;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--accent-dk)}
+.btn.ghost{background:#fff;border:2px solid var(--line);box-shadow:0 3px 0 var(--line);font-weight:700}
+.btn.ghost:active{box-shadow:0 0 0 var(--line)}
+.btn.small{box-shadow:0 2px 0 var(--line)}
+.chip{border:2px solid var(--line);border-radius:16px;box-shadow:0 3px 0 var(--line);transition:transform .08s}
+.chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.chip.sel{border-color:var(--accent);background:var(--soft);box-shadow:0 3px 0 #ffc79c;color:var(--accent-dk)}
+.chip.sel small{color:var(--accent-dk)}
+.chip.add{box-shadow:none;border:2px dashed #ffbf93}
+.nk .chip,.ot .chip,.wkrow .chip{border-radius:99px}
+.seg{background:#f6eadb;border-radius:99px}
+.seg button{border-radius:99px}
+.seg button.on{color:var(--accent-dk);box-shadow:0 2px 0 #ecd9c3}
+.dash{background:#fff}
+.dash .wide{background:var(--butter);border-radius:16px;padding:12px 14px}
+.dbtn{background:var(--pink)!important;border-radius:16px}
+.dbox{background:var(--mint);border-radius:16px}
+.dash .amt{font-weight:800}
+.amt{font-weight:800}
+.big{font-weight:800}
+.tag{font-weight:800;padding:4px 10px}
+.tag.todo{background:var(--pink);color:var(--warn)}
+.tag.paid{background:var(--mint);color:var(--ok)}
+.tag.sent{background:var(--butter);color:#a87400}
+.cal .d{border:2px solid var(--line);border-radius:14px}
+.cal .d .k{border-radius:99px;font-weight:800}
+.cal .d.today{border-color:var(--yellow);background:var(--butter)}
+.cal .d.sel{border-color:var(--accent)}
+.row{border-bottom:2px dashed var(--line)}
+.x{color:#c9b9a6}
+nav{border-top:2px solid var(--line);box-shadow:0 -3px 12px rgba(120,80,30,.06)}
+nav button{font-weight:700;color:var(--sub)}
+nav button b{display:grid;place-items:center;width:52px;height:30px;margin:0 auto 2px;border-radius:99px;transition:background .15s}
+nav button b svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--accent-dk)}
+nav button.on b{background:var(--soft)}
+.toast{border-radius:99px;background:var(--ink);font-weight:700}
+.mbox{border-radius:24px;border:2px solid var(--line)}
+.nsbox{border:2px dashed #ffbf93;background:#fff7ef}
+.link{color:var(--accent-dk)}
+.memo a{color:var(--accent-dk)}
+/* 請求書はきちんとした見た目のまま */
+.inv{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-weight:400;border-radius:8px;box-shadow:none}
+.inv th{font-weight:600}
+@media print{header,nav{display:none!important}.inv{box-shadow:none;border:0}}
 </style>
 </head>
 <body>
 <header>
-  <h1>出面と請求</h1>
-  <p>試作品｜データはこのスマホの中にだけ保存されます</p>
+  <div class="hd-t">
+    <h1>出面と請求</h1>
+    <p>試作品｜データはこのスマホの中にだけ保存されます</p>
+  </div>
+  <svg class="mascot" viewBox="0 0 64 64" aria-hidden="true">
+    <ellipse cx="32" cy="58" rx="18" ry="3" fill="#000" opacity=".08"/>
+    <circle cx="32" cy="37" r="17" fill="#fff4e6" stroke="#2f3a4a" stroke-width="2.5"/>
+    <circle cx="25.5" cy="38" r="2.2" fill="#2f3a4a"/><circle cx="38.5" cy="38" r="2.2" fill="#2f3a4a"/>
+    <ellipse cx="21" cy="44" rx="3.2" ry="2" fill="#ff9eae"/><ellipse cx="43" cy="44" rx="3.2" ry="2" fill="#ff9eae"/>
+    <path d="M28.5 44.5q3.5 3 7 0" fill="none" stroke="#2f3a4a" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M13 31a19 17 0 0 1 38 0z" fill="#ff8a3d" stroke="#2f3a4a" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="9" y="29.5" width="46" height="5" rx="2.5" fill="#ff8a3d" stroke="#2f3a4a" stroke-width="2.5"/>
+    <path d="M32 14v15" stroke="#ffd45c" stroke-width="4" stroke-linecap="round"/>
+  </svg>
 </header>
 
 <main>
@@ -306,11 +389,11 @@ textarea{width:100%;min-height:120px;font:12px/1.4 ui-monospace,Menlo,monospace;
 </main>
 
 <nav>
-  <button data-v="rec" class="on"><b>✎</b>記録</button>
-  <button data-v="sum"><b>¥</b>集計</button>
-  <button data-v="inv"><b>▤</b>請求書</button>
-  <button data-v="exp"><b>⊟</b>経費</button>
-  <button data-v="set"><b>⚙</b>設定</button>
+  <button data-v="rec" class="on"><b><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></b>記録</button>
+  <button data-v="sum"><b><svg viewBox="0 0 24 24"><path d="M5 20v-7"/><path d="M12 20V5"/><path d="M19 20v-10"/></svg></b>集計</button>
+  <button data-v="inv"><b><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5"/><path d="M10 16h5"/></svg></b>請求書</button>
+  <button data-v="exp"><b><svg viewBox="0 0 24 24"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4z"/><path d="M4 7l11-3.5V7"/><circle cx="16" cy="13.5" r="1.2"/></svg></b>経費</button>
+  <button data-v="set"><b><svg viewBox="0 0 24 24"><path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/></svg></b>設定</button>
 </nav>
 <div class="toast" id="toast"></div>
 <div class="modal" id="memoSheet" hidden><div class="mbox"><div id="memoBody"></div><button class="btn ghost" id="memoClose">閉じる</button></div></div>
