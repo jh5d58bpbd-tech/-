@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="297mm" viewBox="0 0 420 297">
+<defs><pattern id="h" width="1.4" height="1.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1.4" stroke="#a0522d" stroke-width="0.22"/></pattern><pattern id="m" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="2" stroke="#9a948c" stroke-width="0.2"/></pattern></defs>
+<rect width="420" height="297" fill="#fdfcf9"/>
+<rect x="10" y="10" width="400" height="277" fill="none" stroke="#262626" stroke-width="0.5"/>
+<rect x="12" y="12" width="396" height="273" fill="none" stroke="#262626" stroke-width="0.15"/>
+<text x="22.00" y="26.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="3.4" text-anchor="start" fill="#2b2b2b" font-weight="bold" letter-spacing="0.5">A　2階 平面・割付図　1/30</text>
+<text x="22.00" y="31.50" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#a0522d" font-weight="normal" letter-spacing="0">横貼り・幅1,820　※機械室の位置は仮</text>
+<rect x="48.00" y="58.00" width="53.63" height="38.77" fill="url(#m)" stroke="none"/>
+<rect x="101.63" y="58.00" width="123.50" height="38.77" fill="#c7b79a" stroke="none"/>
+<rect x="48.00" y="129.33" width="88.00" height="60.67" fill="#d9cbb4" stroke="none"/>
+<rect x="48.00" y="96.77" width="88.00" height="32.57" fill="#e9e0d0" stroke="none"/>
+<rect x="136.00" y="129.07" width="89.13" height="60.67" fill="#d9cbb4" stroke="none"/>
+<rect x="136.00" y="96.77" width="89.13" height="32.30" fill="#e9e0d0" stroke="none"/>
+<line x1="48.00" y1="129.33" x2="136.00" y2="129.33" stroke="#a0522d" stroke-width="0.35" stroke-dasharray="2 1" stroke-linecap="square"/>
+<line x1="136.00" y1="129.07" x2="225.13" y2="129.07" stroke="#a0522d" stroke-width="0.35" stroke-dasharray="2 1" stroke-linecap="square"/>
+<line x1="92.67" y1="96.77" x2="92.67" y2="190.00" stroke="#262626" stroke-width="0.35" stroke-dasharray="3 1 0.6 1" stroke-linecap="square"/>
+<text x="91.47" y="174.67" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="end" fill="#262626" font-weight="normal" letter-spacing="0">段差 高さ約200</text>
+<rect x="48.00" y="58.00" width="53.63" height="38.77" fill="none" stroke="#262626" stroke-width="0.6"/>
+<rect x="101.63" y="58.00" width="123.50" height="38.77" fill="none" stroke="#262626" stroke-width="0.6"/>
+<rect x="48.00" y="96.77" width="88.00" height="93.23" fill="none" stroke="#262626" stroke-width="0.6"/>
+<rect x="136.00" y="96.77" width="89.13" height="92.97" fill="none" stroke="#262626" stroke-width="0.6"/>
+<text x="74.80" y="76.87" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="3" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0.4">機械室</text>
+<text x="74.80" y="80.97" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.1" text-anchor="middle" fill="#8a8580" font-weight="normal" letter-spacing="0">貼らない</text>
+<text x="163.37" y="77.57" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="3.2" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0.4">前室（男女共用）</text>
+<text x="163.37" y="81.57" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.1" text-anchor="middle" fill="#55504a" font-weight="normal" letter-spacing="0">1枚で貼れる</text>
+<text x="114.33" y="161.07" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">①</text>
+<text x="114.33" y="114.45" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">②</text>
+<text x="114.33" y="181.67" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.8" text-anchor="middle" fill="#55504a" font-weight="normal" letter-spacing="0.4">女子便所</text>
+<text x="180.57" y="160.80" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">①</text>
+<text x="180.57" y="114.32" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">②</text>
+<text x="180.57" y="181.40" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.8" text-anchor="middle" fill="#55504a" font-weight="normal" letter-spacing="0.4">男子便所</text>
+<line x1="48.00" y1="56.80" x2="48.00" y2="49.50" stroke="#a0522d" stroke-width="0.12"/>
+<line x1="101.63" y1="56.80" x2="101.63" y2="49.50" stroke="#a0522d" stroke-width="0.12"/>
+<line x1="46.50" y1="51.00" x2="103.13" y2="51.00" stroke="#a0522d" stroke-width="0.15"/>
+<line x1="47.10" y1="51.90" x2="48.90" y2="50.10" stroke="#a0522d" stroke-width="0.3"/>
+<line x1="100.73" y1="51.90" x2="102.53" y2="50.10" stroke="#a0522d" stroke-width="0.3"/>
+<text x="74.82" y="49.90" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#a0522d" font-weight="normal" letter-spacing="0">(1,609)</text>
+<line x1="101.63" y1="56.80" x2="101.63" y2="49.50" stroke="#262626" stroke-width="0.12"/>
+<line x1="225.13" y1="56.80" x2="225.13" y2="49.50" stroke="#262626" stroke-width="0.12"/>
+<line x1="100.13" y1="51.00" x2="226.63" y2="51.00" stroke="#262626" stroke-width="0.15"/>
+<line x1="100.73" y1="51.90" x2="102.53" y2="50.10" stroke="#262626" stroke-width="0.3"/>
+<line x1="224.23" y1="51.90" x2="226.03" y2="50.10" stroke="#262626" stroke-width="0.3"/>
+<text x="163.38" y="49.90" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#262626" font-weight="normal" letter-spacing="0">3,705</text>
+<line x1="48.00" y1="56.80" x2="48.00" y2="42.50" stroke="#8a8580" stroke-width="0.12"/>
+<line x1="225.13" y1="56.80" x2="225.13" y2="42.50" stroke="#8a8580" stroke-width="0.12"/>
+<line x1="46.50" y1="44.00" x2="226.63" y2="44.00" stroke="#8a8580" stroke-width="0.15"/>
+<line x1="47.10" y1="44.90" x2="48.90" y2="43.10" stroke="#8a8580" stroke-width="0.3"/>
+<line x1="224.23" y1="44.90" x2="226.03" y2="43.10" stroke="#8a8580" stroke-width="0.3"/>
+<text x="136.57" y="42.90" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#8a8580" font-weight="normal" letter-spacing="0">(5,314)</text>
+<line x1="48.00" y1="191.20" x2="48.00" y2="199.50" stroke="#262626" stroke-width="0.12"/>
+<line x1="136.00" y1="191.20" x2="136.00" y2="199.50" stroke="#262626" stroke-width="0.12"/>
+<line x1="46.50" y1="198.00" x2="137.50" y2="198.00" stroke="#262626" stroke-width="0.15"/>
+<line x1="47.10" y1="198.90" x2="48.90" y2="197.10" stroke="#262626" stroke-width="0.3"/>
+<line x1="135.10" y1="198.90" x2="136.90" y2="197.10" stroke="#262626" stroke-width="0.3"/>
+<text x="92.00" y="201.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#262626" font-weight="normal" letter-spacing="0">2,640</text>
+<line x1="136.00" y1="190.93" x2="136.00" y2="199.50" stroke="#262626" stroke-width="0.12"/>
+<line x1="225.13" y1="190.93" x2="225.13" y2="199.50" stroke="#262626" stroke-width="0.12"/>
+<line x1="134.50" y1="198.00" x2="226.63" y2="198.00" stroke="#262626" stroke-width="0.15"/>
+<line x1="135.10" y1="198.90" x2="136.90" y2="197.10" stroke="#262626" stroke-width="0.3"/>
+<line x1="224.23" y1="198.90" x2="226.03" y2="197.10" stroke="#262626" stroke-width="0.3"/>
+<text x="180.57" y="201.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#262626" font-weight="normal" letter-spacing="0">2,674</text>
+<line x1="92.67" y1="191.20" x2="92.67" y2="206.50" stroke="#262626" stroke-width="0.12"/>
+<line x1="136.00" y1="191.20" x2="136.00" y2="206.50" stroke="#262626" stroke-width="0.12"/>
+<line x1="91.17" y1="205.00" x2="137.50" y2="205.00" stroke="#262626" stroke-width="0.15"/>
+<line x1="91.77" y1="205.90" x2="93.57" y2="204.10" stroke="#262626" stroke-width="0.3"/>
+<line x1="135.10" y1="205.90" x2="136.90" y2="204.10" stroke="#262626" stroke-width="0.3"/>
+<text x="114.33" y="208.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#262626" font-weight="normal" letter-spacing="0">約1,300（段差）</text>
+<line x1="46.80" y1="96.77" x2="38.50" y2="96.77" stroke="#262626" stroke-width="0.12"/>
+<line x1="46.80" y1="190.00" x2="38.50" y2="190.00" stroke="#262626" stroke-width="0.12"/>
+<line x1="40.00" y1="95.27" x2="40.00" y2="191.50" stroke="#262626" stroke-width="0.15"/>
+<line x1="39.10" y1="97.67" x2="40.90" y2="95.87" stroke="#262626" stroke-width="0.3"/>
+<line x1="39.10" y1="190.90" x2="40.90" y2="189.10" stroke="#262626" stroke-width="0.3"/>
+<text x="38.90" y="143.38" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#262626" font-weight="normal" letter-spacing="0" transform="rotate(-90 38.90 143.38)">2,797</text>
+<line x1="46.80" y1="129.33" x2="31.50" y2="129.33" stroke="#8a8580" stroke-width="0.12"/>
+<line x1="46.80" y1="190.00" x2="31.50" y2="190.00" stroke="#8a8580" stroke-width="0.12"/>
+<line x1="33.00" y1="127.83" x2="33.00" y2="191.50" stroke="#8a8580" stroke-width="0.15"/>
+<line x1="32.10" y1="130.23" x2="33.90" y2="128.43" stroke="#8a8580" stroke-width="0.3"/>
+<line x1="32.10" y1="190.90" x2="33.90" y2="189.10" stroke="#8a8580" stroke-width="0.3"/>
+<text x="31.90" y="159.67" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#8a8580" font-weight="normal" letter-spacing="0" transform="rotate(-90 31.90 159.67)">1,820</text>
+<line x1="46.80" y1="96.77" x2="31.50" y2="96.77" stroke="#a0522d" stroke-width="0.12"/>
+<line x1="46.80" y1="129.33" x2="31.50" y2="129.33" stroke="#a0522d" stroke-width="0.12"/>
+<line x1="33.00" y1="95.27" x2="33.00" y2="130.83" stroke="#a0522d" stroke-width="0.15"/>
+<line x1="32.10" y1="97.67" x2="33.90" y2="95.87" stroke="#a0522d" stroke-width="0.3"/>
+<line x1="32.10" y1="130.23" x2="33.90" y2="128.43" stroke="#a0522d" stroke-width="0.3"/>
+<text x="31.90" y="113.05" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#a0522d" font-weight="normal" letter-spacing="0" transform="rotate(-90 31.90 113.05)">977</text>
+<line x1="226.33" y1="58.00" x2="234.63" y2="58.00" stroke="#262626" stroke-width="0.12"/>
+<line x1="226.33" y1="96.77" x2="234.63" y2="96.77" stroke="#262626" stroke-width="0.12"/>
+<line x1="233.13" y1="56.50" x2="233.13" y2="98.27" stroke="#262626" stroke-width="0.15"/>
+<line x1="232.23" y1="58.90" x2="234.03" y2="57.10" stroke="#262626" stroke-width="0.3"/>
+<line x1="232.23" y1="97.67" x2="234.03" y2="95.87" stroke="#262626" stroke-width="0.3"/>
+<text x="232.03" y="77.38" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#262626" font-weight="normal" letter-spacing="0" transform="rotate(-90 232.03 77.38)">1,163</text>
+<line x1="226.33" y1="96.77" x2="234.63" y2="96.77" stroke="#262626" stroke-width="0.12"/>
+<line x1="226.33" y1="189.73" x2="234.63" y2="189.73" stroke="#262626" stroke-width="0.12"/>
+<line x1="233.13" y1="95.27" x2="233.13" y2="191.23" stroke="#262626" stroke-width="0.15"/>
+<line x1="232.23" y1="97.67" x2="234.03" y2="95.87" stroke="#262626" stroke-width="0.3"/>
+<line x1="232.23" y1="190.63" x2="234.03" y2="188.83" stroke="#262626" stroke-width="0.3"/>
+<text x="232.03" y="143.25" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#262626" font-weight="normal" letter-spacing="0" transform="rotate(-90 232.03 143.25)">2,789</text>
+<line x1="226.33" y1="129.07" x2="241.63" y2="129.07" stroke="#8a8580" stroke-width="0.12"/>
+<line x1="226.33" y1="189.73" x2="241.63" y2="189.73" stroke="#8a8580" stroke-width="0.12"/>
+<line x1="240.13" y1="127.57" x2="240.13" y2="191.23" stroke="#8a8580" stroke-width="0.15"/>
+<line x1="239.23" y1="129.97" x2="241.03" y2="128.17" stroke="#8a8580" stroke-width="0.3"/>
+<line x1="239.23" y1="190.63" x2="241.03" y2="188.83" stroke="#8a8580" stroke-width="0.3"/>
+<text x="239.03" y="159.40" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#8a8580" font-weight="normal" letter-spacing="0" transform="rotate(-90 239.03 159.40)">1,820</text>
+<line x1="226.33" y1="96.77" x2="241.63" y2="96.77" stroke="#a0522d" stroke-width="0.12"/>
+<line x1="226.33" y1="129.07" x2="241.63" y2="129.07" stroke="#a0522d" stroke-width="0.12"/>
+<line x1="240.13" y1="95.27" x2="240.13" y2="130.57" stroke="#a0522d" stroke-width="0.15"/>
+<line x1="239.23" y1="97.67" x2="241.03" y2="95.87" stroke="#a0522d" stroke-width="0.3"/>
+<line x1="239.23" y1="129.97" x2="241.03" y2="128.17" stroke="#a0522d" stroke-width="0.3"/>
+<text x="239.03" y="112.92" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#a0522d" font-weight="normal" letter-spacing="0" transform="rotate(-90 239.03 112.92)">969</text>
+<line x1="48.0" y1="38.0" x2="76.0" y2="38.0" stroke="#262626" stroke-width="0.3"/>
+<path d="M76.0,36.8 L78.5,38.0 L76.0,39.2z" fill="#262626"/>
+<text x="81.00" y="39.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">シートの長さ方向（横貼り）</text>
+<text x="22.00" y="216.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="3.4" text-anchor="start" fill="#2b2b2b" font-weight="bold" letter-spacing="0.5">B　切り売りの注文（2階）　1/100</text>
+<rect x="48.00" y="228.00" width="30.00" height="18.20" fill="#fdfcf9" stroke="#262626" stroke-width="0.25"/>
+<rect x="48.00" y="228.00" width="30.00" height="18.20" fill="#d9cbb4" stroke="none"/>
+<rect x="48.00" y="228.00" width="30.00" height="18.20" fill="none" stroke="#262626" stroke-width="0.3"/>
+<text x="63.00" y="238.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.2" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">女①</text>
+<text x="63.00" y="249.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.1" text-anchor="middle" fill="#2b2b2b" font-weight="normal" letter-spacing="0">3,000</text>
+<rect x="78.00" y="228.00" width="30.00" height="18.20" fill="#fdfcf9" stroke="#262626" stroke-width="0.25"/>
+<rect x="78.00" y="228.00" width="30.00" height="9.77" fill="#e9e0d0" stroke="none"/>
+<rect x="78.00" y="237.77" width="30.00" height="8.43" fill="url(#h)"/>
+<line x1="78.00" y1="237.77" x2="108.00" y2="237.77" stroke="#a0522d" stroke-width="0.3" stroke-dasharray="1.2 0.8"/>
+<text x="93.00" y="242.89" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="1.9" text-anchor="middle" fill="#a0522d" font-weight="normal" letter-spacing="0">残り 843</text>
+<rect x="78.00" y="228.00" width="30.00" height="18.20" fill="none" stroke="#262626" stroke-width="0.3"/>
+<text x="93.00" y="233.78" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.2" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">女② 977</text>
+<text x="93.00" y="249.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.1" text-anchor="middle" fill="#2b2b2b" font-weight="normal" letter-spacing="0">3,000</text>
+<text x="78.00" y="226.40" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">女子 6m</text>
+<rect x="112.00" y="228.00" width="30.00" height="18.20" fill="#fdfcf9" stroke="#262626" stroke-width="0.25"/>
+<rect x="112.00" y="228.00" width="30.00" height="18.20" fill="#d9cbb4" stroke="none"/>
+<rect x="112.00" y="228.00" width="30.00" height="18.20" fill="none" stroke="#262626" stroke-width="0.3"/>
+<text x="127.00" y="238.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.2" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">男①</text>
+<text x="127.00" y="249.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.1" text-anchor="middle" fill="#2b2b2b" font-weight="normal" letter-spacing="0">3,000</text>
+<rect x="142.00" y="228.00" width="30.00" height="18.20" fill="#fdfcf9" stroke="#262626" stroke-width="0.25"/>
+<rect x="142.00" y="228.00" width="30.00" height="9.69" fill="#e9e0d0" stroke="none"/>
+<rect x="142.00" y="237.69" width="30.00" height="8.51" fill="url(#h)"/>
+<line x1="142.00" y1="237.69" x2="172.00" y2="237.69" stroke="#a0522d" stroke-width="0.3" stroke-dasharray="1.2 0.8"/>
+<text x="157.00" y="242.84" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="1.9" text-anchor="middle" fill="#a0522d" font-weight="normal" letter-spacing="0">残り 851</text>
+<rect x="142.00" y="228.00" width="30.00" height="18.20" fill="none" stroke="#262626" stroke-width="0.3"/>
+<text x="157.00" y="233.75" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.2" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">男② 969</text>
+<text x="157.00" y="249.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.1" text-anchor="middle" fill="#2b2b2b" font-weight="normal" letter-spacing="0">3,000</text>
+<text x="142.00" y="226.40" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">男子 6m</text>
+<rect x="176.00" y="228.00" width="40.00" height="18.20" fill="#fdfcf9" stroke="#262626" stroke-width="0.25"/>
+<rect x="176.00" y="228.00" width="40.00" height="11.63" fill="#c7b79a" stroke="none"/>
+<rect x="176.00" y="239.63" width="40.00" height="6.57" fill="url(#h)"/>
+<line x1="176.00" y1="239.63" x2="216.00" y2="239.63" stroke="#a0522d" stroke-width="0.3" stroke-dasharray="1.2 0.8"/>
+<text x="196.00" y="243.81" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="1.9" text-anchor="middle" fill="#a0522d" font-weight="normal" letter-spacing="0">残り 657</text>
+<rect x="176.00" y="228.00" width="40.00" height="18.20" fill="none" stroke="#262626" stroke-width="0.3"/>
+<text x="196.00" y="234.72" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.2" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">前室 1,163</text>
+<text x="196.00" y="249.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.1" text-anchor="middle" fill="#2b2b2b" font-weight="normal" letter-spacing="0">4,000</text>
+<text x="196.00" y="226.40" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">前室 4m</text>
+<text x="48.00" y="255.20" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.2" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">女子：段差で切る場合も（左 約1,340＋右 約1,300）、巻き込む場合も（2,640＋立ち上がり200）、切りしろ込みで 3,000 に収まる</text>
+<line x1="278" y1="12" x2="278" y2="285" stroke="#262626" stroke-width="0.3"/>
+<text x="286.00" y="28.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="6" text-anchor="start" fill="#2b2b2b" font-weight="bold" letter-spacing="0.8">2階 トイレ</text>
+<text x="286.00" y="35.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.8" text-anchor="start" fill="#8a8580" font-weight="normal" letter-spacing="0.3">現調図 清書・長尺シート割付</text>
+<line x1="286" y1="40" x2="402" y2="40" stroke="#262626" stroke-width="0.2"/>
+<text x="286.00" y="52.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="3.1" text-anchor="start" fill="#2b2b2b" font-weight="bold" letter-spacing="0.4">前提</text>
+<text x="286.00" y="57.30" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">シート</text>
+<text x="308.00" y="57.30" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">幅1,820・横貼り・切り売り</text>
+<text x="286.00" y="61.45" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">注文寸法</text>
+<text x="308.00" y="61.45" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">3,000／4,000（500単位で切り上げ）</text>
+<text x="286.00" y="65.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">機械室</text>
+<text x="308.00" y="65.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">5,314−3,705＝1,609 を機械室とした</text>
+<text x="286.00" y="71.75" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="3.1" text-anchor="start" fill="#2b2b2b" font-weight="bold" letter-spacing="0.4">2階の注文</text>
+<text x="286.00" y="77.05" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">女子</text>
+<text x="308.00" y="77.05" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">3,000 × 2 ＝ 6.0m</text>
+<text x="286.00" y="81.20" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">男子</text>
+<text x="308.00" y="81.20" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">3,000 × 2 ＝ 6.0m</text>
+<text x="286.00" y="85.35" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">前室</text>
+<text x="308.00" y="85.35" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">4,000 × 1 ＝ 4.0m</text>
+<text x="286.00" y="89.50" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">2階の計</text>
+<text x="308.00" y="89.50" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">16.0m（6m・6m・4m）</text>
+<text x="286.00" y="95.65" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="3.1" text-anchor="start" fill="#2b2b2b" font-weight="bold" letter-spacing="0.4">全体の合計</text>
+<text x="286.00" y="100.95" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">3〜8階</text>
+<text x="308.00" y="100.95" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">70.0m（男女 各35.0m）</text>
+<text x="286.00" y="105.10" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">2階</text>
+<text x="308.00" y="105.10" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">16.0m</text>
+<text x="286.00" y="109.25" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">合計</text>
+<text x="308.00" y="109.25" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">86.0m</text>
+<text x="286.00" y="115.40" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="3.1" text-anchor="start" fill="#2b2b2b" font-weight="bold" letter-spacing="0.4">2階のオチ</text>
+<text x="286.00" y="120.70" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">床面積</text>
+<text x="308.00" y="120.70" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">女 7.38＋男 7.46＋前室 4.31＝19.15㎡</text>
+<text x="286.00" y="124.85" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">使うシート</text>
+<text x="308.00" y="124.85" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">16.0m × 1.82 ＝ 29.12㎡</text>
+<text x="286.00" y="129.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#2b2b2b" font-weight="normal" letter-spacing="0">オチ</text>
+<text x="308.00" y="129.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#3d3833" font-weight="normal" letter-spacing="0">9.97㎡（約34%）</text>
+<text x="308.00" y="133.15" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">細い帯の余りが大きい（再利用可）</text>
+<text x="308.00" y="137.30" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">女② 843×3,000／男② 851×3,000</text>
+<text x="308.00" y="141.45" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">前室 657×4,000</text>
+<text x="286.00" y="147.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="3.1" text-anchor="start" fill="#2b2b2b" font-weight="bold" letter-spacing="0.4">2階の割付について</text>
+<text x="286.00" y="152.90" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">細い帯は 977＋969＝1,946 で1枚に入らない。</text>
+<text x="286.00" y="157.05" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">前室の余り 657、3〜8階の余りも幅が足りない。</text>
+<text x="286.00" y="161.20" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">段差の立ち上がり 200×2,797 は</text>
+<text x="286.00" y="165.35" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">女②の余り（843×3,000）から取れる。</text>
+<text x="286.00" y="169.50" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">段鼻（見切り）約2.8m は別途。</text>
+<text x="286.00" y="173.65" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">部屋だけ縦貼りにすると 13.0m（−3.0m）。</text>
+<text x="286.00" y="263.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="start" fill="#a0522d" font-weight="bold" letter-spacing="0">要確認（仮で作図）</text>
+<text x="286.00" y="268.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#a0522d" font-weight="normal" letter-spacing="0">・機械室が左端か（女子の上と仮定）</text>
+<text x="286.00" y="272.50" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#a0522d" font-weight="normal" letter-spacing="0">・段差の正確な位置（右の壁から約1,300 と聞き取り）</text>
+<text x="286.00" y="277.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#a0522d" font-weight="normal" letter-spacing="0">・入口・扉の位置（手描きの小さい四角）</text>
+</svg>
