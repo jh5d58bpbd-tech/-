@@ -14,8 +14,8 @@
 <rect x="136.00" y="96.77" width="89.13" height="32.30" fill="#e9e0d0" stroke="none"/>
 <line x1="48.00" y1="129.33" x2="136.00" y2="129.33" stroke="#a0522d" stroke-width="0.35" stroke-dasharray="2 1" stroke-linecap="square"/>
 <line x1="136.00" y1="129.07" x2="225.13" y2="129.07" stroke="#a0522d" stroke-width="0.35" stroke-dasharray="2 1" stroke-linecap="square"/>
-<line x1="91.33" y1="96.77" x2="91.33" y2="190.00" stroke="#262626" stroke-width="0.35" stroke-dasharray="3 1 0.6 1" stroke-linecap="square"/>
-<text x="92.53" y="174.67" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="start" fill="#262626" font-weight="normal" letter-spacing="0">段差 高さ約200</text>
+<line x1="92.67" y1="96.77" x2="92.67" y2="190.00" stroke="#262626" stroke-width="0.35" stroke-dasharray="3 1 0.6 1" stroke-linecap="square"/>
+<text x="91.47" y="174.67" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="end" fill="#262626" font-weight="normal" letter-spacing="0">段差 高さ約200</text>
 <rect x="48.00" y="58.00" width="53.63" height="38.77" fill="none" stroke="#262626" stroke-width="0.6"/>
 <rect x="101.63" y="58.00" width="123.50" height="38.77" fill="none" stroke="#262626" stroke-width="0.6"/>
 <rect x="48.00" y="96.77" width="88.00" height="93.23" fill="none" stroke="#262626" stroke-width="0.6"/>
@@ -24,9 +24,9 @@
 <text x="74.80" y="80.97" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.1" text-anchor="middle" fill="#8a8580" font-weight="normal" letter-spacing="0">貼らない</text>
 <text x="163.37" y="77.57" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="3.2" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0.4">前室（男女共用）</text>
 <text x="163.37" y="81.57" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.1" text-anchor="middle" fill="#55504a" font-weight="normal" letter-spacing="0">1枚で貼れる</text>
-<text x="113.67" y="161.07" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">①</text>
-<text x="113.67" y="114.45" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">②</text>
-<text x="113.67" y="181.67" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.8" text-anchor="middle" fill="#55504a" font-weight="normal" letter-spacing="0.4">女子便所</text>
+<text x="114.33" y="161.07" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">①</text>
+<text x="114.33" y="114.45" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">②</text>
+<text x="114.33" y="181.67" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.8" text-anchor="middle" fill="#55504a" font-weight="normal" letter-spacing="0.4">女子便所</text>
 <text x="180.57" y="160.80" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">①</text>
 <text x="180.57" y="114.32" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">②</text>
 <text x="180.57" y="181.40" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.8" text-anchor="middle" fill="#55504a" font-weight="normal" letter-spacing="0.4">男子便所</text>
@@ -60,12 +60,12 @@
 <line x1="135.10" y1="198.90" x2="136.90" y2="197.10" stroke="#262626" stroke-width="0.3"/>
 <line x1="224.23" y1="198.90" x2="226.03" y2="197.10" stroke="#262626" stroke-width="0.3"/>
 <text x="180.57" y="201.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#262626" font-weight="normal" letter-spacing="0">2,674</text>
-<line x1="48.00" y1="191.20" x2="48.00" y2="206.50" stroke="#262626" stroke-width="0.12"/>
-<line x1="91.33" y1="191.20" x2="91.33" y2="206.50" stroke="#262626" stroke-width="0.12"/>
-<line x1="46.50" y1="205.00" x2="92.83" y2="205.00" stroke="#262626" stroke-width="0.15"/>
-<line x1="47.10" y1="205.90" x2="48.90" y2="204.10" stroke="#262626" stroke-width="0.3"/>
-<line x1="90.43" y1="205.90" x2="92.23" y2="204.10" stroke="#262626" stroke-width="0.3"/>
-<text x="69.67" y="208.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#262626" font-weight="normal" letter-spacing="0">約1,300（段差）</text>
+<line x1="92.67" y1="191.20" x2="92.67" y2="206.50" stroke="#262626" stroke-width="0.12"/>
+<line x1="136.00" y1="191.20" x2="136.00" y2="206.50" stroke="#262626" stroke-width="0.12"/>
+<line x1="91.17" y1="205.00" x2="137.50" y2="205.00" stroke="#262626" stroke-width="0.15"/>
+<line x1="91.77" y1="205.90" x2="93.57" y2="204.10" stroke="#262626" stroke-width="0.3"/>
+<line x1="135.10" y1="205.90" x2="136.90" y2="204.10" stroke="#262626" stroke-width="0.3"/>
+<text x="114.33" y="208.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="middle" fill="#262626" font-weight="normal" letter-spacing="0">約1,300（段差）</text>
 <line x1="46.80" y1="96.77" x2="38.50" y2="96.77" stroke="#262626" stroke-width="0.12"/>
 <line x1="46.80" y1="190.00" x2="38.50" y2="190.00" stroke="#262626" stroke-width="0.12"/>
 <line x1="40.00" y1="95.27" x2="40.00" y2="191.50" stroke="#262626" stroke-width="0.15"/>
@@ -149,7 +149,7 @@
 <text x="196.00" y="234.72" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.2" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">前室 1,163</text>
 <text x="196.00" y="249.60" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.1" text-anchor="middle" fill="#2b2b2b" font-weight="normal" letter-spacing="0">4,000</text>
 <text x="196.00" y="226.40" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.4" text-anchor="middle" fill="#2b2b2b" font-weight="bold" letter-spacing="0">前室 4m</text>
-<text x="48.00" y="255.20" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.2" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">女子：段差で切る場合も（約1,300＋約1,340）、巻き込む場合も（2,640＋立ち上がり200）、切りしろ込みで 3,000 に収まる</text>
+<text x="48.00" y="255.20" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.2" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">女子：段差で切る場合も（左 約1,340＋右 約1,300）、巻き込む場合も（2,640＋立ち上がり200）、切りしろ込みで 3,000 に収まる</text>
 <line x1="278" y1="12" x2="278" y2="285" stroke="#262626" stroke-width="0.3"/>
 <text x="286.00" y="28.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="6" text-anchor="start" fill="#2b2b2b" font-weight="bold" letter-spacing="0.8">2階 トイレ</text>
 <text x="286.00" y="35.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.8" text-anchor="start" fill="#8a8580" font-weight="normal" letter-spacing="0.3">現調図 清書・長尺シート割付</text>
@@ -196,6 +196,6 @@
 <text x="286.00" y="173.65" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#55504a" font-weight="normal" letter-spacing="0">部屋だけ縦貼りにすると 13.0m（−3.0m）。</text>
 <text x="286.00" y="263.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.6" text-anchor="start" fill="#a0522d" font-weight="bold" letter-spacing="0">要確認（仮で作図）</text>
 <text x="286.00" y="268.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#a0522d" font-weight="normal" letter-spacing="0">・機械室が左端か（女子の上と仮定）</text>
-<text x="286.00" y="272.50" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#a0522d" font-weight="normal" letter-spacing="0">・段差の正確な位置（約1,300 と聞き取り）</text>
+<text x="286.00" y="272.50" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#a0522d" font-weight="normal" letter-spacing="0">・段差の正確な位置（右の壁から約1,300 と聞き取り）</text>
 <text x="286.00" y="277.00" font-family="IPAGothic, 'IPAGothic', sans-serif" font-size="2.3" text-anchor="start" fill="#a0522d" font-weight="normal" letter-spacing="0">・入口・扉の位置（手描きの小さい四角）</text>
 </svg>
