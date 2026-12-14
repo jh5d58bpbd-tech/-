@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="出面と請求">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="claude:search" content="一人親方・職人向けの出面記録と請求書作成の試作品。現場と人工をタップで記録すると、元請ごとの締め日・支払日で集計し、インボイスの記載項目つき請求書を作る。未請求・遅延・入金済みが一覧で分かり、経費を記録して確定申告の準備用CSVも出せる。昨日と同じボタン、月カレンダー、週まとめ入力、現場をその場で新規追加、残業、現場メモ（住所・担当者・電話）、元請別の年間集計つき。外注さん（応援の職人）の出面を日当で記録し、締めごとの支払い集計（支払い済みのチェック・外注費のCSV）と、現場ごとの利益（売上−外注費−経費）も出せる。経費はレシートの写真を付けて、項目・払い方をボタンで選び、お店とメモは前の入力から候補が出る。外注先に名刺の写真、現場に施工前・施工後などの写真を何枚でも付けられる（写真はスマホの中だけに保存）。スマホ向けの白とオレンジの業務アプリ風の画面。">
+<meta name="claude:search" content="一人親方・職人向けの出面記録と請求書作成の試作品。現場と人工をタップで記録すると、元請ごとの締め日・支払日で集計し、インボイスの記載項目つき請求書を作る。未請求・遅延・入金済みが一覧で分かり、経費を記録して確定申告の準備用CSVも出せる。昨日と同じボタン、月カレンダー、週まとめ入力、現場をその場で新規追加、残業、現場メモ（住所・担当者・電話）、元請別の年間集計つき。外注さん（応援の職人）の出面を日当で記録し、締めごとの支払い集計（支払い済みのチェック・外注費のCSV）と、現場ごとの利益（売上−外注費−経費）も出せる。経費はレシートの写真を付けて、項目・払い方をボタンで選び、お店とメモは前の入力から候補が出る。外注先に名刺の写真、現場に施工前・施工後などの写真を何枚でも付けられる（写真はスマホの中だけに保存）。月ごと・1年の経費をグラフで見られ、現場ごとの売上を利益・外注費・経費に分けた円グラフも出せる。スマホ向けの白とオレンジの業務アプリ風の画面。">
 <style>
 :root{
   color-scheme:light;
@@ -356,6 +356,90 @@ details.more .btn.ghost{margin-top:10px}
 .vrow{display:flex;gap:8px}
 .vrow .btn{margin:0;flex:1}
 .bkwarn{color:var(--warn)!important;font-weight:700}
+/* ===== v16 グラフ ===== */
+/* グラフの色：経費＝オレンジ・外注費＝青・利益＝緑（色の見分けやすさを検査ツールで確認済み）。文字は色を付けず、数字は必ず文字でも出す */
+:root{--c-x:#e56f22;--c-w:#3a86c8;--c-n:#2fa57c;--axis:#77767f;--grid:#f1e3d2;--base:#d6c3ab}
+.f-x{fill:var(--c-x)}.f-w{fill:var(--c-w)}.f-n{fill:var(--c-n)}
+.b-x{background:var(--c-x)}.b-w{background:var(--c-w)}.b-n{background:var(--c-n)}
+#gTitle{scroll-margin-top:104px}
+.gyr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-8px -6px 6px}
+.gyr b{font-size:17px;font-weight:800}
+.gyr .x,.pie-hd .x{font-size:28px;color:var(--accent-dk);line-height:1}
+.gyr .x:disabled,.pie-hd .x:disabled{opacity:.2;cursor:default}
+.ghero{background:var(--butter);border-radius:16px;padding:10px 14px;margin-bottom:8px}
+.ghero .amt{font-size:28px;line-height:1.25}
+.ghero .note{margin:0}
+.ghero .note b{color:var(--ink)}
+.glg{display:flex;gap:16px;font-size:12px;font-weight:800;color:var(--sub);margin:8px 0 0}
+.glg span{display:inline-flex;align-items:center;gap:6px}
+.glg i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.gplot{margin:4px -4px 0;overflow:hidden}
+.gplot svg{display:block;-webkit-tap-highlight-color:transparent}
+.gplot .gt{font-size:10px;fill:var(--axis);font-variant-numeric:tabular-nums;font-weight:700}
+.gplot .gm{font-size:11px;fill:var(--axis);font-weight:700}
+.gplot .gm.on{fill:var(--ink);font-weight:800}
+.gplot .gv{font-size:11px;fill:var(--ink);font-weight:800}
+.gplot .gg{stroke:var(--grid);stroke-width:1}
+.gplot .gb{stroke:var(--base);stroke-width:1}
+.gplot .gsel{fill:var(--soft)}
+.gplot .ghit{fill:transparent;cursor:pointer;outline:none}
+.gplot .ghit:focus-visible{stroke:var(--accent);stroke-width:2}
+.gread{min-height:48px;display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;font-size:13px;font-weight:700;padding:4px 0;border-bottom:2px dashed var(--line)}
+.gread b{font-size:15px;font-weight:800}
+.gread .link{margin-left:auto}
+.gh3{font-size:14px;font-weight:800;margin:12px 0 4px}
+.gbar{display:grid;grid-template-columns:5em minmax(0,1fr) 6.6em;align-items:center;gap:8px;min-height:34px;font-size:13px}
+.gbar .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gbar .tr{display:block;min-width:0}
+.gbar .in{display:flex;gap:2px;height:12px}
+.gbar .in i{display:block;height:12px;min-width:2px;flex:1 1 0}
+.gbar .in i:last-child{border-radius:0 4px 4px 0}
+.gbar .v{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;line-height:1.2}
+.gbar .v small{display:block;font-size:10px;color:var(--sub);font-weight:700}
+button.gbar{width:100%;background:none;color:var(--ink);text-align:left;padding:0 6px;margin:0 -6px;width:calc(100% + 12px);border-radius:12px;min-height:44px}
+button.gbar.on{background:var(--soft)}
+.gtbl table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+.gtbl th,.gtbl td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gtbl th{font-size:11px;color:var(--sub);font-weight:800}
+.gtbl th:first-child,.gtbl td:first-child{text-align:left}
+.gtbl tr.on td{background:var(--soft)}
+.gtbl tfoot td{font-weight:800;border-bottom:0}
+.pierow{cursor:pointer;border-radius:0}
+.pierow:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pierow .l{flex:1}
+.pierow .mini{flex:none;width:36px;height:36px;align-self:center}
+.pierow .mini svg{display:block}
+.pierow .go{font-size:12px;font-weight:800;color:var(--accent-dk);margin-top:2px;white-space:nowrap}
+#pieSheet .mbox{max-height:calc(100vh - 32px);overflow-y:auto}
+#pieBox:focus{outline:none}
+.pie-hd{display:flex;align-items:center;gap:2px;margin:-8px -8px 2px}
+.pie-t{flex:1;min-width:0;text-align:center}
+.pie-t b{display:block;font-size:17px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pie-t small{font-size:12px;color:var(--sub);font-weight:700}
+.pie-cap{text-align:center;font-size:13px!important;font-weight:800!important;color:var(--sub);margin:4px 0 2px!important}
+.pie-fig{position:relative;width:220px;height:220px;margin:0 auto}
+.pie-fig svg{display:block;-webkit-tap-highlight-color:transparent}
+.pie-fig path{cursor:pointer}
+.seg{stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.r-empty{fill:none;stroke:var(--line)}
+.pie-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;line-height:1.3}
+.pie-c small{font-size:12px;color:var(--sub);font-weight:800}
+.pie-c b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.pie-c em{font-style:normal;font-size:12px;color:var(--sub);font-weight:700}
+.plg{margin-top:8px}
+.plg button,.plg .ptot{display:grid;grid-template-columns:14px minmax(0,1fr) auto 3.6em;align-items:center;gap:8px;width:100%;min-height:44px;background:none;color:var(--ink);text-align:left;padding:2px 8px;border-radius:12px;font-size:14px;font-weight:700}
+.plg button.on{background:var(--soft)}
+.plg button[aria-disabled="true"]{cursor:default}
+.plg i{width:14px;height:14px;border-radius:4px}
+.plg small{color:var(--sub);font-size:11px;font-weight:700}
+.plg .v{font-weight:800;font-variant-numeric:tabular-nums}
+.plg .p{color:var(--sub);font-size:12px;font-weight:800;text-align:right}
+.plg .ptot{border-top:2px dashed var(--line);border-radius:0;margin-top:2px}
+.pform span{white-space:nowrap}
+.pform{font-size:12px!important;font-weight:700!important;color:var(--sub);text-align:center;margin:8px 0 0!important;line-height:1.6}
+.ploss{display:flex;align-items:center;gap:10px;background:var(--pink);color:var(--warn);border:2px solid #ffd0d8;border-radius:16px;padding:8px 12px;font-weight:800;font-size:15px;margin:8px 0 0}
+.ploss .koi{height:44px}
+.ploss small{display:block;font-size:12px;color:var(--sub);font-weight:700}
 /* 請求書はきちんとした見た目のまま */
 .inv{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-weight:400;border-radius:8px;box-shadow:none}
 @media print{header,nav,.recbar{display:none!important}.inv{box-shadow:none;border:0}html,body{background:#fff!important}}
@@ -485,6 +569,7 @@ details.more .btn.ghost{margin-top:10px}
     <div class="card"><div class="note">今月の経費</div><div class="amt" style="font-size:20px" id="sumExp">0円</div></div>
     <div class="card"><div class="note" id="sumNetL">今月の収支（稼ぎ税抜 − 経費）</div><div class="amt" style="font-size:20px" id="sumNet">0円</div></div>
   </div>
+  <button class="link" id="sumGoG">月ごと・1年の経費をグラフで見る ›</button>
   <h2>現場ごとの利益（これまでの合計）</h2>
   <div class="card" id="siteNet"></div>
   <p class="note" id="siteNetNote"></p>
@@ -529,6 +614,23 @@ details.more .btn.ghost{margin-top:10px}
   </div>
   <h2 id="expListTitle">今月の経費</h2>
   <div class="card"><div id="expList"></div><div class="row"><div class="t">合計</div><div class="amt" id="expTotal">0円</div></div></div>
+
+  <h2 id="gTitle">経費のグラフ</h2>
+  <div class="card" id="gCard">
+    <div class="gyr"><button class="x" id="gPrev" aria-label="前の年">‹</button><b id="gYear"></b><button class="x" id="gNext" aria-label="次の年">›</button></div>
+    <div class="empty" id="gEmpty" hidden></div>
+    <div id="gBody">
+      <div class="ghero"><div class="note" id="gHeroL"></div><div class="amt" id="gHero">0円</div><div class="note" id="gHeroS"></div></div>
+      <div class="glg" id="gLg"><span><i class="b-x"></i>経費</span><span><i class="b-w"></i>外注費</span></div>
+      <div class="gplot" id="gPlot" role="group" aria-label="月ごとの経費の棒グラフ"></div>
+      <div class="gread" id="gRead"></div>
+      <div class="gh3" id="gCatT"></div>
+      <div id="gCats"></div>
+      <div id="gYrs" hidden><div class="gh3">年ごとの合計</div><div id="gYrList"></div></div>
+      <details class="more gtbl"><summary>数字の表で見る（月ごと）</summary><table id="gTbl"></table></details>
+    </div>
+  </div>
+  <p class="note" id="gNote">経費は、このタブで記録した金額です。外注費は外注さんの出面 × 日当で、経費とは分けて青で重ねています。</p>
 
   <h2>確定申告の準備</h2>
   <div class="card">
@@ -635,6 +737,7 @@ details.more .btn.ghost{margin-top:10px}
   <button data-v="set"><b><svg viewBox="0 0 24 24"><path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="9" cy="17" r="2"/></svg></b>設定</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div class="modal" id="pieSheet" hidden><div class="mbox" id="pieBox" role="dialog" aria-modal="true" aria-label="現場の円グラフ" tabindex="-1"><div id="pieBody"></div><button class="btn ghost" id="pieClose">閉じる</button></div></div>
 <div class="modal" id="memoSheet" hidden><div class="mbox"><div id="memoBody"></div><button class="btn ghost" id="memoClose">閉じる</button></div></div>
 <div class="modal viewer" id="phView" hidden><div class="vbox"><img id="phImg" alt="写真"><p id="phCap"></p><div class="vrow"><button class="btn ghost" id="phRe">差し替える</button><button class="btn ghost" id="phDel" style="color:var(--warn)">写真を消す</button></div><button class="btn" id="phClose" style="margin:0">閉じる</button></div></div>
 <input type="file" id="phFile" accept="image/*" style="display:none">
@@ -1164,21 +1267,18 @@ function renderSum(){
   $("sumNet").style.color=net<0?"var(--warn)":"";
   /* 現場ごとの利益＝売上（請求額・税抜）− 外注費 − 経費。記録がない項目は0円として計算し「未入力」と出す */
   var hw=hasW();
-  var sn=S.sites.map(function(st){var e=amountOf(S.days.filter(function(d){return d.siteId===st.id;}));
-    var wr=S.wdays.filter(function(r){return r.siteId===st.id;}),w=wTotal(wr);
-    var x=S.expenses.filter(function(v){return v.siteId===st.id;}).reduce(function(t,v){return t+v.amount;},0);
-    return {s:st,e:e,w:w,wn:wr.length,wMiss:wr.some(function(r){return !wRate(r);}),x:x,xn:S.expenses.some(function(v){return v.siteId===st.id;}),n:e-w-x};})
-    .filter(function(r){return r.e>0||r.xn||r.wn>0;}).sort(function(a,b){return (b.e-a.e)||(b.w-a.w);});
+  var sn=siteNets();
   function part(lbl,v,cls,tail){return '<span'+(cls?' class="'+cls+'"':'')+'>'+lbl+' '+yen(v)+(tail?'（'+tail+'）':'')+'</span>';}
   $("siteNet").innerHTML=sn.length?sn.map(function(r){var c=client(r.s.clientId);
-    return '<div class="row"><div class="l"><div class="t">'+esc(r.s.name)+'</div><div class="s">'+esc(c?c.name:"")+'</div><div class="pfx">'+
+    var pp=pieParts(r);
+    return '<div class="row pierow" data-pie="'+r.s.id+'" role="button" tabindex="0"><span class="mini">'+donutSvg(pp.P,pp.base,36,17,9,null)+'</span><div class="l"><div class="t">'+esc(r.s.name)+'</div><div class="s">'+esc(c?c.name:"")+'</div><div class="pfx">'+
       (r.e?part("売上",r.e):part("売上",0,"miss","未入力"))+
       (hw?(r.wMiss?part("− 外注費",r.w,"miss","日当未入力あり"):r.wn?part("− 外注費",r.w):part("− 外注費",0,"none","未入力")):'')+
       (r.xn?part("− 経費",r.x):part("− 経費",0,"none","未入力"))+'</div></div>'+
-      '<div style="text-align:right;flex:none"><div class="s" style="font-size:11px;color:var(--sub)">利益</div><div class="amt"'+(r.n<0?' style="color:var(--warn)"':'')+'>'+(r.n<0?'−':'')+yen(Math.abs(r.n))+'</div></div></div>';}).join("")
+      '<div style="text-align:right;flex:none"><div class="s" style="font-size:11px;color:var(--sub)">利益</div><div class="amt"'+(r.n<0?' style="color:var(--warn)"':'')+'>'+(r.n<0?'−':'')+yen(Math.abs(r.n))+'</div><div class="go">円グラフ ›</div></div></div>';}).join("")
     :'<p class="note">まだ記録がありません。</p>';
   var nox=S.expenses.filter(function(v){return !site(v.siteId);}).reduce(function(t,v){return t+v.amount;},0);
-  $("siteNetNote").textContent="売上は自分の出面から計算した請求額（税抜・残業代を含む）。"+(hw?"外注費は外注さんの出面 × 日当（登録した金額のまま）。":"")+"経費は、経費タブで現場を選んだものだけを数えています。記録がない項目は0円として計算し「未入力」と出しています。"+(nox?"現場を選んでいない経費 "+yen(nox)+" は含みません。":"");
+  $("siteNetNote").textContent="現場をタップすると、売上のうち利益・外注費・経費の割合を円グラフで見られます。売上は自分の出面から計算した請求額（税抜・残業代を含む）。"+(hw?"外注費は外注さんの出面 × 日当（登録した金額のまま）。":"")+"経費は、経費タブで現場を選んだものだけを数えています。記録がない項目は0円として計算し「未入力」と出しています。"+(nox?"現場を選んでいない経費 "+yen(nox)+" は含みません。":"");
   renderWp();
   var yy=today().slice(0,4);
   $("yearTitle").textContent="元請別の年間（"+yy+"年）";
@@ -1456,6 +1556,13 @@ function loadDemo(){
     if(d.getDate()===10)S.expenses.push({id:uid(),date:ymd(d),cat:"道具",amount:12800,pay:"カード",shop:"ホームセンター〇〇",siteId:s.id,memo:"インパクトのビット・ラチェット",photo:""});
     if(d.getDate()===18)S.expenses.push({id:uid(),date:ymd(d),cat:"駐車場",amount:1500,pay:"現金",shop:"コインパーキング",siteId:s.id,memo:"",photo:""});
   }
+  /* グラフが分かるように、今年の1月から（お試しの出面より前の月の）経費も入れる。現場は選ばない */
+  for(var gm=0;gm<start.getMonth()&&start.getFullYear()===t.getFullYear();gm++){var gy=t.getFullYear(),gd=function(n){return ymd(new Date(gy,gm,n));};
+    S.expenses.push({id:uid(),date:gd(6),cat:"燃料費",amount:16000+(gm%3)*3000,pay:"カード",shop:"〇〇石油",siteId:"",memo:"軽トラ 給油（1か月分）",photo:""});
+    if(gm%2===0)S.expenses.push({id:uid(),date:gd(12),cat:"材料費",amount:9000+gm*1300,pay:"カード",shop:"ホームセンター〇〇",siteId:"",memo:"ビス・養生テープ",photo:""});
+    if(gm===2||gm===6||gm===9)S.expenses.push({id:uid(),date:gd(20),cat:"道具",amount:gm===6?42800:18600,pay:"カード",shop:"ホームセンター〇〇",siteId:"",memo:gm===6?"丸ノコ 買い替え":"インパクトのビット",photo:""});
+    S.expenses.push({id:uid(),date:gd(24),cat:"駐車場",amount:2000+(gm%4)*500,pay:"現金",shop:"コインパーキング",siteId:"",memo:"",photo:""});
+    if(gm%3===1)S.expenses.push({id:uid(),date:gd(15),cat:"食事",amount:2400,pay:"現金",shop:"",siteId:"",memo:"現場の差し入れ",photo:""});}
   /* 先月の締めの外注さんへの支払いは済ませた形にする */
   var pk=wKey(ymd(start)),pdd=ymd(new Date(t.getFullYear(),t.getMonth(),Math.min(5,t.getDate())));
   [w1,w2].forEach(function(w){var rs=S.wdays.filter(function(r){return r.workerId===w.id&&wKey(r.date)===pk;});if(rs.length)S.wpays.push({workerId:w.id,key:pk,paid:pdd,amount:wTotal(rs)});});
@@ -1498,6 +1605,151 @@ $("impFile").addEventListener("change",function(){var f=this.files&&this.files[0
   r.readAsText(f);});
 $("resetBtn").onclick=function(){ask("すべてのデータを消します（写真も消えます）。元に戻せません。よろしいですか？",function(){S=blank();save();selSite=null;invSel=null;selW=[];wpSel=null;ePend="";wPend="";if(PHOK)phClear().catch(function(){});show("set");toast("消しました");});};
 
+/* 現場ごとの利益＝売上（請求額・税抜）− 外注費 − 経費（集計の一覧と円グラフで同じ計算） */
+function siteNets(){
+  return S.sites.map(function(st){var e=amountOf(S.days.filter(function(d){return d.siteId===st.id;}));
+    var wr=S.wdays.filter(function(r){return r.siteId===st.id;}),w=wTotal(wr);
+    var x=S.expenses.filter(function(v){return v.siteId===st.id;}).reduce(function(t,v){return t+v.amount;},0);
+    return {s:st,e:e,w:w,wn:wr.length,wMiss:wr.some(function(r){return !wRate(r);}),x:x,xn:S.expenses.some(function(v){return v.siteId===st.id;}),n:e-w-x};})
+    .filter(function(r){return r.e>0||r.xn||r.wn>0;}).sort(function(a,b){return (b.e-a.e)||(b.w-a.w);});}
+
+/* ---------- グラフ（v16）：外のライブラリは使わず、SVGで描く ---------- */
+function f1(n){return Math.round(n*10)/10;}
+function pct(v,t){if(!t)return "";var p=v/t*100;return p>0&&p<1?"1%未満":Math.round(p)+"%";}
+/* 目盛り：1万以上は「万」、千以上は「千」 */
+function axf(v){return v===0?"0":v>=10000?f1(v/10000)+"万":v>=1000?f1(v/1000)+"千":String(v);}
+function manf(v){return v>=10000?f1(v/10000)+"万円":yen(v);}
+function niceStep(max){var raw=max/4,mag=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10)),n=raw/mag;return (n<=1?1:n<=2?2:n<=5?5:10)*mag;}
+/* 上だけ角を丸めた棒（下の地面側は四角） */
+function rtop(x,y,w,h,r){r=Math.min(r,h,w/2);x=f1(x);y=f1(y);w=f1(w);h=f1(h);
+  return 'M'+x+' '+f1(y+h)+'V'+f1(y+r)+'A'+r+' '+r+' 0 0 1 '+f1(x+r)+' '+y+'H'+f1(x+w-r)+'A'+r+' '+r+' 0 0 1 '+f1(x+w)+' '+f1(y+r)+'V'+f1(y+h)+'Z';}
+/* 円グラフ：12時の位置から時計回り。切れ目は白い線 2px */
+function arcPath(cx,cy,R,r,a0,a1){var lg=(a1-a0)>Math.PI?1:0;
+  function p(d,a){return f1(cx+d*Math.sin(a))+' '+f1(cy-d*Math.cos(a));}
+  return 'M'+p(R,a0)+'A'+R+' '+R+' 0 '+lg+' 1 '+p(R,a1)+'L'+p(r,a1)+'A'+r+' '+r+' 0 '+lg+' 0 '+p(r,a0)+'Z';}
+function ringPath(cx,cy,R,r){return 'M'+(cx-R)+' '+cy+'a'+R+' '+R+' 0 1 0 '+(2*R)+' 0a'+R+' '+R+' 0 1 0 '+(-2*R)+' 0Z'+
+  'M'+(cx-r)+' '+cy+'a'+r+' '+r+' 0 1 0 '+(2*r)+' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0Z';}
+/* 円グラフの中身：黒字なら売上＝利益＋外注費＋経費。赤字だと利益が出せないので、支出（外注費＋経費）の内わけにする */
+function pieParts(r){var loss=r.n<0,P=[];
+  if(!loss)P.push({k:"n",nm:"利益",v:r.n});
+  if(hasW()||r.w)P.push({k:"w",nm:"外注費",v:r.w,tag:r.wMiss?"日当未入力あり":r.wn?"":"未入力"});
+  P.push({k:"x",nm:"経費",v:r.x,tag:r.xn?"":"未入力"});
+  return {loss:loss,base:loss?r.w+r.x:r.e,P:P};}
+function donutSvg(P,base,sz,R,r,sel){var c=sz/2,s='<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 '+sz+' '+sz+'" aria-hidden="true">',nz=P.filter(function(p){return p.v>0;});
+  if(!base||!nz.length)return s+'<circle class="r-empty" cx="'+c+'" cy="'+c+'" r="'+((R+r)/2)+'" stroke-width="'+(R-r)+'"/></svg>';
+  var a=0;
+  nz.forEach(function(p){var RR=p.k===sel?R+5:R;
+    if(nz.length===1){s+='<path class="f-'+p.k+'" data-pk="'+p.k+'" fill-rule="evenodd" d="'+ringPath(c,c,RR,r)+'"/>';return;}
+    var b=a+p.v/base*Math.PI*2;s+='<path class="seg f-'+p.k+'" data-pk="'+p.k+'" d="'+arcPath(c,c,RR,r,a,b)+'"/>';a=b;});
+  return s+'</svg>';}
+
+var pieSid=null,pieSel=null;
+function showPie(sid,focusK){var L=siteNets(),k=-1;L.forEach(function(r,i){if(r.s.id===sid)k=i;});
+  if(k<0){$("pieSheet").hidden=true;return;}
+  if(pieSid!==sid)pieSel=null;pieSid=sid;
+  var r=L[k],c=client(r.s.clientId),pp=pieParts(r),base=pp.base,sel=null,lb=pp.loss?"支出":"売上";
+  pp.P.forEach(function(p){if(p.k===pieSel&&p.v>0)sel=p;});
+  var h='<div class="pie-hd"><button class="x" data-pnav="'+(k-1)+'" aria-label="前の現場"'+(k>0?'':' disabled')+'>‹</button>'+
+    '<div class="pie-t"><b>'+esc(r.s.name)+'</b><small>'+(c?esc(c.name)+"・":"")+'これまでの合計（'+(k+1)+'/'+L.length+'）</small></div>'+
+    '<button class="x" data-pnav="'+(k+1)+'" aria-label="次の現場"'+(k<L.length-1?'':' disabled')+'>›</button></div>';
+  if(base){
+    h+='<p class="pie-cap">'+(pp.loss?"支出（外注費＋経費）の内わけ":"売上の内わけ")+'</p>'+
+      '<div class="pie-fig" role="img" aria-label="'+esc(r.s.name)+'の'+lb+'の内わけ：'+pp.P.map(function(p){return p.nm+" "+yen(p.v)+" "+(pct(p.v,base)||"0%");}).join("、")+'">'+
+      donutSvg(pp.P,base,220,100,62,sel&&sel.k)+'<div class="pie-c">'+
+      (sel?'<small>'+sel.nm+'</small><b>'+yen(sel.v)+'</b><em>'+lb+'の'+pct(sel.v,base)+'</em>'
+          :'<small>'+lb+'</small><b>'+yen(base)+'</b><em>'+(pp.loss?"外注費＋経費":"税抜")+'</em>')+'</div></div>';
+  }else h+='<p class="note" style="text-align:center;margin:16px 0">まだ金額がありません（日当が未入力の外注さんの出面だけ、など）。</p>';
+  if(pp.loss)h+='<div class="ploss">'+koiImg("worried","")+'<span>赤字 −'+yen(-r.n)+'<small>売上 '+yen(r.e)+' より、外注費と経費の合計 '+yen(r.w+r.x)+' のほうが多いので、利益の部分は出せません。</small></span></div>';
+  h+='<div class="plg">'+pp.P.map(function(p){var on=sel&&sel.k===p.k;
+      return '<button data-pk="'+p.k+'" aria-pressed="'+(on?"true":"false")+'"'+(on?' class="on"':'')+(p.v>0&&base?'':' aria-disabled="true"')+'><i class="b-'+p.k+'"></i><span>'+p.nm+(p.tag?'<small>（'+p.tag+'）</small>':'')+'</span><span class="v">'+yen(p.v)+'</span><span class="p">'+(base?pct(p.v,base)||"0%":"")+'</span></button>';}).join("")+
+    '<div class="ptot"><span></span><span>'+(pp.loss?"支出の合計":"売上（税抜）")+'</span><span class="v">'+yen(base)+'</span><span class="p">'+(base?"100%":"")+'</span></div>'+
+    (pp.loss?'<div class="ptot" style="border-top:0;margin-top:0"><span></span><span>売上（税抜）'+(r.e?'':'<small>（未入力）</small>')+'</span><span class="v">'+yen(r.e)+'</span><span class="p"></span></div>':'')+'</div>';
+  h+='<p class="pform"><span>売上 '+yen(r.e)+'</span>'+(pp.P.some(function(p){return p.k==="w";})?' <span>− 外注費 '+yen(r.w)+'</span>':'')+' <span>− 経費 '+yen(r.x)+'</span> <span>＝ 利益 '+(r.n<0?'−':'')+yen(Math.abs(r.n))+'</span></p>';
+  $("pieBody").innerHTML=h;$("pieSheet").hidden=false;
+  if(focusK){var fb=$("pieBody").querySelector('button[data-pk="'+focusK+'"]');if(fb)fb.focus({preventScroll:true});}}
+$("pieBody").addEventListener("click",function(e){
+  var n=e.target.closest("[data-pnav]");if(n){if(!n.disabled){var t=siteNets()[+n.dataset.pnav];if(t){pieSel=null;showPie(t.s.id);}}return;}
+  var p=e.target.closest("[data-pk]");if(!p||p.getAttribute("aria-disabled")==="true")return;
+  pieSel=pieSel===p.dataset.pk?null:p.dataset.pk;showPie(pieSid,p.tagName==="BUTTON"?p.dataset.pk:null);});
+/* 開いたらシートの中へ、閉じたら元の行へフォーカスを戻す（キーボードでも使えるように） */
+var pieFrom=null;
+function openPie(b){pieSel=null;pieSid=null;pieFrom=b;showPie(b.dataset.pie);$("pieBox").focus({preventScroll:true});}
+function closePie(){$("pieSheet").hidden=true;if(pieFrom&&document.body.contains(pieFrom))pieFrom.focus({preventScroll:true});pieFrom=null;}
+$("pieClose").onclick=closePie;
+$("pieSheet").addEventListener("click",function(e){if(e.target===this)closePie();});
+$("pieSheet").addEventListener("keydown",function(e){if(e.key==="Escape")closePie();});
+$("siteNet").addEventListener("click",function(e){var b=e.target.closest("[data-pie]");if(b)openPie(b);});
+$("siteNet").addEventListener("keydown",function(e){var b=e.target.closest&&e.target.closest("[data-pie]");if(b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openPie(b);}});
+$("sumGoG").onclick=function(){show("exp");$("gTitle").scrollIntoView({block:"start"});};
+
+/* 経費のグラフ：月ごとの棒（外注費があれば上に重ねる）・1年の合計・何に使ったか・年ごとの合計・数字の表 */
+var gY="",gM=0;
+function gYears(){var o={};o[String(new Date().getFullYear())]=1;S.expenses.forEach(function(x){o[x.date.slice(0,4)]=1;});S.wdays.forEach(function(r){o[r.date.slice(0,4)]=1;});return Object.keys(o).sort();}
+function gMonths(y){var a=[];for(var m=1;m<=12;m++){var ym=y+"-"+pad(m);a.push({m:m,x:expTotalOf(ym),w:wMonth(ym)});}return a;}
+function colChart(ms,showW){
+  var W=Math.max(240,Math.round($("gPlot").clientWidth)||320),L=36,R=6,T=24,PH=130,B=26,H=T+PH+B,b0=T+PH;
+  var tv=function(d){return d.x+(showW?d.w:0);};
+  var max=Math.max.apply(null,ms.map(tv)),st=niceStep(max),top=Math.ceil(max/st)*st;
+  var pw=W-L-R,sl=pw/12,bw=Math.min(18,Math.max(6,Math.floor(sl*0.6)));
+  var Y=function(v){return b0-v/top*PH;};
+  var s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'">';
+  if(gM)s+='<rect class="gsel" x="'+f1(L+sl*(gM-1)+1)+'" y="2" width="'+f1(sl-2)+'" height="'+(H-4)+'" rx="8"/>';
+  for(var v=st;v<=top+0.5;v+=st){var yy=Math.round(Y(v))+0.5;s+='<line class="gg" x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'"/>';}
+  for(v=0;v<=top+0.5;v+=st)s+='<text class="gt" x="'+(L-6)+'" y="'+(Math.round(Y(v))+4)+'" text-anchor="end">'+axf(v)+'</text>';
+  ms.forEach(function(d,i){var x0=L+sl*i+(sl-bw)/2,hx=d.x/top*PH,ht=tv(d)/top*PH,up=showW&&d.w>0;
+    if(d.x>0){var hh=Math.max(1.5,hx);s+=up?'<rect class="f-x" x="'+f1(x0)+'" y="'+f1(b0-hh)+'" width="'+bw+'" height="'+f1(hh)+'"/>':'<path class="f-x" d="'+rtop(x0,b0-hh,bw,hh,4)+'"/>';}
+    if(up){var bot=b0-(d.x>0?Math.max(1.5,hx)+2:0),tp=Math.min(b0-ht,bot-1.5);s+='<path class="f-w" d="'+rtop(x0,tp,bw,bot-tp,4)+'"/>';}
+    s+='<text class="gm'+(d.m===gM?' on':'')+'" x="'+f1(L+sl*i+sl/2)+'" y="'+(H-8)+'" text-anchor="middle">'+d.m+'</text>';});
+  s+='<line class="gb" x1="'+L+'" x2="'+(W-R)+'" y1="'+(b0+0.5)+'" y2="'+(b0+0.5)+'"/>';
+  /* 数字は選んだ月（選んでいないときは一番多い月）にだけ出す */
+  var lab=gM;if(!lab){var mi=0;ms.forEach(function(d,i){if(tv(d)>tv(ms[mi]))mi=i;});lab=ms[mi].m;}
+  var ld=ms[lab-1];if(tv(ld)>0){var lx=Math.min(Math.max(L+sl*(lab-1)+sl/2,L+18),W-R-18);s+='<text class="gv" x="'+f1(lx)+'" y="'+f1(Y(tv(ld))-6)+'" text-anchor="middle">'+manf(tv(ld))+'</text>';}
+  ms.forEach(function(d,i){s+='<rect class="ghit" data-gm="'+d.m+'" x="'+f1(L+sl*i)+'" y="0" width="'+f1(sl)+'" height="'+H+'" tabindex="0" role="button" aria-pressed="'+(d.m===gM?"true":"false")+'" aria-label="'+d.m+'月 経費 '+yen(d.x)+(showW?' 外注費 '+yen(d.w):'')+'"></rect>';});
+  return s+'</svg>';}
+function renderGraph(){
+  var ys=gYears();if(ys.indexOf(gY)<0){gY=String(new Date().getFullYear());gM=0;}
+  var k=ys.indexOf(gY);$("gPrev").disabled=k<=0;$("gNext").disabled=k>=ys.length-1;
+  $("gYear").textContent=gY+"年";
+  var ms=gMonths(gY),tx=0,tw=0;ms.forEach(function(d){tx+=d.x;tw+=d.w;});
+  var showW=tw>0,emp=!(tx||tw);
+  $("gEmpty").hidden=!emp;$("gBody").hidden=emp;
+  if(emp){$("gEmpty").innerHTML=koiImg("sleep","koi-sleep")+'<p class="note">'+gY+'年の経費はまだありません。</p>';$("gNote").hidden=true;return;}
+  $("gNote").hidden=!showW;
+  var now=new Date(),nm=gY===String(now.getFullYear())?now.getMonth()+1:12;
+  $("gHeroL").textContent=gY+"年の経費（1年の合計）";
+  $("gHero").textContent=yen(tx);
+  $("gHeroS").innerHTML='1か月あたり 約'+yen(Math.round(tx/nm))+'（'+(nm===12?'12か月':'1〜'+nm+'月')+'で割った額）'+(showW?'<br>外注費 <b>'+yen(tw)+'</b>・経費とあわせて <b>'+yen(tx+tw)+'</b>':'');
+  var yr=ys.map(function(y){return {y:y,x:S.expenses.filter(function(e){return e.date.slice(0,4)===y;}).reduce(function(t,e){return t+e.amount;},0),w:wTotal(S.wdays.filter(function(r){return r.date.slice(0,4)===y;}))};})
+    .filter(function(r){return r.x+r.w>0;});
+  $("gLg").hidden=!(showW||(yr.length>1&&yr.some(function(r){return r.w>0;})));
+  $("gPlot").innerHTML=colChart(ms,showW);
+  var sel=gM?ms[gM-1]:null;
+  $("gRead").innerHTML=sel?'<b>'+gM+'月</b><span>経費 '+yen(sel.x)+'</span>'+(showW?'<span>外注費 '+yen(sel.w)+'</span><span>合計 '+yen(sel.x+sel.w)+'</span>':'')+'<button class="link" id="gAll">1年ぜんぶに戻す</button>'
+    :'<span class="note" style="margin:0">棒をタップすると、その月の数字と内わけが出ます。</span>';
+  if($("gAll"))$("gAll").onclick=function(){gM=0;renderGraph();};
+  var pre=gM?gY+"-"+pad(gM):gY,by={};
+  S.expenses.forEach(function(x){if(x.date.slice(0,pre.length)===pre)by[x.cat]=(by[x.cat]||0)+x.amount;});
+  var rows=Object.keys(by).map(function(c){return {n:c,v:by[c],k:"x"};}),wv=sel?sel.w:tw;
+  if(showW&&wv>0)rows.push({n:"外注費",v:wv,k:"w"});
+  rows.sort(function(a,b){return b.v-a.v;});
+  var tot=rows.reduce(function(t,r){return t+r.v;},0),mx=rows.length?rows[0].v:0;
+  $("gCatT").textContent="何に使った？（"+(gM?gM+"月":gY+"年")+"）";
+  $("gCats").innerHTML=rows.length?rows.map(function(r){return '<div class="gbar"><span class="nm">'+esc(r.n)+'</span><span class="tr"><span class="in" style="width:'+f1(r.v/mx*100)+'%"><i class="b-'+r.k+'"></i></span></span><span class="v">'+yen(r.v)+'<small>'+pct(r.v,tot)+'</small></span></div>';}).join("")
+    :'<p class="note">この月の経費はありません。</p>';
+  $("gYrs").hidden=yr.length<2;
+  if(yr.length>1){var ym=Math.max.apply(null,yr.map(function(r){return r.x+r.w;}));
+    $("gYrList").innerHTML=yr.slice().reverse().map(function(r){var t=r.x+r.w;
+      return '<button class="gbar'+(r.y===gY?' on':'')+'" data-gy="'+r.y+'" aria-pressed="'+(r.y===gY?"true":"false")+'"><span class="nm">'+r.y+'年</span><span class="tr"><span class="in" style="width:'+f1(t/ym*100)+'%">'+(r.x?'<i class="b-x" style="flex:'+r.x+' 1 0"></i>':'')+(r.w?'<i class="b-w" style="flex:'+r.w+' 1 0"></i>':'')+'</span></span><span class="v">'+yen(t)+(r.w?'<small>外注費 '+yen(r.w)+'</small>':'')+'</span></button>';}).join("");}
+  $("gTbl").innerHTML='<thead><tr><th>月</th><th>経費</th>'+(showW?'<th>外注費</th><th>合計</th>':'')+'</tr></thead><tbody>'+ms.map(function(d){return '<tr'+(d.m===gM?' class="on"':'')+'><td>'+d.m+'月</td><td>'+yen(d.x)+'</td>'+(showW?'<td>'+yen(d.w)+'</td><td>'+yen(d.x+d.w)+'</td>':'')+'</tr>';}).join("")+
+    '</tbody><tfoot><tr><td>合計</td><td>'+yen(tx)+'</td>'+(showW?'<td>'+yen(tw)+'</td><td>'+yen(tx+tw)+'</td>':'')+'</tr></tfoot>';}
+function gPick(m,kb){gM=gM===m?0:m;renderGraph();if(kb){var t=$("gPlot").querySelector('[data-gm="'+m+'"]');if(t)t.focus();}}
+$("gPlot").addEventListener("click",function(e){var t=e.target.closest("[data-gm]");if(t)gPick(+t.dataset.gm,false);});
+$("gPlot").addEventListener("keydown",function(e){var t=e.target.closest&&e.target.closest("[data-gm]");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();gPick(+t.dataset.gm,true);}});
+$("gPrev").onclick=function(){var ys=gYears(),k=ys.indexOf(gY);if(k>0){gY=ys[k-1];gM=0;renderGraph();}};
+$("gNext").onclick=function(){var ys=gYears(),k=ys.indexOf(gY);if(k<ys.length-1){gY=ys[k+1];gM=0;renderGraph();}};
+$("gYrList").addEventListener("click",function(e){var b=e.target.closest("[data-gy]");if(b){gY=b.dataset.gy;gM=0;renderGraph();}});
+var gRz=0;window.addEventListener("resize",function(){clearTimeout(gRz);gRz=setTimeout(function(){if(curV==="exp")renderGraph();},150);});
+
 /* ---------- 経費 ---------- */
 function expTotalOf(ym){return S.expenses.filter(function(x){return x.date.slice(0,7)===ym;}).reduce(function(t,x){return t+x.amount;},0);}
 var selCat=null, selPay=null, ePend="";
@@ -1534,6 +1786,7 @@ function renderExp(){
   S.days.forEach(function(d){ys[d.date.slice(0,4)]=1;});S.expenses.forEach(function(x){ys[x.date.slice(0,4)]=1;});
   var cur=$("csvYear").value||String(ty);
   $("csvYear").innerHTML=Object.keys(ys).sort().reverse().map(function(y){return '<option value="'+y+'"'+(y===cur?" selected":"")+'>'+y+'年</option>';}).join("");
+  renderGraph();
 }
 $("eDate").addEventListener("change",renderExp);
 $("eAdd").onclick=function(){var a=Math.round(+$("eAmt").value), date=$("eDate").value||today();
