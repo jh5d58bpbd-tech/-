@@ -491,6 +491,35 @@ button.gbar.on{background:var(--soft)}
 /* 請求書はきちんとした見た目のまま */
 .inv{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-weight:400;border-radius:8px;box-shadow:none}
 @media print{header,nav,.recbar{display:none!important}.inv{box-shadow:none;border:0}html,body{background:#fff!important}}
+/* ===== v18 使いやすさ ===== */
+.btn.qk{display:flex;flex-direction:column;align-items:center;gap:1px;margin:0 0 12px;padding:13px 16px 12px;font-size:21px}
+.btn.qk small{display:block;max-width:100%;font-size:12.5px;font-weight:700;letter-spacing:0;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn.qk.done{background:var(--mint);color:#1f7a5a;box-shadow:0 4px 0 #bfe6d5;font-size:18px}
+.qkbox{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
+.qkbox>p.qk-h{font-size:19px;font-weight:800;margin:0 0 2px}
+.qkbox label{margin-top:12px}
+.qkbox .grid .chip{padding:11px 6px}
+.qkbox .nk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.qkbox .nk .chip{padding:11px 0;font-size:16px}
+.qkbox .wa{grid-template-columns:repeat(2,1fr)}
+.qk-had{background:var(--butter);border-radius:12px;padding:8px 10px;margin:8px 0 0;font-size:13px;font-weight:700;line-height:1.5}
+.qk-ft{position:sticky;bottom:0;z-index:1;background:#fff;margin:14px -18px -18px;padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:2px solid var(--line)}
+.qkbox #qkGo{margin:0;font-size:19px;padding:12px 14px}
+.qkbox #qkGo small{display:block;font-size:12px;font-weight:700;letter-spacing:0;opacity:.95;margin-top:1px;white-space:normal}
+.qkbox .mrow{margin-top:10px}
+.qkbox .mrow .btn{padding:10px 8px;font-size:15px}
+.btn.xl small{display:block;font-size:12.5px;font-weight:700;letter-spacing:0;opacity:.95;margin-top:2px}
+/* PDF用：画面の外にA4の幅で並べ直す（スマホの縦並びではなく、印刷と同じ並び） */
+.pdfwrap{position:fixed;left:-12000px;top:0;width:726px;background:#fff;z-index:-1;pointer-events:none}
+.pdfwrap .inv{width:726px;border:0;border-radius:0;padding:0;font-size:12.67px;box-shadow:none}
+.pdfwrap .inv-top{grid-template-columns:46% 1fr;gap:0 9%;padding:0 0 0 5%}
+.pdfwrap .inv-from{justify-self:stretch;min-width:0}
+.pdfwrap .inv-items .c1{width:26.6%}.pdfwrap .inv-items .c2{width:23.4%}.pdfwrap .inv-items .c3{width:8.6%}.pdfwrap .inv-items .c4{width:10.8%}.pdfwrap .inv-items .c5{width:10.8%}.pdfwrap .inv-items .c6{width:19.8%}
+.pdfwrap .inv-items th,.pdfwrap .inv-items td{padding:5px;white-space:normal;overflow-wrap:anywhere}
+.pdfwrap .inv-items .r{white-space:nowrap}
+.pdfwrap .inv-sum{width:50%}
+.pdfwrap .noprint{display:none!important}
+.qkbox .mrow .btn{margin:0}
 </style>
 </head>
 <body>
@@ -514,6 +543,7 @@ button.gbar.on{background:var(--soft)}
     <div class="onb-ft"><button class="link" id="onbDemo">先にお試しデータで見てみる</button><img class="koi onb-ch" id="onbCh" alt="恋太郎" hidden></div>
   </div>
   <div id="recMain">
+  <button class="btn qk" id="qkBtn" type="button"><span id="qkT">今日の出面を記録</span><small id="qkS"></small></button>
   <button class="today" id="todayBox" type="button">
     <span class="td-d"><b>今日</b><small id="tdDate"></small></span>
     <span class="td-l"><span class="td-r" id="tdMe"></span><span class="td-r w" id="tdW"></span></span>
@@ -813,6 +843,17 @@ button.gbar.on{background:var(--soft)}
 </nav>
 <div class="toast" id="toast"></div>
 <div class="modal" id="paySheet" hidden><div class="mbox" role="dialog" aria-modal="true" aria-label="入金済みにする"><p id="payMsg"></p><label for="payDate">入金日</label><input type="date" id="payDate"><div class="mrow" style="margin-top:14px"><button class="btn ghost" id="payNo" style="margin:0">やめる</button><button class="btn" id="payYes" style="margin:0">入金済みにする</button></div></div></div>
+<div class="modal" id="qkSheet" hidden><div class="mbox qkbox" id="qkBox" role="dialog" aria-modal="true" aria-labelledby="qkTitle" tabindex="-1">
+  <p class="qk-h" id="qkTitle">今日の出面</p>
+  <p class="note" id="qkNote" style="margin:0"></p>
+  <div class="qk-had" id="qkHad" hidden></div>
+  <label>現場</label><div class="grid" id="qkSites"></div>
+  <label>自分の人工</label><div class="nk" id="qkMe"></div>
+  <div id="qkWBox"><label>外注さん（タップで入れる・外す）</label><div class="grid" id="qkWs"></div>
+    <div id="qkWaBox"><label>外注さんの日数</label><div class="nk wa" id="qkWa"></div></div></div>
+  <div class="qk-ft"><button class="btn" id="qkGo">この内容で記録する<small id="qkGoS"></small></button>
+  <div class="mrow"><button class="btn ghost" id="qkNo">やめる</button><button class="btn ghost" id="qkMore">細かく入れる</button></div></div>
+</div></div>
 <datalist id="unitList"><option value="式"><option value="人工"><option value="日"><option value="m"><option value="㎡"><option value="枚"><option value="本"><option value="箇所"><option value="時間"><option value="台"></datalist>
 <div class="modal" id="pieSheet" hidden><div class="mbox" id="pieBox" role="dialog" aria-modal="true" aria-label="現場の円グラフ" tabindex="-1"><div id="pieBody"></div><button class="btn ghost" id="pieClose">閉じる</button></div></div>
 <div class="modal" id="memoSheet" hidden><div class="mbox"><div id="memoBody"></div><button class="btn ghost" id="memoClose">閉じる</button></div></div>
@@ -1090,6 +1131,70 @@ function renderHome(){
   var rows=cdRows();$("hmCd").hidden=!rows.length;
   $("hmCd").innerHTML=rows.map(function(r){return '<button class="cd'+(r.n<=3?' hot':'')+'" type="button" data-cd="'+r.go+'" data-id="'+esc(r.id)+'"><span class="k">'+r.k+'</span><span class="w">'+esc(r.w)+'</span><span class="r">'+leftTxt(r.n)+'</span></button>';}).join("");}
 function goSumList(){show("sum");$("sumList").scrollIntoView({block:"center"});}
+/* ---------- 今日の出面をすぐ記録（v18）：前回の現場・人工・外注さんを最初から選んでおき、確かめて押すだけ ---------- */
+var qk=null,QKN=[0,0.5,1,1.5,2,3];
+function qkLast(){var t=today(),me=null,wd="";
+  S.days.forEach(function(d){if(d.date<t&&site(d.siteId)&&(!me||d.date>=me.date))me=d;});
+  S.wdays.forEach(function(r){if(r.date<t&&site(r.siteId)&&worker(r.workerId)&&r.date>wd)wd=r.date;});
+  var wl=wd?S.wdays.filter(function(r){return r.date===wd&&site(r.siteId)&&worker(r.workerId);}):[];
+  return {me:me,wl:wl};}
+function qkToday(){var t=today(),my=S.days.filter(function(d){return d.date===t;}),wl=S.wdays.filter(function(r){return r.date===t;}),ppl={};
+  wl.forEach(function(r){ppl[r.workerId]=1;});
+  var parts=my.map(function(d){var s=site(d.siteId);return (s?s.name:"（削除した現場）")+" "+d.ninku+"人工";});
+  if(wl.length)parts.push("外注"+Object.keys(ppl).length+"人");
+  return {n:my.length+wl.length,txt:parts.join("・")};}
+function qkSum(L){var s=site(L.me?L.me.siteId:(L.wl[0]&&L.wl[0].siteId)),parts=[];
+  if(s)parts.push(s.name);if(L.me)parts.push(L.me.ninku+"人工");
+  if(L.wl.length){var ns=[];L.wl.forEach(function(r){var n=wName(r);if(ns.indexOf(n)<0)ns.push(n);});parts.push("外注 "+(ns.length>2?ns.length+"人":ns.join("・")));}
+  return parts.join("・");}
+function renderQkBtn(){var td=qkToday(),L=qkLast(),b=$("qkBtn");
+  b.classList.toggle("done",td.n>0);
+  $("qkT").textContent=td.n?"今日の出面 ✓ 記録済み":"今日の出面を記録";
+  $("qkS").textContent=td.n?td.txt+"｜追加するときはタップ":(L.me||L.wl.length)?"前回と同じ："+qkSum(L):"現場と人工を選んで記録";}
+function openQk(){if(!S.sites.length){toast("先に現場を追加してください");return;}
+  var L=qkLast(),ss=sitesByRecent(),sid=L.me?L.me.siteId:L.wl.length?L.wl[0].siteId:ss[0].id;
+  var ws=[];L.wl.forEach(function(r){if(ws.indexOf(r.workerId)<0)ws.push(r.workerId);});
+  qk={site:sid,nk:L.me?L.me.ninku:(L.wl.length&&S.days.length===0?0:1),ws:ws,wa:L.wl.length?L.wl[0].amount:1};
+  if(QKN.indexOf(qk.nk)<0)qk.nk=1;
+  var td=qkToday();
+  $("qkTitle").textContent="今日の出面　"+jp(today());
+  $("qkNote").textContent=(L.me||L.wl.length)?"前回と同じ内容です。変わらなければ、そのまま記録できます。":"現場と人工を選んで記録します。";
+  $("qkHad").hidden=!td.n;if(td.n)$("qkHad").textContent="今日はもう記録があります（"+td.txt+"）。記録すると追加になります。";
+  renderQk();$("qkSheet").hidden=false;$("qkBox").scrollTop=0;$("qkBox").focus();}
+function renderQk(){var ss=sitesByRecent(),top=[site(qk.site)].concat(ss.filter(function(s){return s.id!==qk.site;})).slice(0,4);
+  $("qkSites").innerHTML=top.map(function(s){var c=client(s.clientId);return '<button class="chip'+(s.id===qk.site?' sel':'')+'" data-qs="'+s.id+'" aria-pressed="'+(s.id===qk.site)+'">'+esc(s.name)+'<small>'+esc(c?c.name:"")+'</small></button>';}).join("")+
+    (ss.length>4?'<p class="note" style="grid-column:1/-1;margin:0;font-size:12px">ほかの現場は「細かく入れる」から</p>':'');
+  $("qkMe").innerHTML=QKN.map(function(n){return '<button class="chip'+(n===qk.nk?' sel':'')+'" data-qn="'+n+'" aria-pressed="'+(n===qk.nk)+'">'+(n?n:'なし')+'</button>';}).join("");
+  $("qkWBox").hidden=!S.workers.length;
+  $("qkWs").innerHTML=S.workers.map(function(w){var on=qk.ws.indexOf(w.id)>=0;return '<button class="chip'+(on?' sel':'')+'" data-qw="'+w.id+'" aria-pressed="'+on+'">'+(on?'✓ ':'')+esc(w.name)+'</button>';}).join("");
+  $("qkWaBox").hidden=!qk.ws.length;
+  $("qkWa").innerHTML=[1,0.5].map(function(a){return '<button class="chip'+(a===qk.wa?' sel':'')+'" data-qa="'+a+'">'+amtLabel(a)+'</button>';}).join("");
+  var s=site(qk.site),parts=[];if(qk.nk)parts.push("自分 "+qk.nk+"人工");
+  if(qk.ws.length)parts.push("外注 "+qk.ws.map(function(id){return worker(id).name;}).join("・")+"（"+amtLabel(qk.wa)+"）");
+  $("qkGoS").textContent=(s?s.name:"")+"｜"+(parts.length?parts.join("・"):"何も選んでいません");}
+function closeQk(){$("qkSheet").hidden=true;qk=null;}
+$("qkBtn").onclick=openQk;
+$("qkNo").onclick=closeQk;
+$("qkSheet").addEventListener("click",function(e){if(e.target===this){closeQk();return;}
+  var b=e.target.closest("[data-qs],[data-qn],[data-qw],[data-qa]");if(!b||!qk)return;
+  if(b.dataset.qs)qk.site=b.dataset.qs;else if(b.dataset.qn!=null)qk.nk=+b.dataset.qn;else if(b.dataset.qa)qk.wa=+b.dataset.qa;
+  else{var i=qk.ws.indexOf(b.dataset.qw);if(i<0)qk.ws.push(b.dataset.qw);else qk.ws.splice(i,1);}
+  renderQk();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("qkSheet").hidden)closeQk();});
+$("qkMore").onclick=function(){if(qk){selSite=qk.site;if(qk.nk)selNk=qk.nk;selW=qk.ws.slice();selWa=qk.wa;}closeQk();$("recDate").value=today();recWho="me";renderRec();
+  var el=$("siteChips");window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-120);};
+$("qkGo").onclick=function(){if(!qk)return;var s=site(qk.site);if(!s){toast("現場を選んでください");return;}
+  if(!qk.nk&&!qk.ws.length){toast("自分の人工か外注さんを選んでください");return;}
+  var date=today(),c=client(s.clientId),ids=[],skip=[],did=[];
+  if(qk.nk){if(c&&invoiceFor(c.id,periodKey(date,c.close)))skip.push("自分（請求書を作成済みの締め）");
+    else{var id=uid();ids.push(id);S.days.push({id:id,date:date,siteId:s.id,ninku:qk.nk,unit:unitOf(s),ot:0,otUnit:0});did.push(qk.nk+"人工");}}
+  var wn=[];qk.ws.forEach(function(wid){var w=worker(wid);if(!w)return;if(wPaid(w.id,wKey(date))){skip.push(w.name+"さん（支払い済みの締め）");return;}
+    var id=uid();ids.push(id);S.wdays.push({id:id,date:date,siteId:s.id,workerId:w.id,amount:qk.wa,ot:0,daily:w.daily||0,otRate:0});wn.push(w.name);});
+  if(wn.length)did.push("外注 "+wn.join("・")+"（"+amtLabel(qk.wa)+"）");
+  if(!ids.length){toast("記録できませんでした："+skip.join("、"));return;}
+  s.used=Date.now();selSite=s.id;closeQk();save();renderRec();
+  undoToast("今日の出面を記録しました："+s.name+" "+did.join("・")+(skip.length?"（"+skip.join("、")+"は除く）":""),
+    function(){S.days=S.days.filter(function(d){return ids.indexOf(d.id)<0;});S.wdays=S.wdays.filter(function(r){return ids.indexOf(r.id)<0;});});};
 $("hmUnpaid").onclick=goSumList;$("hmLate").onclick=goSumList;
 $("hmCd").addEventListener("click",function(e){var b=e.target.closest("[data-cd]");if(!b)return;var g=b.dataset.cd,id=b.dataset.id;
   if(g==="wpay"){wpSel=id;show("sum");$("wpTitle").scrollIntoView({block:"start"});return;}
@@ -1205,6 +1310,7 @@ function renderRec(){
   renderOnb();
   renderToday();
   renderHome();
+  renderQkBtn();
   var sc=$("siteChips");
   var addChip='<button class="chip add" id="nsOpen" data-new="1">＋ 新しい現場<small>名前を入れて追加</small></button>';
   var ss=sitesByRecent();
@@ -1556,13 +1662,15 @@ function renderInv(){
     rows:[["工事名",names.join("、")],["対象期間",sl(r.from)+"〜"+sl(r.to)],["工事場所",addrs.join("、")],["御請求日",sl(issued)],["お支払期限",sl(due)]],
     amountLabel:"御請求金額（税込）",total:total,col2:"日付",items:rows,sub:sub,tax:tax,note:me.bank?'お振込先：'+esc(me.bank):''});
   var st=status(c.id,invSel.key);
-  $("invTop").innerHTML='<button class="btn xl" id="printBtn" style="margin:0 0 6px">PDFで保存する</button>'+
-    '<p class="note" style="margin:0 0 12px">保存したPDFは、LINEやメールでそのまま元請に送れます。</p>';
+  $("invTop").innerHTML='<button class="btn xl" id="pdfBtn" style="margin:0 0 6px">PDFにして送る<small>LINE・メールなど、送る相手を選べます</small></button>'+
+    '<p class="note" style="margin:0 0 12px">PDFのファイルを作って、スマホの「送る」画面を出します。送る画面が出ない機種では、ファイルとして保存します。</p>';
   $("invActions").innerHTML=payBox(inv,due,st,inv?jpFull(inv.issued)+' に請求済み':'')+
-    '<button class="btn ghost" id="shareBtn">LINEなどで金額と内容を送る</button>'+
+    '<button class="btn ghost" id="shareBtn">LINEなどで金額と内容を文で送る</button>'+
+    '<button class="btn ghost" id="printBtn">印刷する</button>'+
     (st[0]==="run"?'<p class="note" style="margin-top:10px">この締めはまだ途中です（締め日：'+jpFull(r.to)+'）。</p>':'')+
-    '<p class="note">PDFにするには、印刷の画面で「PDFとして保存」を選びます（スマホは共有ボタン→プリント→PDF）。URLで開いた画面では印刷が動かないことがあります。そのときは、この請求書の画面をスクリーンショットで見てください。</p>';
+    '<p class="note">紙に印刷するときは「印刷する」から（印刷の画面で「PDFとして保存」もできます）。</p>';
   $("printBtn").onclick=function(){window.print();};
+  $("pdfBtn").onclick=function(){sendPdf("請求書",no);};
   var shareText=c.name+" 御中\n請求書番号："+no+"\n対象期間："+jpFull(r.from)+"〜"+jpFull(r.to)+"\nご請求金額："+yen(total)+"（税込）\nお支払期限："+jpFull(due)+(me.bank?"\nお振込先："+me.bank:"")+"\n請求書のPDFもお送りします。"+(me.name?"\n"+me.name:"");
   $("shareBtn").onclick=function(){
     if(navigator.share){navigator.share({title:"請求書 "+no,text:shareText}).catch(function(e){if(e&&e.name!=="AbortError")fallbackShare();});}
@@ -1578,6 +1686,78 @@ function renderInv(){
       undoToast("請求済みにしました",function(){S.invoices=S.invoices.filter(function(i){return i!==ni;});});});
 }
 function sl(x){if(!x)return "";var d=parse(x);return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate();}
+/* ---------- PDF（v18）：画面の書類をA4の大きさで絵にして、PDFのファイルを作る。外のサービス・ライブラリは使わない ---------- */
+var PDF_W=726,PDF_H=1047,PDF_K=2; /* A4の内側（左右9mm・上下10mmの余白）を画面の点で。2倍の細かさで描く */
+function pdfPaint(el,y0,y1,label){
+  var r0=el.getBoundingClientRect(),W=PDF_W,H=label?PDF_H:y1-y0,k=PDF_K;
+  var cv=document.createElement("canvas");cv.width=W*k;cv.height=Math.ceil(H*k);var g=cv.getContext("2d");
+  g.scale(k,k);g.fillStyle="#fff";g.fillRect(0,0,W,H);g.translate(0,-y0);
+  var rg=document.createRange();
+  function px(v){return parseFloat(v)||0;}
+  function box(x,y,w,h,r){g.beginPath();if(r>0){r=Math.min(r,w/2,h/2);g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.arcTo(x+w,y,x+w,y+r,r);g.lineTo(x+w,y+h-r);g.arcTo(x+w,y+h,x+w-r,y+h,r);
+      g.lineTo(x+r,y+h);g.arcTo(x,y+h,x,y+h-r,r);g.lineTo(x,y+r);g.arcTo(x,y,x+r,y,r);g.closePath();}else g.rect(x,y,w,h);}
+  function clear(c){return !c||c==="transparent"||/rgba\([^)]*,\s*0\)$/.test(c);}
+  function text(t){var s=t.data;if(!/\S/.test(s))return;var cs=getComputedStyle(t.parentElement);
+    g.font=cs.fontStyle+" "+cs.fontWeight+" "+cs.fontSize+" "+cs.fontFamily;g.fillStyle=cs.color;g.textBaseline="alphabetic";
+    var m=g.measureText("国"),asc=m.fontBoundingBoxAscent,dsc=m.fontBoundingBoxDescent;
+    for(var i=0;i<s.length;i++){var cc=s.charCodeAt(i),n=(cc>=0xD800&&cc<0xDC00&&i+1<s.length)?2:1,ch=s.substr(i,n);
+      if(!/\s/.test(ch)){rg.setStart(t,i);rg.setEnd(t,i+n);var q=rg.getClientRects()[0];
+        if(q&&q.width>0){var top=q.top-r0.top,bl=(asc>0)?top+(q.height-(asc+dsc))/2+asc:top+q.height*0.8;
+          if(top<y1&&top+q.height>y0)g.fillText(ch,q.left-r0.left,bl);}}
+      i+=n-1;}}
+  (function walk(n){
+    if(n.nodeType===3){text(n);return;}if(n.nodeType!==1)return;
+    var cs=getComputedStyle(n);if(cs.display==="none"||cs.visibility==="hidden")return;
+    var b=n.getBoundingClientRect(),x=b.left-r0.left,y=b.top-r0.top,w=b.width,h=b.height;
+    if(y<y1&&y+h>y0){
+      if(!clear(cs.backgroundColor)){g.fillStyle=cs.backgroundColor;box(x,y,w,h,px(cs.borderTopLeftRadius));g.fill();}
+      var cell=(n.tagName==="TD"||n.tagName==="TH"),col=cell&&getComputedStyle(n.closest("table")).borderCollapse==="collapse";
+      ["Top","Right","Bottom","Left"].forEach(function(sd){var bw=px(cs["border"+sd+"Width"]),st=cs["border"+sd+"Style"];
+        if(!bw||st==="none"||st==="hidden"||clear(cs["border"+sd+"Color"]))return;g.fillStyle=cs["border"+sd+"Color"];var o=col?bw/2:0;
+        if(sd==="Top")g.fillRect(x-o,y-o,w+2*o,bw);else if(sd==="Bottom")g.fillRect(x-o,y+h-bw+o,w+2*o,bw);
+        else if(sd==="Left")g.fillRect(x-o,y-o,bw,h+2*o);else g.fillRect(x+w-bw+o,y-o,bw,h+2*o);});}
+    for(var c=n.firstChild;c;c=c.nextSibling)walk(c);})(el);
+  if(label){g.setTransform(k,0,0,k,0,0);g.font="400 11px -apple-system,sans-serif";g.fillStyle="#555";g.textAlign="right";g.fillText(label,W,PDF_H-2);}
+  var url=cv.toDataURL("image/jpeg",0.9),bin=atob(url.slice(url.indexOf(",")+1)),u=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  var out={jpg:u,w:cv.width,h:cv.height,ch:H};cv.width=cv.height=0;return out;}
+/* 行の途中でページが切れないように、表の行の下で区切る */
+function pdfPages(el){var r0=el.getBoundingClientRect(),H=Math.ceil(el.getBoundingClientRect().height),br=[];
+  el.querySelectorAll(".inv-items tr, .inv > *").forEach(function(x){br.push(Math.round(x.getBoundingClientRect().bottom-r0.top));});
+  br.sort(function(a,b){return a-b;});
+  var P=[],y0=0;while(y0<H-1){var lim=y0+PDF_H;if(H<=lim){P.push([y0,H]);break;}
+    var c=br.filter(function(y){return y>y0+60&&y<=lim;}),y1=c.length?c[c.length-1]:lim;P.push([y0,y1]);y0=y1;}
+  return P;}
+function pdfBuild(pages){var parts=[],off=0,xr=[],n=2+pages.length*3;
+  function add(x){if(typeof x==="string"){var b=new Uint8Array(x.length);for(var i=0;i<x.length;i++)b[i]=x.charCodeAt(i)&255;x=b;}parts.push(x);off+=x.length;}
+  function obj(i,body){xr[i]=off;add(i+" 0 obj\n"+body+"\nendobj\n");}
+  add("%PDF-1.4\n");add(new Uint8Array([37,226,227,207,211,10]));
+  obj(1,"<</Type/Catalog/Pages 2 0 R>>");
+  obj(2,"<</Type/Pages/Count "+pages.length+"/Kids["+pages.map(function(p,i){return (3+i*3)+" 0 R";}).join(" ")+"]>>");
+  var f=function(v){return (Math.round(v*100)/100).toFixed(2);},pw=595.28,ph=841.89,ml=25.51,mt=28.35,sc=(pw-2*ml)/PDF_W;
+  pages.forEach(function(p,i){var o=3+i*3,hh=p.ch*sc,cmd="q "+f(PDF_W*sc)+" 0 0 "+f(hh)+" "+f(ml)+" "+f(ph-mt-hh)+" cm /Im0 Do Q";
+    obj(o,"<</Type/Page/Parent 2 0 R/MediaBox[0 0 "+pw+" "+ph+"]/Resources<</XObject<</Im0 "+(o+1)+" 0 R>>>>/Contents "+(o+2)+" 0 R>>");
+    xr[o+1]=off;add((o+1)+" 0 obj\n<</Type/XObject/Subtype/Image/Width "+p.w+"/Height "+p.h+"/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length "+p.jpg.length+">>\nstream\n");
+    add(p.jpg);add("\nendstream\nendobj\n");
+    obj(o+2,"<</Length "+cmd.length+">>\nstream\n"+cmd+"\nendstream");});
+  var xo=off,t="xref\n0 "+(n+1)+"\n0000000000 65535 f \n";for(var i=1;i<=n;i++)t+=("0000000000"+xr[i]).slice(-10)+" 00000 n \n";
+  add(t+"trailer\n<</Size "+(n+1)+"/Root 1 0 R>>\nstartxref\n"+xo+"\n%%EOF\n");
+  var all=new Uint8Array(off),at=0;parts.forEach(function(b){all.set(b,at);at+=b.length;});return all;}
+function makePdf(){var src=$("invView").querySelector(".inv");if(!src)throw new Error("no doc");
+  var wrap=document.createElement("div");wrap.className="pdfwrap";wrap.setAttribute("aria-hidden","true");wrap.appendChild(src.cloneNode(true));document.body.appendChild(wrap);
+  try{var el=wrap.firstChild,P=pdfPages(el),pages=P.map(function(r,i){return pdfPaint(el,r[0],r[1],P.length>1?(i+1)+" / "+P.length:"");});return new Blob([pdfBuild(pages)],{type:"application/pdf"});}
+  finally{wrap.remove();}}
+function pdfName(kind,no){return kind+"_"+String(no||"").replace(/[\\/:*?"<>|\s]/g,"-")+".pdf";}
+/* 作ったPDFを、送る画面（LINE・メールなど）に渡す。送る画面が使えないときはファイルとして保存する */
+function sendPdf(kind,no){var blob,fn=pdfName(kind,no);
+  try{blob=makePdf();}catch(e){toast("PDFを作れませんでした。下の「印刷する」から、印刷の画面でPDFにしてください");return;}
+  var file=null;try{file=new File([blob],fn,{type:"application/pdf"});}catch(e){}
+  var can=false;try{can=!!(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}));}catch(e){}
+  if(can){navigator.share({files:[file],title:kind+" "+(no||"")}).catch(function(e){if(e&&e.name==="AbortError")return;dlBlob(blob,fn);});return;}
+  dlBlob(blob,fn);}
+function dlBlob(blob,fn){try{var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u);},4000);toast("PDFを保存しました（"+fn+"）。LINEやメールにファイルとして付けて送れます");}
+  catch(e){toast("PDFを保存できませんでした。「印刷する」から印刷の画面でPDFにしてください");}}
 /* 請求書・見積書の中身（本人の見積書と同じ書式）。rows の値と to は文字のまま渡す（ここで esc する）。items は表示用に作った6列 */
 function docHtml(dd){var me=S.me,regOk=/^T\d{13}$/.test((me.reg||"").trim()),rows=dd.items.slice();
   while(rows.length<12)rows.push(["","","","","",""]);
@@ -1733,7 +1913,7 @@ function estToInv(e){var t=today();
   undoToast("見積書 "+e.no+" から請求書を作りました",function(){S.invoices=S.invoices.filter(function(i){return i!==inv;});e.invId=null;docSel=e.id;});}
 function renderDocView(d){var est=isEst(d),dd=docData(d);
   $("invTop").innerHTML='<div class="dochd"><button class="link" id="docBack">‹ 一覧に戻る</button><b>'+(est?"見積書":"請求書")+'</b><span></span></div>'+
-    '<button class="btn xl" id="printBtn" style="margin:0 0 6px">PDFで保存する</button><p class="note" style="margin:0 0 12px">保存したPDFは、LINEやメールでそのまま送れます。</p>';
+    '<button class="btn xl" id="pdfBtn" style="margin:0 0 6px">PDFにして送る<small>LINE・メールなど、送る相手を選べます</small></button><p class="note" style="margin:0 0 12px">PDFのファイルを作って、スマホの「送る」画面を出します。送る画面が出ない機種では、ファイルとして保存します。</p>';
   $("invView").innerHTML=docHtml(dd);
   var h='';
   if(est){var iv=d.invId&&docOf(d.invId);
@@ -1742,10 +1922,12 @@ function renderDocView(d){var est=isEst(d),dd=docData(d);
   else{h+=payBox(d,d.due,invStatus(d),d.sent?jpFull(d.sent)+' に請求済み':'');
     var se=d.estId&&docOf(d.estId);if(se)h+='<button class="link" id="goEst">もとの見積書（'+esc(se.no)+'）を見る ›</button>';}
   h+='<button class="btn ghost" id="docEditBtn">'+(est?"見積書":"請求書")+'を直す</button>'+
-    '<p class="note">PDFにするには、印刷の画面で「PDFとして保存」を選びます（スマホは共有ボタン→プリント→PDF）。</p>';
+    '<button class="btn ghost" id="printBtn">印刷する</button>'+
+    '<p class="note">紙に印刷するときは「印刷する」から（印刷の画面で「PDFとして保存」もできます）。</p>';
   $("invActions").innerHTML=h;
   $("docBack").onclick=function(){docSel=null;renderInv();window.scrollTo(0,0);};
   $("printBtn").onclick=function(){window.print();};
+  $("pdfBtn").onclick=function(){sendPdf(est?"見積書":"請求書",d.no);};
   $("docEditBtn").onclick=function(){editDoc(d);};
   if($("toInv"))$("toInv").onclick=function(){estToInv(d);};
   if($("goInv"))$("goInv").onclick=function(){docSel=d.invId;renderInv();window.scrollTo(0,0);};
