@@ -5,12 +5,12 @@
 < <meta name="apple-mobile-web-app-capable" content="yes">
 < <meta name="mobile-web-app-capable" content="yes">
 < <meta name="apple-mobile-web-app-title" content="出面と請求">
-< <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+< <meta name="apple-mobile-web-app-status-bar-style" content="default">
 30c23
 < header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 12px}
 ---
 > header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:14px 16px 12px}
-1129,1131d1121
+2776,2778d2768
 < </script>
 < <script>
 < if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
