@@ -1,0 +1,19 @@
+# アリスガーデン〜流川 3Dウォーク
+
+広島のアリスガーデンから流川通り・薬研堀通りまで（約485×530m）を、ブラウザで自由に歩けるページ。
+
+- 見る: `cd viewer && python3 -m http.server 8000` → http://localhost:8000
+- `viewer/index.html` 画面 / `city.js` 街の組み立て（外壁・看板・灯り・路面） / `walk.js` 操作と地図 / `city.json` 建物と道のデータ
+- データの作り直し: `pip install pyarrow shapely` → 作業フォルダで `python3 fetch_overture.py theme=buildings/type=building theme=transportation/type=segment theme=base/type=land_use theme=base/type=infrastructure theme=base/type=land` → `python3 build_city.py 作業フォルダ ../viewer`
+  （Overture は古い版が消えるので、`fetch_overture.py` の日付を最新の版に直す）
+
+## 実データのもの
+建物の位置と輪郭、道・アーケード・市内電車の位置、自販機・信号・ポスト・街路樹・ベンチの位置、通りと公園の名前。
+
+## 仮のもの
+- 建物の高さ: 歩ける範囲の969棟のうち643棟は高さも階数も未登録のため、面積からの推定
+- 外壁・窓・店先・看板（すべて一般名詞で、実在の店名は使っていない）、道幅、街灯、アーケードの高さ（9m）
+- 広場の遊具・彫刻・舗装の柄は再現していない
+
+## 出典（公開時は表示が必要）
+© OpenStreetMap contributors (ODbL) / Overture Maps Foundation / doi:10.5281/zenodo.8174931 (CC BY 4.0)
