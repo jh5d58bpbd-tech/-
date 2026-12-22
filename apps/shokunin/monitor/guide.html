@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>出面と請求 モニターのお願いと使い方</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:0}
+:root{--accent:#e25a14;--accent-dk:#b84a0c;--soft:#fff1e8;--ink:#1a1a1a;--sub:#555;--line:#e2e2e2;--warn:#d92d20}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:'M PLUS Rounded 1c',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;padding:13mm 14mm 11mm;position:relative;overflow:hidden;page-break-after:always;display:flex;flex-direction:column}
+.page:last-child{page-break-after:auto}
+header{display:flex;align-items:center;gap:5mm;border-bottom:2.5px solid var(--ink);padding-bottom:4mm}
+header img{height:24mm}
+header .t small{display:block;font-size:10pt;color:var(--accent-dk);font-weight:800;letter-spacing:.06em}
+header h1{margin:1mm 0 0;font-size:21pt;font-weight:800;letter-spacing:.02em}
+.lead{font-size:10.5pt;line-height:1.75;margin:4mm 0 3mm;color:var(--ink)}
+.can{display:flex;gap:2.5mm;flex-wrap:wrap;margin:0 0 4mm}
+.can span{font-size:8.8pt;font-weight:700;border:1.2px solid var(--line);border-radius:99px;padding:1.2mm 3mm;background:#fafafa}
+.steps{display:flex;flex-direction:column;gap:3.5mm}
+.step{display:grid;grid-template-columns:36mm 1fr;gap:6mm;align-items:start;border-top:1px solid var(--line);padding-top:3.5mm}
+.step .shot{width:36mm;border:1px solid #cfcfcf;border-radius:3mm;display:block}
+.step .tx{flex:1;min-width:0}
+.num{display:inline-flex;align-items:center;justify-content:center;width:7.5mm;height:7.5mm;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:11pt;margin-right:1.5mm;flex:none}
+.step h2{display:flex;align-items:center;margin:0 0 2mm;font-size:12.5pt;font-weight:800;line-height:1.35}
+.step ul{margin:0;padding-left:4.2mm;font-size:9.8pt;line-height:1.65}
+.step li{margin:0 0 1.2mm}
+.step li b{font-weight:800}
+.key{border:2px solid var(--accent)!important;border-radius:5mm;padding:4mm}
+.key h2{font-size:14pt}
+.key .why{font-size:9.2pt;background:var(--soft);border-radius:3mm;padding:2.5mm 3.5mm;margin:2.5mm 0 0;line-height:1.6}
+.os{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:1mm}
+.os div{border:1.2px solid var(--line);border-radius:3mm;padding:2.5mm 3mm;font-size:9.2pt;line-height:1.6}
+.os b{display:block;font-size:10pt;margin-bottom:.5mm}
+.box{border:1.5px solid var(--ink);border-radius:4mm;padding:4mm 5mm;margin-top:4.5mm}
+.box h2{margin:0 0 2mm;font-size:12.5pt;font-weight:800}
+.box ul,.box ol{margin:0;padding-left:5mm;font-size:9.4pt;line-height:1.7}
+.box li{margin:0 0 .8mm}
+.box.data{border-color:var(--warn)}
+.box.data h2{color:var(--warn)}
+.box p{font-size:9.4pt;line-height:1.7;margin:0 0 2mm}
+.ask ol li{margin-bottom:1.6mm}
+.ask .line{display:block;border-bottom:1px dashed #bbb;height:5mm}
+footer{margin-top:auto;padding-top:3mm;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:8.4pt;color:var(--sub)}
+</style></head>
+<body>
+
+<section class="page">
+  <header>
+    <img src="../pwa/assets/koitaro-base.png" alt="">
+    <div class="t"><small>モニターのお願いと使い方</small><h1>出面と請求</h1></div>
+  </header>
+  <p class="lead">外注さんを使う一人親方・小さい経営者のための、出面と請求のアプリです。ふだんの仕事で使ってみて、<b>使いにくいところ・足りないところ</b>を教えてください。</p>
+  <div class="can"><span>出面の記録</span><span>請求書を自動で作る</span><span>LINE・メールで送る</span><span>入金の確認</span><span>外注さんの出面と支払い</span><span>支払明細書</span><span>現場ごとの利益</span><span>お金の予定</span></div>
+
+  <div class="steps">
+    <div class="step key">
+      <img class="shot" src="img/g1_add.png" alt="">
+      <div class="tx">
+        <h2><span class="num">1</span>まず、ホーム画面に追加</h2>
+        <ul>
+          <li>送られてきたURLを、<b>iPhoneは Safari</b>、<b>Androidは Chrome</b> で開きます</li>
+        </ul>
+        <div class="os">
+          <div><b>iPhone</b>下の共有ボタン（四角から上に矢印）→「ホーム画面に追加」</div>
+          <div><b>Android</b>右上の︙ →「ホーム画面に追加」（または「アプリをインストール」）</div>
+        </div>
+        <p class="why">これからは<b>ホーム画面のアイコンから</b>開いてください。電波がなくても開けて、記録も消えにくくなります。ブラウザで入れた記録は、ホーム画面のアプリに移らないことがあります。</p>
+      </div>
+    </div>
+    <div class="step">
+      <img class="shot" src="img/g2_wizard.png" alt="">
+      <div class="tx">
+        <h2><span class="num">2</span>はじめの設定</h2>
+        <ul>
+          <li>入れるのは<b>3つだけ</b>：屋号・名前／いちばん多い元請（単価・締め日）／最初の現場</li>
+          <li>振込先・住所などは、あとで右上の「設定」から</li>
+          <li>先に触ってみたいときは「お試しデータで見てみる」。本番の前に、設定の一番下「すべてのデータを消す」で消します</li>
+        </ul>
+      </div>
+    </div>
+    <div class="step">
+      <img class="shot" src="img/g3_today.png" alt="">
+      <div class="tx">
+        <h2><span class="num">3</span>毎日：今日の出面</h2>
+        <ul>
+          <li>一番上の「今日の出面を記録」→「この内容で記録する」</li>
+          <li>前回と同じなら<b>2タップ</b>で終わり</li>
+          <li>現場・人工・外注さんが違う日は、その場でタップして変えます</li>
+        </ul>
+      </div>
+    </div>
+    <div class="step">
+      <img class="shot" src="img/g4_invoice.png" alt="">
+      <div class="tx">
+        <h2><span class="num">4</span>締めたら：請求書</h2>
+        <ul>
+          <li>下の「請求書」で元請と締めを選ぶと、出面から<b>請求書ができています</b></li>
+          <li>「PDFにして送る」→ LINE・メールを選んで送ります</li>
+          <li>送ったら「送ったので『請求済み』にする」、入金されたら「入金済みにする」</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <footer><span>出面と請求（試作品）モニター用ガイド</span><span>1 / 2</span></footer>
+</section>
+
+<section class="page p2">
+  <div class="steps">
+    <div class="step">
+      <img class="shot" src="img/g5_pay.png" alt="">
+      <div class="tx">
+        <h2><span class="num">5</span>外注さんを使う方</h2>
+        <ul>
+          <li>設定 →「外注先」に名前・日当（振込先も入れると便利）</li>
+          <li>記録 →「外注さんの出面」で、外注さんの日を記録</li>
+          <li>集計 →「振込の一覧」：支払日ごとの金額と振込先。<b>支払明細書のPDF</b>も作れます。払ったら「支払い済み」</li>
+        </ul>
+      </div>
+    </div>
+    <div class="step">
+      <img class="shot" src="img/g6_money.png" alt="">
+      <div class="tx">
+        <h2><span class="num">6</span>お金を見る</h2>
+        <ul>
+          <li>記録の画面の「今月と来月のお金の予定」で、<b>入る・出る・残る見込み</b>が分かります</li>
+          <li>入金の期限をすぎた請求書には「入金の確認を連絡」。ていねいな文ができて、直してからLINE・メールで送れます</li>
+        </ul>
+      </div>
+    </div>
+    <div class="step">
+      <img class="shot" src="img/g7_backup.png" alt="">
+      <div class="tx">
+        <h2><span class="num">7</span>バックアップ</h2>
+        <ul>
+          <li>週に1回くらい、設定 →「<b>バックアップを取る</b>」でファイルを保存してください</li>
+          <li>うまく保存できないときは、出てきた文字を「コピー」して、LINEの自分あてに貼っておきます</li>
+          <li>機種変更のときは、新しいスマホで「バックアップのファイルから戻す」</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="box data">
+    <h2>データについて（大事）</h2>
+    <ul>
+      <li>記録は<b>このスマホの中だけ</b>に入ります。外には送りません。ログインもありません</li>
+      <li>ホーム画面のアイコンを消す・ブラウザのデータを消すと、<b>記録も消えます</b>。消す前にバックアップを</li>
+      <li>試作品です。請求書・支払明細書は、送る前に<b>宛名と金額を確かめて</b>ください</li>
+    </ul>
+  </div>
+
+  <div class="box ask">
+    <h2>感想のお願い</h2>
+    <p>気づいたときに、<b>画面のスクリーンショットと一言</b>をLINEで送ってもらえると、とても助かります。しばらく使ってから、次のことを聞かせてください。</p>
+    <ol>
+      <li>毎日の出面の記録は、続けられましたか（続かなかったら、その理由）<span class="line"></span></li>
+      <li>請求書は、そのまま元請に出せる形でしたか<span class="line"></span></li>
+      <li>分かりにくかった・押しにくかった画面や言葉はどこですか<span class="line"></span></li>
+      <li>「これがあれば事務がもっと楽になる」と思ったことは何ですか<span class="line"></span></li>
+      <li>このアプリにお金を払うとしたら、月いくらまでなら使いたいですか<span class="line"></span></li>
+    </ol>
+  </div>
+  <footer><span>出面と請求（試作品）モニター用ガイド</span><span>2 / 2</span></footer>
+</section>
+
+</body></html>

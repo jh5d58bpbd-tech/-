@@ -676,6 +676,12 @@ a.tl,.memo a{color:var(--accent-dk);font-weight:700;padding:16px 0}
 .anntbl th,.anntbl td{padding:8px 3px}
 .wz-later{margin:8px 0 0!important;padding-top:10px;border-top:1px solid var(--line)}
 .wizbox p.note{font-size:13px;font-weight:600;line-height:1.6}
+/* ===== v20 ホーム画面に追加のおすすめ ===== */
+.a2hs{border:2px solid var(--accent)}
+.a2hs .a2-t{font-weight:800;font-size:18px;margin:0 0 6px;color:var(--ink)}
+.a2hs .a2-how{font-weight:700;margin:10px 0 4px;padding:12px 14px;background:var(--soft);border-radius:12px;line-height:1.6;color:var(--ink)}
+.a2hs .btn{margin-top:8px}
+#a2hsLater{display:flex;min-height:48px;min-width:96px;align-items:center;font-size:15px}
 /* ===== v19 事務の仕事 ===== */
 .sub-h{margin:16px 0 0;font-size:13px;font-weight:800;color:var(--ink)}
 .mrow>div{min-width:0}.mrow input,.mrow select{min-width:0}
@@ -743,6 +749,13 @@ a.tl,.memo a{color:var(--accent-dk);font-weight:700;padding:16px 0}
     <div class="onb-s" id="onb3"><span class="num">3</span><div class="l"><b>現場</b><span class="note">現場名と元請</span></div><span class="act"></span></div>
     <button class="btn" id="onbWiz" type="button">かんたん設定（3つだけ）</button>
     <div class="onb-ft"><button class="link" id="onbDemo2">先にお試しデータで見てみる</button><img class="koi onb-ch" id="onbCh" alt="恋太郎" hidden></div>
+  </div>
+  <div class="card a2hs" id="a2hs" hidden>
+    <p class="a2-t">ホーム画面に追加してください</p>
+    <p class="note">ホーム画面のアイコンから開くと、電波がなくても開けて、記録も消えにくくなります。ブラウザで入れた記録は、ホーム画面のアプリに移らないことがあります。</p>
+    <p class="a2-how" id="a2hsHow"></p>
+    <button class="btn" id="a2hsGo" type="button" hidden>ホーム画面に追加する</button>
+    <button class="link" id="a2hsLater" type="button">あとで</button>
   </div>
   <div id="recMain">
   <button class="btn qk" id="qkBtn" type="button"><span id="qkT">今日の出面を記録</span><small id="qkS"></small></button>
@@ -2785,7 +2798,7 @@ function buildWCsv(y){
 }
 
 /* ---------- 画面切り替え ---------- */
-function refresh(){applyFs();({rec:renderRec,sum:renderSum,inv:renderInv,exp:renderExp,set:renderSet})[curV]();}
+function refresh(){applyFs();renderA2hs();({rec:renderRec,sum:renderSum,inv:renderInv,exp:renderExp,set:renderSet})[curV]();}
 function show(v){
   if(v!==curV&&undoFn)hideToast();
   curV=v;
@@ -2981,6 +2994,19 @@ $("cfBody").addEventListener("click",function(e){var b=e.target.closest("[data-c
   if(a[0]==="per"){invMode="per";invSel={clientId:a[1],key:a[2]};show("inv");return;}
   if(a[0]==="wp"){wpUn=true;renderWp();$("wpTitle").scrollIntoView({block:"start"});}});
 $("hmCf").onclick=function(){show("sum");$("cfTitle").scrollIntoView({block:"start"});};
+/* ---------- ホーム画面に追加のおすすめ（スマホのブラウザで開いているときだけ） ---------- */
+var a2hsEv=null;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();a2hsEv=e;renderA2hs();});
+window.addEventListener("appinstalled",function(){a2hsEv=null;renderA2hs();});
+function isStandalone(){try{return (window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;}catch(e){return false;}}
+function inFrame(){try{return window.top!==window.self;}catch(e){return true;}}
+function a2hsOS(){var u=navigator.userAgent||"";if(/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return "ios";if(/Android/.test(u))return "android";return "";}
+function renderA2hs(){var el=$("a2hs");if(!el)return;var os=a2hsOS(),off=!!S.a2hsOff&&dLeft(addDays(S.a2hsOff,14))>0;
+  var on=!!os&&!isStandalone()&&!inFrame()&&!off&&!!S.wiz;el.hidden=!on;if(!on)return;
+  $("a2hsHow").textContent=os==="ios"?"Safari の下の共有ボタン（四角から上に矢印）→「ホーム画面に追加」":"Chrome の右上の︙ →「ホーム画面に追加」（または「アプリをインストール」）";
+  $("a2hsGo").hidden=!a2hsEv;}
+$("a2hsGo").onclick=function(){if(!a2hsEv)return;var ev=a2hsEv;a2hsEv=null;try{ev.prompt();}catch(e){}renderA2hs();};
+$("a2hsLater").onclick=function(){S.a2hsOff=today();save();renderA2hs();toast("2週間後に、もう一度お知らせします");};
 function maybeWiz(){if(isEmpty()&&!S.wiz)openWiz();}
 show("rec");
 maybeWiz();
