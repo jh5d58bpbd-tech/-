@@ -223,7 +223,7 @@ function buildCity(D, renderer, img) {
   const [hc, hg] = canvas(1024); hg.fillStyle = '#000'; hg.fillRect(0, 0, 1024, 1024); world(hg, 1024);
   const solid = b => !b.roof && !(b.m > 2.3);
   // 新天地公園の西の縁：赤茶のタイルの段と石碑（動画から。寸法は目測）
-  const PK = {x: -5.2, z: 20.6, a: -Math.atan2(20, -6) + Math.PI, W: []}; { const dx = 6 / 20.9, dz = -20 / 20.9; PK.dx = dx; PK.dz = dz; PK.a = Math.atan2(-dz, dx); PK.W = [[-8, 1.2, .5, 1.0], [-3.2, 2.6, 1.3, 4.2], [-12.4, 7.2, .5, 1.0], [2.2, 7.8, .5, 1.0]]; } // [沿った位置, 長さ, 厚み, 高さ]
+  const PK = {x: -6.4, z: 20.9, a: -Math.atan2(20, -6) + Math.PI, W: []}; { const dx = 6 / 20.9, dz = -20 / 20.9; PK.dx = dx; PK.dz = dz; PK.a = Math.atan2(-dz, dx); PK.W = [[1.8, 2.6, 1.3, 4.2], [5.8, 5.2, .5, 1.0], [-3.2, 7.2, .5, 1.0]]; } // [沿った位置, 長さ, 厚み, 高さ]
   const box4 = ([s, w, d]) => { const c = [PK.x + PK.dx * s, PK.z + PK.dz * s], p = []; for (const [i, k] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) p.push(c[0] + PK.dx * w / 2 * i - PK.dz * d / 2 * k, c[1] + PK.dz * w / 2 * i + PK.dx * d / 2 * k); return p; };
   const path = (g, b) => { g.beginPath(); trace(g, b.p, true); for (const i of b.i || []) trace(g, i, true); };
   for (const b of D.b) if (solid(b)) { path(og, b); og.fill('evenodd'); og.stroke(); }
