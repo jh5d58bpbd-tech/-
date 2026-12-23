@@ -52,7 +52,7 @@ const cam = new THREE.PerspectiveCamera(68, 1, .1, 2000); cam.rotation.order = '
 const rt = new THREE.WebGLRenderTarget(8, 8); let pr = Math.min(devicePixelRatio, 2);
 function size() { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); rt.setSize(Math.max(8, Math.round(innerWidth * pr / 2)), Math.max(8, Math.round(innerHeight * pr / 2))); if (C) C.uni.res.value.set(innerWidth * pr, innerHeight * pr); }
 addEventListener('resize', size);
-let prev = performance.now(), n = 0, slow = 0, last = '';
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let step = 0, prev = performance.now(), n = 0, slow = 0, last = '';
 function frame(now) {
   const raw = now - prev, dt = Math.min(.05, raw / 1000); prev = now; n++;
   if (n > 40 && raw < 500) { slow = slow * .95 + raw * .05; if (slow > 34 && pr > .8 && n % 45 === 0) { pr = Math.max(.75, pr * .82); size(); } } // 重い端末では解像度を下げる
@@ -64,8 +64,8 @@ function frame(now) {
   P.vx += ((link ? link.vx : (sx * f + cx * s) * sp) - P.vx) * ac; P.vz += ((link ? link.vz : (-cx * f + sx * s) * sp) - P.vz) * ac;
   const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt; if (C.canWalk(nx, P.z)) P.x = nx; else P.vx = 0; if (C.canWalk(P.x, nz)) P.z = nz; else P.vz = 0;
   const la = 1 - Math.exp(-dt * 14); P.yaw += (tYaw - P.yaw) * la; P.pitch += (tPitch - P.pitch) * la; fov += (tFov - fov) * la;
-  const v = Math.hypot(P.vx, P.vz); cam.position.set(P.x, 1.6 + (v > .3 ? Math.sin(now / (run ? 95 : 150)) * .014 : 0), P.z); cam.rotation.set(P.pitch * Math.PI / 180, -P.yaw * Math.PI / 180, 0); cam.fov = fov; cam.updateProjectionMatrix();
-  C.uni.eye.value.copy(cam.position); self.WALK.frame?.(dt, now, cam); renderer.info.reset();
+  const v = Math.hypot(P.vx, P.vz); step += v * dt * 4.5; const bob = calm ? 0 : Math.min(1, v / 1.8); cam.position.set(P.x + Math.cos(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob, 1.6 + Math.sin(step * 2) * .017 * bob, P.z + Math.sin(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob); // 歩幅に合わせた小さな揺れ cam.rotation.set(P.pitch * Math.PI / 180, -P.yaw * Math.PI / 180, 0); cam.fov = fov; cam.updateProjectionMatrix();
+  C.uni.eye.value.copy(cam.position); if (n % 20 === 1) C.cull(P.x, P.z); self.WALK.frame?.(dt, now, cam); renderer.info.reset();
   if (night) { C.ground.visible = false; C.uni.mirror.value = null; C.scene.scale.y = -1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(C.scene, cam); renderer.setRenderTarget(null); C.scene.scale.y = 1; C.ground.visible = true; C.uni.mirror.value = rt.texture; } // 濡れた路面の映り込み
   renderer.render(C.scene, cam);
   if (n % 3 === 0) drawMap();
@@ -74,9 +74,10 @@ function frame(now) {
 }
 async function start() {
   const r = await fetch('city.json'); if (!r.ok) throw new Error('city.json'); D = await r.json();
+  const mat = new Promise(k => { const i = new Image(); i.onload = () => k(i); i.onerror = () => k(null); i.src = 'mat.jpg'; }); // 質感（無くても動く）
   const txt = TALL.concat(WIDE, LONG, STREET).join(''); // 看板の書体を待つ（最長4秒）
   await Promise.race([Promise.all(FACE.map(f => document.fonts.load(`40px ${f}`, txt))).catch(() => {}), new Promise(k => setTimeout(k, 4000))]);
-  await new Promise(k => setTimeout(k, 30)); C = buildCity(D, renderer); size(); drawBase(); setNight(night);
+  await new Promise(k => setTimeout(k, 30)); C = buildCity(D, renderer, await mat); size(); drawBase(); setNight(night);
   $('rooms').innerHTML = C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
   $('rooms').onclick = e => { const b = e.target.closest('button'); if (b) { big(false); self.WALK.onJump?.(); warp(C.PLACES[+b.dataset.i]); } };
   place(C.PLACES[0]); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
