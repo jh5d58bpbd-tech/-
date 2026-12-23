@@ -7,25 +7,26 @@ const hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s 
 
 const GLSL = `
 precision highp float;
-uniform float night, cloud, wet, rain, warm, dim, tm; uniform vec3 eye; uniform sampler2D glow; uniform vec4 gr;
+uniform float night, cloud, wet, rain, warm, dim, tm; uniform vec3 eye; uniform sampler2D glow, shade; uniform vec4 gr;
 const vec3 SUN = vec3(${SUN.x.toFixed(4)}, ${SUN.y.toFixed(4)}, ${SUN.z.toFixed(4)});
 float h1(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(h1(i), h1(i+vec2(1,0)), f.x), mix(h1(i+vec2(0,1)), h1(i+vec2(1,1)), f.x), f.y); }
 float sunl(vec3 n){ return max(dot(n, SUN), 0.) * (1. - .92 * cloud); }
-vec3 grade(){ return mix(mix(vec3(1.14,1.08,.98), vec3(1.), cloud), vec3(1.14,.76,.54), warm * .8) * (1. - .12 * cloud) * (1. - .6 * dim); } // 朝夕の色と、日の沈みぎわの暗さ
+vec3 grade(){ return mix(mix(vec3(1.05,1.01,.96), vec3(1.), cloud), vec3(1.14,.76,.54), warm * .8) * (1. - .12 * cloud) * (1. - .6 * dim); } // 朝夕の色と、日の沈みぎわの暗さ
 vec3 skyc(vec3 d){ float u = clamp(d.y, 0., 1.);
-  vec3 day = mix(vec3(.80,.86,.90), vec3(.24,.46,.78), pow(u, .55));
+  vec3 day = mix(vec3(.74,.84,.93), vec3(.13,.33,.72), pow(u, .50));
   day = mix(day, mix(vec3(1.25,.50,.17), vec3(.17,.20,.44), pow(u, .42)), warm * .92);
   day = mix(day, mix(vec3(.66,.69,.72), vec3(.50,.54,.59), pow(u, .6)) * mix(vec3(1.), vec3(.95,.80,.74), warm), cloud * .92);
-  vec3 ngt = mix(vec3(.125,.075,.115), vec3(.010,.016,.045), pow(u, .45)); ngt = mix(ngt, vec3(.082,.058,.082), cloud * .55);
+  vec3 ngt = mix(vec3(.105,.060,.085), vec3(.006,.010,.032), pow(u, .38)); ngt = mix(ngt, vec3(.082,.058,.082), cloud * .55);
   return mix(day, ngt, night); }
 vec3 fin(vec3 c, vec3 p){ float d = distance(p, eye); float f = 1. - exp(-pow(d * mix(.0027, .0040, night) * (1. + .9 * rain), 1.5)); if (night < .5) c *= grade();
   c = mix(c, mix(skyc(vec3(0.,.04,0.)), mix(mix(vec3(.70,.79,.87), vec3(1.0,.58,.36), warm), vec3(.62,.65,.68), cloud) * (1. - .45 * dim), .5 * (1. - night)), f);
   c = (c*(2.51*c+.03)) / (c*(2.43*c+.59)+.14);
   return pow(clamp(c, 0., 1.), vec3(1./2.2)); }
 vec3 mt(sampler2D m, vec2 q, float d, float far){ return mix(texture2D(m, q).rgb, vec3(.5), smoothstep(far * .3, far, d)); } // 質感。遠くは省く
-vec3 spill(vec2 q){ vec3 g = texture2D(glow, (q - gr.xy) / gr.z).rgb; return g * g * 1.9; }
+vec3 spill(vec2 q){ vec3 g = texture2D(glow, (q - gr.xy) / gr.z).rgb; return g * g * (.55 + 2.3 * g); } // 灯りの下だけを明るく、離れると早く暗く
+float gsh(vec3 p, vec3 n){ return mix(texture2D(shade, (p.xz + n.xz * .4 - gr.xy) / gr.z).r, 1., smoothstep(3., 14., p.y)); } // 小物や人にかかる建物の影
 `;
 const VERT = `attribute vec3 normal2; varying vec3 P, N; varying vec2 U;
 void main(){ P = position; N = normal; U = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`.replace('attribute vec3 normal2; ', '');
@@ -35,7 +36,7 @@ void main(){ P = position; N = normal; U = uv; I = info; T = tint; gl_Position =
 // info = (建物ごとの乱数, 高さ, 面の種類 0=隣と接する 1=開いている 2=道に面する 3=屋上 4=アーケード屋根, にぎわい)
 const WALL_F = GLSL + `
 varying vec3 P, N; varying vec2 U; varying vec4 I, T; uniform sampler2D tall, mat;
-float sunlit(vec3 p){ float s = 1.; for (int i = 1; i < 15; i++){ float t = float(i) * float(i) * .32 + 1.; vec3 q = p + SUN * t;
+float sunlit(vec3 p){ float s = 1.; for (int i = 1; i < 9; i++){ float t = float(i) * float(i) * .95 + .6; vec3 q = p + SUN * t;
   float h = texture2D(tall, (q.xz - gr.xy) / gr.z).r * 85.; s = min(s, 1. - smoothstep(0., 1.6, h - q.y)); } return s; }
 float edge(float x, float a, float b, float w){ return smoothstep(a-w, a+w, x) * (1. - smoothstep(b-w, b+w, x)); }
 void main(){
@@ -54,7 +55,7 @@ void main(){
     float tile = max(1. - smoothstep(.0, .05, abs(fract(U.y * 5.) - .5) - .42), 0.);
     a *= mix(1., .93 + .07 * tile, 1. - smoothstep(.02, .12, aa));
     vec3 m1 = mt(mat, vec2(U.x, y) / 2.6 + r * 7., D0, 34.);
-    a *= .72 + .56 * m1.g; a *= .80 + .40 * texture2D(mat, vec2(U.x * .09, y * .035) + r * 3.).g; // 近くの粗さと、遠目の雨だれ
+    a *= .72 + .56 * m1.g; if (D0 < 120.) a *= .80 + .40 * texture2D(mat, vec2(U.x * .09, y * .035) + r * 3.).g; // 近くの粗さと、遠目の雨だれ
     a *= .74 + .26 * smoothstep(0., 1.4, y);
     float g = 3.9;
     if (ty < -.5 && y > g && y < H - .9){
@@ -67,15 +68,20 @@ void main(){
       else w = h1(id + r * 91.) > .8 ? edge(f.x, .8, 1.5, aa) * edge(f.y, 1.3, 2.3, aa) : 0.;
       float lit = step(1. - (.16 + .30 * busy), h1(id + r * 173.));
       cap = w * step(.55, h1(id * 1.7 + r * 57.)) * smoothstep(.15, .75, h1(id * 2.3 + r)); float hd = w * (1. - smoothstep(.0, .5, fh - .85 - f.y)); // カーテン、窓の上の影
+      float room = .35 + .65 * f.y / fh, tube = edge(f.y, 2.28, 2.36, aa) * step(.4, h1(id + r * 11.)), fold = .82 + .18 * sin(f.x * 26. + r * 40.) * (1. - smoothstep(.02, .10, aa)), fur = step(f.y, 1.25 + .45 * h1(vec2(floor(f.x * 3.), id.y + r))); // 天井の蛍光灯、カーテンのひだ、家具の影
       vec3 tone = h1(id + 5. + r) > .55 ? vec3(1.,.66,.34) : h1(id + 9. + r) > .3 ? vec3(.95,.86,.68) : h1(id + 2.) > .5 ? vec3(.95,.30,.42) : vec3(.35,.62,.95);
-      em = tone * lit * w * (.30 + .5 * h1(id * 3.1 + r)) * (.6 + .4 * f.y / fh);
-      a = mix(a, mix(vec3(.045,.06,.075), vec3(.42,.40,.36), cap * .75) * (1. - .55 * hd), w); em *= .75 + .5 * h1(id * 5.3 + r); glass = w * (1. - .6 * cap);
+      em = tone * lit * w * (.13 + .26 * h1(id * 3.1 + r)) * room * mix(1. + 1.6 * tube, fold * .8, step(.05, cap)) * (1. - .55 * fur * step(cap, .05));
+      a = mix(a, mix(vec3(.045,.06,.075), vec3(.42,.40,.36) * fold, cap * .75) * (1. - .55 * hd), w); em *= .75 + .5 * h1(id * 5.3 + r); glass = w * (1. - .6 * cap);
+      float rim = max(edge(f.x, .5, bay - .5, aa + .05) * edge(f.y, .95, 2.6, aa + .05) - w, 0.) * step(st, .58); a = mix(a, vec3(.40,.41,.42), rim * .7 * step(.5, k)); // サッシ
+      a *= 1. - .30 * edge(f.y, .80, .94, aa) * edge(f.x, .45, bay - .45, aa) * step(st, .58) * step(.5, k); // 窓台の影
       if (k > 1.5) a *= 1. - .35 * edge(f.y, .0, .10, aa);
     } else if ((y <= g || ty > -.5) && k > 1.5){ // 1階の店先
       float un = 4.6, i = floor(U.x / un), x = fract(U.x / un) * un, t = h1(vec2(i, r * 211.));
       float open = edge(x, .25, un - .25, aa) * edge(y, .08, 2.75, aa), on = step(1. - (night > .5 ? .35 + .55 * busy : .62 - .24 * busy), h1(vec2(i + 7., r * 97.))); // 昼の飲み屋街はシャッターが多い
       if (ty > -.5) { on = ty < .5 ? 0. : 1.; t = ty < 1.5 ? .2 : ty < 2.5 ? .6 : .9; } vec3 a0 = a;
       a = mix(a, vec3(.10,.09,.09), ty > -.5 ? .12 : .55);
+      float near_ = 1. - smoothstep(.02, .12, aa), joi = max(edge(fract(y * 7.), .0, .12, aa * 7.), edge(fract(U.x * 3.2 + .5 * floor(y * 7.)), .0, .06, aa * 3.2)); // 腰壁のれんが
+      if (y < .8) { float bk = step(y, .78) * (1. - open) * step(.45, h1(vec2(r * 61., 2.))); vec3 bc = h1(vec2(r * 17., 4.)) > .5 ? vec3(.30,.13,.09) : vec3(.17,.16,.155); a = mix(a, bc * (.8 + .3 * h1(floor(vec2(U.x * 3.2 + .5 * floor(y * 7.), y * 7.)))) * (1. - .45 * joi * near_), bk); a0 = mix(a0, a, bk); }
       vec3 warm = mix(vec3(1.,.58,.24), vec3(1.,.86,.66), h1(vec2(i, r)));
       if (ty > 5.5){ // 車庫・駐車場の開口
         float o = edge(y, .05, 2.5, aa) * (1. - edge(x, 0., .28, aa)); a = mix(a0, vec3(.035,.036,.04) * (1. + 2. * smoothstep(1.2, 0., y)), o); em = vec3(.85,.93,1.) * o * .10 * smoothstep(1.4, 2.5, y);
@@ -85,48 +91,56 @@ void main(){
       } else if (ty > 3.5){ // 壁と戸口
         float d = edge(x, 1.75, 2.75, aa) * edge(y, .05, 2.15, aa); a = mix(a0, vec3(.07,.065,.06), d); em = vec3(1.,.8,.55) * d * .16 * smoothstep(.4, 2., y);
       } else if (on < .5){ // シャッター
-        vec3 sc = h1(vec2(i, r * 31.)) > .7 ? vec3(.40,.35,.29) : h1(vec2(i, r * 13.)) > .8 ? vec3(.16,.17,.19) : vec3(.44,.45,.45); a = mix(a, sc * (.75 + .25 * step(.5, fract(y * 9.)) * (1. - smoothstep(.02,.1,aa)) ), open);
+        vec3 sc = h1(vec2(i, r * 31.)) > .7 ? vec3(.40,.35,.29) : h1(vec2(i, r * 13.)) > .8 ? vec3(.16,.17,.19) : vec3(.44,.45,.45); a = mix(a, sc * (.75 + .25 * step(.5, fract(y * 9.)) * (1. - smoothstep(.02,.1,aa)) ), open); a *= 1. - .35 * edge(x, un * .5 - .03, un * .5 + .03, aa) * open; a = mix(a, vec3(.33,.34,.35) * (.7 + .5 * smoothstep(2.62, 2.9, y)), edge(x, .15, un - .15, aa) * edge(y, 2.62, 2.96, aa)); a *= 1. - .4 * edge(y, 2.5, 2.62, aa) * open; a = mix(a, vec3(.22), edge(y, .06, .16, aa) * open); // 巻き取りの箱と下の座板
       } else if (t < .42){ // 木の格子とのれん
         float lat = step(.45, fract(x * 6.)); lat = mix(lat, .55, smoothstep(.04, .15, aa));
         float nor = edge(x, 1.5, 3.1, aa) * edge(y, 1.75, 2.5, aa) * (1. - edge(fract((x-1.5) / .4), .0, .05, .02));
         vec3 nc = h1(vec2(i, 3.)) > .5 ? vec3(.018,.03,.10) : vec3(.24,.022,.018);
         a = mix(a, vec3(.19,.115,.07) * (.5 + .5 * lat), open); em = warm * open * (1. - lat) * .50;
-        a = mix(a, nc, nor); em = mix(em, nc * .9, nor);
+        float sl = edge(x, 3.18, 4.2, aa) * edge(y, .08, 1.72, aa), pn = edge(fract((x - 3.18) / .34), .1, .9, .06) * edge(fract(y / .58), .06, .94, .05); em = mix(em, warm * pn * .62 * (.6 + .4 * y / 1.7), sl); a = mix(a, vec3(.13,.075,.045), sl * (1. - pn)); // 引き戸の障子
+        float pli = step(y, .34) * open; a = mix(a, vec3(.26,.255,.24) * (.7 + .5 * ns(vec2(U.x * 3., y * 5.))), pli); em *= 1. - pli; em *= 1. + .5 * edge(y, 2.3, 2.72, .1);
+        a = mix(a, nc * (.8 + .35 * sin(x * 40.) * near_), nor); em = mix(em, nc * 1.3, nor); a *= 1. - .3 * edge(y, 2.66, 2.8, aa) * open;
       } else if (t < .78){ // ガラスの店先
         float fr = edge(fract(x / 1.37), .0, .045, aa * .5); float sh = .55 + .45 * ns(vec2(x * 2.3, y * 3.) + i * 9.);
         a = mix(a, vec3(.06,.06,.07), open); em = warm * open * (1. - fr) * sh * sh * (.20 + .62 * smoothstep(.2, 2.6, y)) * (1. - .75 * edge(y, .1, .5 + .9 * h1(floor(vec2(x * 1.6, i))), .03)); glass = open * .7;
+        vec2 pc = vec2(floor(x / .62), floor((y - .7) / .8)), pf = vec2(fract(x / .62) * .62, fract((y - .7) / .8) * .8); float ph = h1(pc + i * 3. + r * 19.), po = step(.70, ph) * edge(pf.x, .1, .1 + .30 + .12 * h1(pc + 2.), aa) * edge(pf.y, .12, .62, aa) * edge(y, .72, 2.25, aa) * open; vec3 pk = ph > .92 ? vec3(.62,.07,.05) : ph > .84 ? vec3(.80,.62,.12) : vec3(.74,.70,.62); // ガラスの張り紙（文字は入れない）
+        a = mix(a, pk * (1. - .4 * step(.5, fract(pf.y * 11.)) * near_ * edge(pf.y, .2, .5, aa)), po); em = mix(em, pk * warm * .22, po); glass *= 1. - po;
+        float pe = length(vec2(fract(x / 1.05) * 1.05 - .52, (y - 2.18) * 1.15)); em += warm * open * (1. - fr) * (1. - po) * (1.5 * smoothstep(.105, .07, pe) + .22 * exp(-7. * pe)); // つり下げの灯り
+        float co = edge(y, .1, 1.02, aa) * step(.35, h1(vec2(i, r * 7.))) * (1. - fr); em *= 1. - .72 * co * (1. - po); a = mix(a, vec3(.12,.075,.045), co * open * (1. - po) * .6); // カウンター
+        float hd = edge(x, 2.36, 2.40, aa) * edge(y, .8, 1.4, aa); a = mix(a, vec3(.5,.5,.48), hd); float top_ = edge(y, 2.32, 2.38, aa) * open; a = mix(a, vec3(.05), top_); em *= 1. - top_ - hd * .8;
       } else { // バーの扉
         float d = edge(x, 1.7, 2.7, aa) * edge(y, .05, 2.2, aa), ln = edge(length(vec2(x - 3.2, y - 1.95)), -1., .13, aa);
         a = mix(a, ty > -.5 ? a0 * .8 : vec3(.075,.068,.066), open); a = mix(a, h1(vec2(i, 5.)) > .5 ? vec3(.16,.05,.04) : vec3(.10,.065,.04), d);
-        em = vec3(1.,.72,.42) * (ln * 2.2 + open * .30 * exp(-3. * length(vec2(x - 3.2, y - 1.95))));
+        float dw = edge(length(vec2(x - 2.2, (y - 1.6) * .8)), -1., .15, aa), kn = edge(x, 1.80, 1.85, aa) * edge(y, .85, 1.35, aa); a = mix(a, vec3(.55,.42,.20), kn); a *= 1. - .35 * d * max(edge(abs(x - 2.2), .36, .40, aa), 0.); a = mix(a, vec3(.24,.23,.22), step(y, .14) * edge(x, 1.5, 2.9, aa)); float np = edge(x, .7, 1.3, aa) * edge(y, 1.45, 1.8, aa); // 丸窓、取っ手、踏み石、表札
+        em = h1(vec2(i, r * 5.)) > .5 ? vec3(.80,.16,.34) : vec3(.95,.55,.22); em *= dw * .55 + np * .75; em += vec3(1.,.72,.42) * (ln * 2.6 + open * .30 * exp(-3. * length(vec2(x - 3.2, y - 1.95))));
       }
     } else if (y > H - .5) a *= .7;
   }
   vec3 V = normalize(P - eye), c;
   if (night < .5){
-    float s = sunl(N); if (s > 0. && k < 2.5) s *= sunlit(P + N * .4);
+    float s = sunl(N); if (s > .01 && k < 2.5) s *= sunlit(P + N * .4);
     float ao = texture2D(tall, (P.xz + N.xz * 2.5 - gr.xy) / gr.z).g * exp(-y / 11.);
-    vec3 amb = (1. - .42 * ao) * mix(vec3(.42,.44,.47), vec3(.46,.52,.62), clamp(y / 20., 0., 1.)) * (.75 + .25 * N.y) * (1. + .35 * cloud);
-    if (k > 3.5) amb = vec3(.52,.55,.60); c = a * (amb + vec3(1.55,1.42,1.22) * s) + em * (.22 + 2.2 * dim);
+    vec3 amb = (1. - .42 * ao) * mix(vec3(.29,.32,.38), vec3(.33,.40,.53), clamp(y / 20., 0., 1.)) * (.75 + .25 * N.y) * (1. + .95 * cloud);
+    if (k > 1.5 && y < 3.4 && k < 2.5) amb *= .80 + .20 * smoothstep(3.3, 2.2, y); // 看板の下の影
+    if (k > 3.5) amb = vec3(.52,.55,.60); c = a * (amb + vec3(1.95,1.74,1.42) * s) + em * (.22 + 2.2 * dim);
     vec3 R = reflect(V, N); vec3 sk = mix(vec3(.30,.29,.27) * (.5 + .7 * ns(R.xz * 7. + y * .3)), skyc(vec3(R.x, abs(R.y), R.z)), smoothstep(.02, .38, R.y + y * .012)); // 向かいの建物と空の映り込み
     c += glass * sk * (.13 + .6 * pow(1. - abs(dot(V, N)), 3.));
   } else {
-    vec3 L = spill(P.xz + N.xz * 2.2) * exp(-max(y - 2.5, 0.) / 5.0) * .72;
-    c = a * (vec3(.050,.052,.080) + L) + em * 1.35;
+    vec3 L = spill(P.xz + N.xz * 2.2) * exp(-max(y - 2.2, 0.) / 3.8) * .62;
+    c = a * (vec3(.026,.029,.052) + L) + em * (y < 3.9 ? 1.45 : 1.15);
     c += glass * (1. - step(.02, em.r)) * vec3(.012,.013,.03);
   }
   gl_FragColor = vec4(fin(c, P), 1.);
 }`;
 const GROUND_F = GLSL + `
-varying vec3 P, N; varying vec2 U; uniform sampler2D splat, shade, mirror, mat, tall; uniform vec2 res;
+varying vec3 P, N; varying vec2 U; uniform sampler2D splat, mirror, mat, tall; uniform vec2 res;
 float grid(vec2 p, vec2 s, float w){ vec2 q = abs(fract(p / s) - .5) * s; vec2 f = fwidth(p); vec2 g = smoothstep(s*.5 - w - f, s*.5 - w + f, q);
   return max(g.x, g.y) * (1. - smoothstep(.12, .5, max(f.x, f.y))); }
 void main(){
   vec2 q = P.xz, t = (q - gr.xy) / gr.z; vec4 s = texture2D(splat, t); bool inside = t.x > 0. && t.x < 1. && t.y > 0. && t.y < 1.;
   if (!inside) s = vec4(.4, 0., 0., 1.);
   float ca = .9636, sa = .2674; vec2 b = vec2(ca * q.x + sa * q.y, -sa * q.x + ca * q.y); // 街区の向き（約15.5度）に合わせる
-  float n = ns(q * 1.3) * .5 + ns(q * 7.) * .3 + ns(q * 38.) * .2;
-  float D0 = distance(P, eye); vec3 m1 = mt(mat, b / 1.7, D0, 26.), m2 = mt(mat, b.yx / 2.3 + .37, D0, 40.);
+  float D0 = distance(P, eye), n = ns(q * 1.3) * .5 + ns(q * 7.) * .3 + (D0 < 35. ? ns(q * 38.) : .5) * .2; vec3 m1 = mt(mat, b / 1.7, D0, 26.), m2 = mt(mat, b.yx / 2.3 + .37, D0, 40.);
   vec3 asph = vec3(.150,.150,.148) * (.72 + .46 * n) * (.45 + 1.1 * m1.r) * (.8 + .4 * ns(b * vec2(.09, .5)));
   vec3 slab = vec3(.44,.41,.345) * (.80 + .36 * n) * (.62 + .76 * m2.b) * (1. - .28 * grid(b, vec2(.6), .008));
   vec2 c2 = floor(b / vec2(.9, .45)); vec3 pave = mix(vec3(.46,.40,.34), vec3(.30,.23,.20), step(.62, h1(c2))) * (.82 + .32 * n) * (.68 + .64 * m2.b) * (1. - .35 * grid(b, vec2(.9, .45), .006));
@@ -135,8 +149,8 @@ void main(){
   vec3 V = normalize(P - eye), c; float d = distance(P, eye);
   if (night < .5){
     float sh = 1.; if (inside) { sh = 0.; for (int i = 0; i < 5; i++) { vec2 o = i == 0 ? vec2(0.) : i == 1 ? vec2(1.,.4) : i == 2 ? vec2(-.4,1.) : i == 3 ? vec2(-1.,-.4) : vec2(.4,-1.); sh += texture2D(shade, t + o * .55 / gr.z).r * .2; } } // 影の縁をやわらかく
-    a *= 1. - .45 * wet; c = a * (vec3(.58,.62,.68) * (1. + .4 * cloud) * (inside ? 1. - .4 * texture2D(tall, t).g : 1.) + vec3(1.35,1.24,1.06) * sh * (1. - .92 * cloud));
-  } else c = a * (vec3(.048,.050,.074) + (inside ? spill(q) : vec3(.03)) * mix(1.4, 1.15, wet));
+    a *= 1. - .45 * wet; c = a * (vec3(.33,.38,.47) * (1. + 1.15 * cloud) * (inside ? 1. - .4 * texture2D(tall, t).g : 1.) + vec3(1.18,1.05,.86) * sh * (1. - .92 * cloud));
+  } else c = a * (vec3(.022,.024,.042) + (inside ? spill(q) : vec3(.02)) * mix(1.45, 1.15, wet));
   if (wet > .01){
     float pud = smoothstep(.30, .72, ns(q * .22 + 4.) * .65 + ns(q * .9) * .35); // 水たまりのむら
     vec2 uv = gl_FragCoord.xy / res; float rough = mix(.020, .004, pud);
@@ -150,14 +164,14 @@ void main(){
 }`;
 const SIGN_F = GLSL + `varying vec3 P, N; varying vec2 U; uniform sampler2D atlas;
 void main(){ vec4 t = texture2D(atlas, U); vec3 a = pow(t.rgb, vec3(2.2)), c;
-  if (night < .5) c = a * (vec3(.62,.66,.72) + vec3(.75,.7,.6) * sunl(N)) + a * 2. * dim; else c = a * 1.55 + a * a * .8;
+  if (night < .5) c = a * (vec3(.46,.51,.60) * (1. + .5 * cloud) + vec3(1.05,.95,.78) * sunl(N) * gsh(P, N)) + a * 2. * dim; else c = a * 1.9 + a * a * 1.5; // 夜は看板をいちばん明るく
   gl_FragColor = vec4(fin(c, P), 1.); }`;
 const PROP_V = `attribute vec3 color; attribute float lum; varying vec3 P, N, C; varying float E;
 void main(){ P = position; N = normal; C = color; E = lum; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 const PROP_F = GLSL + `varying vec3 P, N, C; varying float E;
 void main(){ vec3 a = C * (E < -.5 ? .65 + .7 * ns(P.xz * 5. + P.y * 6.) : 1.), c;
-  if (night < .5) c = a * (vec3(.45,.5,.58) * (.8 + .2 * N.y) + vec3(1.2,1.1,.95) * sunl(N)) + a * max(E, 0.) * (.3 + 3. * dim);
-  else c = a * (vec3(.03,.035,.06) + spill(P.xz) * exp(-max(P.y - 2.5, 0.) / 6.) * 1.2) + a * max(E, 0.) * 1.8;
+  if (night < .5) c = a * (vec3(.32,.37,.46) * (.8 + .2 * N.y) * (1. + .7 * cloud) + vec3(1.55,1.38,1.12) * sunl(N) * gsh(P, N)) + a * max(E, 0.) * (.3 + 3. * dim);
+  else c = a * (vec3(.018,.021,.040) + spill(P.xz) * exp(-max(P.y - 2.5, 0.) / 4.5) * 1.1) + a * max(E, 0.) * 2.6;
   gl_FragColor = vec4(fin(c, P), 1.); }`;
 
 function canvas(n, m = n) { const c = document.createElement('canvas'); c.width = n; c.height = m; return [c, c.getContext('2d', {willReadFrequently: false})]; }
@@ -353,6 +367,10 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
       at_(0, .03, .22, w, .05, .1, '#ffb45c', .55); const [px, pz] = P_(td + w / 2 + .27, .13); add(new THREE.CylinderGeometry(.15, .15, .05, 20).rotateX(Math.PI / 2), M4(px, 1.5, pz, an), '#3a2a18'); add(new THREE.CylinderGeometry(.105, .105, .07, 20).rotateX(Math.PI / 2), M4(px, 1.5, pz, an), '#ffb03a', .7); pool(...P_(td, .8), 3, '#ffb068', .35); }
     const [mx, mz] = P_(L / 2, 0); GG = G2;
     if (s.F) { bx(mx + nx * .1, 3.4, mz + nz * .1, L, .8, .2, an, s.f[0], .25); const w = Math.min(L - .3, 3.1), n = L > 11 ? 2 : 1; for (let i = 0; i < n; i++) { const [px, pz] = P_(L * (i + .5) / n, .215); face(px, 3.4, pz, nx, nz, w, w / s.F.a, s.F.u); } }
+    if (s.F) { const w = s.f[0]; bx(mx + nx * .14, 3.83, mz + nz * .14, L, .06, .3, an, '#2b2a2c', 0); bx(mx + nx * .14, 2.98, mz + nz * .14, L, .05, .3, an, '#2b2a2c', 0); // 看板の縁
+      if (si % 3 !== 1) for (let i = 0, n = Math.max(1, Math.min(4, Math.round(L / 2.4))); i < n; i++) { const [px, pz] = P_(L * (i + .5) / n, 0); bx(px, 4.02, pz, .035, .035, .62, an, '#1d1d1f', 0, 0, .36); bx(px, 3.98, pz, .16, .09, .17, an, '#1d1d1f', 0, 0, .66); bx(px, 3.93, pz, .12, .02, .13, an, '#fff0d4', 1.5, 0, .66); } } // 首の曲がった灯り
+    if (s.k !== 5 && s.k !== 6 && si % 5 < 2 && !(D_ && Math.abs(td - .6) < 1.6)) { const [px, pz] = P_(.6, .62), l = byInk[(si * 5) % 8], S_ = l[si % l.length]; if (!blocked(px, pz)) { bx(px, .62, pz, .5, 1.12, .24, an, '#d9d6cc', .12); GG = G; face(px + nx * .125, .86, pz + nz * .125, nx, nz, .46, .23, S_.u); GG = G2; bx(px, .5, pz, .4, .36, .25, an, '#f6efe0', .3); bx(px, .05, pz, .54, .08, .3, an, '#2b2a2c', 0); pool(...P_(.6, 1.1), 2.4, '#ffe2b8', .3); } } // 置き看板
+    if (D_ && s.k !== 5) { const t = td - [1, 1.6, 1.1, 1.05, 1.05, 1.9, 1][s.k] / 2 - .34; if (t > .2) { const [px, pz] = P_(t, .11); bx(px, 1.35, pz, .36, .52, .05, an, '#3a2a18', 0); bx(px, 1.35, pz, .30, .45, .07, an, '#f3ead6', .45); for (let j = 0; j < 4; j++) bx(px, 1.49 - j * .09, pz, .2, .018, .08, an, '#6b5a48', 0); bx(px, 1.66, pz, .3, .04, .13, an, '#1d1d1f', 0, 0, .04); } } // お品書き（文字は入れない）
     if (s.T) { const e = .5, h = s.t[0].length < 3 ? 2.2 : 3.6, [px, pz] = P_(e, .75); board(px, 4.2 + h / 2, pz, dx, dz, h / 5, h, .2, s.T.u); pool(px, pz, 8, s.t[1], .3); halo.push(px, 4.2 + h / 2, pz, s.t[1], 4); }
     if (s.cl) bx(mx + nx * .12, 3.9 + (s.cl[1] - 3.9) / 2, mz + nz * .12, L, s.cl[1] - 3.9, .2, an, s.cl[0], 0);
     if (s.cl) for (let t = .3; t < L; t += .45) { const [px, pz] = P_(t, .27); bx(px, 3.9 + (s.cl[1] - 3.9) / 2, pz, .1, s.cl[1] - 4, .1, an, '#3a3a3f', 0); }
@@ -420,10 +438,12 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', f32(V.p, 3)); wg.setAttribute('normal', f32(V.n, 3)); wg.setAttribute('uv', f32(V.u, 2)); wg.setAttribute('info', f32(V.i, 4)); wg.setAttribute('tint', f32(V.c, 4)); tiles(wg, V.x, mk(WALL_V, WALL_F), 1e4);
   const sgeo = new THREE.BufferGeometry(); sgeo.setAttribute('position', f32(G.p, 3)); sgeo.setAttribute('normal', f32(G.n, 3)); sgeo.setAttribute('uv', f32(G.u, 2)); const signM = mk(VERT, SIGN_F); signM.side = THREE.FrontSide; tiles(sgeo, G.x, signM, 260);
   if (G2.x.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', f32(G2.p, 3)); g.setAttribute('normal', f32(G2.n, 3)); g.setAttribute('uv', f32(G2.u, 2)); at2.tex.anisotropy = Math.min(8, an); tiles(g, G2.x, new THREE.ShaderMaterial({vertexShader: VERT, fragmentShader: SIGN_F, uniforms: {...uni, atlas: {value: at2.tex}}, extensions: {derivatives: true}}), 260); }
-  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', f32(PR.p, 3)); pg.setAttribute('normal', f32(PR.n, 3)); pg.setAttribute('color', f32(PR.c, 3)); pg.setAttribute('lum', f32(PR.e, 1)); tiles(pg, Array.from({length: PR.e.length}, (_, i) => i), mk(PROP_V, PROP_F), 150);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', f32(PR.p, 3)); pg.setAttribute('normal', f32(PR.n, 3)); pg.setAttribute('color', f32(PR.c, 3)); pg.setAttribute('lum', f32(PR.e, 1)); tiles(pg, Array.from({length: PR.e.length}, (_, i) => i), mk(PROP_V, PROP_F), 115);
   const gg = new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), ground = mesh(gg, mk(VERT, GROUND_F));
   const sky = mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.ShaderMaterial({side: THREE.DoubleSide, depthWrite: false, uniforms: uni, vertexShader: 'varying vec3 D; void main(){ D = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: GLSL + `varying vec3 D; void main(){ vec3 d = normalize(D), c = skyc(d); if (night < .5){ vec2 q = d.xz / (d.y + .18) * 1.6; float k = ns(q) * .5 + ns(q * 2.1) * .3 + ns(q * 4.3) * .2; c = mix(c, mix(vec3(1.), vec3(1.,.72,.60), warm), smoothstep(.48 + .08 * warm, .8, k) * smoothstep(.02, .3, d.y) * .8 * (1. - cloud)); c *= 1. + (k - .5) * .5 * cloud * smoothstep(0., .25, d.y); c += vec3(1.,.9,.7) * pow(max(dot(d, SUN), 0.), 300.) * 2. * (1. - cloud) * (1. - warm); c *= 1. - .5 * dim; }
+    fragmentShader: GLSL + `varying vec3 D; void main(){ vec3 d = normalize(D), c = skyc(d); if (night < .5){ vec2 q = d.xz / (d.y + .18) * 1.6; q += vec2(tm * .004, 0.); vec2 o = SUN.xz / (SUN.y + .4) * .16; float k = ns(q) * .5 + ns(q * 2.1) * .26 + ns(q * 4.3) * .15 + ns(q * 11.) * .09, k2 = ns(q + o) * .5 + ns((q + o) * 2.1) * .26 + .12;
+        float m = smoothstep(.50 + .06 * warm, .68, k) * smoothstep(.02, .22, d.y), li = clamp(.5 + (k - k2) * 3.2, 0., 1.); // 日の側が白く、反対側が青い灰色の雲
+        c = mix(c, mix(mix(vec3(.55,.62,.73), vec3(1.55,1.50,1.42), li), mix(vec3(.62,.36,.42), vec3(1.5,.82,.50), li), warm), m * .92 * (1. - cloud)); c *= 1. + (k - .5) * .5 * cloud * smoothstep(0., .25, d.y); c += vec3(1.,.9,.7) * (pow(max(dot(d, SUN), 0.), 600.) * 6. + pow(max(dot(d, SUN), 0.), 12.) * .16) * (1. - cloud) * (1. - warm); c *= 1. - .5 * dim; }
       else { vec2 q = d.xz / (d.y + .3) * 60., i = floor(q); float s = h1(i); c += vec3(.8,.85,1.) * step(.985, s) * smoothstep(.35, .0, length(fract(q) - .5)) * smoothstep(.25, .7, d.y) * (s - .985) * 30. * (1. - min(1., cloud * 1.6)); } // 晴れた夜だけ、かすかな星
      
       c = (c*(2.51*c+.03)) / (c*(2.43*c+.59)+.14); gl_FragColor = vec4(pow(clamp(c, 0., 1.), vec3(1./2.2)), 1.); }`})); sky.renderOrder = -1;
@@ -431,7 +451,7 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   const hp = [], hcArr = [], hs = []; for (let i = 0; i < halo.length; i += 5) { hp.push(halo[i], halo[i + 1], halo[i + 2]); const c = new THREE.Color(halo[i + 3]); hcArr.push(c.r, c.g, c.b); hs.push(halo[i + 4]); }
   const hgeo = new THREE.BufferGeometry(); hgeo.setAttribute('position', f32(hp, 3)); hgeo.setAttribute('color', f32(hcArr, 3)); hgeo.setAttribute('size', f32(hs, 1));
   const halos = new THREE.Points(hgeo, new THREE.ShaderMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: uni, vertexShader: 'attribute vec3 color; attribute float size; uniform vec2 res; uniform vec3 eye; varying vec3 C; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * m; gl_PointSize = min(size * res.y * projectionMatrix[1][1] * .5 / -m.z, 500.); C = color * exp(-distance(position, eye) * .008); }',
-    fragmentShader: 'precision highp float; varying vec3 C; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = pow(max(1. - d, 0.), 2.4); gl_FragColor = vec4(C * a * .26, 1.); }'})); halos.frustumCulled = false; scene.add(halos);
+    fragmentShader: 'precision highp float; varying vec3 C; void main(){ float d = length(gl_PointCoord - .5) * 2.; float a = pow(max(1. - d, 0.), 2.4); gl_FragColor = vec4(C * (a * .24 + pow(max(1. - d, 0.), 9.) * .5), 1.); }'})); halos.frustumCulled = false; scene.add(halos);
 
   const areaName = [...D.areas].map(a => ({p: a.p, n: a.n && a.n.includes('西新天地') ? 'アリスガーデン' : a.n && a.n.includes('公園') ? a.n : null})).filter(a => a.n);
   const inside = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };

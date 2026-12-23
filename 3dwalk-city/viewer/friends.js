@@ -16,7 +16,7 @@ const note = t => { $('note').textContent = t; $('note').hidden = false; clearTi
 
 // ---- アバター（1.65mほどの簡単な人形。-z が前）
 const AV_V = 'varying vec3 P, N; void main(){ vec4 w = modelMatrix * vec4(position, 1.); P = vec3(w.x, abs(w.y), w.z); N = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }';
-const AV_F = GLSL + 'varying vec3 P, N; uniform vec3 col; void main(){ vec3 V = normalize(P - eye), c; float rim = pow(1. - abs(dot(V, N)), 3.); if (night < .5) c = col * (vec3(.46,.5,.58) * (.8 + .2 * N.y) + vec3(1.15,1.05,.9) * sunl(N)); else c = col * (vec3(.10,.10,.13) + spill(P.xz) * .9) + rim * vec3(.16,.15,.22); gl_FragColor = vec4(fin(c, P), 1.); }';
+const AV_F = GLSL + 'varying vec3 P, N; uniform vec3 col; void main(){ vec3 V = normalize(P - eye), c; float rim = pow(1. - abs(dot(V, N)), 3.); if (night < .5) c = col * (vec3(.46,.5,.58) * (.8 + .2 * N.y) + vec3(1.15,1.05,.9) * sunl(N) * gsh(P, N)); else c = col * (vec3(.10,.10,.13) + spill(P.xz) * .9) + rim * vec3(.16,.15,.22); gl_FragColor = vec4(fin(c, P), 1.); }';
 function avatar(a, uni) {
   const g = new THREE.Group(), M = {}, mat = c => M[c] ??= new THREE.ShaderMaterial({vertexShader: AV_V, fragmentShader: AV_F, side: THREE.DoubleSide, uniforms: {...uni, col: {value: new THREE.Color(c).convertSRGBToLinear()}}});
   const put = (geo, c, x, y, z, p = g) => { const m = new THREE.Mesh(geo, mat(c)); m.position.set(x, y, z); m.frustumCulled = false; p.add(m); return m; }, C = i => OPT[i].c[a[i]];
