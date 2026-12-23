@@ -69,7 +69,7 @@ function frame(now) {
   const v = Math.hypot(P.vx, P.vz); step += v * dt * 4.5; const bob = calm ? 0 : Math.min(1, v / 1.8); cam.position.set(P.x + Math.cos(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob, 1.6 + Math.sin(step * 2) * .017 * bob, P.z + Math.sin(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob); cam.rotation.set(P.pitch * Math.PI / 180, -P.yaw * Math.PI / 180, 0); cam.fov = fov; cam.updateProjectionMatrix();
   C.uni.eye.value.copy(cam.position); if (Math.hypot(P.x - cx0, P.z - cz0) > 6) C.cull(cx0 = P.x, cz0 = P.z); self.WALK.frame?.(dt, now, cam); renderer.info.reset();
   if (C.uni.wet.value > .01) { C.ground.visible = false; const dr = C.drops?.visible; if (dr) C.drops.visible = false; C.uni.mirror.value = null; C.scene.scale.y = -1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(C.scene, cam); renderer.setRenderTarget(null); C.scene.scale.y = 1; C.ground.visible = true; if (dr) C.drops.visible = true; C.uni.mirror.value = rt.texture; } // 濡れた路面の映り込み
-  renderer.render(C.scene, cam);
+  renderer.render(C.scene, cam); self.WALK.after?.();
   if (n % 3 === 0) drawMap();
   if (n % 15 === 0) { const nm = Math.hypot(P.x + 121, P.z + 25) < 22 ? 'アリスガーデン' : C.nameAt(P.x, P.z); if (nm !== last) $('room').textContent = last = nm; }
   requestAnimationFrame(frame);
@@ -81,8 +81,8 @@ async function start() {
   SHOPS = await sh; D.b.push(...(SHOPS?.add || []).map(a => ({p: a.p, h: a.h, r: a.r}))); const txt = TALL.concat(WIDE, LONG, STREET, (SHOPS?.shops || []).flatMap(q => [q.n, q.t?.[0] || '', q.bb?.[0] || '']), '東胡').join(''); // 看板の書体を待つ（最長4秒）
   await Promise.race([Promise.all(FACE.map(f => document.fonts.load(`40px ${f}`, txt))).catch(() => {}), new Promise(k => setTimeout(k, 4000))]);
   await new Promise(k => setTimeout(k, 30)); C = buildCity(D, renderer, await mat, SHOPS); size(); drawBase(); setNight(night);
-  $('rooms').innerHTML = '<button id="open-nav">ナビ</button><button id="open-ev">イベント</button><button id="open-walk" aria-pressed="false">みんなの街</button>' + C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
-  $('rooms').onclick = e => { const b = e.target.closest('button'); if (b?.id === 'open-nav') return self.NAV?.open(); if (b?.id === 'open-ev') return self.EVENTS?.open(); if (b?.id === 'open-walk') return self.MATCH?.open(); if (b) { big(false); self.WALK.onJump?.(); warp(C.PLACES[+b.dataset.i]); } };
+  $('rooms').innerHTML = '<button id="open-nav">ナビ</button><button id="open-ev">イベント</button><button id="open-walk" aria-pressed="false">みんなの街</button><button id="open-play">あそび</button>' + C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
+  $('rooms').onclick = e => { const b = e.target.closest('button'); if (b?.id === 'open-nav') return self.NAV?.open(); if (b?.id === 'open-ev') return self.EVENTS?.open(); if (b?.id === 'open-play') return self.PLAY?.menu(); if (b?.id === 'open-walk') return self.MATCH?.open(); if (b) { big(false); self.WALK.onJump?.(); warp(C.PLACES[+b.dataset.i]); } };
   place({x: -136, z: -14, yaw: 105}); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
 }
 start().catch(e => { $('load').textContent = '読み込めませんでした：' + e.message; console.error(e); });
