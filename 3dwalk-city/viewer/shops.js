@@ -12,15 +12,15 @@ function box(c) { const [nx, nz] = out(c), r = [1e9, 1e9, -1e9, -1e9]; for (cons
 const at = (x, y) => list().filter(c => dist(c) < FAR && facing(c)).map(c => [c, box(c)]).filter(([c, b]) => b && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && clear(c)).sort((a, b) => dist(a[0]) - dist(b[0]))[0]?.[0];
 function open(c) {
   if (!$('stopwalk').hidden || document.querySelector('dialog[open]')) return; // 歩きながらは開かない
-  const ok = c.permission === true; $('s-genre').textContent = c.genre; $('s-name').textContent = ok && c.realName || c.name; $('s-note').textContent = c.note; $('s-hours').textContent = c.hours || '不明';
+  const ok = c.permission === true; $('s-genre').textContent = (c.floor ? c.floor + '階　' : '') + c.genre; $('s-name').textContent = ok && c.realName || c.name; $('s-note').textContent = c.note; $('s-hours').textContent = c.hours || '不明';
   $('s-links').replaceChildren(...(ok ? [[c.url, '公式サイトを開く'], [c.reserve, '公式の予約画面を開く']] : []).flatMap(([u, t]) => { const h = link(u); if (!h) return []; const a = document.createElement('a'); a.className = 'row'; a.href = h; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t; return [a]; }));
   $('s-foot').textContent = ok ? 'お店の許可を得て掲載しています。予約や支払いは、この街の中では受け付けません。' : '架空のお店です。実在の店とは関係ありません。'; $('s-more').replaceChildren(); self.SHOPS.extra?.(c, $('s-more')); dlg.showModal(); dlg.scrollTop = 0;
 }
 let out_ = false; dlg.addEventListener('pointerdown', e => { out_ = e.target === dlg; }); dlg.addEventListener('click', e => { if (out_ && e.target === dlg) dlg.close(); out_ = false; }); // カードの外を押しても閉じる
 // ---- タップ（ドラッグや2本指とは区別する）
 let dn = null; view.addEventListener('pointerdown', e => { dn = dn || !e.isPrimary ? null : {x: e.clientX, y: e.clientY, t: performance.now()}; });
-view.addEventListener('pointermove', e => { if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 10) dn = null; if (e.pointerType === 'mouse' && !e.buttons && W.C) view.style.cursor = at(e.clientX, e.clientY) ? 'pointer' : ''; });
-view.addEventListener('pointercancel', () => { dn = null; }); view.addEventListener('pointerup', e => { const d = dn; dn = null; if (!d || !W.C || performance.now() - d.t > 600) return; const c = at(e.clientX, e.clientY); if (c) open(c); });
+view.addEventListener('pointermove', e => { if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 10) dn = null; if (e.pointerType === 'mouse' && !e.buttons && W.C) view.style.cursor = self.SHOPS.pre?.(e.clientX, e.clientY, true) || at(e.clientX, e.clientY) ? 'pointer' : ''; });
+view.addEventListener('pointercancel', () => { dn = null; }); view.addEventListener('click', e => { const d = dn; /* pointerup で開くと、続く click が開いた画面の中まで届いてしまう */ dn = null; if (!d || !W.C || performance.now() - d.t > 600 || self.SHOPS.pre?.(e.clientX, e.clientY)) return; const c = at(e.clientX, e.clientY); if (c) open(c); });
 addEventListener('keydown', e => { if (e.code !== 'Enter' || !W.C || e.target.closest?.('button,a,input,textarea,summary,dialog')) return; const c = near(6); if (c) { e.preventDefault(); open(c); } }); // キーボードでも開ける
 const near = r => list().filter(c => dist(c) < r && facing(c) && clear(c)).sort((a, b) => dist(a) - dist(b))[0];
 // ---- 近くの入口の丸札のまわりに、細い輪がゆっくり灯る

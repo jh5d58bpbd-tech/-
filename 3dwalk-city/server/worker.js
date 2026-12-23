@@ -5,7 +5,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const MAX = 6, INVITE_MS = 24 * 3600e3, W = [-250, -285, 235, 245], CELL_STAY = 45000;
-const OPT = [4, 4, 6, 3, 8, 5, 3, 6, 4], ACT = [1, 6, 8]; // friends.js の選択肢の数と合わせる
+const OPT = [4, 4, 6, 3, 8, 5, 3, 6, 4], ACT = [1, 6, 8], LIVE_MS = 3 * 3600e3 + 3e5; // friends.js の選択肢の数と合わせる
 const HEAD = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Permissions-Policy': 'geolocation=(self), camera=(), microphone=()', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow'};
@@ -35,7 +35,8 @@ function clean(d) {
   if (b) { x = Math.round(x); z = Math.round(z); }
   const n = (typeof d.n === 'string' ? d.n.slice(0, 64) : '').normalize('NFKC').replace(/[\p{C}\p{Z}\/.:@<>]/gu, '').slice(0, 8) || '友達';
   const act = Array.isArray(d.act) && int(d.act[0], 3) && int(d.act[1], ACT[d.act[0]]) && int(d.act[2], 1e9) ? d.act.slice(0, 3) : null;
-  return {v: 1, n, a: OPT.map((m, i) => Array.isArray(d.a) && int(d.a[i], m) ? d.a[i] : 0), x, z, y: b ? 0 : num(d.y, -1e4, 1e4) ?? 0, b, act};
+  const l = Array.isArray(d.l) && int(d.l[0], 20) && int(d.l[1], 6) && num(d.l[2], 0, 1e14) && d.l[2] > Date.now() && d.l[2] < Date.now() + LIVE_MS ? d.l.slice(0, 3) : null; // ライブのお知らせ：場所の番号、内容の番号、終わる時刻
+  return {v: 1, l, n, a: OPT.map((m, i) => Array.isArray(d.a) && int(d.a[i], m) ? d.a[i] : 0), x, z, y: b ? 0 : num(d.y, -1e4, 1e4) ?? 0, b, act};
 }
 
 export class Room extends DurableObject {

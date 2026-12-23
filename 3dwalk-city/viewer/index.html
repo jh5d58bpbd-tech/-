@@ -29,7 +29,7 @@ h1{font:700 19px/1.25 "Zen Old Mincho","Hiragino Mincho ProN",serif;margin:0}
 #tools{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:grid;gap:6px}
 .seg{display:flex;padding:4px;gap:4px}
 .seg button{width:58px;height:44px;line-height:44px;text-align:center;border-radius:10px;color:var(--dim);font-weight:600}
-#snd{width:120px!important}.seg #snd[aria-pressed=true]{background:#ffb03a}
+.seg #snd[aria-pressed=true]{background:#ffb03a}.seg #open-live[aria-pressed=true]{background:#ff5fa8}
 dialog input[type=range]{padding:0;height:44px;border:0;background:none;accent-color:#ffb03a}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #rooms{left:0;right:0;bottom:0;border-radius:0;border-width:1px 0 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
@@ -78,6 +78,11 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 .opt button{min-width:44px;height:44px;border-radius:10px;border:2px solid var(--line);text-align:center;padding:0 10px;font-size:14px}#npc button{flex:1}#npc button[aria-pressed=true]{background:#ffb03a;color:var(--bg)}.opt button[aria-pressed=true]{border-color:var(--hot)}
 #r-why{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#r-why button{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}#r-why button[aria-pressed=true]{background:var(--hot);color:var(--bg)}
 #d-shop{padding:0;margin:auto auto calc(16px + env(safe-area-inset-bottom,0px));border-top:4px solid #ffb03a}#s-in{padding:18px 20px 20px}#s-genre{color:#ffb03a;font-weight:600;font-size:14px;margin:0}#d-shop h2{font-size:26px;margin:2px 0 10px}#s-note{font-size:16px}#d-shop dl{margin:0 0 12px;padding:10px 0;border:solid var(--line);border-width:1px 0}#d-shop dt{font-size:13px;color:var(--dim)}#d-shop dd{margin:0}#s-links a{text-decoration:none;color:inherit}
+#bub{position:fixed;inset:0;pointer-events:none;overflow:hidden}#bub button{position:absolute;left:0;top:0;pointer-events:none;height:44px;display:flex;align-items:center;gap:8px;padding:0 13px 0 6px;max-width:min(250px,calc(100vw - 16px));border-radius:12px;background:rgba(13,15,26,.9);border:1.5px solid #ffb03a;font-size:15px;font-weight:600;white-space:nowrap;will-change:transform}
+#bub i{flex:none;font-style:normal;font-size:13px;min-width:36px;height:30px;line-height:30px;text-align:center;border-radius:8px;background:#ffb03a;color:#0d0f1a}#bub span{overflow:hidden;text-overflow:ellipsis}#bub small{font-size:13px;font-weight:400;color:var(--dim)}
+#bub .mark{height:32px;padding:0 11px;border-radius:16px;font-size:13px}#bub .more{padding:0 14px;border-style:dashed}#bub .live{height:52px;border-radius:26px 26px 26px 4px;background:#c7276f;border:2px solid #ffd3e6;padding:0 18px;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}#bub .live small{color:#fff;line-height:1.3}#bub .live span{line-height:1.25}
+#b-list button{display:grid;grid-template-columns:52px 1fr;align-items:center;width:100%;min-height:52px;border-top:1px solid var(--line)}#b-list i{font-style:normal;color:#ffb03a;font-weight:600}#b-list small{display:block;color:var(--dim);font-size:13px}#b-list{margin-bottom:8px}
+#d-live{border-top:4px solid #ff5fa8}select{width:100%;font:16px/1.5 inherit;font-family:inherit;padding:10px 12px;color:var(--ink);background:#1b1f33;border:1px solid var(--line);border-radius:10px}#d-live .opt button[aria-pressed=true]{background:#ff5fa8;color:var(--bg);border-color:transparent}#l-msg{color:#ff8fc1;margin:0;font-size:14px}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .22s}
 @media(max-width:600px){h1{font-size:16px}#joy{width:116px;height:116px}#credit summary{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#fade,#tip{transition:none}}
@@ -85,12 +90,13 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 </head>
 <body>
 <div id="view" aria-label="3Dビュー（ドラッグで見回す）"></div>
+<div id="bub"></div>
 <div id="fade"></div>
 <div id="head" class="panel"><h1>アリスガーデン〜流川</h1><div id="room">アリスガーデン</div></div>
 <div id="tools">
   <div class="seg" role="group" aria-label="時間"><button id="m-day" aria-pressed="false">昼</button><button id="m-night" aria-pressed="true">夜</button></div>
   <div class="seg"><button id="open-friends">友達</button><button id="open-set">設定</button></div>
-  <div class="seg"><button id="snd" aria-pressed="false">音を出す</button></div>
+  <div class="seg"><button id="snd" aria-pressed="false">音</button><button id="open-live" aria-pressed="false">ライブ</button></div>
 </div>
 <div id="link" class="panel" role="status" hidden><span id="ltxt"></span><button id="demo" hidden>おためしで歩く</button></div>
 <div id="map" class="panel"><canvas id="mapc" width="640" height="640" aria-label="地図"></canvas></div>
@@ -121,9 +127,14 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
   <button class="row" data-close>街に戻る</button></dialog>
 <dialog id="d-av" aria-label="自分の姿"><h2>自分の姿</h2><canvas id="avc" width="400" height="400"></canvas><div id="av-opt"></div><button class="main" data-close>これにする</button></dialog>
 <dialog id="d-rep" aria-label="通報"><h2>通報</h2><p id="r-who"></p><div id="r-why"></div><p class="small">送信先はまだ決まっていません。報告文をコピーして、この部屋に誘ってくれた人へ渡してください。通報した相手は同時にブロックします。</p><textarea id="r-text" readonly rows="4" aria-label="報告文"></textarea><button class="main" id="r-copy">報告文をコピー</button><button class="row" data-close>閉じる</button></dialog>
+<dialog id="d-bld" aria-labelledby="b-name"><h2 id="b-name"></h2><div id="b-list"></div><button class="main" data-close>街に戻る</button></dialog>
+<dialog id="d-live" aria-labelledby="l-h"><h2 id="l-h">ライブを知らせる</h2><div id="l-new"><p>路上ライブやお店でのライブを、「やってまーす」の吹き出しで知らせます。</p>
+  <label for="l-place">場所（目印から選ぶ）</label><select id="l-place"></select><div class="opt" id="l-kind" role="group"><b>内容</b></div><div class="opt" id="l-min" role="group"><b>終わる時刻</b></div>
+  <p class="small">選んだ目印の場所にいることが、同じ部屋の友達に伝わります。現在地は使いません。時刻が来ると自動で消え、保存もしません。</p><p id="l-msg" role="status"></p><button class="main" id="l-go">「やってまーす」と出す</button></div>
+  <div id="l-now" hidden><p id="l-txt"></p><button class="main" id="l-end">終わる</button></div><button class="row" data-close>街に戻る</button></dialog>
 <dialog id="d-shop" aria-labelledby="s-name"><div id="s-in"><p id="s-genre"></p><h2 id="s-name"></h2><p id="s-note"></p><dl><dt>営業時間の目安</dt><dd id="s-hours"></dd></dl><div id="s-more"></div><div id="s-links"></div><p class="small" id="s-foot"></p><button class="main" data-close>街に戻る</button></div></dialog>
 <div id="tip" class="panel">左下で歩く・ドラッグで見回す・地図で移動</div>
-<details id="credit" class="panel"><summary>© OpenStreetMap ほか</summary><p>地図データ：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）、<a href="https://overturemaps.org">Overture Maps Foundation</a>。建物の一部：<a href="https://doi.org/10.5281/zenodo.8174931">doi:10.5281/zenodo.8174931</a>（CC BY 4.0）。建物の形・高さ・壁の色：<a href="https://www.geospatial.jp/ckan/dataset/plateau-34100-hiroshima-shi-2024">出典：国土交通省 PLATEAUウェブサイト（3D都市モデル 広島市 2024年度）、を加工して作成</a>。質感：<a href="https://polyhaven.com/license">Poly Haven</a>（CC0）を加工。<br>道・建物の位置と形は実データ。壁の色は上空写真から測った近い色で、流川・薬研堀通りの店構えは通りの様子を参考に再現しました。店名はすべて架空で、実在の店とは関係ありません。音楽と街の音は、すべてこのページのために合成したもので、録音は使っていません。</p></details>
+<details id="credit" class="panel"><summary>© OpenStreetMap ほか</summary><p>地図データ：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）、<a href="https://overturemaps.org">Overture Maps Foundation</a>。建物の一部：<a href="https://doi.org/10.5281/zenodo.8174931">doi:10.5281/zenodo.8174931</a>（CC BY 4.0）。建物の形・高さ・壁の色：<a href="https://www.geospatial.jp/ckan/dataset/plateau-34100-hiroshima-shi-2024">出典：国土交通省 PLATEAUウェブサイト（3D都市モデル 広島市 2024年度）、を加工して作成</a>。質感：<a href="https://polyhaven.com/license">Poly Haven</a>（CC0）を加工。<br>道・建物の位置と形は実データ。壁の色は上空写真から測った近い色で、流川・薬研堀通りの店構えは通りの様子を参考に再現しました。店名はすべて架空で、ビルの中の店も創作です。実在の店とは関係ありません。音楽と街の音は、すべてこのページのために合成したもので、録音は使っていません。</p></details>
 <nav id="rooms" class="panel" aria-label="場所へ移動"></nav>
 <div id="load" class="panel" role="status">街を組み立てています…</div>
 
@@ -133,6 +144,7 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 <script src="link.js"></script>
 <script src="friends.js"></script>
 <script src="shops.js"></script>
+<script src="bubbles.js"></script>
 <script src="sound.js"></script>
 <script src="npc.js"></script>
 </body>

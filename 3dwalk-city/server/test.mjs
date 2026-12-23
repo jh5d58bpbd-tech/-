@@ -18,7 +18,8 @@ const X = await conn('でたらめ'); await wait(400); ok('鍵のない接続は
 const H = await conn(h.token), A = await conn(f[0].token), C = await conn(f[1].token); await wait(300);
 H.p(pos(1, 2)); A.p(pos(62.8, 6.6, 1, {lat: 34.39, lon: 132.46, acc: 5, msg: '自由文', n: 'ながいながい名前https://x', act: [2, '自由文', 1]})); C.p(pos(5, 5)); await wait(500);
 const a = H.list.find(p => p.id === f[0].id); ok('3人が見える', H.list.length === 3);
-ok('緯度経度・精度・自由文は中継しない', Object.keys(a.d).sort().join() === 'a,act,b,n,v,x,y,z' && a.d.act === null && a.d.n.length <= 8 && !a.d.n.includes('/'));
+ok('緯度経度・精度・自由文は中継しない', Object.keys(a.d).sort().join() === 'a,act,b,l,n,v,x,y,z' && a.d.act === null && a.d.l === null && a.d.n.length <= 8 && !a.d.n.includes('/'));
+{ const t = Date.now() + 6e5; H.p(pos(1, 2, 0, {l: [2, 1, t]})); await wait(400); ok('ライブの番号は届く', A.list.find(p => p.id === h.id).d.l?.join() === `2,1,${t}`); for (const l of [[2, 1, Date.now() - 5], [2, 1, Date.now() + 9e7], ['文章', 1, t], [99, 1, t]]) { H.p(pos(1, 2, 0, {l})); await wait(300); ok('おかしなライブは届かない', A.list.find(p => p.id === h.id).d.l === null); } }
 ok('ぼかし位置は整数・向きなし', a.d.x === 63 && a.d.y === 0);
 A.p(pos(100, 6, 1)); await wait(400); ok('ぼかし位置は45秒以内に動かない', H.list.find(p => p.id === f[0].id).d.x === 63);
 H.p(pos(9e9, 'x')); H.p(pos(9e9, 0)); await wait(400); ok('範囲外は街の端で止まる', A.list.find(p => p.id === h.id).d.x === 235);

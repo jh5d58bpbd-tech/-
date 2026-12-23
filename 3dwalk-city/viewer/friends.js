@@ -54,7 +54,7 @@ function show(list) { // 受け取った内容は信用せず、番号と範囲�
     const a = fixAv(d.a), name = fixName(d.n), blur = d.b === 1, key = a.join() + name + blur; let o = others.get(p.peer);
     if (!o) { o = {x, z, yaw: 0, v: 0, wave: 0, bub: null, bubT: 0, seq: Array.isArray(d.act) ? d.act[2] : null}; others.set(p.peer, o); note(`${name}さんが来ました`); }
     if (o.key !== key) { if (o.g) { W.C.scene.remove(o.g); o.g.userData.dispose(); drop(o.tag); if (o.ring) o.ring = null; } o.key = key; o.g = avatar(a, W.C.uni); o.tag = plate(blur ? name + '（このあたり）' : name); o.top = a[8] === 3 ? 2.3 : 2.02; o.tag.position.y = o.top; o.g.add(o.tag); W.C.scene.add(o.g); }
-    Object.assign(o, {tx: x, tz: z, tyaw: num(d.y, -1e4, 1e4) ?? 0, name, blur, by: p.by, peer: p.peer});
+    Object.assign(o, {live: self.LIVE?.fix(d.l) || null, tx: x, tz: z, tyaw: num(d.y, -1e4, 1e4) ?? 0, name, blur, by: p.by, peer: p.peer});
     if (Array.isArray(d.act) && d.act[2] !== o.seq) { o.seq = d.act[2]; act(o, d.act[0], d.act[1]); } }
   for (const [k, o] of others) if (!keep.has(k)) { W.C.scene.remove(o.g); if (o.bub) drop(o.bub); drop(o.tag); o.g.userData.dispose(); others.delete(k); note(`${o.name}さんが離れました`); }
   $('open-friends').textContent = net ? `友達${n + 1}` : '友達'; if ($('d-friends').open) renderList();
@@ -72,7 +72,7 @@ function safePos() {
   return {x: cell.x, z: cell.z, y: 0, b: 1};
 }
 let lastSent = '', joinedAt = 0;
-function send() { if (!net || !W.C) return; const d = {v: 1, j: joinedAt, n: fixName(nick), a: av, ...safePos(), act: myAct, h: [...session].slice(0, 20)}, s = JSON.stringify(d); if (s === lastSent) return; lastSent = s; net.presence(d); }
+function send() { if (!net || !W.C) return; const d = {v: 1, j: joinedAt, n: fixName(nick), a: av, ...safePos(), act: myAct, l: self.LIVE?.mine || null, h: [...session].slice(0, 20)}, s = JSON.stringify(d); if (s === lastSent) return; lastSent = s; net.presence(d); }
 setInterval(send, 200);
 function mine(kind, i) { myAct = [kind, i, ++seq]; send(); $('pick').hidden = true; note(kind === 0 ? '手を振りました' : kind === 1 ? `スタンプ「${STAMP[i][0]}」を送りました` : `「${PHRASE[i]}」を送りました`); }
 

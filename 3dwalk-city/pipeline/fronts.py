@@ -230,6 +230,8 @@ def main(city, out):
             if m @ np.array(e['m']) < .2 or any(np.hypot(*((np.array(o['p'][:2]) + o['p'][2:]) / 2 - mid)) < 1.5 for o in S): continue
             p, q = (u, v) if w[0] * m[1] - w[1] * m[0] > 0 else (v, u)
             S.append({**{k: x for k, x in e.items() if k not in ('t', 'st', 'bb', 'nb', 'ln', 'cl')}, 'p': [round(float(x), 2) for x in (*p, *q)], 'm': [round(float(x), 4) for x in m], 'z': 1})
+    try: check([{**x, 'id': b['id']} for b in json.load(open(out.replace('shops.json', 'tenants.json')))['buildings'] for x in b['shops']])
+    except FileNotFoundError: pass
     check(cards); J = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
     note = '屋号はすべて架空。業種・色・看板の形は通りの様子を参考にした創作。cards の hours・note・permission・realName・url・reserve は手で直してよい'
     open(out, 'w').write('{"note":' + J(note) + ',\n"cards":[\n' + ',\n'.join(map(J, cards)) + '\n],\n"shops":[\n' + ',\n'.join(map(J, S)) + '\n],\n"paint":' + J(list(C.values())) + ',\n"add":' + J(ADD) + '}\n')
