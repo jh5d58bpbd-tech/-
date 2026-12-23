@@ -92,3 +92,7 @@
 
 ## 出典（公開時は表示が必要）
 © OpenStreetMap contributors (ODbL) / Overture Maps Foundation / doi:10.5281/zenodo.8174931 (CC BY 4.0) / 3D都市モデル（Project PLATEAU）広島市（2024年度）を加工して作成
+
+## 広告の動画（ad/）
+- `ad/render.cjs` が街を1コマずつ撮り、`ad/sound.py` が自作の曲とざわめきから音を作る。ffmpeg でつなぐと縦型20秒（1080×1920）になる。動画そのものは置かない
+- 出会いの機能があるようには見せない。末尾に、出会い目的ではないこと、店が架空であること、地図と建物の出典を入れる
