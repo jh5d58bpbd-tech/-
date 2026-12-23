@@ -18,6 +18,8 @@ W, H, spp = (600, 375, 24) if draft else (1440, 900, 64)
 mode = os.environ['TOUR_MODE']; jp = '昼' if mode == 'day' else '夜'
 out = KIT / 'out' / ('draft' if draft else 'stills'); out.mkdir(parents=True, exist_ok=True)
 for v in E.S.VIEWS:
+    if os.environ.get('ONLY') and v[0] not in os.environ['ONLY']:
+        continue
     sc = E.K.build(v, W, H, spp)
     exr = str(out / f'{v}_{mode}.exr')
     sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '32'; sc.render.filepath = exr
