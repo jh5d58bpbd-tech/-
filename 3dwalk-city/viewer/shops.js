@@ -1,0 +1,33 @@
+// 店の入口：タップすると情報カードが開く。店の中身は shops.json の cards にあり、ここには書かない
+// 実名とリンクを出すのは permission が true の店だけ。予約や支払いは受けず、公式の画面を開くだけ
+{
+const $ = id => document.getElementById(id), W = self.WALK, view = $('view'), dlg = $('d-shop'), FAR = 28, v3 = new THREE.Vector3();
+const list = () => W.shops?.cards || [], out = c => { const a = c.dir * Math.PI / 180; return [Math.sin(a), -Math.cos(a)]; };
+const link = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : null; } catch (e) { return null; } };
+const clear = c => { const [nx, nz] = out(c), x = c.door[0] + nx * .7, z = c.door[1] + nz * .7, d = Math.hypot(W.P.x - x, W.P.z - z), n = Math.ceil(d / .4); for (let i = 0; i < n; i++) if (!W.C.canWalk(x + (W.P.x - x) * i / n, z + (W.P.z - z) * i / n)) return false; return true; }; // 建物ごしには反応しない
+const facing = c => { const [nx, nz] = out(c); return (W.P.x - c.door[0]) * nx + (W.P.z - c.door[1]) * nz > .2; }, dist = c => Math.hypot(W.P.x - c.door[0], W.P.z - c.door[1]);
+// 入口が画面のどこに見えているか。[左, 上, 右, 下]。指で押せるよう最低48pxにする
+function box(c) { const [nx, nz] = out(c), r = [1e9, 1e9, -1e9, -1e9]; for (const o of [-.75, 1]) for (const y of [0, 2.3]) { v3.set(c.door[0] + nz * o, y, c.door[1] - nx * o).applyMatrix4(W.cam.matrixWorldInverse); if (v3.z > -.15) return null; v3.applyMatrix4(W.cam.projectionMatrix); const x = (v3.x + 1) / 2 * innerWidth, q = (1 - v3.y) / 2 * innerHeight; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], q); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], q); }
+  const px = Math.max(0, 48 - r[2] + r[0]) / 2, py = Math.max(0, 48 - r[3] + r[1]) / 2; return [r[0] - px, r[1] - py, r[2] + px, r[3] + py]; }
+const at = (x, y) => list().filter(c => dist(c) < FAR && facing(c)).map(c => [c, box(c)]).filter(([c, b]) => b && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && clear(c)).sort((a, b) => dist(a[0]) - dist(b[0]))[0]?.[0];
+function open(c) {
+  if (!$('stopwalk').hidden || document.querySelector('dialog[open]')) return; // 歩きながらは開かない
+  const ok = c.permission === true; $('s-genre').textContent = c.genre; $('s-name').textContent = ok && c.realName || c.name; $('s-note').textContent = c.note; $('s-hours').textContent = c.hours || '不明';
+  $('s-links').replaceChildren(...(ok ? [[c.url, '公式サイトを開く'], [c.reserve, '公式の予約画面を開く']] : []).flatMap(([u, t]) => { const h = link(u); if (!h) return []; const a = document.createElement('a'); a.className = 'row'; a.href = h; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t; return [a]; }));
+  $('s-foot').textContent = ok ? 'お店の許可を得て掲載しています。予約や支払いは、この街の中では受け付けません。' : '架空のお店です。実在の店とは関係ありません。'; $('s-more').replaceChildren(); self.SHOPS.extra?.(c, $('s-more')); dlg.showModal(); dlg.scrollTop = 0;
+}
+let out_ = false; dlg.addEventListener('pointerdown', e => { out_ = e.target === dlg; }); dlg.addEventListener('click', e => { if (out_ && e.target === dlg) dlg.close(); out_ = false; }); // カードの外を押しても閉じる
+// ---- タップ（ドラッグや2本指とは区別する）
+let dn = null; view.addEventListener('pointerdown', e => { dn = dn || !e.isPrimary ? null : {x: e.clientX, y: e.clientY, t: performance.now()}; });
+view.addEventListener('pointermove', e => { if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 10) dn = null; if (e.pointerType === 'mouse' && !e.buttons && W.C) view.style.cursor = at(e.clientX, e.clientY) ? 'pointer' : ''; });
+view.addEventListener('pointercancel', () => { dn = null; }); view.addEventListener('pointerup', e => { const d = dn; dn = null; if (!d || !W.C || performance.now() - d.t > 600) return; const c = at(e.clientX, e.clientY); if (c) open(c); });
+addEventListener('keydown', e => { if (e.code !== 'Enter' || !W.C || e.target.closest?.('button,a,input,textarea,summary,dialog')) return; const c = near(6); if (c) { e.preventDefault(); open(c); } }); // キーボードでも開ける
+const near = r => list().filter(c => dist(c) < r && facing(c) && clear(c)).sort((a, b) => dist(a) - dist(b))[0];
+// ---- 近くの入口の丸札のまわりに、細い輪がゆっくり灯る
+let ring = null, n = 0, cur = null; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, fr = W.frame;
+W.frame = (dt, now, cam) => { fr?.(dt, now, cam); if (dlg.open && !$('stopwalk').hidden) dlg.close(); if (!list().length) return;
+  if (!ring) { ring = new THREE.Mesh(new THREE.RingGeometry(.2, .225, 32), new THREE.MeshBasicMaterial({color: '#ffc870', transparent: true, depthWrite: false, side: THREE.DoubleSide})); W.C.scene.add(ring); }
+  if (n++ % 12 === 0) { cur = near(12) || null; if (cur) { const [nx, nz] = out(cur), k = W.shops.shops.find(s => s.id === cur.id).k, t = [1, 1.6, 1.1, 1.05, 1.05, 1.9, 1][k] / 2 + .27; ring.position.set(cur.door[0] + nz * t + nx * .2, 1.5, cur.door[1] - nx * t + nz * .2); ring.rotation.y = Math.atan2(nx, nz); } }
+  ring.visible = !!cur; const p = calm ? .3 : now / 1800 % 1; ring.scale.setScalar(1 + p * .5); ring.material.opacity = calm ? .7 : .85 * (1 - p); };
+self.SHOPS = {open, near, at, out, list, box, goto: c => { const [nx, nz] = out(c); for (const r of [4.4, 3.6, 3, 2.4, 1.8]) { const x = c.door[0] + nx * r, z = c.door[1] + nz * r; if (W.C.canWalk(x, z)) { W.onJump?.(); return W.warp({x, z, yaw: (c.dir + 180) % 360}); } } }};
+}

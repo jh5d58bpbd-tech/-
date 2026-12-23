@@ -1,0 +1,7 @@
+{"note":"イベントの表。shop は shops.json の cards の id。時刻は日本時間。repeat は weekly か空。sample は見本の印",
+"events":[
+{"id": "s1", "sample": true, "title": "夜の看板スケッチ会", "host": "見本さん", "shop": "DL224", "start": "2026-12-25T19:00", "end": "2026-12-25T21:00", "repeat": "weekly", "text": "窓ぎわの席から、灯った看板を色鉛筆で描く会。道具は貸します。"},
+{"id": "s2", "sample": true, "title": "弾き語りの夜", "host": "見本さん", "shop": "DL089", "start": "2026-12-26T18:30", "end": "2026-12-26T21:30", "repeat": "weekly", "text": "一人二曲まで。聴くだけの参加もできます。"},
+{"id": "s3", "sample": true, "title": "はじめてのお好み焼", "host": "見本さん", "shop": "DR179", "start": "2026-12-27T14:00", "end": "2026-12-27T16:00", "repeat": "weekly", "text": "重ねて、返して、ソースまで。鉄板の前で一枚ずつ焼きます。"},
+{"id": "s4", "sample": true, "title": "朝の読書", "host": "見本さん", "shop": "DR063", "start": "2026-12-28T08:30", "end": "2026-12-28T10:00", "repeat": "weekly", "text": "おのおの好きな本を持って集まり、最後に一行だけ紹介します。"}
+]}

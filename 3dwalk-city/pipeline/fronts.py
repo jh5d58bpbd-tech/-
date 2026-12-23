@@ -73,7 +73,7 @@ T = {
  [1,55.4,62.4,'二番館','貸事務所',4,'#a8a294','#b0aa9d',.3,dict(st='2')],
  [1,64.6,74.8,'よりみち案内 本館','街の案内所',0,'#b7b5ae','#c3c1ba',.99,dict(f=(W,K),bb=('街の案内所','#4a9fc4',W))],
  [1,76.6,82.6,'中華そば 金鳳','中華',1,'#2b2422','#9b9890',.3,dict(f=(W,R),t=('金鳳',R,'#ffd23a'),ln=1,nb=1)],
- [1,82.8,85.4,'金鳳','中華',2,'#7a1f1c',None,None,dict(f=(R,W))],
+ [1,82.8,85.4,'中華そば 金鳳','中華',2,'#7a1f1c',None,None,dict(f=(R,W))],
  [1,97.2,101,'よりみち案内','街の案内所',2,'#a9aaa6','#b9bab6',.3,dict(f=(W,G),nb=1)],
  [1,102.2,107,'HOTEL 宵待','ホテル',4,'#5a5450','#6a625d',.3,dict(t=('HOTEL',K,W),st='0')],
  [1,108.4,113.4,'車庫','駐車場',6,'#4a4540','#5a554f',.5,dict()],
@@ -158,13 +158,27 @@ T = {
 # 動画には写っているが、国のデータにまだ無い建物 [通り, 左右, s0, s1, 道の中心からの距離, 奥行き, 高さ]（寸法は目測）
 EXTRA = [('D', 1, 130.6, 138, 5.8, 8, 6.4), ('F', 1, 64.4, 75, 5.8, 9, 7.6)]
 
+# 入口（いまは流川通りだけ）。(左右, 店の始まり): (入口の道のり m, 動画で入口が見えたか)。見えない所は推測
+DOORS = {'D': {
+ (1,32.6):(34.9,1),(1,39):(42.6,1),(1,52.8):(54.2,1),(1,57.6):(59.9,0),(1,62.6):(65.8,0),(1,67.8):(72.3,1),(1,84.8):(90.6,0),(1,117):(119.2,1),(1,122.2):(125,1),(1,130.8):(132.4,1),
+ (1,140.8):(142,1),(1,146.2):(148.6,0),(1,154):(154.9,1),(1,158):(161.6,0),(1,173):(174.4,0),(1,178.6):(182.3,1),(1,186.8):(189.6,1),(1,200.4):(201.6,0),(1,207.4):(210.8,1),(1,221.8):(222.8,0),(1,227.2):(228.6,0),
+ (-1,33.8):(37.8,1),(-1,44.4):(47,0),(-1,51.4):(53.3,0),(-1,55.8):(57.2,1),(-1,61.8):(65.9,1),(-1,68.4):(70.6,0),(-1,74.2):(77.6,0),(-1,80.6):(84,0),(-1,88.8):(91.7,1),(-1,93.8):(96,0),(-1,98.2):(100.4,0),
+ (-1,122.6):(129.5,1),(-1,134):(139.5,0),(-1,153.8):(157,0),(-1,160.8):(166,0),(-1,181.5):(183,1),(-1,194.8):(199,0),(-1,217.6):(219.8,0),(-1,224.4):(227,0)}}
+KEEP = {'hours': '', 'note': '', 'permission': False, 'realName': '', 'url': '', 'reserve': ''}  # 手で書く欄。作り直しても残す
+def check(cards):
+    for c in cards:
+        x = [c.get(k) for k in ('realName', 'url', 'reserve')]
+        if c.get('permission') is not True and any(x): raise SystemExit(f"{c['id']} {c['name']}: 掲載許可がない店に実名・リンクが入っています")
+        if any(u and not u.startswith('https://') for u in x[1:]): raise SystemExit(f"{c['id']}: リンクは https:// だけ")
 def main(city, out):
     B_ = json.load(open(city))['b']; ADD = []
     for sec, side, s0, s1, off, dep, h in EXTRA:
         L = LineString(PATH[sec]); a, b = [np.array(L.interpolate(s).coords[0]) for s in (s0, s1)]; d = (b - a) / np.hypot(*(b - a)); n = np.array([-d[1], d[0]]) * side
         ADD.append({'p': [round(float(v), 2) for q in (a + n * off, b + n * off, b + n * (off + dep), a + n * (off + dep)) for v in q], 'h': h, 'r': round(s0 % 1, 2)})
     B_ += ADD; P = [(i, Polygon(np.array(b['p'], float).reshape(-1, 2)).buffer(0)) for i, b in enumerate(B_) if not b.get('roof')]
-    S, C, miss, ends = [], {}, [], []
+    S, C, miss, ends, ID, cards = [], {}, [], [], {}, []
+    try: old = {c['id']: c for c in json.load(open(out)).get('cards', [])}
+    except FileNotFoundError: old = {}
     for sec, rows in T.items():
         L = LineString(PATH[sec])
         def hit(s, side):
@@ -180,13 +194,27 @@ def main(city, out):
             H = [(s, hit(s, side)) for s in np.arange(s0, s1 + .01, .2)]; H = [(s, h) for s, h in H if h]
             if not H: miss.append((sec, side, s0, name)); continue
             ids = [h[1] for _, h in H]; bid = max(set(ids), key=ids.count); H = [h for _, h in H if h[1] == bid]
-            p, q, n = H[0][2], H[-1][2], H[0][3]
+            # 角や段差をまたぐと斜めの面になるので、一直線に並ぶ点がいちばん多い壁だけを使う
+            X = np.array([h[2] for h in H]); best = None
+            for i in range(len(X)):
+                for j in range(i + 1, len(X)):
+                    v = X[j] - X[i]; l = np.hypot(*v)
+                    if l < min(1.5, np.hypot(*(X[-1] - X[0])) * .9): continue
+                    r = X - X[i]; on = np.where(np.abs(r[:, 0] * v[1] - r[:, 1] * v[0]) / l < .06)[0]
+                    if best is None or len(on) > len(best): best = on
+            if best is None: miss.append((sec, side, s0, name, 'line')); continue
+            p, q, n = X[best[0]], X[best[-1]], H[0][3]
             if np.hypot(*(q - p)) < 1.5: miss.append((sec, side, s0, name, 'short')); continue
             d = (q - p) / np.hypot(*(q - p)); m = np.array([d[1], -d[0]]); m = m if m @ n < 0 else -m  # 道の方を向く法線
             if d[0] * m[1] - d[1] * m[0] < 0: p, q = q, p   # city.js の面の向きに合わせる
-            e = {'n': name, 'g': kind, 'k': k, 'c': col, 'p': [round(float(v), 2) for v in (*p, *q)], 'm': [round(float(v), 4) for v in m], 'h': B_[bid]['h']}
+            # id は cards（入口と情報カード）と結ぶ番号。通り・左右・道のり。同じ通りの同じ屋号は1軒とみなす
+            e = {'id': ID.setdefault((sec, name), f"{sec}{'R' if side > 0 else 'L'}{round(s0):03d}"), 'n': name, 'g': kind, 'k': k, 'c': col, 'p': [round(float(v), 2) for v in (*p, *q)], 'm': [round(float(v), 4) for v in m], 'h': B_[bid]['h']}
             for a, v in o.items(): e[a] = list(v) if isinstance(v, tuple) else v
             S.append(e); ends.append((e, bid))
+            if (side, s0) in DOORS.get(sec, {}):
+                s, seen = DOORS[sec][side, s0]; a, b = np.array(e['p'][:2]), np.array(e['p'][2:]); l = np.hypot(*(b - a)); w = (b - a) / l; x = L.interpolate(s)
+                t = min(max((np.array([x.x, x.y]) - a) @ w, .9), l - .9); c = a + w * t
+                cards.append({'id': e['id'], 'name': name, 'genre': kind, 'door': [round(float(v), 2) for v in c], 'dir': round(float(np.degrees(np.arctan2(m[0], -m[1]))) % 360), 'seen': bool(seen), **{k: old.get(e['id'], {}).get(k, v) for k, v in KEEP.items()}})
             if up: c = P[[i for i, _ in P].index(bid)][1].representative_point(); C[bid] = [round(c.x, 1), round(c.y, 1), up, st]
     # 角の斜めの壁（隅切り）にも同じ店を続ける
     poly = dict(P)
@@ -202,6 +230,8 @@ def main(city, out):
             if m @ np.array(e['m']) < .2 or any(np.hypot(*((np.array(o['p'][:2]) + o['p'][2:]) / 2 - mid)) < 1.5 for o in S): continue
             p, q = (u, v) if w[0] * m[1] - w[1] * m[0] > 0 else (v, u)
             S.append({**{k: x for k, x in e.items() if k not in ('t', 'st', 'bb', 'nb', 'ln', 'cl')}, 'p': [round(float(x), 2) for x in (*p, *q)], 'm': [round(float(x), 4) for x in m], 'z': 1})
-    json.dump({'note': '屋号はすべて架空。業種・色・看板の形は通りの様子を参考にした創作', 'shops': S, 'paint': list(C.values()), 'add': ADD}, open(out, 'w'), ensure_ascii=False, separators=(',', ':'))
-    print(len(S), 'shops', len(C), 'buildings', 'miss', miss)
+    check(cards); J = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
+    note = '屋号はすべて架空。業種・色・看板の形は通りの様子を参考にした創作。cards の hours・note・permission・realName・url・reserve は手で直してよい'
+    open(out, 'w').write('{"note":' + J(note) + ',\n"cards":[\n' + ',\n'.join(map(J, cards)) + '\n],\n"shops":[\n' + ',\n'.join(map(J, S)) + '\n],\n"paint":' + J(list(C.values())) + ',\n"add":' + J(ADD) + '}\n')
+    print(len(S), 'shops', len(C), 'buildings', len(cards), 'cards', 'miss', miss)
 main(*sys.argv[1:3])

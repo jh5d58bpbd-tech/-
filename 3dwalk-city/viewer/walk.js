@@ -1,7 +1,7 @@
 // 操作・画面・地図
 {
 const $ = id => document.getElementById(id), view = $('view'), store = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
-let C = null, D = null, night = store.get('city-mode') !== 'day', run = false;
+let C = null, D = null, SHOPS = null, night = store.get('city-mode') !== 'day', run = false;
 const P = {x: 0, z: 0, yaw: 0, pitch: 3, vx: 0, vz: 0}; let tYaw = 0, tPitch = 3, fov = 68, tFov = 68;
 const tip = $('tip'); const hideTip = () => { tip.style.opacity = 0; }; setTimeout(hideTip, 9000);
 
@@ -76,7 +76,7 @@ async function start() {
   const r = await fetch('city.json'); if (!r.ok) throw new Error('city.json'); D = await r.json();
   const sh = fetch('shops.json').then(r => r.ok ? r.json() : undefined).catch(() => undefined); // 店の表（無くても動く）
   const mat = new Promise(k => { const i = new Image(); i.onload = () => k(i); i.onerror = () => k(null); i.src = 'mat.jpg'; }); // 質感（無くても動く）
-  const SHOPS = await sh; D.b.push(...(SHOPS?.add || []).map(a => ({p: a.p, h: a.h, r: a.r}))); const txt = TALL.concat(WIDE, LONG, STREET, (SHOPS?.shops || []).flatMap(q => [q.n, q.t?.[0] || '', q.bb?.[0] || '']), '東胡').join(''); // 看板の書体を待つ（最長4秒）
+  SHOPS = await sh; D.b.push(...(SHOPS?.add || []).map(a => ({p: a.p, h: a.h, r: a.r}))); const txt = TALL.concat(WIDE, LONG, STREET, (SHOPS?.shops || []).flatMap(q => [q.n, q.t?.[0] || '', q.bb?.[0] || '']), '東胡').join(''); // 看板の書体を待つ（最長4秒）
   await Promise.race([Promise.all(FACE.map(f => document.fonts.load(`40px ${f}`, txt))).catch(() => {}), new Promise(k => setTimeout(k, 4000))]);
   await new Promise(k => setTimeout(k, 30)); C = buildCity(D, renderer, await mat, SHOPS); size(); drawBase(); setNight(night);
   $('rooms').innerHTML = C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
@@ -84,5 +84,5 @@ async function start() {
   place(C.PLACES[0]); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
 }
 start().catch(e => { $('load').textContent = '読み込めませんでした：' + e.message; console.error(e); });
-self.WALK = {get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
+self.WALK = {cam, get shops() { return SHOPS; }, get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
 }

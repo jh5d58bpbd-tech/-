@@ -31,6 +31,17 @@
 ## MUSEとの壁打ち（muse/）
 - `muse/相談メモ.md` を直して `python3 muse/build.py` を実行すると、コピー用のページ `muse/page/index.html` ができる
 
+## お店の入口と情報カード（viewer/shops.js ・ shops.json）
+- `shops.json` の `cards` が1行1軒。`id`、`name` 仮名、`genre` 業種、`door` 入口の座標（東m, 南m）、`dir` 入口の向き（北0・東90）、`seen` 動画で入口が見えたか、`hours` 営業時間の目安、`note` ひとこと、`permission` 掲載許可、`realName` 実名、`url` 公式、`reserve` 予約
+- 差し替え：`hours`・`note` は `shops.json` を直接直す（作り直しても残る）。仮名・業種・色・看板は `pipeline/fronts.py` の表 `T`、入口の位置は `DOORS` を直して作り直す
+- 実名とリンクは、お店の許可をもらってから `permission` を `true` にし、`realName`・`url`・`reserve`（https:// だけ）を書く。`false` の店に書くと作り直しの時に止まり、画面にも出ない。ファイル自体は誰でも読めるので、許可のない店の実名は書かない
+- 予約や支払いは受けない。公式の画面を別の窓で開くだけ
+- いまは流川通りの40軒だけ。通りを増やすときは `DOORS` に足す
+
+## イベント（next/。試作で、街の本体には入れていない）
+- `next/events.json` を直すだけで一覧と地図の印が変わる。`shop` は `cards` の `id`、時刻は日本時間、`repeat` は `weekly` か空。終わったものは自動で消える
+- 試作版の作成: `sh next/build.sh 出力フォルダ`
+
 ## 現実に近づけた方法（2026年12月）
 - `pipeline/fetch_plateau.py GML 写真` → `pipeline/plateau_lod2.py GML 写真 lod2.json` → `pipeline/build_city.py PARQUET 出力 GML lod2.json`
 - LOD2（歩ける範囲の921棟のうち511棟）は屋根の面から立体を組み直す。壁の写真は色と窓の並びの型を測るだけに使い、ページには入れない（実在の看板が写るため）

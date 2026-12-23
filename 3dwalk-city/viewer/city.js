@@ -206,6 +206,7 @@ function shopAtlas(list) {
 }
 
 function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
+  const doors = new Map((SH.cards || []).map(c => [c.id, c]));
   const small = Math.min(screen.width, screen.height) < 700, N = small ? 3072 : 4096;
   const S = GROUND.s, W = D.walk, LANT = r => /流川|薬研/.test(r.n || ''); // 石畳の歩道と2灯の街灯がある通り
   const roads = D.roads.map(r => ({...r, w: r.n === '中央通り' ? 15 : LANT(r) ? 4.9 : WIDTH[r.c] || 0, ped: r.c === 'pedestrian' || !!r.cov}));
@@ -337,8 +338,14 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   let nb = 0, np = 0, nl = 0; const pick = (l, v) => l[Math.floor(v * 97) % l.length], quad = (pts, col, e = 0) => { const [a, b, c, d] = pts, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3)); g.computeVertexNormals(); add(g, new THREE.Matrix4(), col, e); };
   SH.shops.forEach((s, si) => {
     const [x0, z0, x1, z1] = s.p, [nx, nz] = s.m, L = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / L, dz = (z1 - z0) / L, an = Math.atan2(nx, nz), P_ = (t, o) => [x0 + dx * t + nx * o, z0 + dz * t + nz * o];
-    const un = Math.max(1, Math.round(L / 4.6)), top = s.f || s.k === 5 ? 3.0 : 3.7, [ax, az] = P_(0, .07), [ex, ez] = P_(L, .07), k0 = V.u.length;
-    tint = [...lin(s.c), .3]; wallQuad(ax, az, ex, ez, 0, top, nx, nz, [.13 + si % 70 * .01, 99, 10 + s.k, .8]); for (let i = k0; i < V.u.length; i += 2) V.u[i] *= un * 4.6 / L;
+    const un = Math.max(1, Math.round(L / 4.6)), top = s.f || s.k === 5 ? 3.0 : 3.7;
+    const D_ = s.z ? null : doors.get(s.id), td = D_ ? (D_.door[0] - x0) * dx + (D_.door[1] - z0) * dz : 0; tint = [...lin(s.c), .3];
+    const seg = (a, b, k) => { if (b - a < .05) return; const [u, v] = P_(a, .07), [w, y] = P_(b, .07), o = V.u.length; wallQuad(u, v, w, y, 0, top, nx, nz, [.13 + si % 70 * .01, 99, k, .8]); for (let i = o; i < V.u.length; i += 2) V.u[i] = D_ ? V.u[i] + a - td + 48.3 : V.u[i] * un * 4.6 / L; };
+    if (D_ && s.k > 2 && s.k < 5) { const a = Math.max(0, td - 2.2), b = Math.min(L, td + 2.2); seg(0, a, 0); seg(a, b, 10 + s.k); seg(b, L, 0); } else seg(0, L, 10 + s.k); // 入口がある店は、戸の絵を入口の位置に合わせる
+    if (D_) { const w = [1, 1.6, 1.1, 1.05, 1.05, 1.9, 1][s.k], at_ = (t, y, o, W_, h, d, c, e = 0) => { const [x, z] = P_(td + t, o); bx(x, y, z, W_, h, d, an, c, e); }, fr = s.k === 5 ? '#c9cdd0' : '#2a211b'; // 入口：枠・戸・敷居の灯り・小さな真鍮の丸札
+      for (const o of [-1, 1]) at_(o * w / 2, 1.09, .13, .08, 2.18, .14, fr); at_(0, 2.2, .13, w + .08, .08, .14, fr);
+      if (s.k < 1) { at_(0, 1.08, .1, w - .08, 2.1, .06, '#5a4030'); at_(w / 2 - .17, 1.05, .16, .04, .3, .06, '#c9a24a', .15); } else if (s.k < 3 || s.k === 5) { at_(0, 1.08, .11, .05, 2.1, .06, fr); at_(-.1, 1.05, .16, .03, .5, .05, '#b9bcc0', .1); }
+      at_(0, .03, .22, w, .05, .1, '#ffb45c', .55); const [px, pz] = P_(td + w / 2 + .27, .13); add(new THREE.CylinderGeometry(.15, .15, .05, 20).rotateX(Math.PI / 2), M4(px, 1.5, pz, an), '#3a2a18'); add(new THREE.CylinderGeometry(.105, .105, .07, 20).rotateX(Math.PI / 2), M4(px, 1.5, pz, an), '#ffb03a', .7); pool(...P_(td, .8), 3, '#ffb068', .35); }
     const [mx, mz] = P_(L / 2, 0); GG = G2;
     if (s.F) { bx(mx + nx * .1, 3.4, mz + nz * .1, L, .8, .2, an, s.f[0], .25); const w = Math.min(L - .3, 3.1), n = L > 11 ? 2 : 1; for (let i = 0; i < n; i++) { const [px, pz] = P_(L * (i + .5) / n, .215); face(px, 3.4, pz, nx, nz, w, w / s.F.a, s.F.u); } }
     if (s.T) { const e = .5, h = s.t[0].length < 3 ? 2.2 : 3.6, [px, pz] = P_(e, .75); board(px, 4.2 + h / 2, pz, dx, dz, h / 5, h, .2, s.T.u); pool(px, pz, 8, s.t[1], .3); halo.push(px, 4.2 + h / 2, pz, s.t[1], 4); }
@@ -357,6 +364,7 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   { const x = 284, z = -77.6, a = Math.atan2(-94, -30), c = Math.cos(a), t = Math.sin(a); for (const o of [-4.2, 4.2]) cy(x + c * o, 2.9, z - t * o, .14, .12, 5.8, '#3b3f42'); bx(x, 5.5, z, 8.4, .12, .14, a, '#3b3f42', 0); bx(x, 5.05, z, 5.4, .95, .16, a, '#f4f1ea', .5); GG = G2; if (at2.arch) face(x + t * .1, 5.05, z + c * .1, t, c, 3.7, .92, at2.arch.u); GG = G; pool(x, z, 9, '#fff0dc', .4); }
   for (const [k, x, z, a, v] of deco) {
     if (x < W[0] || x > W[2] || z < W[1] || z > W[3] || k !== 5 && blocked(x, z)) continue;
+    if (k !== 5 && SH.cards?.some(c => Math.hypot(c.door[0] - x, c.door[1] - z) < 1.5)) continue; // 入口の前はあける
     if (k === 3) { const up = hash(x * 3) > .55, y = up ? 2.95 : .34; bx(x, y, z, .82, .6, .3, a, '#c9c7bf', 0); add(new THREE.CircleGeometry(.21, 10), M4(x + Math.cos(a) * -.12 + Math.sin(a) * .155, y, z + Math.sin(a) * .12 + Math.cos(a) * .155, a), '#3a3c3e'); if (up) bx(x, y - .34, z, .9, .05, .36, a, '#6d6f70', 0); } // 室外機
     if (k === 4) { const c = pick(['#c2261c', '#e9b23a', '#f2eee4', '#c2261c', '#d9622b'], v), s = x + z; cy(x, 1.1, z, .018, .018, 2.2, '#d8d8d6'); bx(x, .04, z, .36, .08, .36, a, '#4a4c50', 0); bx(x, 1.35, z, .5, 1.6, .02, a + .3 * Math.sin(s * 9), c, .12, .26); bx(x, 1.35, z, .10, 1.15, .026, a + .3 * Math.sin(s * 9), pick(['#fff3dc', '#231510', '#b3201a', '#fff3dc', '#fff'], v), .12, .26); } // のぼり（文字は入れない）
     if (k === 5) { const c = pick(['#9d2320', '#2f6b4a', '#d9692c', '#8b1f2b', '#3a3d42', '#c9b48a'], v), s = Math.sin(a), e = Math.cos(a), w = 1.35, P_ = (u, y, o) => [x + e * u + s * o, y, z - s * u + e * o]; quad([P_(-w, 2.45, 1.05), P_(w, 2.45, 1.05), P_(w, 2.95, .04), P_(-w, 2.95, .04)], c, .04); quad([P_(-w, 2.24, 1.05), P_(w, 2.24, 1.05), P_(w, 2.45, 1.05), P_(-w, 2.45, 1.05)], c, .04); for (const u of [-w, w]) quad([P_(u, 2.45, 1.05), P_(u, 2.95, .04), P_(u, 2.45, .04), P_(u, 2.45, .04)], c); } // 日よけ
