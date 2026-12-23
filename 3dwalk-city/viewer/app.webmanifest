@@ -1,0 +1,17 @@
+{
+ "name": "アリスガーデン〜流川 3Dウォーク",
+ "short_name": "流川ウォーク",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0d0f1a",
+ "theme_color": "#0d0f1a",
+ "lang": "ja",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

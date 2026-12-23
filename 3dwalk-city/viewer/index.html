@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>アリスガーデン〜流川 3Dウォーク</title>
-<meta name="claude:search" content="広島のアリスガーデンから流川通り、薬研堀通りまでを3Dで自由に歩き回れるページ。左下のジョイスティックかWASDキーで進み、ドラッグで見回す。昼と雨上がりの夜の切り替え、歩く・走る、地図タップで移動。ゲームのような一人称の街歩き。">
+<meta name="claude:search" content="広島のアリスガーデンから流川通り、薬研堀通りまでを3Dで自由に歩き回れるページ。左下のジョイスティックかWASDキーで進み、ドラッグで見回す。昼と雨上がりの夜の切り替え、歩く・走る、地図タップで移動。スマホの現在地と連動して歩くこともできる。ゲームのような一人称の街歩き。">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="流川ウォーク">
+<meta name="theme-color" content="#0d0f1a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Boku&family=Zen+Old+Mincho:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -38,7 +43,12 @@ h1{font:700 19px/1.25 "Zen Old Mincho","Hiragino Mincho ProN",serif;margin:0}
 #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(243,238,230,.88);pointer-events:none}
 #joy.on #knob{background:var(--hot)}
 #load{left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 18px;text-align:center}
-#tip{left:50%;transform:translateX(-50%);top:calc(126px + env(safe-area-inset-top,0px));padding:6px 12px;font-size:13px;color:var(--ink);transition:opacity .6s;white-space:nowrap;pointer-events:none}
+#tip{left:50%;transform:translateX(-50%);top:calc(184px + env(safe-area-inset-top,0px));padding:6px 12px;font-size:13px;color:var(--ink);transition:opacity .6s;white-space:nowrap;pointer-events:none}
+#gps{width:120px}
+#gps[aria-pressed=true]{background:var(--hot)}
+#link{left:max(12px,env(safe-area-inset-left,0px));top:calc(84px + env(safe-area-inset-top,0px));width:min(300px,calc(100vw - 172px));padding:10px 14px;font-size:14px;z-index:1}
+#link[hidden],#demo[hidden]{display:none}
+#demo{display:block;width:100%;margin-top:8px;height:44px;line-height:44px;text-align:center;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .22s}
 @media(max-width:600px){h1{font-size:16px}#joy{width:116px;height:116px}#credit summary{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#fade,#tip{transition:none}}
@@ -51,7 +61,9 @@ h1{font:700 19px/1.25 "Zen Old Mincho","Hiragino Mincho ProN",serif;margin:0}
 <div id="tools">
   <div class="seg" role="group" aria-label="時間"><button id="m-day" aria-pressed="false">昼</button><button id="m-night" aria-pressed="true">夜</button></div>
   <div class="seg" role="group" aria-label="速さ"><button id="s-walk" aria-pressed="true">歩く</button><button id="s-run" aria-pressed="false">走る</button></div>
+  <div class="seg"><button id="gps" aria-pressed="false">現在地と連動</button></div>
 </div>
+<div id="link" class="panel" role="status" hidden><span id="ltxt"></span><button id="demo" hidden>おためしで歩く</button></div>
 <div id="map" class="panel"><canvas id="mapc" width="640" height="640" aria-label="地図"></canvas></div>
 <div id="joy" aria-label="移動ジョイスティック"><div id="knob"></div></div>
 <div id="tip" class="panel">左下で歩く・ドラッグで見回す・地図で移動</div>
@@ -62,5 +74,6 @@ h1{font:700 19px/1.25 "Zen Old Mincho","Hiragino Mincho ProN",serif;margin:0}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
 <script src="city.js"></script>
 <script src="walk.js"></script>
+<script src="link.js"></script>
 </body>
 </html>

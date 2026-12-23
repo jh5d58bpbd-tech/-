@@ -41,9 +41,10 @@ function drawBase() { const s = GROUND.s; base = document.createElement('canvas'
 const mapView = () => isBig ? {x: GROUND.x + 50, z: GROUND.z + 30, s: 570} : {x: P.x - 75, z: P.z - 75, s: 150};
 function drawMap() { const v = mapView(), k = 640 / v.s; mg.fillStyle = '#161a2b'; mg.fillRect(0, 0, 640, 640); mg.drawImage(base, (v.x - GROUND.x) * MS, (v.z - GROUND.z) * MS, v.s * MS, v.s * MS, 0, 0, 640, 640);
   const px = (P.x - v.x) * k, pz = (P.z - v.z) * k, a = P.yaw * Math.PI / 180, L = isBig ? 60 : 130; mg.fillStyle = 'rgba(255,122,89,.4)'; mg.beginPath(); mg.moveTo(px, pz); mg.lineTo(px + Math.sin(a - .55) * L, pz - Math.cos(a - .55) * L); mg.lineTo(px + Math.sin(a + .55) * L, pz - Math.cos(a + .55) * L); mg.fill(); mg.fillStyle = '#ff7a59'; mg.beginPath(); mg.arc(px, pz, isBig ? 9 : 16, 0, 7); mg.fill();
+  self.WALK.overlay?.(mg, v, k);
   if (isBig) { mg.font = '600 17px "Hiragino Sans","Noto Sans JP",sans-serif'; mg.textAlign = 'center'; mg.lineWidth = 5; mg.strokeStyle = '#0d0f1a'; mg.fillStyle = '#fff'; for (const q of C.PLACES) { const x = Math.max(70, Math.min(570, (q.x - v.x) * k)), z = (q.z - v.z) * k; mg.strokeText(q.name, x, z - 14); mg.fillText(q.name, x, z - 14); } } }
 map.addEventListener('click', e => { if (!C) return; hideTip(); if (!isBig) return big(true); const r = mc.getBoundingClientRect(), v = mapView(), x = v.x + (e.clientX - r.left) / r.width * v.s, z = v.z + (e.clientY - r.top) / r.height * v.s; big(false);
-  for (let d = 0; d < 16; d += .5) for (let t = 0; t < 12; t++) { const qx = x + Math.cos(t * .5236) * d, qz = z + Math.sin(t * .5236) * d; if (C.canWalk(qx, qz)) return warp({x: qx, z: qz}); } });
+  for (let d = 0; d < 16; d += .5) for (let t = 0; t < 12; t++) { const qx = x + Math.cos(t * .5236) * d, qz = z + Math.sin(t * .5236) * d; if (C.canWalk(qx, qz)) { self.WALK.onJump?.(); return warp({x: qx, z: qz}); } } });
 
 // ---- 描画
 const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'}); renderer.outputEncoding = THREE.LinearEncoding; renderer.info.autoReset = false; view.appendChild(renderer.domElement);
@@ -59,7 +60,8 @@ function frame(now) {
   if (keys.has('ArrowLeft') || keys.has('KeyQ')) tYaw -= 90 * dt; if (keys.has('ArrowRight') || keys.has('KeyE')) tYaw += 90 * dt;
   const m = Math.hypot(f, s); if (m > 1) { f /= m; s /= m; }
   const sp = run || keys.has('ShiftLeft') ? 6.5 : 2.2, y = P.yaw * Math.PI / 180, sx = Math.sin(y), cx = Math.cos(y), ac = 1 - Math.exp(-dt * 9);
-  P.vx += ((sx * f + cx * s) * sp - P.vx) * ac; P.vz += ((-cx * f + sx * s) * sp - P.vz) * ac;
+  const link = self.WALK.hook?.(P, dt, m > .1); // 現在地と連動中は、その方向へ歩かせる（link.js）
+  P.vx += ((link ? link.vx : (sx * f + cx * s) * sp) - P.vx) * ac; P.vz += ((link ? link.vz : (-cx * f + sx * s) * sp) - P.vz) * ac;
   const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt; if (C.canWalk(nx, P.z)) P.x = nx; else P.vx = 0; if (C.canWalk(P.x, nz)) P.z = nz; else P.vz = 0;
   const la = 1 - Math.exp(-dt * 14); P.yaw += (tYaw - P.yaw) * la; P.pitch += (tPitch - P.pitch) * la; fov += (tFov - fov) * la;
   const v = Math.hypot(P.vx, P.vz); cam.position.set(P.x, 1.6 + (v > .3 ? Math.sin(now / (run ? 95 : 150)) * .014 : 0), P.z); cam.rotation.set(P.pitch * Math.PI / 180, -P.yaw * Math.PI / 180, 0); cam.fov = fov; cam.updateProjectionMatrix();
@@ -76,9 +78,9 @@ async function start() {
   await Promise.race([Promise.all(FACE.map(f => document.fonts.load(`40px ${f}`, txt))).catch(() => {}), new Promise(k => setTimeout(k, 4000))]);
   await new Promise(k => setTimeout(k, 30)); C = buildCity(D, renderer); size(); drawBase(); setNight(night);
   $('rooms').innerHTML = C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
-  $('rooms').onclick = e => { const b = e.target.closest('button'); if (b) { big(false); warp(C.PLACES[+b.dataset.i]); } };
+  $('rooms').onclick = e => { const b = e.target.closest('button'); if (b) { big(false); self.WALK.onJump?.(); warp(C.PLACES[+b.dataset.i]); } };
   place(C.PLACES[0]); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
 }
 start().catch(e => { $('load').textContent = '読み込めませんでした：' + e.message; console.error(e); });
-self.WALK = {P, place, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
+self.WALK = {P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
 }

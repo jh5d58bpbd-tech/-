@@ -24,7 +24,7 @@ R2 = lambda v: round(v, 2)
 flat = lambda cs: [R2(v) for c in cs for v in c[:2]]
 rnd = lambda s: int(hashlib.md5(s.encode()).hexdigest()[:8], 16) / 2**32
 
-out = {'walk': list(WALK.bounds), 'b': [], 'roads': [], 'pts': {}, 'areas': []}
+out = {'geo': [LON0, LAT0, round(KX, 2), KZ], 'walk': list(WALK.bounds), 'b': [], 'roads': [], 'pts': {}, 'areas': []}
 PH, PG = [], []
 for f in sorted(glob.glob(gml + '/*_bldg_*.gml')):
     for t in re.findall(r'<bldg:Building .*?</bldg:Building>', open(f, encoding='utf-8').read(), re.S):

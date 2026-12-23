@@ -7,6 +7,11 @@
 - データの作り直し: `pip install pyarrow shapely requests numpy` → 作業フォルダで `python3 fetch_overture.py theme=buildings/type=building theme=transportation/type=segment theme=base/type=land_use theme=base/type=infrastructure theme=base/type=land` → `python3 fetch_plateau.py GMLフォルダ` → `python3 build_city.py 作業フォルダ ../viewer GMLフォルダ`
   （Overture は古い版が消えるので、`fetch_overture.py` の日付を最新の版に直す）
 
+## 現在地との連動（viewer/link.js）
+- 「現在地と連動」で、GPSとコンパスに合わせて街の中を動く。位置は端末の中だけで使い、保存も送信もしない
+- 使うには https の公開先が必要（claude.ai のページでは位置情報が使えない）。範囲外や屋内では「おためしで歩く」で試せる
+- 方位は磁北を約8度補正（概算）。ホーム画面に追加するとアプリのように開く
+
 ## 実データのもの
 建物の位置と輪郭、建物の高さ（3D都市モデルの実測値。対応づけできた棟）、道・アーケード・市内電車の位置、自販機・信号・ポスト・街路樹・ベンチの位置、通りと公園の名前。
 

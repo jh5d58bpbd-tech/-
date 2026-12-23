@@ -317,5 +317,5 @@ function buildCity(D, renderer) {
   const areaName = [...D.areas].map(a => ({p: a.p, n: a.n && a.n.includes('西新天地') ? 'アリスガーデン' : a.n && a.n.includes('公園') ? a.n : null})).filter(a => a.n);
   const inside = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
   const nameAt = (x, z) => { for (const a of areaName) if (inside(x, z, a.p)) return a.n; if (Math.hypot(x, z - 38) < 24) return '新天地公園'; const q = near(x, z, r => r.n && r.c !== 'tram', 60); if (!q) return '新天地・流川かいわい'; const n = q.r.n.replace('掘', '堀').replace('広島海田線', '電車通り'); return q.d < (q.r.c === 'secondary' ? 14 : q.r.n === '中央通り' ? 15 : 7) ? n : n + 'の近く'; };
-  return {scene, uni, ground, halos, canWalk, nameAt, PLACES, roads};
+  return {scene, uni, ground, halos, canWalk, nameAt, PLACES, roads, near, inArea: (x, z) => D.areas.some(a => inside(x, z, a.p)) || Math.hypot(x, z - 38) < 24};
 }
