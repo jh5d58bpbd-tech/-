@@ -44,7 +44,7 @@ function drawMap() { const v = mapView(), k = 640 / v.s; mg.fillStyle = '#161a2b
   self.WALK.overlay?.(mg, v, k);
   if (isBig) { mg.font = '600 17px "Hiragino Sans","Noto Sans JP",sans-serif'; mg.textAlign = 'center'; mg.lineWidth = 5; mg.strokeStyle = '#0d0f1a'; mg.fillStyle = '#fff'; for (const q of C.PLACES) { const x = Math.max(70, Math.min(570, (q.x - v.x) * k)), z = (q.z - v.z) * k; mg.strokeText(q.name, x, z - 14); mg.fillText(q.name, x, z - 14); } } }
 map.addEventListener('click', e => { if (!C) return; hideTip(); if (!isBig) return big(true); const r = mc.getBoundingClientRect(), v = mapView(), x = v.x + (e.clientX - r.left) / r.width * v.s, z = v.z + (e.clientY - r.top) / r.height * v.s; big(false);
-  for (let d = 0; d < 16; d += .5) for (let t = 0; t < 12; t++) { const qx = x + Math.cos(t * .5236) * d, qz = z + Math.sin(t * .5236) * d; if (C.canWalk(qx, qz)) { self.WALK.onJump?.(); return warp({x: qx, z: qz}); } } });
+  for (let d = 0; d < 16; d += .5) for (let t = 0; t < 12; t++) { const qx = x + Math.cos(t * .5236) * d, qz = z + Math.sin(t * .5236) * d; if (C.canWalk(qx, qz)) { if (self.NAV?.pick({x: qx, z: qz})) return; self.WALK.onJump?.(); return warp({x: qx, z: qz}); } } });
 
 // ---- 描画
 const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'}); renderer.outputEncoding = THREE.LinearEncoding; renderer.info.autoReset = false; view.appendChild(renderer.domElement);
@@ -79,10 +79,10 @@ async function start() {
   SHOPS = await sh; D.b.push(...(SHOPS?.add || []).map(a => ({p: a.p, h: a.h, r: a.r}))); const txt = TALL.concat(WIDE, LONG, STREET, (SHOPS?.shops || []).flatMap(q => [q.n, q.t?.[0] || '', q.bb?.[0] || '']), '東胡').join(''); // 看板の書体を待つ（最長4秒）
   await Promise.race([Promise.all(FACE.map(f => document.fonts.load(`40px ${f}`, txt))).catch(() => {}), new Promise(k => setTimeout(k, 4000))]);
   await new Promise(k => setTimeout(k, 30)); C = buildCity(D, renderer, await mat, SHOPS); size(); drawBase(); setNight(night);
-  $('rooms').innerHTML = C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
-  $('rooms').onclick = e => { const b = e.target.closest('button'); if (b) { big(false); self.WALK.onJump?.(); warp(C.PLACES[+b.dataset.i]); } };
+  $('rooms').innerHTML = '<button id="open-nav">ナビ</button>' + C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
+  $('rooms').onclick = e => { const b = e.target.closest('button'); if (b?.id === 'open-nav') return self.NAV?.open(); if (b) { big(false); self.WALK.onJump?.(); warp(C.PLACES[+b.dataset.i]); } };
   place(C.PLACES[0]); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
 }
 start().catch(e => { $('load').textContent = '読み込めませんでした：' + e.message; console.error(e); });
-self.WALK = {cam, get shops() { return SHOPS; }, get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
+self.WALK = {cam, get shops() { return SHOPS; }, get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, tilt: p => { tPitch = p; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
 }

@@ -11,13 +11,13 @@ function box(c) { const [nx, nz] = out(c), r = [1e9, 1e9, -1e9, -1e9]; for (cons
   const px = Math.max(0, 48 - r[2] + r[0]) / 2, py = Math.max(0, 48 - r[3] + r[1]) / 2; return [r[0] - px, r[1] - py, r[2] + px, r[3] + py]; }
 const at = (x, y) => list().filter(c => dist(c) < FAR && facing(c)).map(c => [c, box(c)]).filter(([c, b]) => b && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && clear(c)).sort((a, b) => dist(a[0]) - dist(b[0]))[0]?.[0];
 // 店のある地点だけを外の地図で開く。店名も、見ている人の位置も渡さない
-function mapLink(c) { const p = c.door || c.spot, g = W.D?.geo; if (!p || !g) return []; const a = document.createElement('a'), s = document.createElement('p'); a.className = 'row'; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'この場所を地図で見る'; a.href = `https://www.google.com/maps/search/?api=1&query=${(g[1] - p[1] / g[3]).toFixed(6)},${(g[0] + p[0] / g[2]).toFixed(6)}`;
-  s.className = 'small'; s.textContent = 'Googleマップで、この地点を開きます。' + (c.spot ? 'ビルの位置です。' : c.seen ? '' : '入口の位置は推測なので、少しずれることがあります。') + (c.permission === true ? '' : '地図に出るお店は、このカードの架空のお店とは別です。'); return [a, s]; }
+function mapLink(c) { const p = c.door || c.spot, g = W.D?.geo; if (!p || !g) return []; const a = document.createElement('a'), s = document.createElement('p'); a.className = 'row'; a.target = '_blank'; a.rel = 'noopener noreferrer'; const la = (g[1] - p[1] / g[3]).toFixed(6), lo = (g[0] + p[0] / g[2]).toFixed(6), b = a.cloneNode(); a.textContent = '近くのお店の一覧を見る'; a.href = `https://www.google.com/maps/search/${encodeURIComponent('飲食店')}/@${la},${lo},19z`; b.textContent = 'この場所だけを地図で見る'; b.href = `https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
+  s.className = 'small'; s.textContent = 'どちらもGoogleマップで開きます。' + (c.spot ? 'ビルの位置です。' : c.seen ? '' : '入口の位置は推測なので、少しずれることがあります。') + (c.permission === true ? '' : '地図に出るお店は、このカードの架空のお店とは別です。'); return [a, b, s]; }
 function open(c) {
   if (!$('stopwalk').hidden || document.querySelector('dialog[open]')) return; // 歩きながらは開かない
   const ok = c.permission === true; $('s-genre').textContent = (c.floor ? c.floor + '階　' : '') + c.genre; $('s-name').textContent = ok && c.realName || c.name; $('s-note').textContent = c.note; $('s-hours').textContent = c.hours || '不明';
   $('s-links').replaceChildren(...(ok ? [[c.url, '公式サイトを開く'], [c.reserve, '公式の予約画面を開く']] : []).flatMap(([u, t]) => { const h = link(u); if (!h) return []; const a = document.createElement('a'); a.className = 'row'; a.href = h; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t; return [a]; }), ...mapLink(c));
-  $('s-foot').textContent = ok ? 'お店の許可を得て掲載しています。予約や支払いは、この街の中では受け付けません。' : '架空のお店です。実在の店とは関係ありません。'; $('s-more').replaceChildren(); self.SHOPS.extra?.(c, $('s-more')); dlg.showModal(); dlg.scrollTop = 0;
+  $('s-foot').textContent = ok ? 'お店の許可を得て掲載しています。予約や支払いは、この街の中では受け付けません。' : '架空のお店です。実在の店とは関係ありません。'; $('s-more').replaceChildren(...(self.NAV ? [self.NAV.button(c)] : [])); self.SHOPS.extra?.(c, $('s-more')); dlg.showModal(); dlg.scrollTop = 0;
 }
 let out_ = false; dlg.addEventListener('pointerdown', e => { out_ = e.target === dlg; }); dlg.addEventListener('click', e => { if (out_ && e.target === dlg) dlg.close(); out_ = false; }); // カードの外を押しても閉じる
 // ---- タップ（ドラッグや2本指とは区別する）
