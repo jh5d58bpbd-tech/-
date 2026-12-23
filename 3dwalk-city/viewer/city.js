@@ -36,8 +36,8 @@ float edge(float x, float a, float b, float w){ return smoothstep(a-w, a+w, x) *
 void main(){
   float r = floor(I.x * 100. + .5) * .01 + .0037, H = I.y, k = floor(I.z + .5), busy = I.w, st = fract(r * 7.31), y = P.y;
   float aa = clamp(fwidth(U.x) + fwidth(U.y), .004, .6);
-  vec3 a = st < .22 ? vec3(.60,.55,.47) : st < .42 ? vec3(.66,.66,.64) : st < .58 ? vec3(.36,.24,.18) : st < .74 ? vec3(.40,.42,.44) : st < .88 ? vec3(.72,.68,.60) : vec3(.13,.13,.15);
-  a *= .82 + .3 * fract(r * 31.7);
+  vec3 a = st < .42 ? vec3(.58,.55,.50) : st < .58 ? vec3(.27,.225,.20) : st < .74 ? vec3(.38,.39,.40) : st < .88 ? vec3(.66,.64,.59) : vec3(.12,.12,.135); // 外壁は4つの落ち着いた色だけ
+  a *= .86 + .22 * fract(r * 31.7);
   vec3 em = vec3(0.); float glass = 0.;
   if (k > 3.5){ // アーケードの屋根
     float rib = edge(fract(P.x * .33 + P.z * .1), .0, .12, .02);
@@ -113,7 +113,7 @@ void main(){
   a = mix(vec3(.10,.15,.055) * (.6 + .9 * n), a, inside ? s.a : 1.);
   vec3 V = normalize(P - eye), c; float d = distance(P, eye);
   if (night < .5){
-    float sh = inside ? texture2D(shade, t).r : 1.;
+    float sh = 1.; if (inside) { sh = 0.; for (int i = 0; i < 5; i++) { vec2 o = i == 0 ? vec2(0.) : i == 1 ? vec2(1.,.4) : i == 2 ? vec2(-.4,1.) : i == 3 ? vec2(-1.,-.4) : vec2(.4,-1.); sh += texture2D(shade, t + o * .55 / gr.z).r * .2; } } // 影の縁をやわらかく
     c = a * (vec3(.40,.46,.56) + vec3(1.35,1.24,1.06) * sh);
   } else {
     c = a * (vec3(.030,.034,.060) + (inside ? spill(q) : vec3(.03)) * 1.15);
@@ -233,7 +233,7 @@ function buildCity(D, renderer) {
 
   // ---- 建物
   const V = {p: [], n: [], u: [], i: [], x: []}, G = {p: [], n: [], u: [], x: []}, PR = {p: [], n: [], c: [], e: [], x: []};
-  const at = atlas(); const spots = [];
+  const at = atlas(), deco = []; // deco: 自転車・植栽・路地の赤ちょうちん
   const wallQuad = (x0, z0, x1, z1, y0, y1, nx, nz, info, u0 = 0) => { const o = V.p.length / 3, L = Math.hypot(x1 - x0, z1 - z0); V.p.push(x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y1, z0); for (let k = 0; k < 4; k++) { V.n.push(nx, 0, nz); V.i.push(...info); } V.u.push(u0, y0, u0 + L, y0, u0 + L, y1, u0, y1); V.x.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   const cap = (rings, y, up, info) => { const o = V.p.length / 3, sh = rings.map(a => { const r = []; for (let i = 0; i < a.length; i += 2) r.push(new THREE.Vector2(a[i], a[i + 1])); return r; }); for (const r of sh) for (const v of r) { V.p.push(v.x, y, v.y); V.n.push(0, up, 0); V.u.push(v.x, v.y); V.i.push(...info); } for (const f of THREE.ShapeUtils.triangulateShape(sh[0], sh.slice(1))) V.x.push(o + f[0], o + f[1], o + f[2]); };
   // 看板 1枚（表面だけ）: 中心・向き n・大きさ
@@ -254,6 +254,7 @@ function buildCity(D, renderer) {
         if (k !== 2 || y0 > 2.3) continue;
         const s = hash(bi * 7.7 + i), bb = Math.max(bz, q.r.ped ? .7 : 0);
         for (let t = 2.3; t < L; t += 4.6) if (hash(bi + i * 3.1 + t) < .3 + .65 * bb) pool(x0 + dx * t + nx * 1.4, z0 + dz * t + nz * 1.4, 6.5, hash(t + bi) > .3 ? '#ffb068' : '#ffe2b8', .20 + .22 * bb);
+        for (let t = 1.2, g = 0; t < L - 1 && !q.r.ped; t += 3.1, g++) { const v = hash(bi * 9.1 + i * 2.3 + g); if (v < .10) deco.push([v < .055 ? 0 : 1, x0 + dx * t + nx * .75, z0 + dz * t + nz * .75, Math.atan2(nx, nz), v * 100]); else if (v > .93 && q.r.w < 6 && !q.r.n) deco.push([2, x0 + dx * t + nx * .5, z0 + dz * t + nz * .5, 0, v]); }
         if (L > 2.6 && L < 30 && hash(bi * 3.3 + i) < .3 + .6 * bb) { // 店先の横看板
           const nn = Math.max(1, Math.min(4, Math.round(L / 6))); for (let n = 0; n < nn; n++) { const S_ = at.long[Math.floor(hash(bi * 1.7 + i + n * 5) * 16)], w = Math.min(L / nn - .5, 3.6), t = L * (n + .5) / nn, px = x0 + dx * t, pz = z0 + dz * t; board(px + nx * .14, 3.3, pz + nz * .14, nx, nz, w, w / S_.a, .2, S_.u); pool(px + nx * 1.6, pz + nz * 1.6, 5, S_.c, .22); } }
         if (L > 3 && s < .22 + .72 * bb && b.h > 8) { // 袖看板（ビルの縦の看板）
@@ -279,6 +280,21 @@ function buildCity(D, renderer) {
   each('tree', (x, z, i) => { const s = .85 + hash(i) * .5; cy(x, 1.6 * s, z, .2 * s, .12 * s, 3.2 * s, '#54402f'); for (let n = 0; n < 7; n++) { const a = n * 2.4 + i, R = n ? 1.35 * s : 0; add(new THREE.IcosahedronGeometry((1.35 - n * .06) * s, 1), M4(x + Math.cos(a) * R, (4.4 + (n % 3) * .75) * s, z + Math.sin(a) * R, a), n % 2 ? '#3f6a2c' : '#587f36', -1); } });
   each('traffic_signals', (x, z, i) => { const q = near(x, z, r => car(r), 14); if (!q) return; let px, pz, sx = -q.uz, sz = q.ux, w = q.r.w / 2 + 1; px = q.px + sx * w + q.ux * 4; pz = q.pz + sz * w + q.uz * 4; if (blocked(px, pz)) { px = q.px - sx * w + q.ux * 4; pz = q.pz - sz * w + q.uz * 4; sx = -sx; sz = -sz; } if (blocked(px, pz)) return;
     const an = Math.atan2(q.ux, q.uz); cy(px, 2.7, pz, .1, .08, 5.4, '#8c8f90'); const hx = px - sx * 1.8, hz = pz - sz * 1.8; add(new THREE.BoxGeometry(.07, .07, 3.4), M4(px - sx * 1.6, 5.15, pz - sz * 1.6, Math.atan2(sx, sz)), '#8c8f90'); bx(hx, 5, hz, 1.25, .42, .22, an, '#5b5f60', 0); ['#1fd6a0', '#7a5a16', '#4a1412'].forEach((c, n) => { for (const f of [-.12, .12]) bx(hx, 5, hz, .27, .27, .02, an, c, n ? 0 : 1.6, (n - 1) * .39, f); }); });
+  // 自転車・植栽・赤ちょうちん・電柱（どれも創作の配置）
+  const tube = (a, b, r, col) => { const d = new THREE.Vector3().subVectors(b, a), m = new THREE.Matrix4().compose(a.clone().addScaledVector(d, .5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()), new THREE.Vector3(1, 1, 1)); add(new THREE.CylinderGeometry(r, r, d.length(), 4, 1, true), m, col); };
+  let nb = 0, np = 0, nl = 0;
+  for (const [k, x, z, a, v] of deco) {
+    if (x < W[0] || x > W[2] || z < W[1] || z > W[3] || blocked(x, z)) continue;
+    if (k === 0 && nb++ < 90) { const ca = Math.cos(a), sa = Math.sin(a), pt = (u, y) => new THREE.Vector3(x + ca * u, y, z - sa * u), col = ['#2b3f5c', '#7a2c2a', '#d8d4c8', '#33363a'][Math.floor(v * 7) % 4]; // 壁に沿わせて停める
+      for (const u of [-.52, .52]) add(new THREE.TorusGeometry(.32, .022, 3, 10), M4(x + ca * u, .34, z - sa * u, a), '#1c1d20');
+      tube(pt(-.52, .34), pt(-.12, .3), .018, col); tube(pt(-.12, .3), pt(-.22, .82), .02, col); tube(pt(-.12, .3), pt(.4, .78), .024, col); tube(pt(-.52, .34), pt(-.2, .72), .016, col); tube(pt(.52, .34), pt(.38, .96), .02, col); tube(pt(.38, .96), pt(.26, 1.0), .018, '#222'); bx(x, .86, z, .26, .06, .13, a, '#222', 0, -.23); bx(x, .84, z, .28, .2, .3, a, '#7d8083', 0, .62); }
+    if (k === 1 && np++ < 130) { bx(x, .22, z, .8, .44, .36, a, '#5b5049', 0); const ca = Math.cos(a), sa = Math.sin(a); for (const u of [-.24, 0, .24]) add(new THREE.IcosahedronGeometry(.26 + (v * 7 + u) % .1, 0), M4(x + ca * u, .62 + Math.abs(u) * -.25, z - sa * u, u * 9), u ? '#3f6a2c' : '#587f36', -1); }
+    if (k === 2 && nl++ < 90) { add(new THREE.SphereGeometry(.2, 10, 8), new THREE.Matrix4().makeScale(1, 1.25, 1).setPosition(x, 2.25, z), '#e8452c', .9); cy(x, 2.52, z, .09, .09, .05, '#151515'); cy(x, 1.98, z, .09, .09, .05, '#151515'); pool(x, z, 6, '#ff7a45', .6); halo.push(x, 2.25, z, '#ff6a3a', 1.8); }
+  }
+  for (const r of roads) { if (r.c !== 'residential' || r.ped || r.n) continue; let acc = 6, prev = null; for (let i = 0; i + 3 < r.l.length; i += 2) { const x0 = r.l[i], z0 = r.l[i + 1], dx = r.l[i + 2] - x0, dz = r.l[i + 3] - z0, L = Math.hypot(dx, dz); while (acc < L) { const t = acc / L, x = x0 + dx * t - dz / L * 2.7, z = z0 + dz * t + dx / L * 2.7; acc += 30;
+      if (x < W[0] || x > W[2] || z < W[1] || z > W[3] || blocked(x, z) || near(x, z, q => car(q) && q !== r, 40)?.d < 3.4) { prev = null; continue; }
+      cy(x, 4.6, z, .15, .1, 9.2, '#8d8b86'); const an = Math.atan2(dx, dz); bx(x, 8.5, z, 1.5, .08, .08, an, '#6d6f70', 0); if (hash(x) > .5) cy(x + .3, 7.3, z, .22, .22, .7, '#8f9496');
+      if (prev) for (const o of [-.6, 0, .6]) { const ox = Math.cos(an) * o, oz = -Math.sin(an) * o; tube(new THREE.Vector3(prev[0] + ox, 8.56, prev[1] + oz), new THREE.Vector3(x + ox, 8.56, z + oz), .014, '#17181a'); } prev = [x, z]; } acc -= L; prev = null; } }
   // 街灯（位置は仮定）：道沿い約28mおき
   for (const r of roads) { if (!(car(r) || r.ped) || r.c === 'service') continue; let acc = 9; for (let i = 0; i + 3 < r.l.length; i += 2) { const x0 = r.l[i], z0 = r.l[i + 1], dx = r.l[i + 2] - x0, dz = r.l[i + 3] - z0, L = Math.hypot(dx, dz); while (acc < L) { const t = acc / L, sd = hash(x0 + acc) > .5 ? 1 : -1, cx = x0 + dx * t, cz = z0 + dz * t; acc += 28; if (cx < W[0] - 30 || cx > W[2] + 30 || cz < W[1] - 30 || cz > W[3] + 30) continue;
       if (r.cov) { bx(cx, 7.6, cz, .5, .18, .5, 0, '#fff4e0', 1); pool(cx, cz, 15, '#ffeacb', .5); continue; }

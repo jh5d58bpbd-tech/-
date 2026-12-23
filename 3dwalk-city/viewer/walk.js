@@ -20,13 +20,13 @@ view.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (
 for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (!pts.size) view.classList.remove('drag'); });
 view.addEventListener('wheel', e => { e.preventDefault(); tFov = Math.max(30, Math.min(85, tFov + e.deltaY * .04)); }, {passive: false});
 const keys = new Set(), USE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'ShiftLeft'];
-addEventListener('keydown', e => { if (USE.includes(e.code) && !e.metaKey && !e.ctrlKey) { keys.add(e.code); if (e.code !== 'ShiftLeft') e.preventDefault(); hideTip(); } });
+addEventListener('keydown', e => { if (e.target.closest?.('dialog,input')) return; if (USE.includes(e.code) && !e.metaKey && !e.ctrlKey) { keys.add(e.code); if (e.code !== 'ShiftLeft') e.preventDefault(); hideTip(); } });
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 // ---- ボタン
 const press = (a, b, on) => { $(a).setAttribute('aria-pressed', on); $(b).setAttribute('aria-pressed', !on); };
 const setNight = n => { night = n; press('m-night', 'm-day', n); store.set('city-mode', n ? 'night' : 'day'); if (C) { C.uni.night.value = n ? 1 : 0; C.halos.visible = n; } };
 $('m-day').onclick = () => setNight(false); $('m-night').onclick = () => setNight(true);
-const setRun = r => { run = r; press('s-run', 's-walk', r); }; $('s-run').onclick = () => setRun(true); $('s-walk').onclick = () => setRun(false);
+$('run').onclick = () => { run = !run; $('run').setAttribute('aria-pressed', run); };
 const place = r => { P.x = r.x; P.z = r.z; P.vx = P.vz = 0; P.yaw = tYaw = r.yaw ?? P.yaw; P.pitch = tPitch = 4; };
 const warp = async r => { $('fade').style.opacity = 1; await new Promise(k => setTimeout(k, 220)); place(r); $('fade').style.opacity = 0; };
 
@@ -65,7 +65,7 @@ function frame(now) {
   const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt; if (C.canWalk(nx, P.z)) P.x = nx; else P.vx = 0; if (C.canWalk(P.x, nz)) P.z = nz; else P.vz = 0;
   const la = 1 - Math.exp(-dt * 14); P.yaw += (tYaw - P.yaw) * la; P.pitch += (tPitch - P.pitch) * la; fov += (tFov - fov) * la;
   const v = Math.hypot(P.vx, P.vz); cam.position.set(P.x, 1.6 + (v > .3 ? Math.sin(now / (run ? 95 : 150)) * .014 : 0), P.z); cam.rotation.set(P.pitch * Math.PI / 180, -P.yaw * Math.PI / 180, 0); cam.fov = fov; cam.updateProjectionMatrix();
-  C.uni.eye.value.copy(cam.position); renderer.info.reset();
+  C.uni.eye.value.copy(cam.position); self.WALK.frame?.(dt, now, cam); renderer.info.reset();
   if (night) { C.ground.visible = false; C.uni.mirror.value = null; C.scene.scale.y = -1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(C.scene, cam); renderer.setRenderTarget(null); C.scene.scale.y = 1; C.ground.visible = true; C.uni.mirror.value = rt.texture; } // 濡れた路面の映り込み
   renderer.render(C.scene, cam);
   if (n % 3 === 0) drawMap();
@@ -82,5 +82,5 @@ async function start() {
   place(C.PLACES[0]); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
 }
 start().catch(e => { $('load').textContent = '読み込めませんでした：' + e.message; console.error(e); });
-self.WALK = {P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
+self.WALK = {get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
 }
