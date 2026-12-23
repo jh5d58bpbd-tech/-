@@ -83,6 +83,10 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 #bub .mark{height:32px;padding:0 11px;border-radius:16px;font-size:13px}#bub .more{padding:0 14px;border-style:dashed}#bub .live{height:52px;border-radius:26px 26px 26px 4px;background:#c7276f;border:2px solid #ffd3e6;padding:0 18px;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}#bub .live small{color:#fff;line-height:1.3}#bub .live span{line-height:1.25}
 #b-list button{display:grid;grid-template-columns:52px 1fr;align-items:center;width:100%;min-height:52px;border-top:1px solid var(--line)}#b-list i{font-style:normal;color:#ffb03a;font-weight:600}#b-list small{display:block;color:var(--dim);font-size:13px}#b-list{margin-bottom:8px}
 #d-live{border-top:4px solid #ff5fa8}select{width:100%;font:16px/1.5 inherit;font-family:inherit;padding:10px 12px;color:var(--ink);background:#1b1f33;border:1px solid var(--line);border-radius:10px}#d-live .opt button[aria-pressed=true]{background:#ff5fa8;color:var(--bg);border-color:transparent}#l-msg{color:#ff8fc1;margin:0;font-size:14px}
+#open-ev{background:#ffb03a;color:#0d0f1a;border-color:transparent!important;font-weight:700}#d-ev{border-top:4px solid #ffb03a}#ev-l{padding:0;margin:0}#ev-l li{list-style:none;padding:14px 0;border-top:1px solid var(--line);margin:0;--ev:#ffb03a}#ev-l li.user,#s-more .user{--ev:#b9a2ff}
+#ev-l .kind{display:flex;align-items:center;gap:7px;margin:0;font-size:13px;color:var(--ev)}#ev-l .kind::before{content:"";width:9px;height:9px;background:var(--ev);transform:rotate(45deg)}#ev-l .user .kind::before{border-radius:50%}#ev-l time{color:var(--ev);font-weight:600}#ev-l h3{font:700 19px/1.35 "Zen Old Mincho",serif;margin:2px 0 4px}#ev-l p{margin:0 0 4px;font-size:15px}#ev-l .small{font-size:13px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.pair button{min-height:46px;border:1px solid var(--line);border-radius:12px;font-size:15px;font-weight:600;text-align:center}.tag{border:1px solid var(--line);border-radius:6px;padding:0 6px;font:400 13px/1.5 sans-serif;color:var(--dim);margin-left:8px}
+#ev-kind button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#ev-kind .shop[aria-pressed=true]{background:#ffb03a}#ev-kind .user[aria-pressed=true]{background:#b9a2ff}#s-more section{padding:0 0 12px;--ev:#ffb03a}#s-more b{display:block}#s-more time{color:var(--ev);font-size:14px}
 #open-nav{background:#9fe8d2;color:#0d0f1a;border-color:transparent!important;font-weight:700}
 #nav{left:max(12px,env(safe-area-inset-left,0px));top:calc(84px + env(safe-area-inset-top,0px));width:min(320px,calc(100vw - 164px));padding:8px 10px;z-index:1;border-color:rgba(159,232,210,.55)}#n-top{display:flex;gap:10px;align-items:center}#n-arw{flex:none;width:30px;height:30px;fill:#9fe8d2}#nav b{display:block;font-size:16px;line-height:1.3}#n-top>div{min-width:0}#nav span{display:block;white-space:pre;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:1.35;color:var(--dim)}
 #n-btn{display:flex;gap:6px;margin-top:6px}#n-btn button{flex:1;height:44px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:600;text-align:center;white-space:nowrap}#n-btn button[aria-pressed=true],#n-shop{background:#9fe8d2;color:#0d0f1a}
@@ -138,6 +142,7 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
   <label for="l-place">場所（目印から選ぶ）</label><select id="l-place"></select><div class="opt" id="l-kind" role="group"><b>内容</b></div><div class="opt" id="l-min" role="group"><b>終わる時刻</b></div>
   <p class="small">選んだ目印の場所にいることが、同じ部屋の友達に伝わります。現在地は使いません。時刻が来ると自動で消え、保存もしません。</p><p id="l-msg" role="status"></p><button class="main" id="l-go">「やってまーす」と出す</button></div>
   <div id="l-now" hidden><p id="l-txt"></p><button class="main" id="l-end">終わる</button></div><button class="row" data-close>街に戻る</button></dialog>
+<dialog id="d-ev" aria-labelledby="ev-h"><h2 id="ev-h">イベント</h2><div class="opt" id="ev-kind" role="group" aria-label="種類"></div><p class="small" id="ev-lead"></p><ul id="ev-l"></ul><button class="main" data-close>街に戻る</button></dialog>
 <dialog id="d-shop" aria-labelledby="s-name"><div id="s-in"><p id="s-genre"></p><h2 id="s-name"></h2><p id="s-note"></p><dl><dt>営業時間の目安</dt><dd id="s-hours"></dd></dl><div id="s-more"></div><div id="s-links"></div><p class="small" id="s-foot"></p><button class="main" data-close>街に戻る</button></div></dialog>
 <div id="chat" aria-hidden="true"></div>
 <div id="nav" class="panel" role="status" hidden><div id="n-top"><svg id="n-arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 20 12 16 4 20Z"/></svg><div><b id="n-do"></b><span id="n-to"></span></div></div><div id="n-btn"><button id="n-auto" aria-pressed="false">自動で歩く</button><button id="n-shop" hidden>お店を見る</button><button id="n-end">終わる</button></div></div>
@@ -154,6 +159,7 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 <script src="link.js"></script>
 <script src="friends.js"></script>
 <script src="shops.js"></script>
+<script src="events.js"></script>
 <script src="bubbles.js"></script>
 <script src="sound.js"></script>
 <script src="npc.js"></script>
