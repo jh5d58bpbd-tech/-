@@ -1,8 +1,8 @@
 import pyarrow.fs as fs, pyarrow.parquet as pq, pyarrow as pa, sys, os, time
 from concurrent.futures import ThreadPoolExecutor as T
 W,Sx,E,N=132.4575,34.3880,132.4675,34.3950
-kw=dict(anonymous=True,region='us-west-2',tls_ca_file_path='/root/.ccr/ca-bundle.crt') if 'tls_ca_file_path' in (fs.S3FileSystem.__init__.__doc__ or '')+(fs.S3FileSystem.__doc__ or '') else dict(anonymous=True,region='us-west-2')
-if not 'tls_ca_file_path' in kw: fs.initialize_s3  # noqa
+kw=dict(anonymous=True,region='us-west-2')
+if os.environ.get('AWS_CA_BUNDLE'): kw['tls_ca_file_path']=os.environ['AWS_CA_BUNDLE']
 px=os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
 s3=fs.S3FileSystem(proxy_options=px,**kw)
 base='overturemaps-us-west-2/release/2026-12-16.0/'
