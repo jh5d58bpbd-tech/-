@@ -9,13 +9,13 @@ const nm = c => c.permission === true && c.realName || c.name, busy = () => !!do
 // ---- 目標は一度に1つだけ。終わると次が出る
 const nearest = () => U.list().map(c => [Math.hypot(c.door[0] - W.P.x, c.door[1] - W.P.z), c]).sort((a, b) => a[0] - b[0])[0];
 const GOAL = [
-  {t: '近くの人をタップして話そう', s: '左下の丸で歩く・なぞって見回す'},
-  {t: '流川通りで、光る入口をタップしよう', s: () => { const n = nearest(); return n ? `いちばん近いお店まで約${Math.max(10, Math.round(n[0] / 10) * 10)}m` : ''; }, b: '案内してもらう', f: () => { const n = nearest(); if (n) self.NAV.card(n[1]); }},
-  {t: '一緒に歩く人を見つけよう', s: '1人でも、見本の人で試せます', b: 'みんなの街を開く', f: () => M.open()}];
+  {t: '近くの人をタップして、話してみんさい', s: '左下の丸で歩く・なぞって見回す'},
+  {t: '流川通りで、光る入口をタップしてみんさい', s: () => { const n = nearest(); return n ? `いちばん近いお店まで約${Math.max(10, Math.round(n[0] / 10) * 10)}m` : ''; }, b: '案内してもらう', f: () => { const n = nearest(); if (n) self.NAV.card(n[1]); }},
+  {t: '一緒に歩く人を見つけようや', s: '1人でも、見本の人で試せるよ', b: 'みんなの街を開く', f: () => M.open()}];
 let step = Math.max(0, Math.min(3, F.mem.get('city-goal', 0) | 0)), gsig = '', greeter = null;
 const setGoal = n => { step = n; F.mem.set('city-goal', n); gsig = ''; if (greeter && n) { greeter.rest = 0; greeter = null; } };
-function done(i) { if (step !== i) return; setGoal(i + 1); F.note(i < 2 ? '目標達成。次の目標が出ました' : '目標をぜんぶ達成しました。あとは自由に歩いてください'); }
-$('go-x').onclick = () => { setGoal(3); F.note('目標を消しました。設定から、また出せます'); }; $('goal-again').onclick = () => { $('d-set').close(); setGoal(0); };
+function done(i) { if (step !== i) return; setGoal(i + 1); F.note(i < 2 ? 'やったね。次の目標が出たよ' : '目標、ぜんぶできたね。あとは好きに歩きんさい'); }
+$('go-x').onclick = () => { setGoal(3); F.note('目標を消したよ。設定から、また出せるけえ'); }; $('goal-again').onclick = () => { $('d-set').close(); setGoal(0); };
 function drawGoal() { const g = GOAL[step]; if (!g) return; const s = typeof g.s === 'string' ? g.s : g.s(), k = step + s; if (k === gsig) return; gsig = k; $('go-n').textContent = `目標 ${step + 1}/3`; $('go-t').textContent = g.t; $('go-s').textContent = s; $('go-b').hidden = !g.b; $('go-b').textContent = g.b || ''; $('go-b').onclick = g.f || null; }
 const op = U.open; U.open = c => { op(c); if ($('d-shop').open) done(1); };
 
@@ -27,10 +27,10 @@ function setEvent() { let b = null; for (const o of self.EVENTS?.coming() || [])
     mk(new THREE.RingGeometry(1.25, 1.4, 48).rotateX(-Math.PI / 2), .95).position.y = .05; mk(new THREE.CircleGeometry(1.25, 40).rotateX(-Math.PI / 2), .16).position.y = .045; const s = F.plate(`集合　${b.o.e.title}`, '#0d0f1a', c, 1.5); s.position.y = 2.2; g.add(s); g.position.set(b.p[0], 0, b.p[1]); W.C.scene.add(g); mark = {g, s, id: b.o.e.id, w: s.scale.clone()}; }
   if (mark) { mark.g.visible = !!b; if (b) mark.s.scale.copy(mark.w).multiplyScalar(Math.max(.3, Math.min(2.6, b.d / 8))); } ev = b && b.d < 14 && !shut.has(b.o.e.id) ? b : null; }
 function here() { const L = [], p = ev.p; let blur = 0; for (const o of F.others.values()) { if (o.blur ? Math.hypot(o.tx - p[0], o.tz - p[1]) < 36 : Math.hypot(o.x - p[0], o.z - p[1]) < 10) o.blur ? blur++ : L.push(o); } return [L, blur]; }
-function drawEvent() { const {o} = ev, [L, blur] = here(), wait = o.a - Date.now(), st = o.live ? '開催中' : wait < 36e5 ? `あと${Math.max(1, Math.ceil(wait / 6e4))}分で始まります` : self.EVENTS.when(o), k = JSON.stringify([o.e.id, st, L.map(q => q.name), blur, !!F.net]); if (k === esig) return; esig = k;
+function drawEvent() { const {o} = ev, [L, blur] = here(), wait = o.a - Date.now(), st = o.live ? '開催中' : wait < 36e5 ? `あと${Math.max(1, Math.ceil(wait / 6e4))}分で始まるよ` : self.EVENTS.when(o), S = self.SOCIAL, J = S.joined(o), me = S.on(o), k = JSON.stringify([o.e.id, st, L.length, J.map(q => q.name), me, blur, !!F.net]); if (k === esig) return; esig = k;
   $('evh').style.setProperty('--c', INK[o.k]); $('eh-t').textContent = o.e.title + (o.e.sample ? '（見本）' : ''); $('eh-w').textContent = st; const dot = (n, c) => { const i = el('i', [...n][0]); i.style.background = c; i.title = n; return i; };
-  $('eh-p').replaceChildren(dot('自分', F.colors[F.av[4]] || F.colors[0]), ...L.slice(0, 5).map(q => dot(q.name.replace(/^見本/, ''), F.colors[q.av?.[4]] || F.colors[0]))); $('eh-n').textContent = `参加者 ${L.length + 1}人` + (blur ? `・このあたりに${blur}人` : '');
-  $('eh-b').replaceChildren(...(F.net ? [btn('集まろう', () => F.mine(2, 2))] : []), btn('くわしく', () => self.EVENTS.open(o.e.id))); }
+  $('eh-p').replaceChildren(...(me ? [dot('自分', F.colors[F.av[4]] || F.colors[0])] : []), ...J.slice(0, 5).map(q => dot(q.name.replace(/^見本/, ''), F.colors[q.av?.[4]] || F.colors[0]))); $('eh-n').textContent = `行く人 ${J.length + me}人・ここに ${L.length + 1}人` + (blur ? `・このあたり ${blur}人` : '');
+  $('eh-b').replaceChildren(btn(me ? 'やめる' : '行くよ！', () => { S.join(o, !me); esig = ''; }), ...(F.net ? [btn('集まろうや', () => F.mine(2, 2))] : []), btn('くわしく', () => self.EVENTS.open(o.e.id))); }
 $('eh-x').onclick = () => { if (ev) shut.add(ev.o.e.id); ev = null; };
 
 // ---- 合流したあと：すぐ押せるひとことと、次の行き先
@@ -39,12 +39,12 @@ const find = n => self.NAV.all().map(o => o.d).find(d => d.card ? nm(d.card) ===
 const options = () => { const e = self.EVENTS?.coming()[0]?.s.name; return [FIRST[0], e, ...FIRST.slice(1)].filter((n, i, L) => n && L.indexOf(n) === i && find(n)); }; // 2人とも同じ順に出る
 const ago = d => `約${Math.max(10, Math.round(Math.hypot(d.x - W.P.x, d.z - W.P.z) / 10) * 10)}m`;
 function meet(name, st) { mate = {name, st, show: true}; pickI = 0; msig = offer = ''; done(2); }
-async function lead(n) { const o = man(), d = find(n); if (!d) return; if (o) { const r = await M.sendText(o, `${n}へ行こう`); if (r) return F.note(r); } F.note(o ? `「${n}へ行こう」を送りました` : `${n}へ向かいます`); mate.show = false; self.NAV.go(d); }
-function drawMate() { const o = man(), said = mate.st.log.filter(m => !m[0]).at(-1)?.[1] || '', hit = said.match(/^(.{1,20})へ行こう$/)?.[1], ask = hit && find(hit) ? hit : ''; if (ask && mate.st.log.length !== mate.seen) { mate.seen = mate.st.log.length; if (ask !== offer) { offer = ask; mate.show = true; } }
+async function lead(n) { const o = man(), d = find(n); if (!d) return; if (o) { const r = await M.sendText(o, `${n}へ行こうや`); if (r) return F.note(r); } F.note(o ? `「${n}へ行こうや」を送ったよ` : `${n}へ向かうよ`); mate.show = false; self.NAV.go(d); }
+function drawMate() { const o = man(), said = mate.st.log.filter(m => !m[0]).at(-1)?.[1] || '', hit = said.match(/^(.{1,20})へ行こうや?$/)?.[1], ask = hit && find(hit) ? hit : ''; if (ask && mate.st.log.length !== mate.seen) { mate.seen = mate.st.log.length; if (ask !== offer) { offer = ask; mate.show = true; } }
   const L = options(), n = L[pickI % L.length], d = n && find(n), od = offer && find(offer), k = JSON.stringify([!!o, said, n, d && ago(d), offer]); if (k === msig) return; msig = k;
-  $('mt-t').textContent = !o ? `${mate.name}さんを待っています` : said && !offer ? `${mate.name}「${said}」` : offer ? `${mate.name}さんが「${offer}へ行こう」` : `${mate.name}さんと合流しました`;
-  $('mt-c').replaceChildren(...[[0, 'こんばんは！'], [4, 'この景色いいね'], [3, 'ちょっと待って']].map(([i, t]) => btn(t, () => { F.mine(2, i); const q = man(); if (q?.bot) setTimeout(() => F.others.has(q.peer) && F.act(q, 2, i === 3 ? 5 : i), 1300); })));
-  $('mt-d').replaceChildren(...(od ? [btn(`${offer}へ一緒に行く`, () => { mate.show = false; const t = offer; offer = ''; self.NAV.go(find(t)); }, 'hot')] : d ? [btn(`${n}へ行こう（${ago(d)}）`, () => lead(n), 'hot'), btn('ほかの場所', () => { pickI++; msig = ''; drawMate(); })] : [])); }
+  $('mt-t').textContent = !o ? `${mate.name}さんを待ちよるよ` : said && !offer ? `${mate.name}「${said}」` : offer ? `${mate.name}さんが「${offer}へ行こうや」` : `${mate.name}さんと会えたね`;
+  $('mt-c').replaceChildren(...[[0, 'こんばんは！'], [4, 'この景色ええね'], [3, 'ちいと待って']].map(([i, t]) => btn(t, () => { F.mine(2, i); const q = man(); if (q?.bot) setTimeout(() => F.others.has(q.peer) && F.act(q, 2, i === 3 ? 5 : i), 1300); })));
+  $('mt-d').replaceChildren(...(od ? [btn(`${offer}へ一緒に行く`, () => { mate.show = false; const t = offer; offer = ''; self.NAV.go(find(t)); }, 'hot')] : d ? [btn(`${n}へ行こうや（${ago(d)}）`, () => lead(n), 'hot'), btn('ほかの場所', () => { pickI++; msig = ''; drawMate(); })] : [])); }
 $('mt-x').onclick = () => { mate.show = false; offer = ''; };
 
 // ---- 近くの人と入口の名札。指で押せる大きさにする
@@ -53,7 +53,7 @@ const hits = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1],
 function choose() { if (busy()) { want = []; return; } const P = W.P, ok = (x, z, a) => Math.abs(((Math.atan2(x - P.x, -(z - P.z)) * 180 / Math.PI - P.yaw) % 360 + 540) % 360 - 180) < a;
   const N = self.NPC.all.map(o => [Math.hypot(o.x - P.x, o.z - P.z), o]).filter(([d, o]) => d < 11 && !o.talk && ok(o.x, o.z, 40) && self.NPC.clear(o)).sort((a, b) => (b[1] === greeter) - (a[1] === greeter) || a[0] - b[0]).slice(0, 2).map(([d, o]) => ({k: 'p', o, t: self.TALK.kind(o)?.title || '通りがかりの人', b: '話す'}));
   const S = U.list().map(c => [Math.hypot(c.door[0] - P.x, c.door[1] - P.z), c]).filter(([d, c]) => d < 18 && ok(c.door[0], c.door[1], 45) && U.reach(c)).sort((a, b) => a[0] - b[0]).slice(0, 2).map(([d, c]) => ({k: 'd', o: c, t: nm(c), b: '見る'})); want = [...S, ...N]; }
-function place() { const top = 90, low = innerHeight - 64, taken = [...[...$('bub').children].filter(e => !e.hidden).map(rect), ...['head', 'goal', 'evh', 'mate', 'nav', 'link', 'note', 'pick', 'map', 'run', 'joy', 'acts', 'req', ...TOOLS].map($).filter(e => e.offsetParent !== null || !e.hidden && e.offsetWidth).map(rect)];
+function place() { const top = 90, low = innerHeight - 64, taken = [...[...$('bub').children].filter(e => !e.hidden).map(rect), ...['head', 'goal', 'evh', 'ckin', 'mate', 'nav', 'link', 'note', 'pick', 'map', 'run', 'joy', 'acts', 'req', ...TOOLS].map($).filter(e => e.offsetParent !== null || !e.hidden && e.offsetWidth).map(rect)];
   pool.forEach((p, i) => { const w = want[i]; let on = !!w && !busy() && !w.o.gone && !w.o.talk; if (on) { const k = w.k + w.t; if (p.k !== k) { p.k = k; p.e.className = w.k; p.a.textContent = w.t; p.b.textContent = w.b; p.e.hidden = false; p.w = p.e.offsetWidth; } const q = w.k === 'p' ? px(w.o.x, 1.92 * w.o.h, w.o.z) : px(w.o.door[0], 2.35, w.o.door[1]); on = !!q && q[0] > -20 && q[0] < innerWidth + 20; if (on) { on = false; for (const [h, s] of SPOTS) { const x = Math.max(8, Math.min(innerWidth - p.w - 8, q[0] - p.w / 2 + h)), y = Math.max(top, Math.min(low - 44, q[1] - 48 + s)), r = [x, y, x + p.w, y + 40]; if (taken.some(t => hits(t, r))) continue; taken.push([r[0] - 4, r[1] - 3, r[2] + 4, r[3] + 3]); p.r = r; p.e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; on = true; break; } } }
     p.o = on ? w : null; p.e.hidden = !on; }); }
 const SPOTS = [0, -24, 24, -46, 46, -70, 70, -92, 92].flatMap(s => [0, 34, -34, 68, -68].map(h => [h, s])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); // 空いている所を、近い順に探す
@@ -63,7 +63,7 @@ const pre = U.pre; U.pre = (x, y, look) => { if (pre?.(x, y, look)) return true;
 let n = 0, bottom = 0, born = false, sayT = 0; const fr = W.frame; W.frame = (dt, now, cam) => { fr?.(dt, now, cam); if (n++ % 10 === 0) { choose(); setEvent(); if (!F.net) mate = null;
     if (step === 0 && !born && W.night !== undefined) { born = true; greeter = self.NPC.plant(W.P.x + Math.sin(W.P.yaw * Math.PI / 180) * 5.6 + .5, W.P.z - Math.cos(W.P.yaw * Math.PI / 180) * 5.6 + .9); if (!greeter && !self.NPC.on) setGoal(1); }
     const nav = !$('nav').hidden, link = !$('link').hidden; let y = nav ? self.NAV.bottom : (link ? $('link') : $('head')).getBoundingClientRect().bottom + 6; const put = (e, on) => { e.hidden = !on; if (on) { e.style.top = y + 'px'; y += e.offsetHeight + 6; } };
-    if (ev) drawEvent(); else esig = ''; const g = step < 3 && !ev && !nav && !mate?.show && $('sheet').hidden; if (g) drawGoal(); put($('evh'), !!ev && $('sheet').hidden); put($('goal'), g); bottom = y; $('req').style.top = y + 'px';
+    if (ev) drawEvent(); else esig = ''; const g = step < 3 && !ev && !nav && !mate?.show && $('sheet').hidden; if (g) drawGoal(); put($('ckin'), self.SOCIAL.bar && $('sheet').hidden && !document.body.classList.contains('shot')); put($('evh'), !!ev && $('sheet').hidden); put($('goal'), g); bottom = y; $('req').style.top = y + 'px';
     const m = !!mate?.show && $('sheet').hidden && $('pick').hidden; if (mate) drawMate(); $('mate').hidden = !m; document.body.classList.toggle('mated', m); }
   place(); if (greeter && !greeter.gone && !greeter.talk && (sayT -= dt) < 0) { sayT = 6; greeter.wave = 3; } };
 const tk = self.TALK.open; self.TALK.open = o => { const r = tk(o); if (r) done(0); return r; };

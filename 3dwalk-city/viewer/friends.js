@@ -3,7 +3,7 @@
 {
 const $ = id => document.getElementById(id), W = self.WALK, MAX = 6, PUB = 20, CELL = 50, HOLD = 45000;
 const mem = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
-const PHRASE = ['こんばんは', 'こっちに来て', 'ここに集まろう', 'ちょっと待って', 'この景色いいね', 'おつかれさま', 'そろそろ帰るね', 'また歩こう'];
+const PHRASE = ['こんばんは', 'こっち来んさい', 'ここに集まろうや', 'ちいと待って', 'この景色ええね', 'おつかれさん', 'ほいじゃ、帰るね', 'また歩こうや', '仕事の話、してもええ？', 'どんな仕事ができるん？', '今度くわしく聞かせて', 'ありがとう、助かるわ']; // 8番からは仕事の声かけ。数を変えたら worker.js の ACT も直す
 const STAMP = [['乾杯', '#e9b23a'], ['最高', '#c2261c'], ['いいね', '#0f7f8c'], ['笑', '#e8447a'], ['感謝', '#5a6a2c'], ['またね', '#2f4fa8']];
 const OPT = [
   {n: '肌', c: ['#f3cfb0', '#e0ac84', '#b97f56', '#7a4d33']}, {n: '髪型', t: ['短い', '長い', 'まとめ髪', 'なし']}, {n: '髪の色', c: ['#1a1614', '#4b2f20', '#a8743a', '#d9d4cc', '#c0455f', '#3f66b0']},
@@ -54,14 +54,14 @@ function show(list) { // 受け取った内容は信用せず、番号と範囲�
   if (seats.findIndex(p => p.sameTab) >= cap) { leave(net.pub ? 'みんなの街は満員（20人）です。時間をおいて入ってください。' : 'この部屋は満員（6人）です。別の合言葉で入ってください。'); return; }
   for (const p of seats.slice(0, cap)) { if (p.sameTab) continue; const d = p.presence; let x = num(d.x, w[0], w[2]), z = num(d.z, w[1], w[3]); if (x === null || z === null || isBlocked(p) || Array.isArray(d.h) && me && d.h.includes(me)) continue; n++; keep.add(p.peer); if (net?.pub) [x, z] = apart(p.peer, x, z);
     const a = fixAv(d.a), name = fixName(d.n), blur = d.b === 1, key = a.join() + name + blur; let o = others.get(p.peer);
-    if (!o) { o = {x, z, yaw: 0, v: 0, wave: 0, bub: null, bubT: 0, seq: Array.isArray(d.act) ? d.act[2] : null}; others.set(p.peer, o); note(`${name}さんが来ました`); }
+    if (!o) { o = {x, z, yaw: 0, v: 0, wave: 0, bub: null, bubT: 0, seq: Array.isArray(d.act) ? d.act[2] : null}; others.set(p.peer, o); note(`${name}さんが来たよ`); }
     if (o.key !== key) { if (o.g) { W.C.scene.remove(o.g); o.g.userData.dispose(); drop(o.tag); if (o.ring) o.ring = null; } o.key = key; o.g = avatar(a, W.C.uni); o.tag = plate(blur ? name + '（このあたり）' : name); o.top = a[8] === 3 ? 2.3 : 2.02; o.tag.position.y = o.top; o.g.add(o.tag); W.C.scene.add(o.g); }
     Object.assign(o, {live: self.LIVE?.fix(d.l) || null, tx: x, tz: z, tyaw: num(d.y, -1e4, 1e4) ?? 0, name, blur, by: p.by, peer: p.peer, av: a, raw: d});
     if (Array.isArray(d.act) && d.act[2] !== o.seq) { o.seq = d.act[2]; act(o, d.act[0], d.act[1]); } }
-  for (const [k, o] of others) if (!keep.has(k)) { W.C.scene.remove(o.g); if (o.bub) drop(o.bub); drop(o.tag); o.g.userData.dispose(); others.delete(k); note(`${o.name}さんが離れました`); }
+  for (const [k, o] of others) if (!keep.has(k)) { W.C.scene.remove(o.g); if (o.bub) drop(o.bub); drop(o.tag); o.g.userData.dispose(); others.delete(k); note(`${o.name}さんが帰ったよ`); }
   $('open-friends').textContent = net ? `友達${n + 1}` : '友達'; if ($('d-friends').open) renderList(); self.MATCH?.see(others);
 }
-function act(o, kind, i) { if (o.bub) { drop(o.bub); o.bub = null; } let s = null; if (kind === 0) { o.wave = 3; note(`${o.name}さんが手を振っています`); return; }
+function act(o, kind, i) { if (o.bub) { drop(o.bub); o.bub = null; } let s = null; if (kind === 0) { o.wave = 3; note(`${o.name}さんが手を振っとるよ`); return; }
   if (kind === 1 && STAMP[i]) s = board(256, 256, g => drawStamp(g, i, 256), .95); if (kind === 2 && PHRASE[i]) s = plate(PHRASE[i], '#16182a', 'rgba(251,246,234,.96)', 1.25); if (!s) return;
   o.bub = s; o.bubT = 6; s.position.y = o.top + (kind === 1 ? .78 : .5); o.g.add(s); }
 
@@ -76,14 +76,14 @@ function safePos() {
 let lastSent = '', joinedAt = 0;
 function send() { if (!net || !W.C) return; const d = {v: 1, j: joinedAt, n: fixName(nick), a: av, ...safePos(), act: myAct, ...(self.MATCH?.out() || {}), l: net.pub ? null : self.LIVE?.mine || null, h: [...session].slice(0, 20)}, s = JSON.stringify(d); if (s === lastSent) return; lastSent = s; net.presence(d); }
 setInterval(send, 200);
-function mine(kind, i) { myAct = [kind, i, ++seq]; send(); $('pick').hidden = true; note(kind === 0 ? '手を振りました' : kind === 1 ? `スタンプ「${STAMP[i][0]}」を送りました` : `「${PHRASE[i]}」を送りました`); }
+function mine(kind, i) { myAct = [kind, i, ++seq]; send(); $('pick').hidden = true; note(kind === 0 ? '手を振ったよ' : kind === 1 ? `スタンプ「${STAMP[i][0]}」を送ったよ` : `「${PHRASE[i]}」を送ったよ`); }
 
 // ---- 部屋。合言葉そのものは送らず、変換した番号の部屋に入る
 async function roomName(word) { const s = 'nagarekawa-walk:' + word.normalize('NFKC').trim().toLowerCase(), h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return 'w' + [...new Uint8Array(h)].slice(0, 20).map(b => b.toString(16).padStart(2, '0')).join(''); }
 let lobby; const getRoom = async () => lobby ??= await Promise.race([self.claude?.use ? self.claude.use('room') : null, new Promise(k => setTimeout(() => k(null), 12000))]);
 async function join() {
   nick = $('nick').value.trim(); const word = $('word').value.trim(); if (!nick) return $('f-msg').textContent = '名前を入れてください。'; if ([...word].length < 6) return $('f-msg').textContent = '合言葉は6文字以上にしてください。';
-  nick = fixName(nick); mem.set('city-nick', nick); $('join').disabled = true; $('f-msg').textContent = 'つないでいます…';
+  nick = fixName(nick); mem.set('city-nick', nick); $('join').disabled = true; $('f-msg').textContent = 'つなぎよるよ…';
   $('f-msg').textContent = await enterRoom(await roomName(word), `合言葉「${word}」の部屋`) ? '' : '友達の部屋につながりません。いまは、claude.ai にログインしていて、このページに名前で招待された人だけが使えます。'; $('join').disabled = false;
 }
 async function enterRoom(name, title, pub = false) {
@@ -92,13 +92,15 @@ async function enterRoom(name, title, pub = false) {
     const un = nr.onPeers(c => { mePeer = c.peers.find(p => p.sameTab)?.peer ?? mePeer; if (net?.id === nr) show(c.peers); }, () => { if (net?.id === nr) leave('接続が切れました。もう一度入ってください。'); }); net.id = nr; net.un = un; return true;
   } catch (e) { return false; }
 }
-function enter(n, title) { leave(); net = n; joinedAt = Date.now(); lastSent = ''; myAct = null; $('f-out').hidden = true; $('f-in').hidden = false; $('f-word').textContent = title; $('acts').hidden = false; send(); renderList(); $('d-friends').close(); note(title + 'に入りました'); }
+function enter(n, title) { leave(); net = n; joinedAt = Date.now(); lastSent = ''; myAct = null; $('f-out').hidden = true; $('f-in').hidden = false; $('f-word').textContent = title; $('acts').hidden = false; send(); renderList(); $('d-friends').close(); note(title + 'に入ったよ'); }
 function leave(msg) { const n = net; net = null; self.MATCH?.reset(); if (n) { n.un?.(); n.leave(); show([]); } session.clear(); $('f-out').hidden = false; $('f-in').hidden = true; $('acts').hidden = $('pick').hidden = true; $('open-friends').textContent = '友達'; if (msg) { note(msg); $('f-msg').textContent = msg; } }
 addEventListener('pagehide', () => leave());
 function renderList() { if (net?.sv) hostUI(); const u = $('f-list'); u.replaceChildren(); const row = (t, o) => { const li = document.createElement('li'), s = document.createElement('span'); s.textContent = t; li.append(s); if (o) for (const [l, f] of [['ブロック', () => block(o)], ['通報', () => report(o)]]) { const b = document.createElement('button'); b.textContent = l; b.onclick = f; li.append(b); } u.append(li); }; row(fixName(nick) + '（自分）'); for (const o of others.values()) row(o.name + (o.blur ? '（このあたり）' : ''), o); }
 function block(o) { session.add(o.peer); if (o.by) { blocks.add(o.by); mem.set('city-block', [...blocks].slice(-200)); } net?.hide?.(); net?.refresh ? net.refresh() : net?.id && show(net.id.peers()); send(); renderList(); note(`${o.name}さんをブロックしました。心配なときは部屋を出て、合言葉を変えてください。`); }
-let repO = null; const WHY = ['しつこい', '不快な名前', 'なりすまし', '現実でのつきまとい', 'その他'];
-function report(o) { repO = o; const t = new Date(), said = self.MATCH?.log(o) || []; $('r-who').textContent = `相手：${o.name}`; $('r-why').replaceChildren(...WHY.map(w => { const b = document.createElement('button'); b.textContent = w; b.onclick = () => { for (const c of $('r-why').children) c.setAttribute('aria-pressed', c === b); $('r-text').value = `【流川3Dウォークの通報】\n相手の名前：${o.name}\n理由：${w}\n日時：${t.toLocaleString('ja-JP')}${said.length ? '\n届いた文章（新しい5つまで）：\n' + said.map(m => '・' + m).join('\n') : ''}`; }; return b; })); $('r-why').children[0].click(); block(o); $('d-rep').showModal(); }
+const WHY = ['しつこい', '不快な名前', 'なりすまし', '現実でのつきまとい', 'その他'], WHY0 = ['動かない', '見た目がおかしい', '実在の店や人に似ている', '不快な内容', 'その他'];
+// 報告文に入れるのは、名前・理由・日付だけ。届いた文章は、本人が選んだ時だけ添える。相手がいない時は、街についての困りごと
+function report(o) { const d = new Date().toLocaleDateString('ja-JP'), said = o ? self.MATCH?.log(o) || [] : [], L = o ? WHY : WHY0; let why = L[0]; const write = () => { for (const c of $('r-why').children) c.setAttribute('aria-pressed', c.textContent === why); $('r-text').value = o ? `【流川3Dウォークの通報】\n相手の名前：${o.name}\n理由：${why}\n日付：${d}${said.length && $('r-with').checked ? '\n届いた文章（新しい5つまで）：\n' + said.map(m => '・' + m).join('\n') : ''}` : `【流川3Dウォークの困りごと】\n内容：${why}\n日付：${d}`; self.FRIENDS.onReport?.($('r-text').value); };
+  $('r-who').textContent = o ? `相手：${o.name}` : '街について、気になることを選んでください。'; $('r-with').checked = false; $('r-wl').hidden = !said.length; $('r-bl').hidden = !o; $('r-with').onchange = write; $('r-why').replaceChildren(...L.map(w => { const b = document.createElement('button'); b.textContent = w; b.onclick = () => { why = w; write(); }; return b; })); write(); if (o) block(o); $('d-rep').showModal(); }
 $('r-copy').onclick = async () => { try { await navigator.clipboard.writeText($('r-text').value); $('r-copy').textContent = 'コピーしました'; } catch (e) { $('r-text').select(); $('r-copy').textContent = '文を選択しました。コピーしてください'; } setTimeout(() => { $('r-copy').textContent = '報告文をコピー'; }, 2500); };
 
 // ---- 専用サーバー（https の自分の公開先）に置いたとき：招待リンクの部屋。GPSと同時に使える
@@ -108,12 +110,12 @@ const api = async (p, b = {}) => { const r = await fetch('/api/' + p, {method: '
 function serverUI() { const known = !!SV.token; $('f-lead').textContent = SV.code ? '友達から招待が届いています。名前を決めて入ってください。' : known ? 'この端末は招待済みです。' : '入るには招待リンクが必要です。友達から受け取ったリンクを、この端末で開いてください。'; $('word-l').hidden = $('word-box').hidden = true; $('host-box').hidden = known || !!SV.code; $('join').hidden = !known && !SV.code; $('join').textContent = known && !SV.code ? '部屋に入る' : '招待を使って入る'; }
 async function serverStart() { try { const r = await fetch('api/hello'); if (!r.ok || (await r.json()).app !== 'nagarekawa-walk') return; } catch (e) { return; } SV.on = true; self.MATCH?.server(); serverUI(); if (SV.code) { history.replaceState(null, '', location.pathname); $('nick').value = nick; $('d-friends').showModal(); } }
 const needName = () => { nick = $('nick').value.trim(); if (!nick) { $('f-msg').textContent = '名前を入れてください。'; return false; } nick = fixName(nick); mem.set('city-nick', nick); return true; };
-async function serverJoin() { if (!needName()) return; $('join').disabled = true; $('f-msg').textContent = 'つないでいます…';
+async function serverJoin() { if (!needName()) return; $('join').disabled = true; $('f-msg').textContent = 'つなぎよるよ…';
   try { if (SV.code && !SV.token) { SV.token = (await api('join', {code: SV.code})).token; mem.set('city-token', SV.token); } SV.code = null; SV.host = (await api('me')).host; connect(); $('f-msg').textContent = ''; } catch (e) { $('f-msg').textContent = e.message; if (!SV.token) { SV.code = null; } } serverUI(); $('join').disabled = false; }
 function connect() { let ws, id = null, last = null, dead = false, tries = 0, got = []; const n = {sv: true, me: () => id, presence: d => { const {h, ...o} = d; last = o; if (id && ws.readyState === 1) ws.send(JSON.stringify({t: 'p', d: o})); }, hide: () => { if (id && ws.readyState === 1) ws.send(JSON.stringify({t: 'h', ids: [...blocks]})); }, refresh: () => show(got), leave: () => { dead = true; ws.close(); }};
   const open = () => { ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/ws'); ws.onopen = () => ws.send(JSON.stringify({t: 'in', token: SV.token}));
     ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'in') { id = m.id; tries = 0; n.hide(); if (last) n.presence(last); } if (m.t === 'all' && net === n) { got = m.list.map(p => ({peer: p.id, by: p.id, kind: 'viewer', sameTab: p.id === id, presence: p.d})); show(got); } };
-    ws.onclose = e => { id = null; if (dead) return; if (e.code === 4001) { dead = true; SV.token = null; mem.set('city-token', null); serverUI(); return leave('部屋から外れました。入り直すには新しい招待が必要です。'); } if (e.code === 4002) { dead = true; return leave('別の画面で開いたため、こちらは部屋を出ました。'); } if (tries === 0) note('接続が切れました。つなぎ直しています…'); show([]); got = []; setTimeout(() => { if (!dead) open(); }, Math.min(15000, 800 * 2 ** tries++)); }; };
+    ws.onclose = e => { id = null; if (dead) return; if (e.code === 4001) { dead = true; SV.token = null; mem.set('city-token', null); serverUI(); return leave('部屋から外れました。入り直すには新しい招待が必要です。'); } if (e.code === 4002) { dead = true; return leave('別の画面で開いたため、こちらは部屋を出ました。'); } if (tries === 0) note('接続が切れたけえ、つなぎ直しよるよ…'); show([]); got = []; setTimeout(() => { if (!dead) open(); }, Math.min(15000, 800 * 2 ** tries++)); }; };
   open(); enter(n, '友達の部屋'); }
 async function hostUI() { $('host-in').hidden = !SV.host; $('quit').hidden = SV.host; if (!SV.host || !$('d-friends').open || hostUI.busy) return; hostUI.busy = true; try { const l = await api('list'); $('m-info').textContent = `登録中の友達 ${l.members.length}人／未使用の招待 ${l.invites}件（合わせて5まで）`; $('m-list').replaceChildren(...l.members.map(m => { const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button'); s.textContent = m.n || '（今は不在）'; b.textContent = '外す'; b.onclick = async () => { if (b.textContent === '外す') return b.textContent = '本当に外す'; try { await api('kick', {id: m.id}); } catch (e) { note(e.message); } hostUI(); }; li.append(s, b); return li; })); } catch (e) { $('m-info').textContent = e.message; } setTimeout(() => { hostUI.busy = false; }, 1500); }
 $('host-go').onclick = async () => { if (!needName()) return; try { const r = await api('host', {key: $('host-key').value}); $('host-key').value = ''; SV.token = r.token; SV.host = true; mem.set('city-token', r.token); $('f-msg').textContent = ''; serverUI(); connect(); note('部屋を開きました。「友達」から招待リンクを作れます'); } catch (e) { $('f-msg').textContent = e.message; } };
@@ -123,7 +125,7 @@ $('quit').onclick = async () => { if ($('quit').dataset.ok !== '1') { $('quit').
 
 // ---- ひとりで試す：見本の友達（この端末の中だけ。通信しない）
 function bots(only) { const P = W.P, C = W.C, B = [['見本ハル', [0, 0, 1, 1, 2, 0, 1, 1, 0]], ['見本ナギ', [1, 1, 0, 2, 5, 3, 0, 0, 3]], ['見本レン', [2, 2, 2, 0, 0, 1, 0, 0, 2]], ['見本ソラ', [1, 2, 1, 2, 6, 0, 0, 0, 0]]].filter(b => only ? b[0] === only : b[0] !== '見本ソラ').map(([n, a], i) => ({n, a, k: i, x: P.x, z: P.z, act: null, s: 0}));
-  if (!nick) nick = '自分'; let t = 0; const list = () => B.map(b => ({peer: 'bot' + b.k, by: null, kind: 'viewer', sameTab: false, presence: {v: 1, j: b.k, n: b.n, a: b.a, x: b.x, z: b.z, y: b.yaw || 0, b: 0, act: b.act}}));
+  if (!nick) nick = '自分'; let t = 0; const list = () => B.map(b => ({peer: 'bot' + b.k, by: null, kind: 'viewer', sameTab: false, presence: {v: 1, j: b.k, n: b.n, a: b.a, x: b.x, z: b.z, y: b.yaw || 0, b: 0, act: b.act, w: [[0], [1, 1, 5, 7], [2, 2, 10, 14], [0]][b.k], e: [[0, 3], [3], [], []][b.k]}}));
   const spot = (r, an) => { for (let d = r; d > .8; d -= .5) { const x = P.x + Math.sin(an) * d, z = P.z - Math.cos(an) * d; if (C.canWalk(x, z)) return [x, z]; } return [P.x, P.z]; };
   const tick = () => { t++; for (const b of B) { const an = (P.yaw + [-13, 2, 14][b.k]) * Math.PI / 180, [x, z] = spot(5.6 + b.k * .5, an); if (Math.hypot(x - b.x, z - b.z) > 1.5 || t === 1) { b.x = x; b.z = z; } b.yaw = Math.atan2(P.x - b.x, -(P.z - b.z)) * 180 / Math.PI; if (t % 9 === 2 + b.k * 3) b.act = [b.k, [0, Math.floor(Math.random() * 6), Math.floor(Math.random() * 8)][b.k], ++b.s]; } show(list()); };
   let iv = null; enter({presence() {}, leave() { clearInterval(iv); }, me: () => 'me', refresh: () => show(list())}, 'ひとりで試す部屋'); iv = setInterval(tick, 1000); tick(); }
@@ -162,9 +164,9 @@ $('open-av').onclick = () => { $('d-set').close(); avUI(); preview(); $('d-av').
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 $('open-set').onclick = () => $('d-set').showModal(); $('open-friends').onclick = () => { $('nick').value = nick; $('d-friends').showModal(); renderList(); };
 $('mk').onclick = () => { const A = ['ねおん', 'ちょうちん', 'あまやどり', 'よあるき', 'みずたまり', 'つきあかり'], r = crypto.getRandomValues(new Uint32Array(2)); $('word').value = A[r[0] % 6] + String(r[1] % 1e6).padStart(6, '0'); };
-$('join').onclick = () => SV.on ? serverJoin() : join(); $('bots').onclick = () => { nick = $('nick').value.trim() || nick; bots(); }; $('leave').onclick = () => leave('部屋を出ました。位置の共有は終わりました。'); $('wave').onclick = () => mine(0, 0);
+$('join').onclick = () => SV.on ? serverJoin() : join(); $('bots').onclick = () => { nick = $('nick').value.trim() || nick; bots(); }; $('leave').onclick = () => leave('部屋を出たよ。位置の共有は終わりました。'); $('wave').onclick = () => mine(0, 0);
 const pick = (kind, items) => { const p = $('pick'); if (!p.hidden && p.dataset.k === String(kind)) return p.hidden = true; p.dataset.k = kind; p.replaceChildren(...items.map((t, i) => { const b = document.createElement('button'); if (kind === 1) { const c = document.createElement('canvas'); c.width = c.height = 136; drawStamp(c.getContext('2d'), i, 136); b.append(c); b.setAttribute('aria-label', t[0]); } else b.textContent = t; b.onclick = () => mine(kind, i); return b; })); p.hidden = false; };
-$('open-stamp').onclick = () => pick(1, STAMP); $('open-say').onclick = () => pick(2, PHRASE);
+$('open-stamp').onclick = () => pick(1, STAMP); $('open-say').onclick = () => pick(2, PHRASE.slice(0, 8));
 
 serverStart();
 function portrait(c, a) { const keep = av; av = a; preview(); pv.g.rotation.y = .35; pose(pv.g, 0, 0, false); pv.r.render(pv.s, pv.c); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.getContext('2d').drawImage(pv.r.domElement, 75, 20, 250, 250, 0, 0, c.width, c.height); av = keep; }

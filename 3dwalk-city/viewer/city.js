@@ -26,6 +26,7 @@ vec3 fin(vec3 c, vec3 p){ float d = distance(p, eye); float f = 1. - exp(-pow(d 
   return pow(clamp(c, 0., 1.), vec3(1./2.2)); }
 vec3 mt(sampler2D m, vec2 q, float d, float far){ return mix(texture2D(m, q).rgb, vec3(.5), smoothstep(far * .3, far, d)); } // 質感。遠くは省く
 vec3 spill(vec2 q){ vec3 g = texture2D(glow, (q - gr.xy) / gr.z).rgb; return g * g * (.55 + 2.3 * g); } // 灯りの下だけを明るく、離れると早く暗く
+uniform float mir;
 float gsh(vec3 p, vec3 n){ return mix(texture2D(shade, (p.xz + n.xz * .4 - gr.xy) / gr.z).r, 1., smoothstep(3., 14., p.y)); } // 小物や人にかかる建物の影
 `;
 const VERT = `attribute vec3 normal2; varying vec3 P, N; varying vec2 U;
@@ -118,7 +119,7 @@ void main(){
   }
   vec3 V = normalize(P - eye), c;
   if (night < .5){
-    float s = sunl(N); if (s > .01 && k < 2.5) s *= sunlit(P + N * .4);
+    float s = sunl(N); if (s > .01 && k < 2.5) s *= mir > .5 || cloud > .8 ? gsh(P, N) : sunlit(P + N * .4); // 映り込みと、日の弱い曇りや雨は、軽い影で足りる
     float ao = texture2D(tall, (P.xz + N.xz * 2.5 - gr.xy) / gr.z).g * exp(-y / 11.);
     vec3 amb = (1. - .42 * ao) * mix(vec3(.29,.32,.38), vec3(.33,.40,.53), clamp(y / 20., 0., 1.)) * (.75 + .25 * N.y) * (1. + .95 * cloud);
     if (k > 1.5 && y < 3.4 && k < 2.5) amb *= .80 + .20 * smoothstep(3.3, 2.2, y); // 看板の下の影
@@ -420,7 +421,7 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   const mark = (x, z, i, yaw) => { const S_ = at.street[i], n = [Math.sin(yaw), Math.cos(yaw)]; cy(x, 1.5, z, .05, .05, 3, '#777b7e'); board(x + n[0] * .08, 2.75, z + n[1] * .08, n[0], n[1], 1.7, 1.7 / S_.a, .05, S_.u); };
 
   // ---- three.js へ
-  const uni = {night: {value: 1}, eye: {value: new THREE.Vector3()}, gr: {value: new THREE.Vector4(GROUND.x, GROUND.z, S, 0)}, glow: {value: tex(lc, false)}, tall: {value: tex(hc, false)}, splat: {value: tex(sc)}, shade: {value: tex(dc)}, atlas: {value: at.tex}, cloud: {value: 0}, wet: {value: 1}, rain: {value: 0}, warm: {value: 0}, dim: {value: 0}, tm: {value: 0}, mirror: {value: null}, mat: {value: null}, res: {value: new THREE.Vector2(1, 1)}};
+  const uni = {night: {value: 1}, mir: {value: 0}, eye: {value: new THREE.Vector3()}, gr: {value: new THREE.Vector4(GROUND.x, GROUND.z, S, 0)}, glow: {value: tex(lc, false)}, tall: {value: tex(hc, false)}, splat: {value: tex(sc)}, shade: {value: tex(dc)}, atlas: {value: at.tex}, cloud: {value: 0}, wet: {value: 1}, rain: {value: 0}, warm: {value: 0}, dim: {value: 0}, tm: {value: 0}, mirror: {value: null}, mat: {value: null}, res: {value: new THREE.Vector2(1, 1)}};
   const an = renderer.capabilities.getMaxAnisotropy(); uni.splat.value.anisotropy = uni.atlas.value.anisotropy = uni.shade.value.anisotropy = Math.min(8, an);
   { let m; if (img) { m = new THREE.Texture(img); m.needsUpdate = true; m.minFilter = THREE.LinearMipmapLinearFilter; m.anisotropy = Math.min(4, an); } else { m = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); m.needsUpdate = true; } m.wrapS = m.wrapT = THREE.RepeatWrapping; uni.mat.value = m; }
   // 80m角の区画に分け、見えない区画と遠い小物は描かない

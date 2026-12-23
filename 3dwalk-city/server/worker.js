@@ -5,7 +5,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const MAX = 6, INVITE_MS = 24 * 3600e3, W = [-250, -285, 235, 245], CELL_STAY = 45000;
-const OPT = [4, 4, 6, 3, 8, 5, 3, 6, 4], ACT = [1, 6, 8], LIVE_MS = 3 * 3600e3 + 3e5; // friends.js の選択肢の数と合わせる
+const OPT = [4, 4, 6, 3, 8, 5, 3, 6, 4], ACT = [1, 6, 12], LIVE_MS = 3 * 3600e3 + 3e5; // friends.js の選択肢の数と合わせる
 const HEAD = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Permissions-Policy': 'geolocation=(self), camera=(), microphone=()', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow'};
@@ -40,6 +40,10 @@ function clean(d) {
   const tag = t => typeof t === 'string' && /^[\w-]{22}$/.test(t), k = typeof d.k === 'string' && /^[\w-]{87}$/.test(d.k) ? d.k : null, more = !k ? {} : {k, p: Array.isArray(d.p) ? d.p.slice(0, 12).filter(tag) : [], i: Array.isArray(d.i) ? d.i.slice(0, 12).filter(tag) : [],
     g: Array.isArray(d.g) && Number.isSafeInteger(d.g[0]) && tag(d.g[1]) && int(d.g[2], 3) && int(d.g[3], ACT[d.g[2]]) ? d.g.slice(0, 4) : null, // 1人にだけ向けたスタンプと定型文（番号）
     c: Array.isArray(d.c) ? d.c.slice(-3).filter(m => Array.isArray(m) && Number.isSafeInteger(m[0]) && m[0] > 0 && tag(m[1]) && typeof m[2] === 'string' && /^[\w-]{16}\.[\w-]{22,680}$/.test(m[2])).map(m => m.slice(0, 3)) : []};
+  // お店チェックイン：友達ごとの暗号（店の番号と終わる時刻）。長さはいつも同じで、ここでは読めない
+  if (k && Array.isArray(d.q)) { const q = d.q.slice(0, 6).filter(m => Array.isArray(m) && Number.isSafeInteger(m[0]) && m[0] > 0 && tag(m[1]) && typeof m[2] === 'string' && /^[\w-]{16}\.[\w-]{86}$/.test(m[2])).map(m => m.slice(0, 3)); if (q.length) more.q = q; }
+  if (Array.isArray(d.w) && int(d.w[0], 4) && d.w[0] && int(d.w[1], 6)) more.w = [d.w[0], d.w[1], ...d.w.slice(2, 5).filter(v => int(v, 20))]; // 仕事の声かけ：状態・エリア・できる仕事（番号だけ）
+  if (Array.isArray(d.e)) { const e = d.e.slice(0, 5).filter(v => int(v, 200)); if (e.length) more.e = e; } // 参加するイベントの番号
   const f = Array.isArray(d.f) ? d.f.slice(0, 5).filter(v => int(v, 30)) : []; // プロフィール（選択肢の番号だけ）
   return {v: 1, f, ...more, l, n, a: OPT.map((m, i) => Array.isArray(d.a) && int(d.a[i], m) ? d.a[i] : 0), x, z, y: b ? 0 : num(d.y, -1e4, 1e4) ?? 0, b, act};
 }
@@ -91,7 +95,7 @@ export class Room extends DurableObject {
     const late = setTimeout(() => { if (!c.id) this.drop(ws, 4003); }, 8000), bye = () => { clearTimeout(late); this.drop(ws); };
     ws.addEventListener('close', bye); ws.addEventListener('error', bye);
     ws.addEventListener('message', async e => {
-      const now = Date.now(); if (now - c.t > 1000) { c.t = now; c.n = 0; } if (typeof e.data !== 'string' || e.data.length > 4000 || ++c.n > 25) return this.drop(ws, 4008);
+      const now = Date.now(); if (now - c.t > 1000) { c.t = now; c.n = 0; } if (typeof e.data !== 'string' || e.data.length > 6000 || ++c.n > 25) return this.drop(ws, 4008);
       let m; try { m = JSON.parse(e.data); } catch (x) { return this.drop(ws, 4000); }
       if (!c.id) { const w = m?.t === 'in' && !c.wait ? (c.wait = true, await this.who(m.token)) : null; if (!w || !this.live.has(ws)) return this.drop(ws, 4001);
         for (const [o, k] of this.live) if (k.id === w.id && o !== ws) this.drop(o, 4002); c.id = w.id; clearTimeout(late); ws.send(JSON.stringify({t: 'in', id: w.id})); return this.tell(); } // 同じ人は最後の1画面だけ

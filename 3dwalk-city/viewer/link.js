@@ -68,8 +68,8 @@ function begin() { on = true; first = true; est = target = road = compass = hist
 function stop(msg = '') { on = false; $('stopwalk').hidden = true; if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; clearInterval(demo); demo = null; target = est = null; lock?.release().catch(() => {}); lock = null; $('gps').setAttribute('aria-pressed', false); say(msg); if (msg) setTimeout(() => { if (!on && $('ltxt').textContent === msg) say(''); }, 5000); }
 $('gps').onclick = () => {
   $('d-set').close();
-  if (on) return stop('連動を終わりました。'); if (!W.C) return;
-  begin(); awake(); say('現在地を調べています…');
+  if (on) return stop('連動を終わったよ。'); if (!W.C) return;
+  begin(); awake(); say('現在地を調べよるよ…');
   try { const D = self.DeviceOrientationEvent; if (D?.requestPermission) D.requestPermission().catch(() => {}); } catch (e) {} // iPhone はタップ直後に許可が必要
   if (!navigator.geolocation) { stop(); return say('この端末では位置情報が使えません。', true); }
   watch = navigator.geolocation.watchPosition(p => { const [x, z] = toXZ(p.coords.longitude, p.coords.latitude); fix(x, z, p.coords.accuracy, p.timestamp); }, e => {
@@ -82,7 +82,7 @@ function route(a, b) { const C = W.C, k = (x, z) => x * 10000 + z, S = [Math.rou
   for (let i = 0; i < q.length; i++) { const [x, z] = q[i]; if (x === E[0] && z === E[1]) { const r = []; for (let c = q[i]; c; c = from.get(k(...c))) r.push(c); return r.reverse(); }
     for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [x + u, z + v]; if (!from.has(k(...n)) && C.canWalk(...n) && C.canWalk(x + u / 2, z + v / 2)) { from.set(k(...n), q[i]); q.push(n); } } } return []; }
 $('demo').onclick = () => { stop(); begin(); const r = route(W.C.PLACES[0], W.C.PLACES[7]); let i = 0; const rnd = () => (Math.random() + Math.random() - 1) * 9;
-  const tick = () => { const p = r[Math.min(r.length - 1, i)]; fix(p[0] + rnd(), p[1] + rnd(), 9, performance.now()); if (i >= r.length + 12) return stop('流川通りに着きました。'); i += 4; }; demo = setInterval(tick, 1000); tick(); };
+  const tick = () => { const p = r[Math.min(r.length - 1, i)]; fix(p[0] + rnd(), p[1] + rnd(), 9, performance.now()); if (i >= r.length + 12) return stop('流川通りに着いたよ。'); i += 4; }; demo = setInterval(tick, 1000); tick(); };
 // exposed: 今いる場所が実際の現在地から来ているか。手動で歩いても残り、別の場所へワープするまで消えない
 self.LINK = {get exposed() { return exposed; }, fix, snap, toXZ, get state() { return {on, est, target, compass}; }};
 }
