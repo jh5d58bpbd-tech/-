@@ -29,6 +29,8 @@ h1{font:700 19px/1.25 "Zen Old Mincho","Hiragino Mincho ProN",serif;margin:0}
 #tools{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:grid;gap:6px}
 .seg{display:flex;padding:4px;gap:4px}
 .seg button{width:58px;height:44px;line-height:44px;text-align:center;border-radius:10px;color:var(--dim);font-weight:600}
+#snd{width:120px!important}.seg #snd[aria-pressed=true]{background:#ffb03a}
+dialog input[type=range]{padding:0;height:44px;border:0;background:none;accent-color:#ffb03a}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #rooms{left:0;right:0;bottom:0;border-radius:0;border-width:1px 0 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
 #rooms button{flex:none;height:44px;line-height:42px;padding:0 15px;border-radius:22px;border:1px solid var(--line);font-size:14px;white-space:nowrap}
@@ -43,7 +45,7 @@ h1{font:700 19px/1.25 "Zen Old Mincho","Hiragino Mincho ProN",serif;margin:0}
 #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(243,238,230,.88);pointer-events:none}
 #joy.on #knob{background:var(--hot)}
 #load{left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 18px;text-align:center}
-#tip{left:50%;transform:translateX(-50%);top:calc(126px + env(safe-area-inset-top,0px));padding:6px 12px;font-size:13px;color:var(--ink);transition:opacity .6s;white-space:nowrap;pointer-events:none}
+#tip{left:50%;transform:translateX(-50%);top:calc(182px + env(safe-area-inset-top,0px));padding:6px 12px;font-size:13px;color:var(--ink);transition:opacity .6s;white-space:nowrap;pointer-events:none}
 #link{left:max(12px,env(safe-area-inset-left,0px));top:calc(84px + env(safe-area-inset-top,0px));width:min(300px,calc(100vw - 172px));padding:10px 14px;font-size:14px;z-index:1}
 #link[hidden],#demo[hidden]{display:none}
 #demo{display:block;width:100%;margin-top:8px;height:44px;line-height:44px;text-align:center;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
@@ -88,6 +90,7 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 <div id="tools">
   <div class="seg" role="group" aria-label="時間"><button id="m-day" aria-pressed="false">昼</button><button id="m-night" aria-pressed="true">夜</button></div>
   <div class="seg"><button id="open-friends">友達</button><button id="open-set">設定</button></div>
+  <div class="seg"><button id="snd" aria-pressed="false">音を出す</button></div>
 </div>
 <div id="link" class="panel" role="status" hidden><span id="ltxt"></span><button id="demo" hidden>おためしで歩く</button></div>
 <div id="map" class="panel"><canvas id="mapc" width="640" height="640" aria-label="地図"></canvas></div>
@@ -99,8 +102,10 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 <div id="stopwalk" role="alert" hidden><b>歩きスマホは危険です</b><span>立ち止まってから見てください</span></div>
 <dialog id="d-set" aria-label="設定"><h2>設定</h2>
   <button class="row" id="gps" aria-pressed="false">現在地と連動</button>
-  <button class="row" id="sound" aria-pressed="false">環境音</button>
   <button class="row" id="open-av">自分の姿を変える</button>
+  <h3>音</h3>
+  <label for="v-b">音楽</label><input type="range" id="v-b" min="0" max="100"><label for="v-a">街の音（ざわめき・車・雨だれ）</label><input type="range" id="v-a" min="0" max="100">
+  <button class="row" id="sound" aria-pressed="false">音を出す</button><p class="small">イヤホンがおすすめです。iPhoneは、消音モードだと鳴りません。歩いて外にいるときは、周りの音が聞こえる音量にしてください。</p>
   <h3>安全とプライバシー</h3>
   <ul><li>現在地は、この端末の中だけで使います。友達に見えるのは約50m四方の「このあたり」だけです。</li><li>位置は保存しません（保存期間0日）。部屋を出るかページを閉じると消えます。</li><li>名前と姿は、この端末にだけ覚えます。カメラは使いません。</li><li>専用サーバー版では、招待済みかどうかを確かめる値だけをサーバーに置き、登録を消すと消えます。</li><li>歩きながら画面を見ないでください。</li></ul>
   <button class="main" data-close>閉じる</button></dialog>
@@ -117,7 +122,7 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 <dialog id="d-rep" aria-label="通報"><h2>通報</h2><p id="r-who"></p><div id="r-why"></div><p class="small">送信先はまだ決まっていません。報告文をコピーして、この部屋に誘ってくれた人へ渡してください。通報した相手は同時にブロックします。</p><textarea id="r-text" readonly rows="4" aria-label="報告文"></textarea><button class="main" id="r-copy">報告文をコピー</button><button class="row" data-close>閉じる</button></dialog>
 <dialog id="d-shop" aria-labelledby="s-name"><div id="s-in"><p id="s-genre"></p><h2 id="s-name"></h2><p id="s-note"></p><dl><dt>営業時間の目安</dt><dd id="s-hours"></dd></dl><div id="s-more"></div><div id="s-links"></div><p class="small" id="s-foot"></p><button class="main" data-close>街に戻る</button></div></dialog>
 <div id="tip" class="panel">左下で歩く・ドラッグで見回す・地図で移動</div>
-<details id="credit" class="panel"><summary>© OpenStreetMap ほか</summary><p>地図データ：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）、<a href="https://overturemaps.org">Overture Maps Foundation</a>。建物の一部：<a href="https://doi.org/10.5281/zenodo.8174931">doi:10.5281/zenodo.8174931</a>（CC BY 4.0）。建物の形・高さ・壁の色：<a href="https://www.geospatial.jp/ckan/dataset/plateau-34100-hiroshima-shi-2024">出典：国土交通省 PLATEAUウェブサイト（3D都市モデル 広島市 2024年度）、を加工して作成</a>。質感：<a href="https://polyhaven.com/license">Poly Haven</a>（CC0）を加工。<br>道・建物の位置と形は実データ。壁の色は上空写真から測った近い色で、流川・薬研堀通りの店構えは通りの様子を参考に再現しました。店名はすべて架空で、実在の店とは関係ありません。</p></details>
+<details id="credit" class="panel"><summary>© OpenStreetMap ほか</summary><p>地図データ：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）、<a href="https://overturemaps.org">Overture Maps Foundation</a>。建物の一部：<a href="https://doi.org/10.5281/zenodo.8174931">doi:10.5281/zenodo.8174931</a>（CC BY 4.0）。建物の形・高さ・壁の色：<a href="https://www.geospatial.jp/ckan/dataset/plateau-34100-hiroshima-shi-2024">出典：国土交通省 PLATEAUウェブサイト（3D都市モデル 広島市 2024年度）、を加工して作成</a>。質感：<a href="https://polyhaven.com/license">Poly Haven</a>（CC0）を加工。<br>道・建物の位置と形は実データ。壁の色は上空写真から測った近い色で、流川・薬研堀通りの店構えは通りの様子を参考に再現しました。店名はすべて架空で、実在の店とは関係ありません。音楽と街の音は、すべてこのページのために合成したもので、録音は使っていません。</p></details>
 <nav id="rooms" class="panel" aria-label="場所へ移動"></nav>
 <div id="load" class="panel" role="status">街を組み立てています…</div>
 
@@ -127,5 +132,6 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 <script src="link.js"></script>
 <script src="friends.js"></script>
 <script src="shops.js"></script>
+<script src="sound.js"></script>
 </body>
 </html>

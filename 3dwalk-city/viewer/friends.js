@@ -1,4 +1,4 @@
-// 友達と歩く：アバター・合言葉の部屋・スタンプと定型文・ブロックと通報・環境音
+// 友達と歩く：アバター・合言葉の部屋・スタンプと定型文・ブロックと通報
 // 安全の決まり：自由文は送らない（番号だけ送る）。実際の現在地は約50mのマス目に丸め、向きも送らない。何も保存しない。
 {
 const $ = id => document.getElementById(id), W = self.WALK, MAX = 6, CELL = 50, HOLD = 45000;
@@ -153,15 +153,6 @@ $('join').onclick = () => SV.on ? serverJoin() : join(); $('bots').onclick = () 
 const pick = (kind, items) => { const p = $('pick'); if (!p.hidden && p.dataset.k === String(kind)) return p.hidden = true; p.dataset.k = kind; p.replaceChildren(...items.map((t, i) => { const b = document.createElement('button'); if (kind === 1) { const c = document.createElement('canvas'); c.width = c.height = 136; drawStamp(c.getContext('2d'), i, 136); b.append(c); b.setAttribute('aria-label', t[0]); } else b.textContent = t; b.onclick = () => mine(kind, i); return b; })); p.hidden = false; };
 $('open-stamp').onclick = () => pick(1, STAMP); $('open-say').onclick = () => pick(2, PHRASE);
 
-// ---- 環境音（その場で合成。昼は風と遠い車、夜は雨だれと街のざわめき）
-let au = null; function sound() { const A = new (self.AudioContext || self.webkitAudioContext)(), out = A.createGain(); out.gain.value = 0; out.connect(A.destination); const buf = A.createBuffer(1, A.sampleRate * 4, A.sampleRate), d = buf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = (b + (Math.random() * 2 - 1) * .02) / 1.02; d[i] = b * 3.5; } for (let i = 0; i < 4000; i++) d[i] = d[i] * i / 4000 + d[d.length - 4000 + i] * (1 - i / 4000); 
-  const layer = (type, f, q, rate) => { const s = A.createBufferSource(), F = A.createBiquadFilter(), g = A.createGain(); s.buffer = buf; s.loop = true; s.loopEnd = 4 - 4000 / A.sampleRate; s.playbackRate.value = rate; F.type = type; F.frequency.value = f; F.Q.value = q; g.gain.value = 0; s.connect(F).connect(g).connect(out); s.start(); return g; };
-  const wind = layer('lowpass', 420, .3, .8), car = layer('lowpass', 130, .5, .5), crowd = layer('bandpass', 520, 1.1, 1.3), rain = layer('highpass', 2600, .3, 1.6);
-  const tick = () => { if (!au?.on) return; const n = W.night, t = A.currentTime, m = W.C ? Math.max(0, Math.min(1, (W.P.x + 120) / 180)) : .5; wind.gain.setTargetAtTime(n ? .05 : .5, t, 1.5); car.gain.setTargetAtTime(n ? .3 : .7, t, 1.5); crowd.gain.setTargetAtTime(n ? .25 + m * .45 : .12, t, 1.5); rain.gain.setTargetAtTime(n ? .9 : 0, t, 1.5);
-    if (n) for (let i = 0; i < 2; i++) { const o = A.createOscillator(), g = A.createGain(), w = t + Math.random(); o.frequency.setValueAtTime(900 + Math.random() * 1500, w); o.frequency.exponentialRampToValueAtTime(400, w + .07); g.gain.setValueAtTime(0, w); g.gain.linearRampToValueAtTime(.05 * Math.random(), w + .005); g.gain.exponentialRampToValueAtTime(.0001, w + .11); o.connect(g).connect(out); o.start(w); o.stop(w + .13); } };
-  setInterval(tick, 1000); return {A, out, on: false, tick}; }
-$('sound').onclick = () => { au ??= sound(); au.on = !au.on; au.A.resume(); au.out.gain.setTargetAtTime(au.on ? .16 : 0, au.A.currentTime, .4); au.tick(); $('sound').setAttribute('aria-pressed', au.on); };
-document.addEventListener('visibilitychange', () => { if (au) document.hidden ? au.A.suspend() : au.on && au.A.resume(); });
 serverStart();
 self.FRIENDS = {SV, act, safePos, others, get net() { return net; }, get party() { return party; }, roomName};
 }
