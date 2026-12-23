@@ -1,0 +1,12 @@
+# 公開リポジトリに載せないもの：出力画像・図面・お客様の資料由来・カタログ画像・禁止語
+out/
+finishes/images/
+jobs/*昼夜*.json
+jobs/*点検*.json
+jobs/*仕上げ*.json
+jobs/*提案*.json
+jobs/写真_*.json
+jobs/変更.json
+禁止語.txt
+__pycache__/
+vendor/three.min.js
