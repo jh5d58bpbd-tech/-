@@ -34,7 +34,9 @@
 ## 現実に近づけた方法（2026年12月）
 - `pipeline/fetch_plateau.py GML 写真` → `pipeline/plateau_lod2.py GML 写真 lod2.json` → `pipeline/build_city.py PARQUET 出力 GML lod2.json`
 - LOD2（歩ける範囲の921棟のうち511棟）は屋根の面から立体を組み直す。壁の写真は色と窓の並びの型を測るだけに使い、ページには入れない（実在の看板が写るため）
-- LOD1の範囲は、流川・薬研堀通りの車載動画から拾った色の割合で塗る。動画、人の顔、車のナンバー、店名は入れない
+- LOD1の範囲は、通りの車載動画から拾った色の割合で塗る。動画、人の顔、車のナンバー、店名は入れない
+- 店構え：`pipeline/fronts.py` の表（通り・左右・道のりごとの仮名、業種、店構え、色、看板）→ `python3 fronts.py ../viewer/city.json ../viewer/shops.json`。店の差し替えはこの表を直すだけ。`city.json` を作り直したら、これも作り直す
+- 国のデータに無い建物2棟（表の `EXTRA`）は、動画からの目測で足した
 - `viewer/mat.jpg` は Poly Haven（CC0）の worn_asphalt / concrete_wall_006 / granite_tile を白黒にして、赤・緑・青の1枚にまとめたもの
 - 街は80m角に分け、見えない区画と150mより遠い小物は描かない
 

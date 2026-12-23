@@ -35,7 +35,8 @@ float sunlit(vec3 p){ float s = 1.; for (int i = 1; i < 15; i++){ float t = floa
   float h = texture2D(tall, (q.xz - gr.xy) / gr.z).r * 85.; s = min(s, 1. - smoothstep(0., 1.6, h - q.y)); } return s; }
 float edge(float x, float a, float b, float w){ return smoothstep(a-w, a+w, x) * (1. - smoothstep(b-w, b+w, x)); }
 void main(){
-  float r = floor(I.x * 100. + .5) * .01 + .0037, H = I.y, k = floor(I.z + .5), busy = I.w, st = fract(r * 7.31), y = P.y;
+  float r = floor(I.x * 100. + .5) * .01 + .0037, H = I.y, k = floor(I.z + .5), ty = -1., busy = I.w, st = fract(r * 7.31), y = P.y;
+  if (k > 9.5) { ty = k - 10.; k = 2.; }
   float aa = clamp(fwidth(U.x) + fwidth(U.y), .004, .6);
   vec3 a = st < .42 ? vec3(.58,.55,.50) : st < .58 ? vec3(.27,.225,.20) : st < .74 ? vec3(.38,.39,.40) : st < .88 ? vec3(.66,.64,.59) : vec3(.12,.12,.135); // 外壁は4つの落ち着いた色だけ
   float D0 = distance(P, eye), cap = 0.;
@@ -52,11 +53,11 @@ void main(){
     a *= .72 + .56 * m1.g; a *= .80 + .40 * texture2D(mat, vec2(U.x * .09, y * .035) + r * 3.).g; // 近くの粗さと、遠目の雨だれ
     a *= .74 + .26 * smoothstep(0., 1.4, y);
     float g = 3.9;
-    if (y > g && y < H - .9){
+    if (ty < -.5 && y > g && y < H - .9){
       float fh = 3.5, bay = st < .4 ? 2.4 : st < .7 ? 3.4 : 1.9;
       vec2 id = floor(vec2(U.x / bay, (y - g) / fh)); vec2 f = vec2(fract(U.x / bay) * bay, fract((y - g) / fh) * fh);
       float w = 0.;
-      if (k > .5) w = st > .88 ? edge(f.x, .05, bay-.05, aa) * edge(f.y, .25, 3.35, aa)
+      if (k > .5) w = st > .95 ? step(.84, h1(id + r * 37.)) * edge(f.x, .5, bay-.5, aa) * edge(f.y, 1.2, 2.4, aa) : st > .88 ? edge(f.x, .05, bay-.05, aa) * edge(f.y, .25, 3.35, aa)
         : st > .58 && st < .74 ? edge(f.y, .95, 2.65, aa) * (1. - edge(f.x, 0., .07, aa))
         : edge(f.x, .5, bay-.5, aa) * edge(f.y, .95, 2.6, aa) * (1. - edge(f.x, bay*.5-.03, bay*.5+.03, aa*.5));
       else w = h1(id + r * 91.) > .8 ? edge(f.x, .8, 1.5, aa) * edge(f.y, 1.3, 2.3, aa) : 0.;
@@ -66,12 +67,20 @@ void main(){
       em = tone * lit * w * (.30 + .5 * h1(id * 3.1 + r)) * (.6 + .4 * f.y / fh);
       a = mix(a, mix(vec3(.045,.06,.075), vec3(.42,.40,.36), cap * .75) * (1. - .55 * hd), w); em *= .75 + .5 * h1(id * 5.3 + r); glass = w * (1. - .6 * cap);
       if (k > 1.5) a *= 1. - .35 * edge(f.y, .0, .10, aa);
-    } else if (y <= g && k > 1.5){ // 1階の店先
+    } else if ((y <= g || ty > -.5) && k > 1.5){ // 1階の店先
       float un = 4.6, i = floor(U.x / un), x = fract(U.x / un) * un, t = h1(vec2(i, r * 211.));
       float open = edge(x, .25, un - .25, aa) * edge(y, .08, 2.75, aa), on = step(1. - (night > .5 ? .35 + .55 * busy : .62 - .24 * busy), h1(vec2(i + 7., r * 97.))); // 昼の飲み屋街はシャッターが多い
-      a = mix(a, vec3(.10,.09,.09), .55);
+      if (ty > -.5) { on = ty < .5 ? 0. : 1.; t = ty < 1.5 ? .2 : ty < 2.5 ? .6 : .9; } vec3 a0 = a;
+      a = mix(a, vec3(.10,.09,.09), ty > -.5 ? .12 : .55);
       vec3 warm = mix(vec3(1.,.58,.24), vec3(1.,.86,.66), h1(vec2(i, r)));
-      if (on < .5){ // シャッター
+      if (ty > 5.5){ // 車庫・駐車場の開口
+        float o = edge(y, .05, 2.5, aa) * (1. - edge(x, 0., .28, aa)); a = mix(a0, vec3(.035,.036,.04) * (1. + 2. * smoothstep(1.2, 0., y)), o); em = vec3(.85,.93,1.) * o * .10 * smoothstep(1.4, 2.5, y);
+      } else if (ty > 4.5){ // コンビニ
+        float o = edge(y, .12, 2.8, aa), fr = edge(fract(x / 1.53), .0, .03, aa * .5), sh = .6 + .4 * h1(floor(vec2(U.x * 5., y * 3.5)));
+        a = mix(a, vec3(.10,.11,.12), o); em = vec3(.95,.98,1.) * o * (1. - fr) * mix(1., sh, 1. - step(1.7, y)) * .85; glass = o * .5;
+      } else if (ty > 3.5){ // 壁と戸口
+        float d = edge(x, 1.75, 2.75, aa) * edge(y, .05, 2.15, aa); a = mix(a0, vec3(.07,.065,.06), d); em = vec3(1.,.8,.55) * d * .16 * smoothstep(.4, 2., y);
+      } else if (on < .5){ // シャッター
         vec3 sc = h1(vec2(i, r * 31.)) > .7 ? vec3(.40,.35,.29) : h1(vec2(i, r * 13.)) > .8 ? vec3(.16,.17,.19) : vec3(.44,.45,.45); a = mix(a, sc * (.75 + .25 * step(.5, fract(y * 9.)) * (1. - smoothstep(.02,.1,aa)) ), open);
       } else if (t < .42){ // 木の格子とのれん
         float lat = step(.45, fract(x * 6.)); lat = mix(lat, .55, smoothstep(.04, .15, aa));
@@ -84,7 +93,7 @@ void main(){
         a = mix(a, vec3(.06,.06,.07), open); em = warm * open * (1. - fr) * sh * sh * (.20 + .62 * smoothstep(.2, 2.6, y)) * (1. - .75 * edge(y, .1, .5 + .9 * h1(floor(vec2(x * 1.6, i))), .03)); glass = open * .7;
       } else { // バーの扉
         float d = edge(x, 1.7, 2.7, aa) * edge(y, .05, 2.2, aa), ln = edge(length(vec2(x - 3.2, y - 1.95)), -1., .13, aa);
-        a = mix(a, vec3(.075,.068,.066), open); a = mix(a, h1(vec2(i, 5.)) > .5 ? vec3(.16,.05,.04) : vec3(.10,.065,.04), d);
+        a = mix(a, ty > -.5 ? a0 * .8 : vec3(.075,.068,.066), open); a = mix(a, h1(vec2(i, 5.)) > .5 ? vec3(.16,.05,.04) : vec3(.10,.065,.04), d);
         em = vec3(1.,.72,.42) * (ln * 2.2 + open * .30 * exp(-3. * length(vec2(x - 3.2, y - 1.95))));
       }
     } else if (y > H - .5) a *= .7;
@@ -96,7 +105,7 @@ void main(){
     vec3 amb = (1. - .42 * ao) * mix(vec3(.42,.44,.47), vec3(.46,.52,.62), clamp(y / 20., 0., 1.)) * (.75 + .25 * N.y);
     if (k > 3.5) amb = vec3(.52,.55,.60); c = a * (amb + vec3(1.55,1.42,1.22) * s) + em * .22;
     vec3 R = reflect(V, N); vec3 sk = mix(vec3(.30,.29,.27) * (.5 + .7 * ns(R.xz * 7. + y * .3)), skyc(vec3(R.x, abs(R.y), R.z)), smoothstep(.02, .38, R.y + y * .012)); // 向かいの建物と空の映り込み
-    c += glass * sk * (.18 + .6 * pow(1. - abs(dot(V, N)), 3.));
+    c += glass * sk * (.13 + .6 * pow(1. - abs(dot(V, N)), 3.));
   } else {
     vec3 L = spill(P.xz + N.xz * 2.2) * exp(-max(y - 2.5, 0.) / 5.0) * .72;
     c = a * (vec3(.050,.052,.080) + L) + em * 1.35;
@@ -183,7 +192,20 @@ function atlas() {
   at.dark = [10, 1950, 20, 1960].map(v => v / 2048); at.tex = tex(c); return at;
 }
 
-function buildCity(D, renderer, img) {
+// 店の表（shops.json）にある屋号の看板。横長 290x72 を1段7枚、縦長 96x480 は下の段
+function shopAtlas(list) {
+  const [c, g] = canvas(2048), M = new Map(); let a = 0, b = 0;
+  g.fillStyle = '#17171a'; g.fillRect(0, 0, 2048, 2048); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const get = (t, bg, fg, v) => { const key = [t, bg, fg, v].join('|'); if (M.has(key)) return M.get(key); const w = v ? 96 : 290, h = v ? 480 : 72, x = v ? 32 + b * 97 : a % 7 * 292, y = v ? 1567 : Math.floor(a / 7) * 73; if (v ? ++b > 20 : ++a > 147) { console.error('看板の置き場が足りない', t); return null; }
+    g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = fg; const f = FACE[Math.floor(hash(t.length * 3.3 + t.charCodeAt(0)) * 3)], T_ = [...t];
+    if (v) { const s = Math.min(w * .78, h * .88 / T_.length); T_.forEach((ch, k) => { const cy = y + h / 2 + (k - (T_.length - 1) / 2) * s * 1.05; g.font = `${s}px ${f},serif`; if (ch === 'ー') { g.save(); g.translate(x + w / 2, cy); g.rotate(Math.PI / 2); g.scale(1, -1); g.fillText(ch, 0, 0); g.restore(); } else g.fillText(ch, x + w / 2, cy, w * .92); }); }
+    else { let s = h * .66; g.font = `${s}px ${f},serif`; s *= Math.min(1, (w - 26) / g.measureText(t).width); g.font = `${s}px ${f},serif`; g.fillText(t, x + w / 2, y + h / 2 + s * .04); }
+    const r = {u: [x + 1, y + 1, x + w - 1, y + h - 1].map(q => q / 2048), c: bg, a: w / h}; M.set(key, r); return r; };
+  for (const s of list) { if (s.f) s.F = get(s.n, ...s.f); if (s.t) s.T = get(...s.t, 1); if (s.bb) s.B = get(...s.bb); }
+  return {tex: tex(c), arch: get('東胡通り', '#f4f1ea', '#c43a55')};
+}
+
+function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   const small = Math.min(screen.width, screen.height) < 700, N = small ? 3072 : 4096;
   const S = GROUND.s, W = D.walk, LANT = r => /流川|薬研/.test(r.n || ''); // 石畳の歩道と2灯の街灯がある通り
   const roads = D.roads.map(r => ({...r, w: r.n === '中央通り' ? 15 : LANT(r) ? 4.9 : WIDTH[r.c] || 0, ped: r.c === 'pedestrian' || !!r.cov}));
@@ -251,18 +273,21 @@ function buildCity(D, renderer, img) {
 
   // ---- 建物
   const V = {p: [], n: [], u: [], i: [], c: [], x: []}; let tint = [-1, 0, 0, 0]; const G = {p: [], n: [], u: [], x: []}, PR = {p: [], n: [], c: [], e: [], x: []};
-  const at = atlas(), deco = []; // deco: 自転車・植栽・路地の赤ちょうちん
+  const at = atlas(), G2 = {p: [], n: [], u: [], x: []}, at2 = shopAtlas(SH.shops), byInk = INK.map(k => at.panel.filter(p => p.c === k[0])), lin = h => { const c = new THREE.Color(h).convertSRGBToLinear(); return [c.r, c.g, c.b]; }, deco = []; // deco: 自転車・植栽・路地の赤ちょうちん
   const wallQuad = (x0, z0, x1, z1, y0, y1, nx, nz, info, u0 = 0) => { const o = V.p.length / 3, L = Math.hypot(x1 - x0, z1 - z0); V.p.push(x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y1, z0); for (let k = 0; k < 4; k++) { V.n.push(nx, 0, nz); V.i.push(...info); V.c.push(...tint); } V.u.push(u0, y0, u0 + L, y0, u0 + L, y1, u0, y1); V.x.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   const cap = (rings, y, up, info) => { const o = V.p.length / 3, sh = rings.map(a => { const r = []; for (let i = 0; i < a.length; i += 2) r.push(new THREE.Vector2(a[i], a[i + 1])); return r; }); for (const r of sh) for (const v of r) { V.p.push(v.x, y, v.y); V.n.push(0, up, 0); V.u.push(v.x, v.y); V.i.push(...info); V.c.push(...tint); } for (const f of THREE.ShapeUtils.triangulateShape(sh[0], sh.slice(1))) V.x.push(o + f[0], o + f[1], o + f[2]); };
   // LOD2の壁（上端が斜めのものもある）と屋根
   const wall8 = (w, o, nx, nz, info) => { const [x0, z0, x1, z1, a, b, c, d] = w.slice(o, o + 8), L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, u0 = x0 * ux + z0 * uz, k = V.p.length / 3; V.p.push(x0, a, z0, x1, b, z1, x1, d, z1, x0, c, z0); for (let i = 0; i < 4; i++) { V.n.push(nx, 0, nz); V.i.push(...info); V.c.push(...tint); } V.u.push(u0, a, u0 + L, b, u0 + L, d, u0, c); V.x.push(k, k + 1, k + 2, k, k + 2, k + 3); };
   const roof3 = (f, info) => { const k = V.p.length / 3, r = []; for (let i = 0; i < f.length; i += 3) { r.push(new THREE.Vector2(f[i], f[i + 2])); V.p.push(f[i], f[i + 1], f[i + 2]); V.u.push(f[i], f[i + 2]); V.i.push(...info); V.c.push(...tint); } const a = new THREE.Vector3(f[0], f[1], f[2]), q = new THREE.Vector3(), n = new THREE.Vector3(); for (let i = 3; i + 5 < f.length; i += 3) n.add(q.set(f[i] - a.x, f[i + 1] - a.y, f[i + 2] - a.z).cross(new THREE.Vector3(f[i + 3] - a.x, f[i + 4] - a.y, f[i + 5] - a.z))); n.normalize(); if (n.y < 0) n.negate(); for (let i = 0; i < r.length; i++) V.n.push(n.x, n.y, n.z); for (const t of THREE.ShapeUtils.triangulateShape(r, [])) V.x.push(k + t[0], k + t[1], k + t[2]); };
   // 看板 1枚（表面だけ）: 中心・向き n・大きさ
-  const face = (x, y, z, nx, nz, w, h, u) => { const o = G.p.length / 3, rx = nz * w / 2, rz = -nx * w / 2; G.p.push(x - rx, y - h / 2, z - rz, x + rx, y - h / 2, z + rz, x + rx, y + h / 2, z + rz, x - rx, y + h / 2, z - rz); for (let k = 0; k < 4; k++) G.n.push(nx, 0, nz); G.u.push(u[0], u[3], u[2], u[3], u[2], u[1], u[0], u[1]); G.x.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+  let GG = G; const face = (x, y, z, nx, nz, w, h, u) => { const G = GG, o = G.p.length / 3, rx = nz * w / 2, rz = -nx * w / 2; G.p.push(x - rx, y - h / 2, z - rz, x + rx, y - h / 2, z + rz, x + rx, y + h / 2, z + rz, x - rx, y + h / 2, z - rz); for (let k = 0; k < 4; k++) G.n.push(nx, 0, nz); G.u.push(u[0], u[3], u[2], u[3], u[2], u[1], u[0], u[1]); G.x.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   const board = (x, y, z, nx, nz, w, h, t, u) => { face(x + nx * t / 2, y, z + nz * t / 2, nx, nz, w, h, u); face(x - nx * t / 2, y, z - nz * t / 2, -nx, -nz, w, h, u); const rx = nz, rz = -nx; face(x + rx * w / 2, y, z + rz * w / 2, rx, rz, t, h, at.dark); face(x - rx * w / 2, y, z - rz * w / 2, -rx, -rz, t, h, at.dark); };
+  for (const b of D.b) { if (b.roof || b.p[0] < W[0] - 40 || b.p[0] > W[2] + 40) continue; const a = b.p, q = SH.paint.find(([x, z]) => { let c = false; for (let i = 0, j = a.length - 2; i < a.length; j = i, i += 2) if ((a[i + 1] > z) !== (a[j + 1] > z) && x < (a[j] - a[i]) * (z - a[i + 1]) / (a[j + 1] - a[i + 1]) + a[i]) c = !c; return c; }); if (q) { b.c = lin(q[2]); b.st = q[3]; } }
+  // 壁 p0→p1 の前に、表の店があるか
+  const shopOn = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / L, dz = (z1 - z0) / L; return SH.shops.some(({p}) => { const x = (p[0] + p[2]) / 2 - x0, z = (p[1] + p[3]) / 2 - z0, t = x * dx + z * dz; return Math.abs(x * dz - z * dx) < 1.6 && t > -1 && t < L + 1; }); };
   D.b.forEach((b, bi) => {
     const a = b.p, r = b.r, cx = a[0], cz = a[1], inW = cx > W[0] - 20 && cx < W[2] + 20 && cz > W[1] - 20 && cz < W[3] + 20;
-    const y0 = b.m || 0, bz = busy(cx, cz), sty = b.s === 2 ? .66 : b.s === 1 ? .5 : [.2, .3, .5, .8][Math.floor(hash(bi * 4.1) * 3.4)];
+    const y0 = b.m || 0, bz = busy(cx, cz), sty = b.st ? b.st : b.s === 2 ? .66 : b.s === 1 ? .5 : [.2, .3, .5, .8][Math.floor(hash(bi * 4.1) * 3.4)];
     tint = b.roof ? [-1, 0, 0, 0] : b.c ? [...b.c, sty] : STREETC[Math.floor(hash(bi * 6.3 + 2) * STREETC.length)].map((v, i) => i < 3 ? v * (.85 + .3 * hash(bi * 2.2)) : v);
     if (b.roof) { const inf = [r, b.h, 4, 0]; cap([a, ...(b.i || [])], b.h, 1, inf); cap([a, ...(b.i || [])], y0, -1, inf); }
     else if (b.f) for (const f of b.f) roof3(f, [r, b.h, 3, bz]); else cap([a, ...(b.i || [])], b.h - .5, 1, [r, b.h, 3, bz]);
@@ -277,6 +302,7 @@ function buildCity(D, renderer, img) {
         if (b.roof) k = 4; else if (inW) { if (blocked(mx + nx * 1.1, mz + nz * 1.1) || blocked(mx + nx * 2.4, mz + nz * 2.4)) k = 0; else { q = near(mx + nx * 3, mz + nz * 3, r_ => street(r_) || r_.c === 'footway' || r_.c === 'sidewalk', 13); if (q && L > 1.6) { const ox = q.px - mx, oz = q.pz - mz; if (ox * nx + oz * nz > .5 * Math.hypot(ox, oz)) k = 2; } } }
         if (!b.w) wallQuad(x0, z0, x1, z1, y0, b.h, nx, nz, [r, b.h, k, bz], u0); u0 += L + 1.3;
         if (k !== 2 || y0 > 2.3) continue;
+        if (shopOn(x0, z0, x1, z1)) continue;
         const s = hash(bi * 7.7 + i), bb = Math.max(bz, q.r.ped ? .7 : 0);
         for (let t = 2.3; t < L; t += 4.6) if (hash(bi + i * 3.1 + t) < .3 + .65 * bb) pool(x0 + dx * t + nx * 1.4, z0 + dz * t + nz * 1.4, 6.5, hash(t + bi) > .3 ? '#ffb068' : '#ffe2b8', .20 + .22 * bb);
         for (let t = 1.2, g = 0; t < L - 1 && !q.r.ped; t += 3.1, g++) { const v = hash(bi * 9.1 + i * 2.3 + g); if (v < .10) deco.push([v < .055 ? 0 : 1, x0 + dx * t + nx * .75, z0 + dz * t + nz * .75, Math.atan2(nx, nz), v * 100]); else if (v > .10 && v < .15) deco.push([3, x0 + dx * t + nx * .5, z0 + dz * t + nz * .5, Math.atan2(nx, nz), v * 100]); else if (v > .15 && v < .15 + .10 * bb) deco.push([4, x0 + dx * t + nx * 1.05, z0 + dz * t + nz * 1.05, Math.atan2(nx, nz), v * 100]); else if (v > .3 && v < .3 + .11 * bb) deco.push([5, x0 + dx * t, z0 + dz * t, Math.atan2(nx, nz), v * 100]); else if (v > .5 && v < .512) deco.push([6, x0 + dx * t + nx * .5, z0 + dz * t + nz * .5, Math.atan2(nx, nz), v * 100]); else if (v > .93 && q.r.w < 6 && !q.r.n) deco.push([2, x0 + dx * t + nx * .5, z0 + dz * t + nz * .5, 0, v]); }
@@ -309,6 +335,26 @@ function buildCity(D, renderer, img) {
   // 自転車・植栽・赤ちょうちん・電柱（どれも創作の配置）
   const tube = (a, b, r, col) => { const d = new THREE.Vector3().subVectors(b, a), m = new THREE.Matrix4().compose(a.clone().addScaledVector(d, .5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()), new THREE.Vector3(1, 1, 1)); add(new THREE.CylinderGeometry(r, r, d.length(), 4, 1, true), m, col); };
   let nb = 0, np = 0, nl = 0; const pick = (l, v) => l[Math.floor(v * 97) % l.length], quad = (pts, col, e = 0) => { const [a, b, c, d] = pts, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3)); g.computeVertexNormals(); add(g, new THREE.Matrix4(), col, e); };
+  SH.shops.forEach((s, si) => {
+    const [x0, z0, x1, z1] = s.p, [nx, nz] = s.m, L = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / L, dz = (z1 - z0) / L, an = Math.atan2(nx, nz), P_ = (t, o) => [x0 + dx * t + nx * o, z0 + dz * t + nz * o];
+    const un = Math.max(1, Math.round(L / 4.6)), top = s.f || s.k === 5 ? 3.0 : 3.7, [ax, az] = P_(0, .07), [ex, ez] = P_(L, .07), k0 = V.u.length;
+    tint = [...lin(s.c), .3]; wallQuad(ax, az, ex, ez, 0, top, nx, nz, [.13 + si % 70 * .01, 99, 10 + s.k, .8]); for (let i = k0; i < V.u.length; i += 2) V.u[i] *= un * 4.6 / L;
+    const [mx, mz] = P_(L / 2, 0); GG = G2;
+    if (s.F) { bx(mx + nx * .1, 3.4, mz + nz * .1, L, .8, .2, an, s.f[0], .25); const w = Math.min(L - .3, 3.1), n = L > 11 ? 2 : 1; for (let i = 0; i < n; i++) { const [px, pz] = P_(L * (i + .5) / n, .215); face(px, 3.4, pz, nx, nz, w, w / s.F.a, s.F.u); } }
+    if (s.T) { const e = .5, h = s.t[0].length < 3 ? 2.2 : 3.6, [px, pz] = P_(e, .75); board(px, 4.2 + h / 2, pz, dx, dz, h / 5, h, .2, s.T.u); pool(px, pz, 8, s.t[1], .3); halo.push(px, 4.2 + h / 2, pz, s.t[1], 4); }
+    if (s.cl) bx(mx + nx * .12, 3.9 + (s.cl[1] - 3.9) / 2, mz + nz * .12, L, s.cl[1] - 3.9, .2, an, s.cl[0], 0);
+    if (s.cl) for (let t = .3; t < L; t += .45) { const [px, pz] = P_(t, .27); bx(px, 3.9 + (s.cl[1] - 3.9) / 2, pz, .1, s.cl[1] - 4, .1, an, '#3a3a3f', 0); }
+    if (s.B) { const w = Math.min(L - .4, 7), h = w / s.B.a * 1.25; bx(mx + nx * .1, 5.3 + h / 2, mz + nz * .1, w + .2, h + .2, .16, an, s.bb[1], .2); face(mx + nx * .19, 5.3 + h / 2, mz + nz * .19, nx, nz, w, w / s.B.a, s.B.u); pool(mx + nx * 2, mz + nz * 2, 9, s.bb[1], .25); }
+    GG = G;
+    if (s.st) { const [px, pz] = P_(L - .5, .72); const n = Math.max(1, Math.min(s.st.length < 2 ? 1 : s.st.length * 3, 11, Math.floor((s.h - 4.6) / .72))); for (let i = 0; i < n; i++) { const l = byInk[+s.st[i % s.st.length]], S_ = l[Math.floor(hash(si * 3.7 + i * 1.9) * l.length)]; board(px, 4.7 + i * .72, pz, dx, dz, 1.28, .66, .22, S_.u); if (i % 3 === 1) pool(px, pz, 8, S_.c, .2); } halo.push(px, 4.7 + n * .36, pz, INK[+s.st[0]][0], 4); }
+    if (s.aw) { const y = 2.55, a = P_(.1, 1.15), b = P_(L - .1, 1.15), c = P_(L - .1, .1), d = P_(.1, .1); quad([[a[0], y, a[1]], [b[0], y, b[1]], [c[0], 3.02, c[1]], [d[0], 3.02, d[1]]], s.aw, .05); quad([[a[0], y - .24, a[1]], [b[0], y - .24, b[1]], [b[0], y, b[1]], [a[0], y, a[1]]], s.aw, .05); }
+    if (s.nb) for (const t of L > 7 ? [.18, .82] : [.85]) deco.push([4, ...P_(L * t, .95), an, hash(si + t) * 100]);
+    if (s.ln) deco.push([2, ...P_(L * .2, .5), 0, .5]);
+    const lit = [.05, .24, .42, .16, .08, .62, .12][s.k]; for (let t = 2.3; t < L + 1; t += 4.6) { const [px, pz] = P_(Math.min(t, L - .5), 1.4); pool(px, pz, 6.5, s.k === 5 ? '#e6f0ff' : hash(si + t) > .3 ? '#ffb068' : '#ffe2b8', lit); }
+    if (s.f) { const [px, pz] = P_(L / 2, 1.6); pool(px, pz, 5.5, s.f[0], .2); }
+  });
+  // 東胡通りの門（歩ける範囲の東の外。位置と寸法は目測）
+  { const x = 284, z = -77.6, a = Math.atan2(-94, -30), c = Math.cos(a), t = Math.sin(a); for (const o of [-4.2, 4.2]) cy(x + c * o, 2.9, z - t * o, .14, .12, 5.8, '#3b3f42'); bx(x, 5.5, z, 8.4, .12, .14, a, '#3b3f42', 0); bx(x, 5.05, z, 5.4, .95, .16, a, '#f4f1ea', .5); GG = G2; if (at2.arch) face(x + t * .1, 5.05, z + c * .1, t, c, 3.7, .92, at2.arch.u); GG = G; pool(x, z, 9, '#fff0dc', .4); }
   for (const [k, x, z, a, v] of deco) {
     if (x < W[0] || x > W[2] || z < W[1] || z > W[3] || k !== 5 && blocked(x, z)) continue;
     if (k === 3) { const up = hash(x * 3) > .55, y = up ? 2.95 : .34; bx(x, y, z, .82, .6, .3, a, '#c9c7bf', 0); add(new THREE.CircleGeometry(.21, 10), M4(x + Math.cos(a) * -.12 + Math.sin(a) * .155, y, z + Math.sin(a) * .12 + Math.cos(a) * .155, a), '#3a3c3e'); if (up) bx(x, y - .34, z, .9, .05, .36, a, '#6d6f70', 0); } // 室外機
@@ -360,6 +406,7 @@ function buildCity(D, renderer, img) {
 
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', f32(V.p, 3)); wg.setAttribute('normal', f32(V.n, 3)); wg.setAttribute('uv', f32(V.u, 2)); wg.setAttribute('info', f32(V.i, 4)); wg.setAttribute('tint', f32(V.c, 4)); tiles(wg, V.x, mk(WALL_V, WALL_F), 1e4);
   const sgeo = new THREE.BufferGeometry(); sgeo.setAttribute('position', f32(G.p, 3)); sgeo.setAttribute('normal', f32(G.n, 3)); sgeo.setAttribute('uv', f32(G.u, 2)); const signM = mk(VERT, SIGN_F); signM.side = THREE.FrontSide; tiles(sgeo, G.x, signM, 260);
+  if (G2.x.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', f32(G2.p, 3)); g.setAttribute('normal', f32(G2.n, 3)); g.setAttribute('uv', f32(G2.u, 2)); at2.tex.anisotropy = Math.min(8, an); tiles(g, G2.x, new THREE.ShaderMaterial({vertexShader: VERT, fragmentShader: SIGN_F, uniforms: {...uni, atlas: {value: at2.tex}}, extensions: {derivatives: true}}), 260); }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', f32(PR.p, 3)); pg.setAttribute('normal', f32(PR.n, 3)); pg.setAttribute('color', f32(PR.c, 3)); pg.setAttribute('lum', f32(PR.e, 1)); tiles(pg, Array.from({length: PR.e.length}, (_, i) => i), mk(PROP_V, PROP_F), 150);
   const gg = new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), ground = mesh(gg, mk(VERT, GROUND_F));
   const sky = mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.ShaderMaterial({side: THREE.DoubleSide, depthWrite: false, uniforms: uni, vertexShader: 'varying vec3 D; void main(){ D = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
