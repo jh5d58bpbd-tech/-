@@ -35,7 +35,7 @@ async function sendText(o, text) {
   if (!pal(o)) return 'お互いに友達になると送れます。';
   if (risky(t)) return '連絡先や住所らしい文字が入っているので、送っていません。';
   if (Date.now() - lastAt < 700) return '少しだけ待って、もう一度送ってください。'; lastAt = Date.now();
-  if (o.bot) { s.log.push([1, t]); setTimeout(() => push(s, o, ['いい灯りですね', '次の角、曲がってみましょうか', 'この通り、夜がいちばん好きです'][s.i++ % 3]), 1400); return null; }
+  if (o.bot) { s.log.push([1, t]); setTimeout(() => push(s, o, /へ行こう$/.test(t) ? 'いいですね、行きましょう' : ['いい灯りですね', '次の角、曲がってみましょうか', 'この通り、夜がいちばん好きです'][s.i++ % 3]), 1400); return null; }
   const iv = crypto.getRandomValues(new Uint8Array(12)), n = seq = Math.max(seq + 1, Date.now()), ct = new Uint8Array(await S.encrypt({name: 'AES-GCM', iv, additionalData: enc.encode(pub + n)}, s.key, enc.encode(t)));
   outbox = [...outbox, [n, s.tag.to[0], b64(iv) + '.' + b64(ct)]].slice(-KEEP); s.log.push([1, t]); if (s.log.length > 100) s.log.shift(); F.send(); return null;
 }
@@ -66,7 +66,7 @@ function invite(o, v) { const s = o.st; s.inv = v; if (v) { if (o.bot) return se
 let going = false; async function meet(o) { // 両方が「一緒に歩く」：2人だけが知る名前の部屋へ。相手にも返事が届くまで少し待つ
   if (going) return; going = true; F.send(); const s = o.st, n = o.name; for (const d of document.querySelectorAll('dialog[open]')) d.close(); $('h-t').textContent = `${n}さんと\n歩きましょう`; $('h-w').textContent = why(o).join('　') || 'はじめまして、から'; F.portrait($('h-me'), F.av); F.portrait($('h-you'), o.av || F.av); $('d-hit').showModal(); await new Promise(k => setTimeout(k, 2600)); $('d-hit').close(); s.inv = s.themInv = false;
   if (o.bot) F.bots(n); else if (!await F.enterRoom(s.room, `${n}さんと歩く部屋`)) { going = false; return F.note('部屋につながりませんでした。もう一度誘ってください。'); }
-  going = false; if (!self.LINK.exposed) W.place({x: MEET[0] + Math.random() * 3 - 1.5, z: MEET[1] + Math.random() * 3 - 1.5, yaw: 180}); F.note(`${n}さんと歩きます。待ち合わせはアリスガーデンです`);
+  going = false; if (!self.LINK.exposed) W.place({x: MEET[0] + Math.random() * 3 - 1.5, z: MEET[1] + Math.random() * 3 - 1.5, yaw: 180}); F.note(`${n}さんと歩きます。待ち合わせはアリスガーデンです`); self.GUIDE?.meet(n, s);
 }
 
 // ---- 気の合いそうな人：好きなもの・気分・仕事の重なりで並べる。性別や年齢は聞かず、使わない
@@ -111,7 +111,7 @@ function drawLog() { const o = at(who), u = $('c-log'); u.replaceChildren(...(o?
 let sig = ''; function drawChat() {
   if (!$('d-chat').open) { sig = ''; return; } const L = seen.filter(pal); if (!L.some(o => o.peer === who)) who = L[0]?.peer ?? null; const o = at(who), k = JSON.stringify([L.map(x => [x.peer, x.name]), who]); if (k === sig) return; sig = k;
   $('c-who').replaceChildren(...L.map(x => { const b = btn(x.name, () => { who = x.peer; $('c-msg').textContent = ''; ui(); }); b.setAttribute('aria-pressed', x.peer === who); return b; }));
-  $('c-state').textContent = !o ? 'チャットできる友達が、この街にいません。街の人をタップして、友達申請を送ってください。' : o.bot ? '見本の相手です。文章はこの端末から出ません。' : `${o.name}さんと2人だけのチャットです。`; $('c-form').hidden = $('c-log').hidden = !o; $('c-bad').hidden = !o || !!o.bot; drawLog();
+  $('c-state').textContent = !o ? 'チャットできる友達が、この街にいません。街の人をタップして、友達申請を送ってください。' : o.bot ? '見本の相手です。文章はこの端末から出ません。' : `${o.name}さんと2人だけのチャットです。`; $('c-form').hidden = $('c-log').hidden = $('c-quick').hidden = !o; $('c-bad').hidden = !o || !!o.bot; drawLog();
 }
 function openChat() { $('d-chat').showModal(); $('c-msg').textContent = ''; ui(); } $('open-chat').onclick = openChat;
 $('c-form').onsubmit = async e => { e.preventDefault(); const o = at(who); if (!o) return; const r = await sendText(o, $('c-in').value); if (r === null) { $('c-in').value = ''; $('c-msg').textContent = ''; drawLog(); } else $('c-msg').textContent = r; };
@@ -132,6 +132,7 @@ $('w-end').onclick = () => { $('d-walk').close(); $('leave').click(); };
 const open = () => { if (F.SV.on) return; if ($('d-friends').open) $('d-friends').close(); $('w-nick').value = F.nick === '友達' ? '' : F.nick; $('w-job').value = prof[0]; form(); say(''); $('d-walk').showModal(); ui(); }; $('f-walk').onclick = open;
 const MY = ['d-walk', 'd-chat', 'd-card', 'd-deck']; for (const id of MY) for (const b of $(id).querySelectorAll('[data-close]')) b.onclick = () => $(id).close();
 const fr = W.frame; W.frame = (dt, now, cam) => { fr?.(dt, now, cam); if (!$('stopwalk').hidden) for (const d of MY) if ($(d).open) $(d).close(); }; // 歩きながらは開けない
-self.MATCH = {out, see, why, score, deck, openDeck, like, risky, open, card, get seen() { return seen; }, reset() { outbox = []; hail = null; seen = []; ui(); }, server() { document.body.classList.add('server'); $('f-walk').hidden = true; }, log: o => (o.st?.log || []).filter(m => !m[0]).slice(-5).map(m => m[1])};
+$('c-quick').append(...['こんばんは！', 'この景色いいね', '貝がらへ行こう', 'ちょっと待って'].map(t => btn(t, async () => { const o = at(who); if (!o) return; const r = await sendText(o, t); $('c-msg').textContent = r || ''; drawLog(); })));
+self.MATCH = {sendText, out, see, why, score, deck, openDeck, like, risky, open, card, get seen() { return seen; }, reset() { outbox = []; hail = null; seen = []; ui(); }, server() { document.body.classList.add('server'); $('f-walk').hidden = true; }, log: o => (o.st?.log || []).filter(m => !m[0]).slice(-5).map(m => m[1])};
 if (F.SV.on) self.MATCH.server();
 }

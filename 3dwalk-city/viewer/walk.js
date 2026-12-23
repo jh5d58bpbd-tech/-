@@ -16,7 +16,10 @@ const pts = new Map(); let pinch = 0;
 view.addEventListener('pointerdown', e => { view.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); view.classList.add('drag'); hideTip(); big(false); });
 view.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) tFov = Math.max(30, Math.min(85, tFov * pinch / d)); pinch = d; return; }
-  const k = fov / innerHeight * 1.1; tYaw -= (e.clientX - p[0]) * k; tPitch = Math.max(-75, Math.min(80, tPitch + (e.clientY - p[1]) * k)); });
+  const k = fov / 68 * (e.pointerType === 'mouse' ? .15 : .21) * [.6, 1, 1.5][look[0]]; tYaw -= (e.clientX - p[0]) * k; tPitch = Math.max(-75, Math.min(80, tPitch + (e.clientY - p[1]) * k * (look[1] ? .8 : -.8))); });
+// 見回しの速さと、上下の向き（上へなぞると上を見る）。設定で変えられる
+const look = [1, 0]; try { const v = JSON.parse(store.get('city-look')); if (Array.isArray(v)) { if ([0, 1, 2].includes(v[0])) look[0] = v[0]; look[1] = v[1] ? 1 : 0; } } catch (e) {}
+const lookUI = () => [['look-s', 0, ['ゆっくり', 'ふつう', '速い']], ['look-v', 1, ['上へなぞると上を見る', '上へなぞると下を見る']]].forEach(([id, k, L]) => $(id).replaceChildren(...L.map((t, i) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', look[k] === i); b.onclick = () => { look[k] = i; store.set('city-look', JSON.stringify(look)); lookUI(); }; return b; }))); lookUI();
 for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (!pts.size) view.classList.remove('drag'); });
 view.addEventListener('wheel', e => { e.preventDefault(); tFov = Math.max(30, Math.min(85, tFov + e.deltaY * .04)); }, {passive: false});
 const keys = new Set(), USE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'ShiftLeft'];
@@ -68,7 +71,7 @@ function frame(now) {
   if (C.uni.wet.value > .01) { C.ground.visible = false; const dr = C.drops?.visible; if (dr) C.drops.visible = false; C.uni.mirror.value = null; C.scene.scale.y = -1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(C.scene, cam); renderer.setRenderTarget(null); C.scene.scale.y = 1; C.ground.visible = true; if (dr) C.drops.visible = true; C.uni.mirror.value = rt.texture; } // 濡れた路面の映り込み
   renderer.render(C.scene, cam);
   if (n % 3 === 0) drawMap();
-  if (n % 15 === 0) { const nm = C.nameAt(P.x, P.z); if (nm !== last) $('room').textContent = last = nm; }
+  if (n % 15 === 0) { const nm = Math.hypot(P.x + 121, P.z + 25) < 22 ? 'アリスガーデン' : C.nameAt(P.x, P.z); if (nm !== last) $('room').textContent = last = nm; }
   requestAnimationFrame(frame);
 }
 async function start() {
@@ -80,7 +83,7 @@ async function start() {
   await new Promise(k => setTimeout(k, 30)); C = buildCity(D, renderer, await mat, SHOPS); size(); drawBase(); setNight(night);
   $('rooms').innerHTML = '<button id="open-nav">ナビ</button><button id="open-ev">イベント</button><button id="open-walk" aria-pressed="false">みんなの街</button>' + C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
   $('rooms').onclick = e => { const b = e.target.closest('button'); if (b?.id === 'open-nav') return self.NAV?.open(); if (b?.id === 'open-ev') return self.EVENTS?.open(); if (b?.id === 'open-walk') return self.MATCH?.open(); if (b) { big(false); self.WALK.onJump?.(); warp(C.PLACES[+b.dataset.i]); } };
-  place(C.PLACES[0]); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
+  place({x: -136, z: -14, yaw: 105}); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
 }
 start().catch(e => { $('load').textContent = '読み込めませんでした：' + e.message; console.error(e); });
 self.WALK = {cam, setNight, get shops() { return SHOPS; }, get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, tilt: p => { tPitch = p; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};

@@ -160,5 +160,5 @@ $('open-stamp').onclick = () => pick(1, STAMP); $('open-say').onclick = () => pi
 
 serverStart();
 function portrait(c, a) { const keep = av; av = a; preview(); pv.g.rotation.y = .35; pose(pv.g, 0, 0, false); pv.r.render(pv.s, pv.c); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.getContext('2d').drawImage(pv.r.domElement, 75, 20, 250, 250, 0, 0, c.width, c.height); av = keep; }
-self.FRIENDS = {SV, STAMP, PHRASE, mem, drawStamp, portrait, note, fixName, isBlocked, block, report, bots, send, getRoom, enterRoom, colors: OPT[4].c, get av() { return av; }, get nick() { return nick; }, set nick(v) { nick = fixName(v); mem.set('city-nick', nick); }, act, safePos, others, get net() { return net; }, get party() { return party; }, roomName};
+self.FRIENDS = {plate, mine, SV, STAMP, PHRASE, mem, drawStamp, portrait, note, fixName, isBlocked, block, report, bots, send, getRoom, enterRoom, colors: OPT[4].c, get av() { return av; }, get nick() { return nick; }, set nick(v) { nick = fixName(v); mem.set('city-nick', nick); }, act, safePos, others, get net() { return net; }, get party() { return party; }, roomName};
 }
