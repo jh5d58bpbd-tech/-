@@ -34,6 +34,7 @@
 ## お店の入口と情報カード（viewer/shops.js ・ shops.json）
 - `shops.json` の `cards` が1行1軒。`id`、`name` 仮名、`genre` 業種、`door` 入口の座標（東m, 南m）、`dir` 入口の向き（北0・東90）、`seen` 動画で入口が見えたか、`hours` 営業時間の目安、`note` ひとこと、`permission` 掲載許可、`realName` 実名、`url` 公式、`reserve` 予約
 - 差し替え：`hours`・`note` は `shops.json` を直接直す（作り直しても残る）。仮名・業種・色・看板は `pipeline/fronts.py` の表 `T`、入口の位置は `DOORS` を直して作り直す
+- カードの「この場所を地図で見る」は、その地点の緯度経度だけでGoogleマップを開く（無料のリンクで、鍵は不要）。店名と利用者の位置は渡さない
 - 実名とリンクは、お店の許可をもらってから `permission` を `true` にし、`realName`・`url`・`reserve`（https:// だけ）を書く。`false` の店に書くと作り直しの時に止まり、画面にも出ない。ファイル自体は誰でも読めるので、許可のない店の実名は書かない
 - 予約や支払いは受けない。公式の画面を別の窓で開くだけ
 - いまは流川通りの40軒だけ。通りを増やすときは `DOORS` に足す

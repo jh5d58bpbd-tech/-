@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id), W = self.WALK, U = self.SHOPS, box 
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
 let B = [], cur = null, n = 0; const ready = fetch('tenants.json').then(r => r.ok ? r.json() : {buildings: []}).catch(() => ({buildings: []}));
 async function init() { const T = await ready; while (!W.C || !W.shops) await new Promise(k => setTimeout(k, 100));
-  B = T.buildings.map(t => { const s = W.shops.shops.find(q => q.id === t.id && !q.z); if (!s) return null; const [x0, z0, x1, z1] = s.p, L = [...t.shops].sort((a, b) => a.floor - b.floor).map((q, i) => ({...q, id: t.id + '-' + i})); return {t, L, h: s.h, nx: s.m[0], nz: s.m[1], x: (x0 + x1) / 2 + s.m[0], z: (z0 + z1) / 2 + s.m[1], els: null}; }).filter(Boolean); }
+  B = T.buildings.map(t => { const s = W.shops.shops.find(q => q.id === t.id && !q.z); if (!s) return null; const [x0, z0, x1, z1] = s.p, L = [...t.shops].sort((a, b) => a.floor - b.floor).map((q, i) => ({...q, id: t.id + '-' + i, spot: [(x0 + x1) / 2, (z0 + z1) / 2]})); return {t, L, h: s.h, nx: s.m[0], nz: s.m[1], x: (x0 + x1) / 2 + s.m[0], z: (z0 + z1) / 2 + s.m[1], els: null}; }).filter(Boolean); }
 const px = (x, y, z) => { v3.set(x, y, z).applyMatrix4(W.cam.matrixWorldInverse); if (v3.z > -.3) return null; v3.applyMatrix4(W.cam.projectionMatrix); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; };
 const seen = o => { const d = Math.hypot(W.P.x - o.x, W.P.z - o.z), m = Math.ceil(d / .7); for (let i = 1; i < m; i++) if (!W.C.canWalk(o.x + (W.P.x - o.x) * i / m, o.z + (W.P.z - o.z) * i / m)) return false; return true; };
 // 操作ボタン・地図・ジョイスティックに重ならない範囲
