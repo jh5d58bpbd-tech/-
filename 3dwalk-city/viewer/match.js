@@ -48,7 +48,7 @@ async function read(o, d) {
   const s = await state(d.k); if (!s || F.others.get(o.peer) !== o) return; o.st = s; s.at = Date.now(); const n = o.name;
   if (o.by && pals.includes(o.by) && !s.auto) { s.auto = true; s.ok = true; }
   const them = has(d.p, s.tag.pal[1]), inv = has(d.i, s.tag.walk[1]);
-  if (them !== s.them) { s.them = them; if (!them) { s.themInv = false; if (s.ok) forget(o); } else if (s.ok) { keep(o); F.note(`${n}さんと友達になりました`); } else if (!s.no) F.note(`${n}さんから友達申請が届きました`); ui(); }
+  if (them !== s.them) { s.them = them; if (!them) { s.themInv = false; if (s.ok) forget(o); } else if (s.ok) { keep(o); F.note(`${n}さんと友達になりました`); } else if (!s.no) F.note(inv ? `${n}さんが、あなたと歩きたいそうです` : `${n}さんから友達申請が届きました`); ui(); }
   if (inv !== s.themInv) { s.themInv = inv; if (!inv) s.noInv = false; if (inv && pal(o) && !s.inv) F.note(`${n}さんが、一緒に歩こうと誘っています`); ui(); }
   if (s.inv && s.themInv && pal(o) && F.net?.pub) meet(o);
   if (Array.isArray(d.g) && d.g[1] === s.tag.to[1] && Number.isSafeInteger(d.g[0])) { const [q, , k, i] = d.g, first = s.gotG === null && q < Date.now() - 20000; if (q !== s.gotG) { s.gotG = q; const t = k === 0 ? '手を振っています' : k === 1 && F.STAMP[i] ? `「${F.STAMP[i][0]}」` : k === 2 && F.PHRASE[i] ? `「${F.PHRASE[i]}」` : null; if (t && !first) { F.act(o, k, i); F.note(`${n}さんがあなたに ${t}`); } } }
@@ -57,28 +57,41 @@ async function read(o, d) {
     try { const [iv, ct] = m[2].split('.').map(un64), t = [...tidy(new TextDecoder().decode(await S.decrypt({name: 'AES-GCM', iv, additionalData: enc.encode(d.k + m[0])}, s.key, ct)))].slice(0, LEN).join(''); if (t) push(s, o, risky(t) ? '（連絡先や住所らしい文字があるため、隠しました）' : t); } catch (e) {} } });
 }
 const keep = o => { if (o.by && !pals.includes(o.by)) { pals = [...pals, o.by].slice(-200); F.mem.set('city-pals', pals); } }, forget = o => { if (o.by && pals.includes(o.by)) { pals = pals.filter(b => b !== o.by); F.mem.set('city-pals', pals); } o.st.ok = false; };
-const BOT = new Map(), BF = [[1, 0, 6, 7], [5, 2, 4, 1], [6, 1, 5, 3]];
+const BOT = new Map(), BF = {見本ハル: [1, 0, 6, 7], 見本ナギ: [5, 2, 4, 1], 見本レン: [6, 4, 0, 5]};
 // friends.js から：同じ部屋の人の今の姿
-function see(others) { seen = [...others.values()]; seen.forEach((o, i) => { if (o.peer.startsWith('bot')) { o.bot = true; o.prof = BF[+o.peer.slice(3) % 3]; if (!BOT.has(o.name)) { BOT.set(o.name, {...blank(), i: 0}); if (o.name === '見本ハル') setTimeout(() => { const s = BOT.get(o.name); if (!s.ok && F.others.has(o.peer)) { s.them = true; F.note(`${o.name}さんから友達申請が届きました`); ui(); } }, 7000); } o.st = BOT.get(o.name); } else { o.prof = fixF(o.raw?.f); if (o.raw?.k) read(o, o.raw); } }); ui(); }
+function see(others) { seen = [...others.values()]; seen.forEach((o, i) => { if (o.peer.startsWith('bot')) { o.bot = true; o.prof = BF[o.name] || [0, 0]; if (!BOT.has(o.name)) { BOT.set(o.name, {...blank(), i: 0}); if (o.name === '見本ハル') setTimeout(() => { const s = BOT.get(o.name); if (!s.ok && F.others.has(o.peer)) { s.them = true; F.note(`${o.name}さんから友達申請が届きました`); ui(); } }, 7000); } o.st = BOT.get(o.name); } else { o.prof = fixF(o.raw?.f); if (o.raw?.k) read(o, o.raw); } }); ui(); }
 const tags = (f, l) => ALL.filter(s => s[f]).sort((a, b) => b.at - a.at).map(s => s.tag[l][0]).slice(0, 12), out = () => pub ? {k: pub, p: tags('ok', 'pal'), i: tags('inv', 'walk'), c: outbox, g: hail, f: prof} : {f: prof};
 function setPal(o, v) { const s = o.st; if (!s) return; s.no = false; if (v) { s.ok = true; if (s.them) { keep(o); F.note(`${o.name}さんと友達になりました`); } else { F.note(`${o.name}さんに友達申請を送りました`); if (o.bot) setTimeout(() => { if (s.ok) { s.them = true; F.note(`${o.name}さんと友達になりました`); ui(); } }, 1500); } } else { forget(o); s.inv = false; if (o.bot) s.them = false; outbox = outbox.filter(m => m[1] !== s.tag?.to[0]); } F.send(); ui(); }
 function invite(o, v) { const s = o.st; s.inv = v; if (v) { if (o.bot) return setTimeout(() => meet(o), 1200), F.note(`${o.name}さんを誘いました`); F.note(s.themInv ? `${o.name}さんの部屋へ向かいます` : `${o.name}さんを誘いました`); if (s.themInv) meet(o); } F.send(); ui(); }
 let going = false; async function meet(o) { // 両方が「一緒に歩く」：2人だけが知る名前の部屋へ。相手にも返事が届くまで少し待つ
-  if (going) return; going = true; F.send(); const s = o.st, n = o.name; await new Promise(k => setTimeout(k, o.bot ? 0 : 1500)); s.inv = s.themInv = false; for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  if (going) return; going = true; F.send(); const s = o.st, n = o.name; for (const d of document.querySelectorAll('dialog[open]')) d.close(); $('h-t').textContent = `${n}さんと\n歩きましょう`; $('h-w').textContent = why(o).join('　') || 'はじめまして、から'; F.portrait($('h-me'), F.av); F.portrait($('h-you'), o.av || F.av); $('d-hit').showModal(); await new Promise(k => setTimeout(k, 2600)); $('d-hit').close(); s.inv = s.themInv = false;
   if (o.bot) F.bots(n); else if (!await F.enterRoom(s.room, `${n}さんと歩く部屋`)) { going = false; return F.note('部屋につながりませんでした。もう一度誘ってください。'); }
   going = false; if (!self.LINK.exposed) W.place({x: MEET[0] + Math.random() * 3 - 1.5, z: MEET[1] + Math.random() * 3 - 1.5, yaw: 180}); F.note(`${n}さんと歩きます。待ち合わせはアリスガーデンです`);
 }
+
+// ---- 気の合いそうな人：好きなもの・気分・仕事の重なりで並べる。性別や年齢は聞かず、使わない
+const why = o => { const a = prof, b = o.prof || [0, 0], L = b.slice(2).filter(h => a.slice(2).includes(h)).map(h => HOB[h]); if (a[1] === 3 && b[1] === 4) L.unshift('案内してくれます'); else if (a[1] === 4 && b[1] === 3) L.unshift('案内してほしいそうです'); else if (a[1] === b[1]) L.push(`気分が同じ「${WANT[a[1]]}」`); if (a[0] && a[0] === b[0]) L.push(`仕事が同じ「${JOB[a[0]]}」`); return L; };
+const score = o => { const a = prof, b = o.prof || [0, 0]; return b.slice(2).filter(h => a.slice(2).includes(h)).length * 3 + (a[1] + b[1] === 7 && a[1] !== b[1] ? 4 : a[1] === b[1] ? 2 : 0) + (a[0] && a[0] === b[0] ? 1 : 0) + (o.st?.them ? 5 : 0); };
+const later = new Set(); let top = null, dsig = '';
+const deck = () => seen.filter(o => o.st && !o.st.inv && !o.st.no && !later.has(o.st)).sort((a, b) => score(b) - score(a) || (a.peer < b.peer ? -1 : 1));
+function drawDeck() { if (!$('d-deck').open) { dsig = ''; top = null; return; } const L = deck(); if (!L.includes(at(top))) top = L[0]?.peer ?? null; const o = at(top), k = JSON.stringify([top, o?.name, o?.prof, L.length, o?.st.them, o?.st.themInv]); if (k === dsig) return; dsig = k; $('k-on').hidden = !o; $('k-off').hidden = !!o; if (!o) return;
+  F.portrait($('k-av'), o.av || F.av); $('k-name').textContent = o.name; $('k-sub').textContent = `${JOB[o.prof[0]]}・${WANT[o.prof[1]]}`; const w = why(o); $('k-why').replaceChildren(...(w.length ? w : ['重なりはまだありません']).map(t => el('span', t))); $('k-they').hidden = !(o.st.them || o.st.themInv); }
+const step = (f, c) => { const o = at(top); if (!o) return; const e = $('k-card'); e.className = c; setTimeout(() => { e.className = ''; f(o); top = null; dsig = ''; drawDeck(); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 260); };
+$('k-no').onclick = () => step(o => later.add(o.st), 'no'); $('k-yes').onclick = () => step(like, 'yes'); $('k-more').onclick = () => { const o = at(top); if (o) { $('d-deck').close(); card(o); } }; $('k-re').onclick = () => { later.clear(); dsig = ''; drawDeck(); };
+function like(o) { const s = o.st; if (s.inv) return; s.no = s.noInv = false; s.ok = true; s.inv = true; if (s.them) keep(o); F.send(); if (o.bot) { F.note(`${o.name}さんに「歩きたい」を送りました`); setTimeout(() => { if (s.inv && F.others.has(o.peer)) { s.them = true; meet(o); } }, 1600); } else if (s.them && s.themInv) meet(o); else F.note(`${o.name}さんに「歩きたい」を送りました。相手も押すと、つながります`); ui(); }
+function openDeck() { if ($('d-walk').open) $('d-walk').close(); $('d-deck').showModal(); dsig = ''; drawDeck(); } $('w-deck').onclick = openDeck;
 
 // ---- プロフィールカード
 let cur = null, csig = ''; const at = p => seen.find(o => o.peer === p);
 function card(o) { cur = o.peer; csig = ''; if (!$('d-card').open) $('d-card').showModal(); F.portrait($('p-av'), o.av || F.av); drawCard(); $('d-card').scrollTop = 0; }
 function drawCard() {
   if (!$('d-card').open) return; const o = at(cur); if (!o) { $('d-card').close(); return; } const s = o.st, k = JSON.stringify([cur, o.name, o.prof, s && [s.ok, s.them, s.no, s.inv, s.themInv, s.noInv, s.new], F.net?.pub]); if (k === csig) return; csig = k;
-  $('p-name').textContent = o.name; $('p-rel').textContent = !s ? 'プロフィールを読み込んでいます' : pal(o) ? '友達' : s.them && !s.no ? 'あなたに友達申請をしています' : s.ok ? '友達申請中（返事待ち）' : o.bot ? '見本の人（コンピューター）' : 'まだ友達ではありません';
+  $('p-name').textContent = o.name; $('p-rel').textContent = !s ? 'プロフィールを読み込んでいます' : pal(o) ? '友達' : s.them && s.themInv && !s.no ? 'あなたと歩きたいそうです' : s.them && !s.no ? 'あなたに友達申請をしています' : s.ok ? '友達申請中（返事待ち）' : o.bot ? '見本の人（コンピューター）' : 'まだ友達ではありません';
   $('p-job').textContent = JOB[o.prof[0]]; $('p-hob').textContent = o.prof.slice(2).map(i => HOB[i]).join('・') || 'ひみつ'; $('p-want').textContent = WANT[o.prof[1]];
   const L = []; if (s) { if (pal(o)) { L.push(btn(s.new ? `チャット（新しい文章 ${s.new}）` : 'チャット', () => { $('d-card').close(); who = o.peer; openChat(); }, 'main')); if (F.net?.pub || o.bot && seen.length > 1) L.push(...(s.themInv && !s.noInv ? [btn('誘いを受けて、一緒に歩く', () => invite(o, true), 'main'), btn('今回はやめておく', () => { s.noInv = true; ui(); }, 'row')] : [btn(s.inv ? '誘っています（取り消す）' : '一緒に歩こうと誘う', () => invite(o, !s.inv), 'row')])); L.push(btn('友達をやめる', () => setPal(o, false), 'row')); }
+    else if (s.them && s.themInv && !s.no) L.push(btn('わたしも歩きたい', () => like(o), 'main'), btn('友達にだけなる', () => { s.noInv = true; setPal(o, true); }, 'row'), btn('断る', () => { s.no = true; F.note('断りました（相手には知らせません）'); ui(); }, 'row'));
     else if (s.them && !s.no) L.push(btn('許可して友達になる', () => setPal(o, true), 'main'), btn('断る', () => { s.no = true; F.note('申請を断りました（相手には知らせません）'); ui(); }, 'row'));
-    else L.push(btn(s.ok ? '申請を取り消す' : '友達申請を送る', () => setPal(o, !s.ok), s.ok ? 'row' : 'main')); }
+    else if (s.ok) L.push(btn('申請を取り消す', () => setPal(o, false), 'row')); else L.push(...(F.net?.pub || o.bot ? [btn('一緒に歩きたい', () => like(o), 'main')] : []), btn('友達申請を送る', () => setPal(o, true), F.net?.pub || o.bot ? 'row' : 'main')); }
   $('p-act').replaceChildren(...L); $('p-bad').hidden = !!o.bot;
 }
 $('p-hi').append(btn('手を振る', () => at(cur) && greet(at(cur), 0, 0)), ...F.PHRASE.slice(0, 6).map((t, i) => btn(t, () => at(cur) && greet(at(cur), 2, i))), ...F.STAMP.map(([t], i) => { const b = btn(null, () => at(cur) && greet(at(cur), 1, i)), c = el('canvas'); c.width = c.height = 120; F.drawStamp(c.getContext('2d'), i, 120); b.append(c); b.setAttribute('aria-label', `スタンプ ${t}`); return b; }));
@@ -91,7 +104,7 @@ const pre = self.SHOPS.pre; self.SHOPS.pre = (x, y, look) => person(x, y, look) 
 
 // ---- お知らせの札・画面の更新
 const asks = () => seen.filter(o => o.st && !pal(o) && o.st.them && !o.st.no), invs = () => seen.filter(o => pal(o) && o.st.themInv && !o.st.noInv && !o.st.inv);
-function ui() { const a = asks(), i = invs(), n = seen.reduce((q, o) => q + (o.st?.new || 0), 0), r = $('req'), m = i[0] || a[0]; $('open-chat').textContent = n ? `チャット ${n}` : 'チャット'; r.hidden = !m; if (m) { r.textContent = i[0] ? `${m.name}さんが、一緒に歩こうと誘っています` : `${m.name}さんから友達申請${a.length > 1 ? `（ほか${a.length - 1}件）` : ''}`; r.onclick = () => card(m); } const w = $('open-walk'); if (w) { const p = !!F.net?.pub; w.textContent = p ? `みんなの街 ${seen.length + 1}人` : 'みんなの街'; w.setAttribute('aria-pressed', p); } drawCard(); drawChat(); drawStreet(); }
+function ui() { const a = asks(), i = invs(), n = seen.reduce((q, o) => q + (o.st?.new || 0), 0), r = $('req'), m = i[0] || a[0]; $('open-chat').textContent = n ? `チャット ${n}` : 'チャット'; r.hidden = !m; if (m) { r.textContent = i[0] ? `${m.name}さんが、一緒に歩こうと誘っています` : m.st.themInv ? `${m.name}さんが、あなたと歩きたいそうです` : `${m.name}さんから友達申請${a.length > 1 ? `（ほか${a.length - 1}件）` : ''}`; r.onclick = () => card(m); } const w = $('open-walk'); if (w) { const p = !!F.net?.pub; w.textContent = p ? `みんなの街 ${seen.length + 1}人` : 'みんなの街'; w.setAttribute('aria-pressed', p); } drawCard(); drawChat(); drawStreet(); drawDeck(); }
 
 // ---- チャットの画面
 function drawLog() { const o = at(who), u = $('c-log'); u.replaceChildren(...(o?.st ? o.st.log.map(([me, t]) => el('li', t, me ? 'me' : '')) : [])); u.scrollTop = 1e6; if (o?.st) o.st.new = 0; }
@@ -108,17 +121,17 @@ const say = t => { $('w-msg').textContent = t; };
 const chips = (id, L, on, f) => $(id).replaceChildren(...L.map((t, i) => { const b = btn(t, () => { f(i); F.mem.set('city-prof', prof); form(); }); b.setAttribute('aria-pressed', on(i)); return b; }));
 function form() { chips('w-want', WANT, i => prof[1] === i, i => { prof = [prof[0], i, ...prof.slice(2)]; }); chips('w-hob', HOB, i => prof.slice(2).includes(i), i => { const h = prof.slice(2); prof = [prof[0], prof[1], ...(h.includes(i) ? h.filter(x => x !== i) : [...h, i].slice(-3))]; }); }
 $('w-job').replaceChildren(...JOB.map((t, i) => { const o = el('option', t); o.value = i; return o; })); $('w-job').onchange = () => { prof = fixF([+$('w-job').value, ...prof.slice(1)]); F.mem.set('city-prof', prof); };
-let ssig = ''; function drawStreet() { if (!$('d-walk').open) { ssig = ''; return; } const p = !!F.net?.pub; $('w-out').hidden = p; $('w-in').hidden = !p; if (!p) return; const L = [...seen].sort((a, b) => (b.st?.them && !pal(b) && !b.st.no) - (a.st?.them && !pal(a) && !a.st.no)), k = JSON.stringify(L.map(o => [o.peer, o.name, o.prof, o.st?.ok, o.st?.them, o.st?.no])); if (k === ssig) return; ssig = k; $('w-none').hidden = !!L.length;
+let ssig = ''; function drawStreet() { if (!$('d-walk').open) { ssig = ''; return; } const p = !!F.net?.pub || seen.some(o => o.bot); $('w-out').hidden = p; $('w-deck').hidden = !seen.length; $('w-in').hidden = !p; if (!p) return; const L = [...seen].sort((a, b) => (b.st?.them && !pal(b) && !b.st.no) - (a.st?.them && !pal(a) && !a.st.no)), k = JSON.stringify(L.map(o => [o.peer, o.name, o.prof, o.st?.ok, o.st?.them, o.st?.no])); if (k === ssig) return; ssig = k; $('w-none').hidden = !!L.length;
   $('w-list').replaceChildren(...L.map(o => { const li = el('li'), b = btn(null, () => { $('d-walk').close(); card(o); }), i = el('i', [...o.name][0]), d = el('span'); i.style.background = F.colors[o.av?.[4]] || F.colors[0]; d.append(el('b', o.name), el('small', `${JOB[o.prof[0]]}・${WANT[o.prof[1]]}`)); b.append(i, d, el('em', pal(o) ? '友達' : o.st?.them && !o.st.no ? '申請が来ています' : o.st?.ok ? '申請中' : '')); li.append(b); return li; })); }
 $('w-go').onclick = async () => {
   const n = $('w-nick').value.trim(); if (!n) return say('あだ名を入れてください。'); if (!$('w-ok').checked) return say('約束を読んで、チェックを入れてください。'); F.nick = n; $('w-go').disabled = true; say('みんなの街につないでいます…'); await ready;
-  if (await F.enterRoom(STREET, 'みんなの街', true)) { say(''); $('d-walk').close(); F.note('みんなの街に入りました。名札のある人をタップすると、プロフィールが開きます'); } else say('つながりません。いまは、claude.ai にログインしていて、このページに名前で招待された人だけが使えます。下の見本なら、だれでも試せます。'); $('w-go').disabled = false; ui();
+  if (await F.enterRoom(STREET, 'みんなの街', true)) { say(''); $('d-walk').close(); openDeck(); F.note('みんなの街に入りました'); } else say('つながりません。いまは、claude.ai にログインしていて、このページに名前で招待された人だけが使えます。下の見本なら、だれでも試せます。'); $('w-go').disabled = false; ui();
 };
-$('w-try').onclick = () => { F.nick = $('w-nick').value.trim() || '自分'; $('d-walk').close(); F.bots(); F.note('見本の3人が来ました。タップするとプロフィールが開きます'); };
+$('w-try').onclick = () => { F.nick = $('w-nick').value.trim() || '自分'; $('d-walk').close(); F.bots(); setTimeout(openDeck, 900); };
 $('w-end').onclick = () => { $('d-walk').close(); $('leave').click(); };
 const open = () => { if (F.SV.on) return; if ($('d-friends').open) $('d-friends').close(); $('w-nick').value = F.nick === '友達' ? '' : F.nick; $('w-job').value = prof[0]; form(); say(''); $('d-walk').showModal(); ui(); }; $('f-walk').onclick = open;
-const MY = ['d-walk', 'd-chat', 'd-card']; for (const id of MY) for (const b of $(id).querySelectorAll('[data-close]')) b.onclick = () => $(id).close();
+const MY = ['d-walk', 'd-chat', 'd-card', 'd-deck']; for (const id of MY) for (const b of $(id).querySelectorAll('[data-close]')) b.onclick = () => $(id).close();
 const fr = W.frame; W.frame = (dt, now, cam) => { fr?.(dt, now, cam); if (!$('stopwalk').hidden) for (const d of MY) if ($(d).open) $(d).close(); }; // 歩きながらは開けない
-self.MATCH = {out, see, risky, open, card, get seen() { return seen; }, reset() { outbox = []; hail = null; seen = []; ui(); }, server() { document.body.classList.add('server'); $('f-walk').hidden = true; }, log: o => (o.st?.log || []).filter(m => !m[0]).slice(-5).map(m => m[1])};
+self.MATCH = {out, see, why, score, deck, openDeck, like, risky, open, card, get seen() { return seen; }, reset() { outbox = []; hail = null; seen = []; ui(); }, server() { document.body.classList.add('server'); $('f-walk').hidden = true; }, log: o => (o.st?.log || []).filter(m => !m[0]).slice(-5).map(m => m[1])};
 if (F.SV.on) self.MATCH.server();
 }
