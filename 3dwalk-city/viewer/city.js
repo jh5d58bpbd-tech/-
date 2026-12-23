@@ -7,17 +7,21 @@ const hash = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s 
 
 const GLSL = `
 precision highp float;
-uniform float night; uniform vec3 eye; uniform sampler2D glow; uniform vec4 gr;
+uniform float night, cloud, wet, rain, warm, dim, tm; uniform vec3 eye; uniform sampler2D glow; uniform vec4 gr;
 const vec3 SUN = vec3(${SUN.x.toFixed(4)}, ${SUN.y.toFixed(4)}, ${SUN.z.toFixed(4)});
 float h1(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
 float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(h1(i), h1(i+vec2(1,0)), f.x), mix(h1(i+vec2(0,1)), h1(i+vec2(1,1)), f.x), f.y); }
+float sunl(vec3 n){ return max(dot(n, SUN), 0.) * (1. - .92 * cloud); }
+vec3 grade(){ return mix(mix(vec3(1.14,1.08,.98), vec3(1.), cloud), vec3(1.14,.76,.54), warm * .8) * (1. - .12 * cloud) * (1. - .6 * dim); } // 朝夕の色と、日の沈みぎわの暗さ
 vec3 skyc(vec3 d){ float u = clamp(d.y, 0., 1.);
   vec3 day = mix(vec3(.80,.86,.90), vec3(.24,.46,.78), pow(u, .55));
-  vec3 ngt = mix(vec3(.125,.075,.115), vec3(.010,.016,.045), pow(u, .45));
+  day = mix(day, mix(vec3(1.25,.50,.17), vec3(.17,.20,.44), pow(u, .42)), warm * .92);
+  day = mix(day, mix(vec3(.66,.69,.72), vec3(.50,.54,.59), pow(u, .6)) * mix(vec3(1.), vec3(.95,.80,.74), warm), cloud * .92);
+  vec3 ngt = mix(vec3(.125,.075,.115), vec3(.010,.016,.045), pow(u, .45)); ngt = mix(ngt, vec3(.082,.058,.082), cloud * .55);
   return mix(day, ngt, night); }
-vec3 fin(vec3 c, vec3 p){ float d = distance(p, eye); float f = 1. - exp(-pow(d * mix(.0027, .0040, night), 1.5));
-  c = mix(c, mix(skyc(vec3(0.,.04,0.)), vec3(.70,.79,.87), .5 * (1. - night)), f);
+vec3 fin(vec3 c, vec3 p){ float d = distance(p, eye); float f = 1. - exp(-pow(d * mix(.0027, .0040, night) * (1. + .9 * rain), 1.5)); if (night < .5) c *= grade();
+  c = mix(c, mix(skyc(vec3(0.,.04,0.)), mix(mix(vec3(.70,.79,.87), vec3(1.0,.58,.36), warm), vec3(.62,.65,.68), cloud) * (1. - .45 * dim), .5 * (1. - night)), f);
   c = (c*(2.51*c+.03)) / (c*(2.43*c+.59)+.14);
   return pow(clamp(c, 0., 1.), vec3(1./2.2)); }
 vec3 mt(sampler2D m, vec2 q, float d, float far){ return mix(texture2D(m, q).rgb, vec3(.5), smoothstep(far * .3, far, d)); } // 質感。遠くは省く
@@ -100,10 +104,10 @@ void main(){
   }
   vec3 V = normalize(P - eye), c;
   if (night < .5){
-    float s = max(dot(N, SUN), 0.); if (s > 0. && k < 2.5) s *= sunlit(P + N * .4);
+    float s = sunl(N); if (s > 0. && k < 2.5) s *= sunlit(P + N * .4);
     float ao = texture2D(tall, (P.xz + N.xz * 2.5 - gr.xy) / gr.z).g * exp(-y / 11.);
-    vec3 amb = (1. - .42 * ao) * mix(vec3(.42,.44,.47), vec3(.46,.52,.62), clamp(y / 20., 0., 1.)) * (.75 + .25 * N.y);
-    if (k > 3.5) amb = vec3(.52,.55,.60); c = a * (amb + vec3(1.55,1.42,1.22) * s) + em * .22;
+    vec3 amb = (1. - .42 * ao) * mix(vec3(.42,.44,.47), vec3(.46,.52,.62), clamp(y / 20., 0., 1.)) * (.75 + .25 * N.y) * (1. + .35 * cloud);
+    if (k > 3.5) amb = vec3(.52,.55,.60); c = a * (amb + vec3(1.55,1.42,1.22) * s) + em * (.22 + 2.2 * dim);
     vec3 R = reflect(V, N); vec3 sk = mix(vec3(.30,.29,.27) * (.5 + .7 * ns(R.xz * 7. + y * .3)), skyc(vec3(R.x, abs(R.y), R.z)), smoothstep(.02, .38, R.y + y * .012)); // 向かいの建物と空の映り込み
     c += glass * sk * (.13 + .6 * pow(1. - abs(dot(V, N)), 3.));
   } else {
@@ -131,27 +135,28 @@ void main(){
   vec3 V = normalize(P - eye), c; float d = distance(P, eye);
   if (night < .5){
     float sh = 1.; if (inside) { sh = 0.; for (int i = 0; i < 5; i++) { vec2 o = i == 0 ? vec2(0.) : i == 1 ? vec2(1.,.4) : i == 2 ? vec2(-.4,1.) : i == 3 ? vec2(-1.,-.4) : vec2(.4,-1.); sh += texture2D(shade, t + o * .55 / gr.z).r * .2; } } // 影の縁をやわらかく
-    c = a * (vec3(.58,.62,.68) * (inside ? 1. - .4 * texture2D(tall, t).g : 1.) + vec3(1.35,1.24,1.06) * sh);
-  } else {
-    c = a * (vec3(.048,.050,.074) + (inside ? spill(q) : vec3(.03)) * 1.15);
-    float wet = smoothstep(.30, .72, ns(q * .22 + 4.) * .65 + ns(q * .9) * .35); // 水たまりのむら
-    vec2 uv = gl_FragCoord.xy / res; float rough = mix(.020, .004, wet);
-    vec2 j = (vec2(ns(q * 24.), ns(q * 24. + 31.)) - .5 + (m1.rg - .5) * .8 * (1. - wet)) * rough;
+    a *= 1. - .45 * wet; c = a * (vec3(.58,.62,.68) * (1. + .4 * cloud) * (inside ? 1. - .4 * texture2D(tall, t).g : 1.) + vec3(1.35,1.24,1.06) * sh * (1. - .92 * cloud));
+  } else c = a * (vec3(.048,.050,.074) + (inside ? spill(q) : vec3(.03)) * mix(1.4, 1.15, wet));
+  if (wet > .01){
+    float pud = smoothstep(.30, .72, ns(q * .22 + 4.) * .65 + ns(q * .9) * .35); // 水たまりのむら
+    vec2 uv = gl_FragCoord.xy / res; float rough = mix(.020, .004, pud);
+    vec2 j = (vec2(ns(q * 24.), ns(q * 24. + 31.)) - .5 + (m1.rg - .5) * .8 * (1. - pud)) * rough;
+    if (rain > .02 && d < 22.) for (int i = 0; i < 2; i++){ vec2 g = q * (2.1 + float(i) * 1.3) + float(i) * 7.3, id = floor(g); float ph = tm * 1.5 + h1(id) * 9., t0 = fract(ph); vec2 o = fract(g) - .3 - .4 * vec2(h1(id + floor(ph)), h1(id + 5. + floor(ph))); float r = length(o); j += o / max(r, .02) * sin((r - t0 * .3) * 60.) * smoothstep(.07, 0., abs(r - t0 * .3)) * (1. - t0) * .02 * rain * (1. - d / 22.); } // 雨粒の輪
     vec3 m = vec3(0.); for (int i = 0; i < 6; i++){ float o = (float(i) - 2.5) * rough * .9; vec3 e = texture2D(mirror, uv + j + vec2(0., o)).rgb; m += pow(e, vec3(2.2)); }
     float fr = .05 + .95 * pow(1. - abs(V.y), 4.);
-    c += m / 6. * mix(.22, .80, wet) * fr;
+    c += m / 6. * mix(.22, .80, pud) * fr * wet * mix(.85, 1., night);
   }
   gl_FragColor = vec4(fin(c, P), 1.);
 }`;
 const SIGN_F = GLSL + `varying vec3 P, N; varying vec2 U; uniform sampler2D atlas;
 void main(){ vec4 t = texture2D(atlas, U); vec3 a = pow(t.rgb, vec3(2.2)), c;
-  if (night < .5) c = a * (vec3(.62,.66,.72) + vec3(.75,.7,.6) * max(dot(N, SUN), 0.)); else c = a * 1.55 + a * a * .8;
+  if (night < .5) c = a * (vec3(.62,.66,.72) + vec3(.75,.7,.6) * sunl(N)) + a * 2. * dim; else c = a * 1.55 + a * a * .8;
   gl_FragColor = vec4(fin(c, P), 1.); }`;
 const PROP_V = `attribute vec3 color; attribute float lum; varying vec3 P, N, C; varying float E;
 void main(){ P = position; N = normal; C = color; E = lum; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 const PROP_F = GLSL + `varying vec3 P, N, C; varying float E;
 void main(){ vec3 a = C * (E < -.5 ? .65 + .7 * ns(P.xz * 5. + P.y * 6.) : 1.), c;
-  if (night < .5) c = a * (vec3(.45,.5,.58) * (.8 + .2 * N.y) + vec3(1.2,1.1,.95) * max(dot(N, SUN), 0.)) + a * max(E, 0.) * .3;
+  if (night < .5) c = a * (vec3(.45,.5,.58) * (.8 + .2 * N.y) + vec3(1.2,1.1,.95) * sunl(N)) + a * max(E, 0.) * (.3 + 3. * dim);
   else c = a * (vec3(.03,.035,.06) + spill(P.xz) * exp(-max(P.y - 2.5, 0.) / 6.) * 1.2) + a * max(E, 0.) * 1.8;
   gl_FragColor = vec4(fin(c, P), 1.); }`;
 
@@ -397,7 +402,7 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   const mark = (x, z, i, yaw) => { const S_ = at.street[i], n = [Math.sin(yaw), Math.cos(yaw)]; cy(x, 1.5, z, .05, .05, 3, '#777b7e'); board(x + n[0] * .08, 2.75, z + n[1] * .08, n[0], n[1], 1.7, 1.7 / S_.a, .05, S_.u); };
 
   // ---- three.js へ
-  const uni = {night: {value: 1}, eye: {value: new THREE.Vector3()}, gr: {value: new THREE.Vector4(GROUND.x, GROUND.z, S, 0)}, glow: {value: tex(lc, false)}, tall: {value: tex(hc, false)}, splat: {value: tex(sc)}, shade: {value: tex(dc)}, atlas: {value: at.tex}, mirror: {value: null}, mat: {value: null}, res: {value: new THREE.Vector2(1, 1)}};
+  const uni = {night: {value: 1}, eye: {value: new THREE.Vector3()}, gr: {value: new THREE.Vector4(GROUND.x, GROUND.z, S, 0)}, glow: {value: tex(lc, false)}, tall: {value: tex(hc, false)}, splat: {value: tex(sc)}, shade: {value: tex(dc)}, atlas: {value: at.tex}, cloud: {value: 0}, wet: {value: 1}, rain: {value: 0}, warm: {value: 0}, dim: {value: 0}, tm: {value: 0}, mirror: {value: null}, mat: {value: null}, res: {value: new THREE.Vector2(1, 1)}};
   const an = renderer.capabilities.getMaxAnisotropy(); uni.splat.value.anisotropy = uni.atlas.value.anisotropy = uni.shade.value.anisotropy = Math.min(8, an);
   { let m; if (img) { m = new THREE.Texture(img); m.needsUpdate = true; m.minFilter = THREE.LinearMipmapLinearFilter; m.anisotropy = Math.min(4, an); } else { m = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); m.needsUpdate = true; } m.wrapS = m.wrapT = THREE.RepeatWrapping; uni.mat.value = m; }
   // 80m角の区画に分け、見えない区画と遠い小物は描かない
@@ -418,7 +423,9 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', f32(PR.p, 3)); pg.setAttribute('normal', f32(PR.n, 3)); pg.setAttribute('color', f32(PR.c, 3)); pg.setAttribute('lum', f32(PR.e, 1)); tiles(pg, Array.from({length: PR.e.length}, (_, i) => i), mk(PROP_V, PROP_F), 150);
   const gg = new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), ground = mesh(gg, mk(VERT, GROUND_F));
   const sky = mesh(new THREE.SphereGeometry(900, 24, 16), new THREE.ShaderMaterial({side: THREE.DoubleSide, depthWrite: false, uniforms: uni, vertexShader: 'varying vec3 D; void main(){ D = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: GLSL + `varying vec3 D; void main(){ vec3 d = normalize(D), c = skyc(d); if (night < .5){ vec2 q = d.xz / (d.y + .18) * 1.6; float k = ns(q) * .5 + ns(q * 2.1) * .3 + ns(q * 4.3) * .2; c = mix(c, vec3(1.), smoothstep(.48, .8, k) * smoothstep(.02, .3, d.y) * .8); c += vec3(1.,.9,.7) * pow(max(dot(d, SUN), 0.), 300.) * 2.; }
+    fragmentShader: GLSL + `varying vec3 D; void main(){ vec3 d = normalize(D), c = skyc(d); if (night < .5){ vec2 q = d.xz / (d.y + .18) * 1.6; float k = ns(q) * .5 + ns(q * 2.1) * .3 + ns(q * 4.3) * .2; c = mix(c, mix(vec3(1.), vec3(1.,.72,.60), warm), smoothstep(.48 + .08 * warm, .8, k) * smoothstep(.02, .3, d.y) * .8 * (1. - cloud)); c *= 1. + (k - .5) * .5 * cloud * smoothstep(0., .25, d.y); c += vec3(1.,.9,.7) * pow(max(dot(d, SUN), 0.), 300.) * 2. * (1. - cloud) * (1. - warm); c *= 1. - .5 * dim; }
+      else { vec2 q = d.xz / (d.y + .3) * 60., i = floor(q); float s = h1(i); c += vec3(.8,.85,1.) * step(.985, s) * smoothstep(.35, .0, length(fract(q) - .5)) * smoothstep(.25, .7, d.y) * (s - .985) * 30. * (1. - min(1., cloud * 1.6)); } // 晴れた夜だけ、かすかな星
+     
       c = (c*(2.51*c+.03)) / (c*(2.43*c+.59)+.14); gl_FragColor = vec4(pow(clamp(c, 0., 1.), vec3(1./2.2)), 1.); }`})); sky.renderOrder = -1;
   // 光のにじみ
   const hp = [], hcArr = [], hs = []; for (let i = 0; i < halo.length; i += 5) { hp.push(halo[i], halo[i + 1], halo[i + 2]); const c = new THREE.Color(halo[i + 3]); hcArr.push(c.r, c.g, c.b); hs.push(halo[i + 4]); }

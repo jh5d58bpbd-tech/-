@@ -13,7 +13,7 @@ function mix(x, z, night) {
   const live = 1 - Math.exp(-near.reduce((a, o) => a + o.v, 0) * .55), park = !!C.inArea(x, z), rd = f => { const q = C.near(x, z, f, 70); return q ? q.d : 99; };
   const big = Math.exp(-Math.max(0, rd(r => r.c === 'secondary') - 8) / 22), mid = Math.exp(-Math.max(0, rd(r => r.c === 'tertiary') - 6) / 14), arc = rd(r => r.ped) < 7, bar = rd(r => /流川|薬研/.test(r.n || '')) < 9, soft = park ? .3 : 1;
   return {live, park, near: near.slice(0, 2), zone: park ? '公園・広場' : live > .45 ? '店の前' : arc ? 'アーケード' : big > .5 ? '大通り' : bar || mid > .5 ? '通り' : '路地',
-    crowd: clamp((night ? .05 + .7 * live + (bar ? .14 : 0) + (arc ? .3 : 0) + .1 * mid : .06 + .4 * live + (arc ? .6 : 0) + .24 * mid + (bar ? .06 : 0)) * soft), car: clamp((.1 + .9 * big + .5 * mid) * (park ? .55 : 1) * (night ? .75 : 1)), wind: (night ? .2 : .32) + (park ? .4 : 0), rain: night ? park ? .6 : .4 : 0, bird: !night && park ? 1 : 0,
+    crowd: clamp((night ? .05 + .7 * live + (bar ? .14 : 0) + (arc ? .3 : 0) + .1 * mid : .06 + .4 * live + (arc ? .6 : 0) + .24 * mid + (bar ? .06 : 0)) * soft), car: clamp((.1 + .9 * big + .5 * mid) * (park ? .55 : 1) * (night ? .75 : 1)), wind: (night ? .2 : .32) + (park ? .4 : 0), rain: W.sky?.after ? park ? .6 : .4 : 0, pour: W.sky?.rain ? arc && W.sky.indoors ? .35 : 1 : 0, bird: !night && park && !W.sky?.rain ? 1 : 0,
     grill: clamp(near.filter(o => o.s.kind === 'grill').reduce((a, o) => a + o.v, 0)), cup: clamp(near.filter(o => o.s.kind === 'cup' || o.s.kind === 'grill').reduce((a, o) => a + o.v, 0)), ...stage(near, x, z)};
 }
 // ---- 言葉にならないざわめき：ピンクノイズを人の声の帯域に絞り、ゆっくりした波でゆらす。ときどき、声の高さと口の形だけのうねりを混ぜる
@@ -42,7 +42,7 @@ function engine(A, dest) {
   const noise = buf(sr * 5, d => { let b = 0; for (let i = 0; i < d.length; i++) { b = (b + (Math.random() * 2 - 1) * .03) / 1.03; d[i] = b * 3; } const F = 6000; for (let i = 0; i < F; i++) d[i] = d[i] * i / F + d[d.length - F + i] * (1 - i / F); }), white = buf(sr * 2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }), msr = 24000, mu = murmur(msr), crowdB = A.createBuffer(1, mu.length, msr); crowdB.getChannelData(0).set(mu);
   const loop = (b, rate, to, off = 0, end = 0) => { const s = A.createBufferSource(); s.buffer = b; s.loop = true; if (end) s.loopEnd = end; s.playbackRate.value = rate; s.connect(to); s.start(0, off); return s; }, filt = (type, f, q, to) => { const F = A.createBiquadFilter(); F.type = type; F.frequency.value = f; F.Q.value = q; F.connect(to); return F; };
   const bed = (b, type, f, q, rate) => { const g = G(0, amb); loop(b, rate, filt(type, f, q, g), 0, b === noise ? 5 - 6000 / sr : 0); return g; };
-  const wind = bed(noise, 'lowpass', 480, .3, .8), car = bed(noise, 'lowpass', 140, .5, .55), rain = bed(white, 'highpass', 5200, .2, .7), grill = bed(white, 'bandpass', 6200, .5, 1);
+  const wind = bed(noise, 'lowpass', 480, .3, .8), car = bed(noise, 'lowpass', 140, .5, .55), rain = bed(white, 'highpass', 5200, .2, .7), pour = bed(white, 'bandpass', 2300, .35, .9), grill = bed(white, 'bandpass', 6200, .5, 1);
   // 遠くの人ごみ（左右に広がる）
   const crowd = G(0, amb), cl = filt('lowpass', 3000, .3, crowd); crowd.connect(room2); for (const [p, r, o] of [[-.7, .94, 1], [.7, 1.06, 6]]) { const q = pan(cl); q.set(p); loop(crowdB, r, q.node, o); }
   // いちばん近い3軒。店の方角から、戸ごしのにぎわいが聞こえる
@@ -65,7 +65,7 @@ function engine(A, dest) {
     // t から until までに鳴らす音を予約する。yaw は店の方角（左右）を決める向き
     run(until, m, night, x = 0, z = 0, yaw = 0, music = true) { const t0 = now(), mode = night ? 'night' : 'day', dirs = o => { const a = Math.atan2(o.s.x - x, -(o.s.z - z)) - yaw * Math.PI / 180; return clamp(Math.sin(a) * Math.min(1, o.d / 3), -.85, .85); };
       if (music) { if (st.mode !== mode) { st.mode = mode; st.bar = 0; st.next = t0 + .15; for (const k in bus) set(bus[k].gain, k === mode ? 1 : 0, 1.3); } set(song.gain, m.duck, 1.2); if (st.next < t0) st.next = t0 + .1; while (st.next < until) st.next += bar(st.next, mode, st.bar++); } else st.next = 0;
-      set(wind.gain, m.wind * .24); set(car.gain, m.car * .6); set(rain.gain, m.rain * .022); set(grill.gain, m.grill * .035); set(crowd.gain, m.crowd * .8);
+      set(wind.gain, m.wind * .24); set(car.gain, m.car * .6); set(rain.gain, m.rain * .022 + (m.pour || 0) * .034); set(pour.gain, (m.pour || 0) * .05); set(grill.gain, m.grill * .035); set(crowd.gain, m.crowd * .8);
       slot.forEach((s, i) => { const o = m.near[i]; set(s.g.gain, o ? o.v * 1 : 0, .9); if (o) { s.p.set(dirs(o)); set(s.F.frequency, 500 + 1900 * Math.exp(-o.d / 6), .9); } }); set(beat.gain, m.beat ? m.beat.v * .9 : 0, .9); if (m.beat || m.live2) bp.set(dirs(m.live2 || m.beat));
       if (st.amb < t0) st.amb = t0; const span = until - st.amb; if (span > 0) { const some = (rate, f) => { let n = rate * span; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); for (let i = 0; i < n; i++) f(st.amb + Math.random() * span); };
         some(m.cup * .45, t => { const f = 2300 + Math.random() * 2200, p = pan(amb); if (m.near[0]) p.set(dirs(m.near[0])); tone(t, f, .16, .034, p.node); tone(t, f * 1.52, .1, .018, p.node); }); // 食器

@@ -1,7 +1,7 @@
 // 操作・画面・地図
 {
 const $ = id => document.getElementById(id), view = $('view'), store = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }};
-let C = null, D = null, SHOPS = null, night = store.get('city-mode') !== 'day', run = false;
+let C = null, D = null, SHOPS = null, night = true, run = false;
 const P = {x: 0, z: 0, yaw: 0, pitch: 3, vx: 0, vz: 0}; let tYaw = 0, tPitch = 3, fov = 68, tFov = 68;
 const tip = $('tip'); const hideTip = () => { tip.style.opacity = 0; }; setTimeout(hideTip, 9000);
 
@@ -24,8 +24,7 @@ addEventListener('keydown', e => { if (e.target.closest?.('dialog,input')) retur
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 // ---- ボタン
 const press = (a, b, on) => { $(a).setAttribute('aria-pressed', on); $(b).setAttribute('aria-pressed', !on); };
-const setNight = n => { night = n; press('m-night', 'm-day', n); store.set('city-mode', n ? 'night' : 'day'); if (C) { C.uni.night.value = n ? 1 : 0; C.halos.visible = n; } };
-$('m-day').onclick = () => setNight(false); $('m-night').onclick = () => setNight(true);
+const setNight = n => { night = n; press('m-night', 'm-day', n); if (C) { C.uni.night.value = n ? 1 : 0; C.halos.visible = n; } };
 $('run').onclick = () => { run = !run; $('run').setAttribute('aria-pressed', run); };
 const place = r => { P.x = r.x; P.z = r.z; P.vx = P.vz = 0; P.yaw = tYaw = r.yaw ?? P.yaw; P.pitch = tPitch = 4; };
 const warp = async r => { $('fade').style.opacity = 1; await new Promise(k => setTimeout(k, 220)); place(r); $('fade').style.opacity = 0; };
@@ -66,7 +65,7 @@ function frame(now) {
   const la = 1 - Math.exp(-dt * 14); P.yaw += (tYaw - P.yaw) * la; P.pitch += (tPitch - P.pitch) * la; fov += (tFov - fov) * la;
   const v = Math.hypot(P.vx, P.vz); step += v * dt * 4.5; const bob = calm ? 0 : Math.min(1, v / 1.8); cam.position.set(P.x + Math.cos(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob, 1.6 + Math.sin(step * 2) * .017 * bob, P.z + Math.sin(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob); cam.rotation.set(P.pitch * Math.PI / 180, -P.yaw * Math.PI / 180, 0); cam.fov = fov; cam.updateProjectionMatrix();
   C.uni.eye.value.copy(cam.position); if (Math.hypot(P.x - cx0, P.z - cz0) > 6) C.cull(cx0 = P.x, cz0 = P.z); self.WALK.frame?.(dt, now, cam); renderer.info.reset();
-  if (night) { C.ground.visible = false; C.uni.mirror.value = null; C.scene.scale.y = -1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(C.scene, cam); renderer.setRenderTarget(null); C.scene.scale.y = 1; C.ground.visible = true; C.uni.mirror.value = rt.texture; } // 濡れた路面の映り込み
+  if (C.uni.wet.value > .01) { C.ground.visible = false; const dr = C.drops?.visible; if (dr) C.drops.visible = false; C.uni.mirror.value = null; C.scene.scale.y = -1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(C.scene, cam); renderer.setRenderTarget(null); C.scene.scale.y = 1; C.ground.visible = true; if (dr) C.drops.visible = true; C.uni.mirror.value = rt.texture; } // 濡れた路面の映り込み
   renderer.render(C.scene, cam);
   if (n % 3 === 0) drawMap();
   if (n % 15 === 0) { const nm = C.nameAt(P.x, P.z); if (nm !== last) $('room').textContent = last = nm; }
@@ -84,5 +83,5 @@ async function start() {
   place(C.PLACES[0]); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
 }
 start().catch(e => { $('load').textContent = '読み込めませんでした：' + e.message; console.error(e); });
-self.WALK = {cam, get shops() { return SHOPS; }, get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, tilt: p => { tPitch = p; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
+self.WALK = {cam, setNight, get shops() { return SHOPS; }, get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, tilt: p => { tPitch = p; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
 }

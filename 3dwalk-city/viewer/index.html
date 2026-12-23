@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>アリスガーデン〜流川 3Dウォーク</title>
-<meta name="claude:search" content="広島のアリスガーデンから流川通り、薬研堀通りまでを3Dで自由に歩き回れるページ。左下のジョイスティックかWASDキーで進み、ドラッグで見回す。昼と雨上がりの夜の切り替え、歩く・走る、地図タップで移動。スマホの現在地と連動して歩くこともできる。同じ合言葉の友達とアバターで集まり、手を振る、スタンプ、定型文を送れる。ゲームのような一人称の街歩き。">
+<meta name="claude:search" content="広島のアリスガーデンから流川通り、薬研堀通りまでを3Dで自由に歩き回れるページ。左下のジョイスティックかWASDキーで進み、ドラッグで見回す。広島の今の時刻に合わせた昼と夜、晴れ・くもり・雨・雨上がり、歩く・走る、地図タップで移動。スマホの現在地と連動して歩くこともできる。同じ合言葉の友達とアバターで集まり、手を振る、スタンプ、定型文を送れる。ゲームのような一人称の街歩き。">
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,7 +29,7 @@ h1{font:700 19px/1.25 "Zen Old Mincho","Hiragino Mincho ProN",serif;margin:0}
 #tools{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:grid;gap:6px}
 .seg{display:flex;padding:4px;gap:4px}
 .seg button{width:58px;height:44px;line-height:44px;text-align:center;border-radius:10px;color:var(--dim);font-weight:600}
-.seg #snd[aria-pressed=true]{background:#ffb03a}.seg #open-live[aria-pressed=true]{background:#ff5fa8}
+.seg #open-sky{flex:1;width:auto;font-size:14px;color:var(--ink)}.seg #snd[aria-pressed=true]{background:#ffb03a}.seg #open-live[aria-pressed=true]{background:#ff5fa8}
 dialog input[type=range]{padding:0;height:44px;border:0;background:none;accent-color:#ffb03a}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #rooms{left:0;right:0;bottom:0;border-radius:0;border-width:1px 0 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
@@ -115,6 +115,7 @@ h2[autofocus]{outline:none}#d-card{border-top:4px solid #ff8fb4}#p-top{display:f
   <div class="seg" role="group" aria-label="時間"><button id="m-day" aria-pressed="false">昼</button><button id="m-night" aria-pressed="true">夜</button></div>
   <div class="seg"><button id="open-friends">友達</button><button id="open-set">設定</button></div>
   <div class="seg"><button id="snd" aria-pressed="false">音</button><button id="open-live" aria-pressed="false">ライブ</button></div>
+  <div class="seg"><button id="open-sky" aria-label="時間と天気">時間と天気</button></div>
 </div>
 <div id="link" class="panel" role="status" hidden><span id="ltxt"></span><button id="demo" hidden>おためしで歩く</button></div>
 <div id="map" class="panel"><canvas id="mapc" width="640" height="640" aria-label="地図"></canvas></div>
@@ -129,7 +130,7 @@ h2[autofocus]{outline:none}#d-card{border-top:4px solid #ff8fb4}#p-top{display:f
   <button class="row" id="gps" aria-pressed="false">現在地と連動</button>
   <button class="row" id="open-av">自分の姿を変える</button>
   <h3>音</h3>
-  <label for="v-b">音楽</label><input type="range" id="v-b" min="0" max="100"><label for="v-a">街の音（ざわめき・車・雨だれ）</label><input type="range" id="v-a" min="0" max="100">
+  <label for="v-b">音楽</label><input type="range" id="v-b" min="0" max="100"><label for="v-a">街の音（ざわめき・車・雨）</label><input type="range" id="v-a" min="0" max="100">
   <button class="row" id="sound" aria-pressed="false">音を出す</button><p class="small">イヤホンがおすすめです。iPhoneは、消音モードだと鳴りません。歩いて外にいるときは、周りの音が聞こえる音量にしてください。</p>
   <h3 id="npc-h">通行人</h3><div class="opt" id="npc" role="group" aria-labelledby="npc-h"></div><p class="small">街を歩いている、名札のない人はコンピューターです。近くでタップすると話せます。声は、音を出している時だけ端末の読み上げで出ます。名札がある人は友達です。</p>
   <h3>安全とプライバシー</h3>
@@ -145,6 +146,7 @@ h2[autofocus]{outline:none}#d-card{border-top:4px solid #ff8fb4}#p-top{display:f
     <details id="host-box" hidden><summary>部屋主の方はこちら</summary><label for="host-key">部屋主の鍵</label><input id="host-key" type="password" autocomplete="off"><button class="row" id="host-go">部屋を開く</button></details></div>
   <div id="f-in" hidden><p id="f-word"></p><ul id="f-list"></ul><p class="small">困ったときは、相手の「ブロック」か「通報」を使ってください。</p><div id="host-in" hidden><h3>招待</h3><p class="small" id="m-info"></p><ul id="m-list"></ul><button class="row" id="inv">招待リンクを作る</button><input id="inv-url" readonly hidden aria-label="招待リンク"><p class="small" id="inv-note" hidden>1人だけ、24時間以内に使えます。本人に直接送り、SNSには載せないでください。</p><button class="row" id="uninv">未使用の招待を取り消す</button></div><button class="row" id="quit" hidden>この端末の登録を消す</button><button class="row" id="leave">部屋を出る</button></div>
   <button class="row" data-close>街に戻る</button></dialog>
+<dialog id="d-sky" aria-labelledby="y-h"><h2 id="y-h" tabindex="-1" autofocus>時間と天気</h2><p id="sky-now" role="status"></p><h3 id="y-t">時間</h3><div class="opt" id="sky-t" role="group" aria-labelledby="y-t"></div><h3 id="y-w">天気</h3><div class="opt" id="sky-w" role="group" aria-labelledby="y-w"></div><p class="small">「いまの時刻」は、広島の時刻と日の出・日の入りに合わせます。「おまかせ」の天気は3時間ごとのくじ引きで、実際の広島の天気ではありません。同じ時に来た人には、同じ天気が見えます。</p><button class="main" data-close>街に戻る</button></dialog>
 <dialog id="d-walk" aria-labelledby="w-h"><h2 id="w-h" tabindex="-1" autofocus>みんなの街</h2>
   <div id="w-out"><p>いま街にいる人が見えて、タップすると話しかけられます。あなたの場所は、約50m四方の「このあたり」としてだけ伝わります。</p>
     <label for="w-nick">あだ名（8文字まで。本名は避けてください）</label><input id="w-nick" maxlength="8" autocomplete="off">
@@ -187,6 +189,7 @@ h2[autofocus]{outline:none}#d-card{border-top:4px solid #ff8fb4}#p-top{display:f
 <script src="walk.js"></script>
 <script src="link.js"></script>
 <script src="friends.js"></script>
+<script src="sky.js"></script>
 <script src="shops.js"></script>
 <script src="events.js"></script>
 <script src="bubbles.js"></script>
