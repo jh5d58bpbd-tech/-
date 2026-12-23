@@ -1,0 +1,30 @@
+// 通信サーバーの検査。先に別の窓で  npx wrangler dev --var OWNER_KEY:test-owner-key-123  を動かしておく
+const B = process.argv[2] || 'http://localhost:8787', KEY = 'test-owner-key-123'; let bad = 0;
+const ok = (n, v) => { console.log(v ? 'ok  ' : 'NG  ', n); if (!v) bad++; }, wait = t => new Promise(r => setTimeout(r, t));
+const api = async (p, b = {}, o = B) => { const r = await fetch(`${B}/api/${p}`, {method: 'POST', headers: {Origin: o}, body: JSON.stringify(b)}); return {s: r.status, ...(await r.json())}; };
+const conn = token => new Promise((res, rej) => { const w = new WebSocket(B.replace('http', 'ws') + '/api/ws', {headers: {Origin: B}}), c = {w, list: [], code: 0, id: null}; c.p = d => w.send(JSON.stringify({t: 'p', d})); w.onopen = () => { w.send(JSON.stringify({t: 'in', token})); res(c); }; w.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'in') c.id = m.id; else c.list = m.list; }; w.onclose = e => { c.code = e.code; }; w.onerror = rej; });
+const pos = (x, z, b = 0, more = {}) => ({n: 'テスト', a: [0, 0, 0, 0, 0, 0, 0, 0, 0], x, z, y: 10, b, act: null, ...more});
+
+ok('よそのページからは拒否', (await api('host', {key: KEY}, 'https://evil.example')).s === 403);
+ok('鍵違いは拒否', (await api('host', {key: 'x'})).s === 403);
+const h = await api('host', {key: KEY}); ok('部屋主になれる', h.host === true);
+ok('招待なしは拒否', (await api('join', {code: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'})).s === 403);
+const codes = []; for (let i = 0; i < 5; i++) codes.push((await api('invite', {token: h.token})).code);
+ok('6件目の招待は出せない', (await api('invite', {token: h.token})).s === 409);
+const f = []; for (const c of codes) f.push(await api('join', {code: c})); ok('5人が入れる', f.every(x => x.token));
+ok('招待は1回だけ', (await api('join', {code: codes[0]})).s === 403);
+ok('友達は招待を出せない', (await api('invite', {token: f[0].token})).s === 403);
+const X = await conn('でたらめ'); await wait(400); ok('鍵のない接続は切る', X.code === 4001 && !X.list.length);
+const H = await conn(h.token), A = await conn(f[0].token), C = await conn(f[1].token); await wait(300);
+H.p(pos(1, 2)); A.p(pos(62.8, 6.6, 1, {lat: 34.39, lon: 132.46, acc: 5, msg: '自由文', n: 'ながいながい名前https://x', act: [2, '自由文', 1]})); C.p(pos(5, 5)); await wait(500);
+const a = H.list.find(p => p.id === f[0].id); ok('3人が見える', H.list.length === 3);
+ok('緯度経度・精度・自由文は中継しない', Object.keys(a.d).sort().join() === 'a,act,b,n,v,x,y,z' && a.d.act === null && a.d.n.length <= 8 && !a.d.n.includes('/'));
+ok('ぼかし位置は整数・向きなし', a.d.x === 63 && a.d.y === 0);
+A.p(pos(100, 6, 1)); await wait(400); ok('ぼかし位置は45秒以内に動かない', H.list.find(p => p.id === f[0].id).d.x === 63);
+H.p(pos(9e9, 'x')); H.p(pos(9e9, 0)); await wait(400); ok('範囲外は街の端で止まる', A.list.find(p => p.id === h.id).d.x === 235);
+A.w.send(JSON.stringify({t: 'h', ids: [f[1].id]})); await wait(400); ok('ブロックは双方向', !A.list.some(p => p.id === f[1].id) && !C.list.some(p => p.id === f[0].id) && H.list.length === 3);
+await api('kick', {token: h.token, id: f[1].id}); await wait(400); ok('外すと即切断', C.code === 4001 && (await api('me', {token: f[1].token})).s === 401 && H.list.length === 2);
+A.w.close(); await wait(500); ok('離れると位置が消える', H.list.length === 1);
+for (let i = 0; i < 40; i++) H.p(pos(i, 0)); await wait(400); ok('送りすぎは切る', H.code === 4008);
+for (let i = 0; i < 20; i++) await api('host', {key: 'bad'}); ok('総当たりは止める', (await api('host', {key: KEY})).s === 429);
+console.log(bad ? `NG ${bad}件` : 'すべて合格'); process.exit(bad ? 1 : 0);

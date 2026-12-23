@@ -1,0 +1,10 @@
+{
+  "name": "nagarekawa-walk",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./viewer", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // 記録（ログ）は残さない
+  "observability": { "enabled": false }
+}

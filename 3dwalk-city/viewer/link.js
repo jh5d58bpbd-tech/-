@@ -32,7 +32,7 @@ function fix(x, z, acc, now) {
   if (!demo) { exposed = true; const v = hist && now > hist.t ? Math.hypot(est.x - hist.x, est.z - hist.z) / ((now - hist.t) / 1000) : 0; // 歩いている間は画面をおおう
     if (!hist || now - hist.t > 4000) { hist = {x: est.x, z: est.z, t: now}; if (v > .6 && v < 4) warnWalk(); } }
   if (first) { first = false; W.warp({...target}); }
-  say(`${demo ? 'おためし中' : '現在地と連動中'}（誤差 約${Math.round(acc)}m）${demo ? '' : '。周りに気をつけて、画面は立ち止まって見てください。'}`);
+  say(`${demo ? 'おためし中' : '現在地と連動中'}（誤差 約${Math.round(acc)}m）${!demo && self.FRIENDS?.net ? '。友達には「このあたり」とだけ見えます' : ''}${demo ? '' : '。周りに気をつけて、画面は立ち止まって見てください。'}`);
 }
 let hist = null; const warnWalk = () => { $('stopwalk').hidden = false; clearTimeout(walkT); walkT = setTimeout(() => { $('stopwalk').hidden = true; }, 6000); };
 // 毎フレーム walk.js から呼ばれる。戻り値の速さで歩く

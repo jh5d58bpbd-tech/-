@@ -55,7 +55,7 @@ h1{font:700 19px/1.25 "Zen Old Mincho","Hiragino Mincho ProN",serif;margin:0}
 #pick{left:12px;bottom:calc(296px + env(safe-area-inset-bottom,0px));width:min(350px,calc(100vw - 24px));padding:10px;display:flex;flex-wrap:wrap;gap:8px;z-index:2;background:var(--bg)}
 #pick button{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
 #pick canvas{width:68px;height:68px}#pick button:has(canvas){padding:4px;border:0}
-#note{left:50%;transform:translateX(-50%);top:calc(130px + env(safe-area-inset-top,0px));padding:9px 14px;z-index:4;font-size:14px;width:max-content;max-width:88vw}
+#note{left:50%;transform:translateX(-50%);bottom:calc(304px + env(safe-area-inset-bottom,0px));padding:9px 14px;z-index:4;font-size:14px;width:max-content;max-width:88vw}
 #stopwalk{position:fixed;inset:0;z-index:5;background:rgba(8,9,16,.86);display:grid;place-content:center;text-align:center;gap:6px;pointer-events:none}
 #stopwalk b{font:700 26px/1.3 "Zen Old Mincho",serif;color:var(--hot)}
 dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);padding:20px;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
@@ -69,7 +69,8 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 .main,.row{display:block;width:100%;min-height:48px;line-height:46px;text-align:center;border-radius:12px;font-weight:600;margin-top:10px}
 .main{background:var(--ink);color:var(--bg)}.row{border:1px solid var(--line)}.row[aria-pressed=true]{background:var(--hot);color:var(--bg);border-color:transparent}
 #f-msg{color:var(--hot);min-height:1.5em;margin:8px 0 0;font-size:14px}
-#f-list{list-style:none;padding:0}#f-list li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}#f-list span{flex:1}#f-list button{height:44px;padding:0 12px;font-size:14px;border:1px solid var(--line);border-radius:10px}
+#host-box{margin-top:14px;font-size:14px}#host-box summary{min-height:44px;line-height:44px;cursor:pointer}
+#f-list,#m-list{list-style:none;padding:0}#m-list li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}#m-list span{flex:1}#m-list button{height:44px;padding:0 12px;font-size:14px;border:1px solid var(--line);border-radius:10px}#f-list li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}#f-list span{flex:1}#f-list button{height:44px;padding:0 12px;font-size:14px;border:1px solid var(--line);border-radius:10px}
 #avc{width:100%;height:210px;object-fit:contain;border-radius:12px;background:#4a5480}
 .opt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.opt b{width:100%;font-size:14px;font-weight:600}
 .opt button{min-width:44px;height:44px;border-radius:10px;border:2px solid var(--line);text-align:center;padding:0 10px;font-size:14px}.opt button[aria-pressed=true]{border-color:var(--hot)}
@@ -100,15 +101,16 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
   <button class="row" id="sound" aria-pressed="false">環境音</button>
   <button class="row" id="open-av">自分の姿を変える</button>
   <h3>安全とプライバシー</h3>
-  <ul><li>現在地は、この端末の中だけで使います。友達に見えるのは約50m四方の「このあたり」だけです。</li><li>位置は保存しません（保存期間0日）。部屋を出るかページを閉じると消えます。</li><li>名前と姿は、この端末にだけ覚えます。カメラは使いません。</li><li>歩きながら画面を見ないでください。</li></ul>
+  <ul><li>現在地は、この端末の中だけで使います。友達に見えるのは約50m四方の「このあたり」だけです。</li><li>位置は保存しません（保存期間0日）。部屋を出るかページを閉じると消えます。</li><li>名前と姿は、この端末にだけ覚えます。カメラは使いません。</li><li>専用サーバー版では、招待済みかどうかを確かめる値だけをサーバーに置き、登録を消すと消えます。</li><li>歩きながら画面を見ないでください。</li></ul>
   <button class="main" data-close>閉じる</button></dialog>
 <dialog id="d-friends" aria-label="友達と歩く"><h2>友達と歩く</h2>
-  <div id="f-out"><p>同じ合言葉を入れた友達と、6人まで一緒に歩けます。このページに招待された人だけが入れます。</p>
+  <div id="f-out"><p id="f-lead">同じ合言葉を入れた友達と、6人まで一緒に歩けます。このページに招待された人だけが入れます。</p>
     <label for="nick">名前（8文字まで。本名は避けてください）</label><input id="nick" maxlength="8" autocomplete="off">
-    <label for="word">合言葉（6文字以上）</label><div class="two"><input id="word" maxlength="24" autocomplete="off"><button id="mk">自動で作る</button></div>
+    <label for="word" id="word-l">合言葉（6文字以上）</label><div class="two" id="word-box"><input id="word" maxlength="24" autocomplete="off"><button id="mk">自動で作る</button></div>
     <p id="f-msg" role="status"></p>
-    <button class="main" id="join">部屋に入る</button><button class="row" id="bots">ひとりで試す（見本の友達が出ます）</button></div>
-  <div id="f-in" hidden><p id="f-word"></p><ul id="f-list"></ul><p class="small">困ったときは、相手の「ブロック」か「通報」を使ってください。</p><button class="row" id="leave">部屋を出る</button></div>
+    <button class="main" id="join">部屋に入る</button><button class="row" id="bots">ひとりで試す（見本の友達が出ます）</button>
+    <details id="host-box" hidden><summary>部屋主の方はこちら</summary><label for="host-key">部屋主の鍵</label><input id="host-key" type="password" autocomplete="off"><button class="row" id="host-go">部屋を開く</button></details></div>
+  <div id="f-in" hidden><p id="f-word"></p><ul id="f-list"></ul><p class="small">困ったときは、相手の「ブロック」か「通報」を使ってください。</p><div id="host-in" hidden><h3>招待</h3><p class="small" id="m-info"></p><ul id="m-list"></ul><button class="row" id="inv">招待リンクを作る</button><input id="inv-url" readonly hidden aria-label="招待リンク"><p class="small" id="inv-note" hidden>1人だけ、24時間以内に使えます。本人に直接送り、SNSには載せないでください。</p><button class="row" id="uninv">未使用の招待を取り消す</button></div><button class="row" id="quit" hidden>この端末の登録を消す</button><button class="row" id="leave">部屋を出る</button></div>
   <button class="row" data-close>街に戻る</button></dialog>
 <dialog id="d-av" aria-label="自分の姿"><h2>自分の姿</h2><canvas id="avc" width="400" height="400"></canvas><div id="av-opt"></div><button class="main" data-close>これにする</button></dialog>
 <dialog id="d-rep" aria-label="通報"><h2>通報</h2><p id="r-who"></p><div id="r-why"></div><p class="small">送信先はまだ決まっていません。報告文をコピーして、この部屋に誘ってくれた人へ渡してください。通報した相手は同時にブロックします。</p><textarea id="r-text" readonly rows="4" aria-label="報告文"></textarea><button class="main" id="r-copy">報告文をコピー</button><button class="row" data-close>閉じる</button></dialog>
