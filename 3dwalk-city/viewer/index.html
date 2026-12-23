@@ -96,6 +96,14 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .22s}
 @media(max-width:600px){h1{font-size:16px}#joy{width:116px;height:116px}#credit summary{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#fade,#tip{transition:none}}
+#open-walk{background:#ff8fb4;color:#0d0f1a;border-color:transparent!important;font-weight:700}#open-walk[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff}.server #open-walk{display:none}@media(max-width:350px){#acts{gap:4px}#acts button{padding:0 8px;font-size:13px}}#acts button{white-space:nowrap}#c-form+p+button+.small,#c-form~.small{margin-top:10px}#d-walk{border-top:4px solid #ff8fb4}#d-chat{border-top:4px solid #ff8fb4}
+.chk{display:flex!important;gap:10px;align-items:flex-start;margin:14px 0!important;line-height:1.6}.chk input{flex:none;width:24px;height:24px;margin:0;accent-color:#ff8fb4}
+#w-list{list-style:none;padding:0;margin:0 0 12px}#w-list li{margin:0;border-top:1px solid var(--line)}#w-list button{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;min-height:68px;text-align:left}#w-list i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 20px "Zen Old Mincho",serif;color:#fff;text-shadow:0 1px 3px #000;border:1px solid var(--line)}#w-list b{display:block;font-size:16px}#w-list small{color:var(--dim);font-size:13px}#w-list em{font-style:normal;font-size:13px;color:#ff8fb4}
+#req{left:max(12px,env(safe-area-inset-left,0px));top:calc(140px + env(safe-area-inset-top,0px));max-width:calc(100vw - 172px);min-height:44px;padding:8px 14px;background:#ff8fb4;color:#0d0f1a;font-weight:700;font-size:14px;line-height:1.4;text-align:left;z-index:2}
+h2[autofocus]{outline:none}#d-card{border-top:4px solid #ff8fb4}#p-top{display:flex;gap:14px;align-items:center}#p-top h2,#p-top p{margin:0}#p-rel{color:#ff8fb4;font-size:14px}#p-av{width:112px;height:112px;flex:none;border-radius:16px;background:linear-gradient(#3b2f52,#171a2c)}#d-card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:14px 0 4px;font-size:15px}#d-card dt{color:var(--dim);font-size:13px;line-height:1.8}#d-card dd{margin:0}
+#p-hi{display:flex;gap:8px;overflow-x:auto;padding:6px 20px 12px;margin:0 -20px}#p-hi button{flex:none;height:44px;padding:0 13px;border:1px solid var(--line);border-radius:22px;font-size:14px}#p-hi button:has(canvas){padding:0;border:0}#p-hi canvas{width:44px;height:44px;display:block}#p-bad button{height:44px;border:1px solid var(--line);border-radius:10px;font-size:14px}#p-act button,#p-bad button,#c-bad button,#c-form button{text-align:center}
+#c-log{list-style:none;padding:12px;margin:0 0 10px;height:min(230px,30dvh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:8px}#c-log li{margin:0;padding:8px 12px;border-radius:14px 14px 14px 4px;background:#262b45;max-width:82%;align-self:flex-start;font-size:15px;line-height:1.5;overflow-wrap:anywhere}#c-log .me{align-self:flex-end;background:#ff8fb4;color:#0d0f1a;border-radius:14px 14px 4px 14px}
+#c-form{display:grid;grid-template-columns:1fr auto;gap:8px}#c-form button{height:46px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700}#c-msg:empty,#w-msg:empty{display:none}#c-msg{margin-top:8px}#c-who:has(>:only-child){display:none}#c-bad button{height:44px;border:1px solid var(--line);border-radius:10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -112,8 +120,9 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 <div id="map" class="panel"><canvas id="mapc" width="640" height="640" aria-label="地図"></canvas></div>
 <div id="joy" aria-label="移動ジョイスティック"><div id="knob"></div></div>
 <button id="run" class="panel" aria-pressed="false">走る</button>
-<div id="acts" hidden><button id="wave" class="panel">手を振る</button><button id="open-stamp" class="panel">スタンプ</button><button id="open-say" class="panel">ひとこと</button></div>
+<div id="acts" hidden><button id="wave" class="panel">手を振る</button><button id="open-stamp" class="panel">スタンプ</button><button id="open-say" class="panel">ひとこと</button><button id="open-chat" class="panel">チャット</button></div>
 <div id="pick" class="panel" hidden></div>
+<button id="req" class="panel" hidden></button>
 <div id="note" class="panel" role="status" hidden></div>
 <div id="stopwalk" role="alert" hidden><b>歩きスマホは危険です</b><span>立ち止まってから見てください</span></div>
 <dialog id="d-set" aria-label="設定"><h2>設定</h2>
@@ -124,9 +133,10 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
   <button class="row" id="sound" aria-pressed="false">音を出す</button><p class="small">イヤホンがおすすめです。iPhoneは、消音モードだと鳴りません。歩いて外にいるときは、周りの音が聞こえる音量にしてください。</p>
   <h3 id="npc-h">通行人</h3><div class="opt" id="npc" role="group" aria-labelledby="npc-h"></div><p class="small">街を歩いている、名札のない人はコンピューターです。近くでタップすると話せます。声は、音を出している時だけ端末の読み上げで出ます。名札がある人は友達です。</p>
   <h3>安全とプライバシー</h3>
-  <ul><li>現在地は、この端末の中だけで使います。友達に見えるのは約50m四方の「このあたり」だけです。</li><li>位置は保存しません（保存期間0日）。部屋を出るかページを閉じると消えます。</li><li>名前と姿は、この端末にだけ覚えます。カメラは使いません。</li><li>専用サーバー版では、招待済みかどうかを確かめる値だけをサーバーに置き、登録を消すと消えます。</li><li>歩きながら画面を見ないでください。</li></ul>
+  <ul><li>現在地は、この端末の中だけで使います。友達に見えるのは約50m四方の「このあたり」だけです。みんなの街では、現在地を使っていなくても「このあたり」になります。</li><li>位置は保存しません（保存期間0日）。部屋を出るかページを閉じると消えます。</li><li>名前・姿・プロフィール・友達の番号は、この端末にだけ覚えます。カメラは使いません。</li><li>専用サーバー版では、招待済みかどうかを確かめる値だけをサーバーに置き、登録を消すと消えます。</li><li>チャットの文章は、2人の間だけで暗号化して送り、保存しません。途中のサーバーは読めません。</li><li>歩きながら画面を見ないでください。</li></ul>
   <button class="main" data-close>閉じる</button></dialog>
 <dialog id="d-friends" aria-label="友達と歩く"><h2>友達と歩く</h2>
+  <button class="row" id="f-walk">みんなの街で、人に話しかける</button>
   <div id="f-out"><p id="f-lead">同じ合言葉を入れた友達と、6人まで一緒に歩けます。合言葉を知っている人は入れるので、友達だけに直接送ってください。</p>
     <label for="nick">名前（8文字まで。本名は避けてください）</label><input id="nick" maxlength="8" autocomplete="off">
     <label for="word" id="word-l">合言葉（6文字以上）</label><div class="two" id="word-box"><input id="word" maxlength="24" autocomplete="off"><button id="mk">自動で作る</button></div>
@@ -135,6 +145,25 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
     <details id="host-box" hidden><summary>部屋主の方はこちら</summary><label for="host-key">部屋主の鍵</label><input id="host-key" type="password" autocomplete="off"><button class="row" id="host-go">部屋を開く</button></details></div>
   <div id="f-in" hidden><p id="f-word"></p><ul id="f-list"></ul><p class="small">困ったときは、相手の「ブロック」か「通報」を使ってください。</p><div id="host-in" hidden><h3>招待</h3><p class="small" id="m-info"></p><ul id="m-list"></ul><button class="row" id="inv">招待リンクを作る</button><input id="inv-url" readonly hidden aria-label="招待リンク"><p class="small" id="inv-note" hidden>1人だけ、24時間以内に使えます。本人に直接送り、SNSには載せないでください。</p><button class="row" id="uninv">未使用の招待を取り消す</button></div><button class="row" id="quit" hidden>この端末の登録を消す</button><button class="row" id="leave">部屋を出る</button></div>
   <button class="row" data-close>街に戻る</button></dialog>
+<dialog id="d-walk" aria-labelledby="w-h"><h2 id="w-h" tabindex="-1" autofocus>みんなの街</h2>
+  <div id="w-out"><p>いま街にいる人が見えて、タップすると話しかけられます。あなたの場所は、約50m四方の「このあたり」としてだけ伝わります。</p>
+    <label for="w-nick">あだ名（8文字まで。本名は避けてください）</label><input id="w-nick" maxlength="8" autocomplete="off">
+    <label for="w-job">仕事</label><select id="w-job"></select>
+    <h3 id="w-hh">好きなもの（3つまで）</h3><div class="opt" id="w-hob" role="group" aria-labelledby="w-hh"></div>
+    <h3 id="w-wh">きょうの気分</h3><div class="opt" id="w-want" role="group" aria-labelledby="w-wh"></div>
+    <label class="chk" for="w-ok"><input type="checkbox" id="w-ok"><span>18歳以上です。恋愛や交際の相手さがしには使いません。連絡先・住所・今いる場所は教え合いません。</span></label>
+    <p id="w-msg" role="status"></p><button class="main" id="w-go">みんなの街に入る</button><button class="row" id="w-try">見本の人で試す（通信しません）</button></div>
+  <div id="w-in" hidden><ul id="w-list"></ul><p id="w-none">いまは、ほかの人がいません。街を歩きながら待てます。</p><button class="row" id="w-end">みんなの街を出る</button></div>
+  <button class="row" data-close>街に戻る</button></dialog>
+<dialog id="d-card" aria-labelledby="p-name"><div id="p-top"><canvas id="p-av" width="300" height="300" aria-hidden="true"></canvas><div><h2 id="p-name" tabindex="-1" autofocus></h2><p id="p-rel" role="status"></p></div></div>
+  <dl><dt>仕事</dt><dd id="p-job"></dd><dt>好きなもの</dt><dd id="p-hob"></dd><dt>きょうの気分</dt><dd id="p-want"></dd></dl>
+  <h3>話しかける</h3><div id="p-hi"></div><div id="p-act"></div>
+  <div class="two" id="p-bad"><button id="p-block">ブロック</button><button id="p-rep">通報</button></div><button class="row" data-close>街に戻る</button></dialog>
+<dialog id="d-chat" aria-labelledby="c-h"><h2 id="c-h" tabindex="-1" autofocus>チャット</h2><div class="opt" id="c-who" role="group" aria-label="相手"></div><p id="c-state" role="status"></p>
+  <ul id="c-log" aria-live="polite" tabindex="0" aria-label="文章"></ul>
+  <form id="c-form" hidden><input id="c-in" maxlength="100" autocomplete="off" aria-label="送る文章（100文字まで）" enterkeyhint="send"><button>送る</button></form><p id="c-msg" role="status"></p>
+  <p class="small">連絡先・住所・今いる場所は書かないでください。文章は保存されず、ページを閉じると消えます。</p>
+  <div class="two" id="c-bad" hidden><button id="c-block">ブロック</button><button id="c-rep">通報</button></div><button class="row" data-close>街に戻る</button></dialog>
 <dialog id="d-av" aria-label="自分の姿"><h2>自分の姿</h2><canvas id="avc" width="400" height="400"></canvas><div id="av-opt"></div><button class="main" data-close>これにする</button></dialog>
 <dialog id="d-rep" aria-label="通報"><h2>通報</h2><p id="r-who"></p><div id="r-why"></div><p class="small">送信先はまだ決まっていません。報告文をコピーして、この部屋に誘ってくれた人へ渡してください。通報した相手は同時にブロックします。</p><textarea id="r-text" readonly rows="4" aria-label="報告文"></textarea><button class="main" id="r-copy">報告文をコピー</button><button class="row" data-close>閉じる</button></dialog>
 <dialog id="d-bld" aria-labelledby="b-name"><h2 id="b-name"></h2><div id="b-list"></div><button class="main" data-close>街に戻る</button></dialog>
@@ -165,5 +194,6 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 <script src="npc.js"></script>
 <script src="talk.js"></script>
 <script src="nav.js"></script>
+<script src="match.js"></script>
 </body>
 </html>

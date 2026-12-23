@@ -1,6 +1,6 @@
 // 友達の部屋の通信サーバー（Cloudflare Workers + Durable Object 1つ、部屋も1つ）
 // ・部屋主（OWNER_KEY を知る人）が1回きりの招待を出し、使った人だけが入れる。6人まで
-// ・位置・名前・姿はメモリの中で中継するだけで、保存も記録もしない
+// ・位置・名前・姿はメモリの中で中継するだけで、保存も記録もしない。チャットは暗号のまま渡すだけで、読めない
 // ・保存するのは、参加の鍵を変換した値と、招待の期限だけ
 import { DurableObject } from 'cloudflare:workers';
 
@@ -36,7 +36,12 @@ function clean(d) {
   const n = (typeof d.n === 'string' ? d.n.slice(0, 64) : '').normalize('NFKC').replace(/[\p{C}\p{Z}\/.:@<>]/gu, '').slice(0, 8) || '友達';
   const act = Array.isArray(d.act) && int(d.act[0], 3) && int(d.act[1], ACT[d.act[0]]) && int(d.act[2], 1e9) ? d.act.slice(0, 3) : null;
   const l = Array.isArray(d.l) && int(d.l[0], 20) && int(d.l[1], 6) && num(d.l[2], 0, 1e14) && d.l[2] > Date.now() && d.l[2] < Date.now() + LIVE_MS ? d.l.slice(0, 3) : null; // ライブのお知らせ：場所の番号、内容の番号、終わる時刻
-  return {v: 1, l, n, a: OPT.map((m, i) => Array.isArray(d.a) && int(d.a[i], m) ? d.a[i] : 0), x, z, y: b ? 0 : num(d.y, -1e4, 1e4) ?? 0, b, act};
+  // チャット：2人の間で暗号化したものを、形と長さだけ確かめて渡す。ここでは読めず、保存もしない
+  const tag = t => typeof t === 'string' && /^[\w-]{22}$/.test(t), k = typeof d.k === 'string' && /^[\w-]{87}$/.test(d.k) ? d.k : null, more = !k ? {} : {k, p: Array.isArray(d.p) ? d.p.slice(0, 12).filter(tag) : [], i: Array.isArray(d.i) ? d.i.slice(0, 12).filter(tag) : [],
+    g: Array.isArray(d.g) && Number.isSafeInteger(d.g[0]) && tag(d.g[1]) && int(d.g[2], 3) && int(d.g[3], ACT[d.g[2]]) ? d.g.slice(0, 4) : null, // 1人にだけ向けたスタンプと定型文（番号）
+    c: Array.isArray(d.c) ? d.c.slice(-3).filter(m => Array.isArray(m) && Number.isSafeInteger(m[0]) && m[0] > 0 && tag(m[1]) && typeof m[2] === 'string' && /^[\w-]{16}\.[\w-]{22,680}$/.test(m[2])).map(m => m.slice(0, 3)) : []};
+  const f = Array.isArray(d.f) ? d.f.slice(0, 5).filter(v => int(v, 30)) : []; // プロフィール（選択肢の番号だけ）
+  return {v: 1, f, ...more, l, n, a: OPT.map((m, i) => Array.isArray(d.a) && int(d.a[i], m) ? d.a[i] : 0), x, z, y: b ? 0 : num(d.y, -1e4, 1e4) ?? 0, b, act};
 }
 
 export class Room extends DurableObject {
