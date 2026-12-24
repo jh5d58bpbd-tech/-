@@ -16,4 +16,7 @@ if what in ('all', 'shot', 'shot2'):
         if G: o.data.color = (1, 1, 1)
 if what in ('all', 'bake', 'mesh'): # mesh＝色や形の番号だけ書き直す（焼き込みは前のまま）
     r.mesh(f'{out}/room-{name}.bin', r.info)
+    import base64, json # 置き場所によっては .bin が見る人に届かないので、文字の並びにして渡す
+    b = open(f'{out}/room-{name}.bin', 'rb').read(); os.remove(f'{out}/room-{name}.bin')
+    open(f'{out}/room-{name}.json', 'w').write('[\n' + ',\n'.join(json.dumps(base64.b64encode(b[i:i + 49152]).decode()) for i in range(0, len(b), 49152)) + '\n]\n')
     for g in range(4 if what != 'mesh' else 0): r.bake(g, size, spp if g == 0 else spp // 2, f'{work}/{name}_l{g}.npy'); print('bake', g, round(time.time() - t), flush=True)
