@@ -3121,6 +3121,7 @@ function loadDemo(){
   var es={id:uid(),no:"EST-"+ed.replace(/-/g,"")+"-01",clientId:b.id,toName:b.name,hon:"御中",title:"C邸 解体 追加工事",place:"",date:ed,valid:addDays(ed,30),
     items:[{name:"内装解体",spec:"6畳 2部屋",qty:1,unit:"式",price:180000},{name:"産廃処分",spec:"2tダンプ",qty:2,unit:"台",price:45000},{name:"養生",spec:"",qty:1,unit:"式",price:15000}],memo:"有効期限内にご発注ください。"};
   calcDoc(es);S.estimates.push(es);
+  S=fix(S); /* 入金済みの請求書に「入金」の記録を付けるなど、ふだんのデータと同じ形にそろえる */
   save(); selSite=null; invSel=null; selW=[]; wpSel=null; ePend=""; wPend=""; invMode="per"; docSel=null; docEdit=false; docDraft=null;
   if(PHOK)phClear().catch(function(){});
 }

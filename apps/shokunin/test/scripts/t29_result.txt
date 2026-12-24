@@ -1,6 +1,6 @@
 OK O1 service worker が入る
 OK O2 2回目からは service worker が画面を出す
-OK O3 画面を保存した（dezura-v23）
+OK O3 画面を保存した（dezura-v24）
 OK O4 設定に「電波なしで開く準備：できています」
 OK O5 電波なしで開き直しても画面が出る
 OK O6 電波なしの表示
