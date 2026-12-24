@@ -143,6 +143,20 @@ h2[autofocus]{outline:none}#d-deck{border-top:4px solid #ff8fb4}#k-card{position
 #p-hi{display:flex;gap:8px;overflow-x:auto;padding:6px 20px 12px;margin:0 -20px}#p-hi button{flex:none;height:44px;padding:0 13px;border:1px solid var(--line);border-radius:22px;font-size:14px}#p-hi button:has(canvas){padding:0;border:0}#p-hi canvas{width:44px;height:44px;display:block}#p-bad button{height:44px;border:1px solid var(--line);border-radius:10px;font-size:14px}#p-act button,#p-bad button,#c-bad button,#c-form button{text-align:center}
 #c-quick button{min-height:44px;font-size:14px}#c-log{list-style:none;padding:12px;margin:0 0 10px;height:min(230px,30dvh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;gap:8px}#c-log li{margin:0;padding:8px 12px;border-radius:14px 14px 14px 4px;background:#262b45;max-width:82%;align-self:flex-start;font-size:15px;line-height:1.5;overflow-wrap:anywhere}#c-log .me{align-self:flex-end;background:#ff8fb4;color:#0d0f1a;border-radius:14px 14px 4px 14px}
 #c-form{display:grid;grid-template-columns:1fr auto;gap:8px}#c-form button{height:46px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700}#c-msg:empty,#w-msg:empty{display:none}#c-msg{margin-top:8px}#c-who:has(>:only-child){display:none}#c-bad button{height:44px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+/* 夜の街になじむ、薄い黒いガラスの部品。色は小さな点と、いま押せる所だけに使う */
+:root,:root[data-theme]{--bg:#0b0d13;--glass:rgba(9,11,17,.62);--line:rgba(243,232,214,.16);--ink:#f4ede1;--dim:#aeb0ba}
+body.night #view::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 78% 74% at 50% 52%,transparent 52%,rgba(3,4,10,.46) 100%)}
+.panel,.seg{border-radius:12px;border-color:var(--line)}
+.seg button[aria-pressed=true]{background:rgba(244,237,225,.15);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(244,237,225,.42)}
+#rooms{background:linear-gradient(rgba(9,11,17,.30),rgba(9,11,17,.80));border-top-color:transparent}
+#rooms button{background:rgba(9,11,17,.55)}
+#open-nav,#open-ev,#open-walk,#open-play{background:rgba(9,11,17,.78)!important;color:var(--ink)!important;border:1px solid var(--line)!important;font-weight:700}
+#open-nav::before,#open-ev::before,#open-walk::before,#open-play::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:#9fe8d2;box-shadow:0 0 8px currentColor}#open-ev::before{background:#ffb03a}#open-walk::before{background:#ff7fb4}#open-play::before{background:#b9a2ff}
+#open-walk[aria-pressed=true]{border-color:#ff7fb4!important}
+#map:not(.big){border-radius:50%;border:1.5px solid rgba(244,237,225,.42)}
+#joy{background:rgba(9,11,17,.34);border-color:rgba(244,237,225,.30)}#knob{background:rgba(244,237,225,.78)}#run{background:rgba(9,11,17,.58)}
+#near div{background:rgba(9,11,17,.80);border:1px solid rgba(244,237,225,.24);border-radius:9px}#near b{background:none;color:#9fe8d2;padding:0 7px 0 0}#near .d b{background:none;color:#ffc56b}#near .d{border-color:rgba(255,197,107,.55)}
+#bub button{background:rgba(9,11,17,.84);border:1px solid rgba(255,197,107,.55)}
 </style>
 </head>
 <body>
@@ -294,6 +308,7 @@ h2[autofocus]{outline:none}#d-deck{border-top:4px solid #ff8fb4}#k-card{position
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
 <script src="city.js"></script>
+<script src="bloom.js"></script>
 <script src="walk.js"></script>
 <script src="lite.js"></script>
 <script src="link.js"></script>
@@ -305,6 +320,7 @@ h2[autofocus]{outline:none}#d-deck{border-top:4px solid #ff8fb4}#k-card{position
 <script src="bubbles.js"></script>
 <script src="sound.js"></script>
 <script src="npc.js"></script>
+<script src="scene.js"></script>
 <script src="talk.js"></script>
 <script src="nav.js"></script>
 <script src="match.js"></script>

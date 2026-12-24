@@ -28,7 +28,7 @@ async function load() { if (!W.renderer?.capabilities.isWebGL2) return; const [j
   t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; img = t; D = j;
   for (const [k, w] of Object.entries(j.who)) G[k] = w.lod.map(([a, nv, b, ni]) => { const g = new THREE.BufferGeometry(), v = new DataView(u.buffer, a), p = new Int16Array(nv * 4), q = new Int8Array(nv * 4), x = new Uint16Array(nv * 2), I = new Uint8Array(nv * 4), w4 = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { const s = i * 24; for (let c = 0; c < 4; c++) { p[i * 4 + c] = v.getInt16(s + c * 2, true); I[i * 4 + c] = v.getUint8(s + 16 + c); w4[i * 4 + c] = v.getUint8(s + 20 + c); } for (let c = 0; c < 3; c++) q[i * 4 + c] = v.getInt8(s + 8 + c); q[i * 4 + 3] = v.getUint8(s + 11) >> 1; x[i * 2] = v.getUint16(s + 12, true); x[i * 2 + 1] = v.getUint16(s + 14, true); }
     for (const [nm, arr, sz, nr] of [['aP', p, 4, false], ['aN', q, 4, true], ['aT', x, 2, true], ['bI', I, 4, false], ['bW', w4, 4, true]]) g.setAttribute(nm, new THREE.BufferAttribute(arr, sz, nr)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(u.slice(b, b + ni * 2).buffer), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6); return g; });
-  on = true; for (const f of wait.splice(0)) f(); }
+  on = true; level(W.level || 0); for (const f of wait.splice(0)) f(); }
 // ---- 骨を動かす。前は +z、本人の左が +x（置く時に半回転させる）
 const T = new Float64Array(BONE * 3), M = new Float64Array(BONE * 12), PAR = [-1, 0, 1, 2, 3, 2, 5, 6, 7, 2, 9, 10, 11, 0, 13, 14, 0, 16, 17]; const set = (b, x, y = 0, z = 0) => { T[b * 3] = x; T[b * 3 + 1] = y; T[b * 3 + 2] = z; }, add = (b, x, y = 0, z = 0) => { T[b * 3] += x; T[b * 3 + 1] += y; T[b * 3 + 2] += z; };
 const POSE = {

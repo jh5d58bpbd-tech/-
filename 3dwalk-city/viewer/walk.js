@@ -27,7 +27,7 @@ addEventListener('keydown', e => { if (e.target.closest?.('dialog,input')) retur
 addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 // ---- ボタン
 const press = (a, b, on) => { $(a).setAttribute('aria-pressed', on); $(b).setAttribute('aria-pressed', !on); };
-const setNight = n => { night = n; press('m-night', 'm-day', n); if (C) { C.uni.night.value = n ? 1 : 0; C.halos.visible = n; } };
+const setNight = n => { night = n; document.body.classList.toggle('night', n); press('m-night', 'm-day', n); if (C) { C.uni.night.value = n ? 1 : 0; C.halos.visible = n; } };
 $('run').onclick = () => { run = !run; $('run').setAttribute('aria-pressed', run); };
 const place = r => { P.x = r.x; P.z = r.z; P.vx = P.vz = 0; P.yaw = tYaw = r.yaw ?? P.yaw; P.pitch = tPitch = 4; };
 const warp = async r => { $('fade').style.opacity = 1; await new Promise(k => setTimeout(k, 220)); place(r); $('fade').style.opacity = 0; };
@@ -52,7 +52,7 @@ map.addEventListener('click', e => { if (!C) return; hideTip(); if (!isBig) retu
 const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'}); renderer.outputEncoding = THREE.LinearEncoding; renderer.info.autoReset = false; view.appendChild(renderer.domElement);
 const cam = new THREE.PerspectiveCamera(68, 1, .1, 2000); cam.rotation.order = 'YXZ';
 const rt = new THREE.WebGLRenderTarget(8, 8); let Q = {pr: 2, mir: 2.6, far: 1, map: 3}, pr = Math.min(devicePixelRatio, 2), level = null; // 軽さの段階は lite.js が決める
-function setLevel(q, n) { Q = q; level = n; pr = Math.min(devicePixelRatio, q.pr); if (C) { C.uni.lite.value = n; size(); cx0 = 1e9; } }
+function setLevel(q, n) { Q = q; level = n; pr = Math.min(devicePixelRatio, q.pr); if (C) { C.uni.lite.value = n; self.PEOPLE?.level(n); size(); cx0 = 1e9; } }
 function size() { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); { const m = Q.mir || 99; rt.setSize(Math.max(8, Math.round(innerWidth * pr / m)), Math.max(8, Math.round(innerHeight * pr / m))); }; if (C) C.uni.res.value.set(innerWidth * pr, innerHeight * pr); }
 addEventListener('resize', size);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let step = 0, cx0 = 1e9, cz0 = 1e9, prev = performance.now(), n = 0, last = '';
@@ -74,7 +74,7 @@ function frame(now) {
   if (!indoor) {
   if (!Q.mir) C.uni.mirror.value = null; else if (C.uni.wet.value > .01) { C.ground.visible = false; const dr = C.drops?.visible; if (dr) C.drops.visible = false; C.uni.mirror.value = null; C.uni.mir.value = 1; C.scene.scale.y = -1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(C.scene, cam); renderer.setRenderTarget(null); C.scene.scale.y = 1; C.ground.visible = true; if (dr) C.drops.visible = true; C.uni.mirror.value = rt.texture; C.uni.mir.value = 0; } // 濡れた路面の映り込み
   renderer.render(C.scene, cam); }
-  self.WALK.after?.();
+  self.WALK.after?.(); if (!indoor && night) self.BLOOM?.(renderer, level);
   if (n % Q.map === 0 && !indoor) drawMap();
   if (n % 15 === 0) { const nm = self.WALK.where?.() || (Math.hypot(P.x + 121, P.z + 25) < 22 ? 'アリスガーデン' : C.nameAt(P.x, P.z)); if (nm !== last) $('room').textContent = last = nm; }
   requestAnimationFrame(frame);

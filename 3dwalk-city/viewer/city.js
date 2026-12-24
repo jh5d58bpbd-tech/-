@@ -18,12 +18,13 @@ vec3 skyc(vec3 d){ float u = clamp(d.y, 0., 1.);
   vec3 day = mix(vec3(.74,.84,.93), vec3(.13,.33,.72), pow(u, .50));
   day = mix(day, mix(vec3(1.25,.50,.17), vec3(.17,.20,.44), pow(u, .42)), warm * .92);
   day = mix(day, mix(vec3(.66,.69,.72), vec3(.50,.54,.59), pow(u, .6)) * mix(vec3(1.), vec3(.95,.80,.74), warm), cloud * .92);
-  vec3 ngt = mix(vec3(.105,.060,.085), vec3(.006,.010,.032), pow(u, .38)); ngt = mix(ngt, vec3(.082,.058,.082), cloud * .55);
+  vec3 ngt = mix(vec3(.050,.044,.074), vec3(.004,.006,.018), pow(u, .34)); ngt = mix(ngt, vec3(.030,.031,.045), cloud * .55);
   return mix(day, ngt, night); }
 vec3 fin(vec3 c, vec3 p){ float d = distance(p, eye); float f = 1. - exp(-pow(d * mix(.0027, .0040, night) * (1. + .9 * rain), 1.5)); if (night < .5) c *= grade();
   c = mix(c, mix(skyc(vec3(0.,.04,0.)), mix(mix(vec3(.70,.79,.87), vec3(1.0,.58,.36), warm), vec3(.62,.65,.68), cloud) * (1. - .45 * dim), .5 * (1. - night)), f);
-  c = (c*(2.51*c+.03)) / (c*(2.43*c+.59)+.14);
-  return pow(clamp(c, 0., 1.), vec3(1./2.2)); }
+  c = (c*(2.51*c+.03)) / (c*(2.43*c+.59)+.14); c = pow(clamp(c, 0., 1.), vec3(1./2.2));
+  if (night > .5) { c = mix(c, c * c * (3. - 2. * c), .42); float l = dot(c, vec3(.3,.59,.11)); c = max(vec3(0.), mix(vec3(l), c, 1.10)); c += vec3(-.004,.002,.012) * (1. - smoothstep(0., .35, l)); } // 夜は、影を深く、灯りの色を濃く
+  return c; }
 vec3 mt(sampler2D m, vec2 q, float d, float far){ return mix(texture2D(m, q).rgb, vec3(.5), smoothstep(far * .3, far, d)); } // 質感。遠くは省く
 vec3 spill(vec2 q){ vec3 g = texture2D(glow, (q - gr.xy) / gr.z).rgb; return g * g * (.55 + 2.3 * g); } // 灯りの下だけを明るく、離れると早く暗く
 uniform float mir, lite;
@@ -40,6 +41,21 @@ varying vec3 P, N; varying vec2 U; varying vec4 I, T; uniform sampler2D tall, ma
 float sunlit(vec3 p){ float s = 1.; for (int i = 1; i < 9; i++){ float t = float(i) * float(i) * .95 + .6; vec3 q = p + SUN * t;
   float h = texture2D(tall, (q.xz - gr.xy) / gr.z).r * 85.; s = min(s, 1. - smoothstep(0., 1.6, h - q.y)); } return s; }
 float edge(float x, float a, float b, float w){ return smoothstep(a-w, a+w, x) * (1. - smoothstep(b-w, b+w, x)); }
+// 窓の奥の部屋：視線を箱の中へのばして、奥の壁・棚・カウンター・客・つり下げの灯りを描く（形は増やさない）
+vec3 room(vec2 q, vec3 d, float un, float sd, float kd, float aa){
+  float H = 2.75, D = 3.3, z = max(d.z, .05), tb = D / z, tx = (d.x > 0. ? un - q.x : -q.x) / (abs(d.x) < 1e-3 ? 1e-3 : d.x), ty = (d.y > 0. ? H - q.y : -q.y) / (abs(d.y) < 1e-3 ? 1e-3 : d.y), t = min(tb, min(tx, ty)); vec3 p = vec3(q, 0.) + vec3(d.xy, z) * t, a, e = vec3(0.);
+  vec3 wood = vec3(.34,.155,.06), wall = kd < .5 ? vec3(.46,.27,.12) : kd < 1.5 ? vec3(.52,.42,.29) : vec3(.045,.12,.085);
+  if (t == tb) { a = p.y < 1.05 ? wood * (.75 + .35 * step(.12, fract(p.x * 5.))) : wall;
+    if (kd < .5) { float c = floor(p.x / .27), f = fract(p.x / .27); if (p.y > 1.72 && p.y < 2.28 && h1(vec2(c, sd)) > .25) a = mix(a, vec3(.78,.66,.44) * (.7 + .3 * step(.28, abs(f - .5))), step(abs(f - .5), .36)); if (p.y > 1.12 && p.y < 1.58) { float b = floor(p.x / .13); a = mix(vec3(.10,.05,.025), h1(vec2(b, sd + 3.)) > .5 ? vec3(.50,.23,.07) : h1(vec2(b, sd + 5.)) > .5 ? vec3(.10,.22,.12) : vec3(.62,.55,.42), step(abs(fract(p.x / .13) - .5), .33) * step(p.y, 1.24 + .28 * h1(vec2(b, sd + 9.)))); } }
+    else if (kd < 1.5) { vec2 g = vec2(p.x / 1.12 + sd, (p.y - 1.25) / .98), i = floor(g), f = fract(g); if (i.y == 0.) { float m = step(abs(f.x - .5), .36) * step(abs(f.y - .5), .40), n = step(abs(f.x - .5), .30) * step(abs(f.y - .5), .33); vec3 pc = mix(mix(vec3(.10,.22,.36), vec3(.62,.30,.12), ns(f * 5. + i.x * 9.)), vec3(.80,.66,.36), smoothstep(.55, .8, ns(f * 9. + i.x * 5.))); a = mix(a, vec3(.09,.055,.03), m); a = mix(a, pc, n); } }
+    else { float y = (p.y - 1.05) / .42, b = floor(p.x / .115), k = floor(y); a = wall; if (y > 0. && y < 3.6) { float bt = step(abs(fract(p.x / .115) - .5), .31) * step(fract(y), .50 + .34 * h1(vec2(b, k + sd))); e = vec3(1.,.62,.22) * (.95 - .55 * fract(y)); vec3 gc = h1(vec2(b * 1.3, k + sd)) > .6 ? vec3(.85,.42,.08) : h1(vec2(b, k * 3. + sd)) > .5 ? vec3(.12,.36,.18) : vec3(.60,.52,.40); e = mix(e, gc * .55, bt); e *= 1. - .85 * step(fract(y), .06); a *= 0.; } }
+  } else if (t == tx) a = (p.y < 1.05 ? wood : wall) * .62; else a = d.y > 0. ? wood * (.30 + .25 * step(.18, fract(p.z * 1.6))) : wood * .30;
+  float r2 = (p.y - 2.05) * (p.y - 2.05) + (p.z - 1.75) * (p.z - 1.75) * .7; vec3 lc = mix(vec3(1.,.55,.20), vec3(1.,.72,.42), kd * .5), c = a * lc * (.42 + 1.5 / (.55 + r2)) + e;
+  float tl = 1.75 / z; if (tl < t) { vec2 l = q + d.xy * tl; float cl = un / 4.; vec2 o = vec2((fract(l.x / cl) - .5) * cl, l.y - 2.08); float dl = length(o * vec2(1., kd < .5 ? .72 : 1.)); c += lc * (.10 / (.02 + dl * dl * 9.)) * .22; c = mix(c, lc * vec3(3.2, 2.9, 2.6), smoothstep(.105 + aa, .085, dl)); if (l.y > 2.16) c = mix(c, vec3(.02), smoothstep(.014 + aa, .0, abs(o.x))); }
+  float tc = 1.55 / z; if (tc < t) { vec2 l = q + d.xy * tc; if (l.y < 1.02) { c = wood * lc * (l.y > .95 ? 1.9 : .34 + .40 * step(.10, fract(l.x * 6.))) ; if (l.y < .95) c *= .45 + .5 * l.y; } }
+  float tp = 1.05 / z; if (tp < t) { vec2 l = q + d.xy * tp; float k = floor(l.x / .82), v = h1(vec2(k + 3., sd * 7.)); if (v > .42) { vec2 o = vec2((fract(l.x / .82) - .5) * .82 + (v - .7) * .3, l.y); float hd = length((o - vec2(0., 1.33 + .06 * v)) * vec2(1.12, .92)) - .105, bd = max(abs(o.x) - .205 + .22 * max(0., o.y - 1.02) * max(0., o.y - 1.02) * 14., max(o.y - 1.21, .55 - o.y)), st = max(abs(o.x) - .16, max(o.y - .56, .50 - o.y)), lg = max(abs(o.x) - .022, o.y - .52); vec3 cc = v > .8 ? vec3(.10,.10,.13) : v > .62 ? vec3(.22,.19,.15) : vec3(.09,.12,.17);
+      c = mix(c, vec3(.05,.03,.02), smoothstep(aa, -aa, min(st, lg))); c = mix(c, cc * lc * (.35 + .9 * smoothstep(.9, 1.25, o.y)), smoothstep(aa + .004, -aa, bd)); c = mix(c, (o.y > 1.36 + .06 * v ? vec3(.045,.03,.022) : vec3(.40,.22,.13)) * lc * 1.1, smoothstep(aa + .004, -aa, hd)); } }
+  return c; }
 void main(){
   float r = floor(I.x * 100. + .5) * .01 + .0037, H = I.y, k = floor(I.z + .5), ty = -1., busy = I.w, st = fract(r * 7.31), y = P.y;
   if (k > 9.5) { ty = k - 10.; k = 2.; }
@@ -83,7 +99,8 @@ void main(){
       a = mix(a, vec3(.10,.09,.09), ty > -.5 ? .12 : .55);
       float near_ = 1. - smoothstep(.02, .12, aa), joi = max(edge(fract(y * 7.), .0, .12, aa * 7.), edge(fract(U.x * 3.2 + .5 * floor(y * 7.)), .0, .06, aa * 3.2)); // 腰壁のれんが
       if (y < .8) { float bk = step(y, .78) * (1. - open) * step(.45, h1(vec2(r * 61., 2.))); vec3 bc = h1(vec2(r * 17., 4.)) > .5 ? vec3(.30,.13,.09) : vec3(.17,.16,.155); a = mix(a, bc * (.8 + .3 * h1(floor(vec2(U.x * 3.2 + .5 * floor(y * 7.), y * 7.)))) * (1. - .45 * joi * near_), bk); a0 = mix(a0, a, bk); }
-      vec3 warm = mix(vec3(1.,.58,.24), vec3(1.,.86,.66), h1(vec2(i, r)));
+      vec3 warm = mix(vec3(1.,.50,.17), vec3(1.,.70,.40), h1(vec2(i, r))), inn; float kd = t < .42 ? 0. : floor(h1(vec2(i + 2., r * 43.)) * 2.999);
+      { vec3 Tn = normalize(vec3(N.z, 0., -N.x)); float sg = dot(Tn, dFdx(P)) * dFdx(U.x) + dot(Tn, dFdy(P)) * dFdy(U.x); Tn *= sg < 0. ? -1. : 1.; vec3 vd = normalize(P - eye); inn = mir > .5 || D0 > 60. || lite > 2.5 ? warm * (.16 + .34 * smoothstep(.3, 2.4, y)) : room(vec2(x, y), vec3(dot(vd, Tn), vd.y, abs(dot(vd, N))), un, i * 1.7 + r * 9., kd, min(aa, .05)); }
       if (ty > 5.5){ // 車庫・駐車場の開口
         float o = edge(y, .05, 2.5, aa) * (1. - edge(x, 0., .28, aa)); a = mix(a0, vec3(.035,.036,.04) * (1. + 2. * smoothstep(1.2, 0., y)), o); em = vec3(.85,.93,1.) * o * .10 * smoothstep(1.4, 2.5, y);
       } else if (ty > 4.5){ // コンビニ
@@ -97,17 +114,15 @@ void main(){
         float lat = step(.45, fract(x * 6.)); lat = mix(lat, .55, smoothstep(.04, .15, aa));
         float nor = edge(x, 1.5, 3.1, aa) * edge(y, 1.75, 2.5, aa) * (1. - edge(fract((x-1.5) / .4), .0, .05, .02));
         vec3 nc = h1(vec2(i, 3.)) > .5 ? vec3(.018,.03,.10) : vec3(.24,.022,.018);
-        a = mix(a, vec3(.19,.115,.07) * (.5 + .5 * lat), open); em = warm * open * (1. - lat) * .50;
-        float sl = edge(x, 3.18, 4.2, aa) * edge(y, .08, 1.72, aa), pn = edge(fract((x - 3.18) / .34), .1, .9, .06) * edge(fract(y / .58), .06, .94, .05); em = mix(em, warm * pn * .62 * (.6 + .4 * y / 1.7), sl); a = mix(a, vec3(.13,.075,.045), sl * (1. - pn)); // 引き戸の障子
+        a = mix(a, vec3(.19,.115,.07) * (.5 + .5 * lat), open); em = inn * open * (1. - lat) * .85;
+        float sl = edge(x, 3.18, 4.2, aa) * edge(y, .08, 1.72, aa), pn = edge(fract((x - 3.18) / .34), .1, .9, .06) * edge(fract(y / .58), .06, .94, .05); em = mix(em, warm * pn * .34 * (.6 + .4 * y / 1.7), sl); a = mix(a, vec3(.13,.075,.045), sl * (1. - pn)); // 引き戸の障子
         float pli = step(y, .34) * open; a = mix(a, vec3(.26,.255,.24) * (.7 + .5 * ns(vec2(U.x * 3., y * 5.))), pli); em *= 1. - pli; em *= 1. + .5 * edge(y, 2.3, 2.72, .1);
         a = mix(a, nc * (.8 + .35 * sin(x * 40.) * near_), nor); em = mix(em, nc * 1.3, nor); a *= 1. - .3 * edge(y, 2.66, 2.8, aa) * open;
       } else if (t < .78){ // ガラスの店先
         float fr = edge(fract(x / 1.37), .0, .045, aa * .5); float sh = .55 + .45 * ns(vec2(x * 2.3, y * 3.) + i * 9.);
-        a = mix(a, vec3(.06,.06,.07), open); em = warm * open * (1. - fr) * sh * sh * (.20 + .62 * smoothstep(.2, 2.6, y)) * (1. - .75 * edge(y, .1, .5 + .9 * h1(floor(vec2(x * 1.6, i))), .03)); glass = open * .7;
-        vec2 pc = vec2(floor(x / .62), floor((y - .7) / .8)), pf = vec2(fract(x / .62) * .62, fract((y - .7) / .8) * .8); float ph = h1(pc + i * 3. + r * 19.), po = step(.70, ph) * edge(pf.x, .1, .1 + .30 + .12 * h1(pc + 2.), aa) * edge(pf.y, .12, .62, aa) * edge(y, .72, 2.25, aa) * open; vec3 pk = ph > .92 ? vec3(.62,.07,.05) : ph > .84 ? vec3(.80,.62,.12) : vec3(.74,.70,.62); // ガラスの張り紙（文字は入れない）
+        a = mix(a, vec3(.06,.06,.07), open); em = inn * open * (1. - fr); glass = open * .7;
+        vec2 pc = vec2(floor(x / .62), floor((y - .7) / .8)), pf = vec2(fract(x / .62) * .62, fract((y - .7) / .8) * .8); float ph = h1(pc + i * 3. + r * 19.), po = step(.86, ph) * edge(pf.x, .1, .1 + .30 + .12 * h1(pc + 2.), aa) * edge(pf.y, .12, .62, aa) * edge(y, .72, 2.25, aa) * open; vec3 pk = ph > .96 ? vec3(.50,.06,.04) : vec3(.62,.54,.42); // ガラスの張り紙（文字は入れない）
         a = mix(a, pk * (1. - .4 * step(.5, fract(pf.y * 11.)) * near_ * edge(pf.y, .2, .5, aa)), po); em = mix(em, pk * warm * .22, po); glass *= 1. - po;
-        float pe = length(vec2(fract(x / 1.05) * 1.05 - .52, (y - 2.18) * 1.15)); em += warm * open * (1. - fr) * (1. - po) * (1.5 * smoothstep(.105, .07, pe) + .22 * exp(-7. * pe)); // つり下げの灯り
-        float co = edge(y, .1, 1.02, aa) * step(.35, h1(vec2(i, r * 7.))) * (1. - fr); em *= 1. - .72 * co * (1. - po); a = mix(a, vec3(.12,.075,.045), co * open * (1. - po) * .6); // カウンター
         float hd = edge(x, 2.36, 2.40, aa) * edge(y, .8, 1.4, aa); a = mix(a, vec3(.5,.5,.48), hd); float top_ = edge(y, 2.32, 2.38, aa) * open; a = mix(a, vec3(.05), top_); em *= 1. - top_ - hd * .8;
       } else { // バーの扉
         float d = edge(x, 1.7, 2.7, aa) * edge(y, .05, 2.2, aa), ln = edge(length(vec2(x - 3.2, y - 1.95)), -1., .13, aa);
@@ -127,9 +142,9 @@ void main(){
     vec3 R = reflect(V, N); vec3 sk = mix(vec3(.30,.29,.27) * (.5 + .7 * ns(R.xz * 7. + y * .3)), skyc(vec3(R.x, abs(R.y), R.z)), smoothstep(.02, .38, R.y + y * .012)); // 向かいの建物と空の映り込み
     c += glass * sk * (.13 + .6 * pow(1. - abs(dot(V, N)), 3.));
   } else {
-    vec3 L = spill(P.xz + N.xz * 2.2) * exp(-max(y - 2.2, 0.) / 3.8) * .62;
-    c = a * (vec3(.026,.029,.052) + L) + em * (y < 3.9 ? 1.45 : 1.15);
-    c += glass * (1. - step(.02, em.r)) * vec3(.012,.013,.03);
+    vec3 L = spill(P.xz + N.xz * 2.2) * exp(-max(y - 2.0, 0.) / 3.0) * .36;
+    c = a * (vec3(.014,.017,.031) + L) + em * (y < 3.9 ? 1.25 : .80);
+    c += glass * (1. - step(.02, em.r)) * vec3(.010,.013,.026); if (wet > .3 && k < 2.5) c += spill(P.xz + N.xz * 3.5) * pow(1. - abs(dot(V, N)), 3.) * .16 * wet * exp(-y / 4.); // ぬれた壁のつや
   }
   gl_FragColor = vec4(fin(c, P), 1.);
 }`;
@@ -151,30 +166,30 @@ void main(){
   if (night < .5){
     float sh = 1.; if (inside && lite > 1.5) sh = texture2D(shade, t).r; else if (inside) { sh = 0.; for (int i = 0; i < 5; i++) { vec2 o = i == 0 ? vec2(0.) : i == 1 ? vec2(1.,.4) : i == 2 ? vec2(-.4,1.) : i == 3 ? vec2(-1.,-.4) : vec2(.4,-1.); sh += texture2D(shade, t + o * .55 / gr.z).r * .2; } } // 影の縁をやわらかく
     a *= 1. - .45 * wet; c = a * (vec3(.33,.38,.47) * (1. + 1.15 * cloud) * (inside ? 1. - .4 * texture2D(tall, t).g : 1.) + vec3(1.18,1.05,.86) * sh * (1. - .92 * cloud));
-  } else c = a * (vec3(.022,.024,.042) + (inside ? spill(q) : vec3(.02)) * mix(1.45, 1.15, wet));
+  } else c = a * (vec3(.014,.017,.030) + (inside ? spill(q) : vec3(.02)) * mix(1.05, .40, wet)) * mix(1., .78, wet);
   if (wet > .01){
     float pud = smoothstep(.30, .72, ns(q * .22 + 4.) * .65 + ns(q * .9) * .35); // 水たまりのむら
-    vec2 uv = gl_FragCoord.xy / res; float rough = mix(.020, .004, pud);
-    vec2 j = (vec2(ns(q * 24.), ns(q * 24. + 31.)) - .5 + (m1.rg - .5) * .8 * (1. - pud)) * rough;
+    vec2 uv = gl_FragCoord.xy / res; float rough = mix(.030, .005, pud), nr = smoothstep(15., 3., d); // 近くは、骨材の一粒ずつが光を拾う
+    vec2 j = (vec2(ns(q * 24.), ns(q * 24. + 31.)) - .5 + (m1.rg - .5) * .8 * (1. - pud)) * rough * vec2(.6, 1.); { vec2 gc = floor(q * 62.); j += (vec2(h1(gc), h1(gc + 7.7)) - .5) * vec2(.030, .085) * (1. - pud * .85) * nr; }
     if (rain > .02 && d < 22.) for (int i = 0; i < 2; i++){ vec2 g = q * (2.1 + float(i) * 1.3) + float(i) * 7.3, id = floor(g); float ph = tm * 1.5 + h1(id) * 9., t0 = fract(ph); vec2 o = fract(g) - .3 - .4 * vec2(h1(id + floor(ph)), h1(id + 5. + floor(ph))); float r = length(o); j += o / max(r, .02) * sin((r - t0 * .3) * 60.) * smoothstep(.07, 0., abs(r - t0 * .3)) * (1. - t0) * .02 * rain * (1. - d / 22.); } // 雨粒の輪
     vec3 m = vec3(0.); if (lite > 2.5) { vec2 g = q + normalize(V.xz) * (3. + 5. * ns(q * .7)) + j * 60.; m = spill(g) * 3.4; } // いちばん軽い時は、近くの灯りの色だけをにじませる
     else if (lite > 1.5) { for (int i = 0; i < 3; i++){ vec3 e = texture2D(mirror, uv + j + vec2(0., (float(i) - 1.) * rough * 1.8)).rgb; m += 2. * pow(e, vec3(2.2)); } }
-    else for (int i = 0; i < 6; i++){ float o = (float(i) - 2.5) * rough * .9; vec3 e = texture2D(mirror, uv + j + vec2(0., o)).rgb; m += pow(e, vec3(2.2)); }
-    float fr = .05 + .95 * pow(1. - abs(V.y), 4.);
-    c += m / 6. * mix(.22, .80, pud) * fr * wet * mix(.85, 1., night);
+    else for (int i = 0; i < 6; i++){ float o = (float(i) - 2.5) * rough * .9; vec3 e = pow(texture2D(mirror, uv + j + vec2(0., o * 1.9)).rgb, vec3(2.2)); m += e * (1. + 1.6 * night * dot(e, vec3(.3,.5,.2))); }
+    float fr = mix(.05, .10, night) + mix(.95, .90, night) * pow(1. - abs(V.y), mix(4., 3., night));
+    c += m / 6. * mix(mix(.22, .46, night), .92, pud) * fr * wet * mix(.85, 1.12, night);
   }
   gl_FragColor = vec4(fin(c, P), 1.);
 }`;
 const SIGN_F = GLSL + `varying vec3 P, N; varying vec2 U; uniform sampler2D atlas;
 void main(){ vec4 t = texture2D(atlas, U); vec3 a = pow(t.rgb, vec3(2.2)), c;
-  if (night < .5) c = a * (vec3(.46,.51,.60) * (1. + .5 * cloud) + vec3(1.05,.95,.78) * sunl(N) * gsh(P, N)) + a * 2. * dim; else c = a * 1.9 + a * a * 1.5; // 夜は看板をいちばん明るく
+  if (night < .5) c = a * (vec3(.46,.51,.60) * (1. + .5 * cloud) + vec3(1.05,.95,.78) * sunl(N) * gsh(P, N)) + a * 2. * dim; else { float l = dot(a, vec3(.3,.59,.11)); c = a * mix(1.15, .78, smoothstep(.35, .8, l)) + a * a * 1.7; } // 夜は看板をいちばん明るく。白い板は、まぶしくなりすぎないようにする
   gl_FragColor = vec4(fin(c, P), 1.); }`;
 const PROP_V = `attribute vec3 color; attribute float lum; varying vec3 P, N, C; varying float E;
 void main(){ P = position; N = normal; C = color; E = lum; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 const PROP_F = GLSL + `varying vec3 P, N, C; varying float E;
 void main(){ vec3 a = C * (E < -.5 ? .65 + .7 * ns(P.xz * 5. + P.y * 6.) : 1.), c;
   if (night < .5) c = a * (vec3(.32,.37,.46) * (.8 + .2 * N.y) * (1. + .7 * cloud) + vec3(1.55,1.38,1.12) * sunl(N) * gsh(P, N)) + a * max(E, 0.) * (.3 + 3. * dim);
-  else c = a * (vec3(.018,.021,.040) + spill(P.xz) * exp(-max(P.y - 2.5, 0.) / 4.5) * 1.1) + a * max(E, 0.) * 2.6;
+  else { vec3 V = normalize(P - eye); c = a * (vec3(.013,.016,.030) + spill(P.xz + N.xz * 1.2) * exp(-max(P.y - 2.5, 0.) / 4.) * .85) + a * max(E, 0.) * 2.4 + wet * pow(1. - abs(dot(V, N)), 3.) * spill(P.xz) * .10; }
   gl_FragColor = vec4(fin(c, P), 1.); }`;
 
 function canvas(n, m = n) { const c = document.createElement('canvas'); c.width = n; c.height = m; return [c, c.getContext('2d', {willReadFrequently: false})]; }
@@ -186,7 +201,8 @@ function tex(c, mip = true) {
 }
 
 // ---- 看板の絵（すべて一般名詞の架空の看板）
-const INK = [['#f6efe0', '#1a1512'], ['#c2261c', '#fff3dc'], ['#12275a', '#f4ead2'], ['#111114', '#ffd9a0'], ['#e9b23a', '#231510'], ['#ece9e2', '#b3201a'], ['#b8202a', '#fff'], ['#1f6b4c', '#f2f7ec']];
+const INK = [['#f0d9ae', '#25100a'], ['#b3181c', '#fff0d8'], ['#0b1028', '#8fd4ff'], ['#111114', '#ffcf8a'], ['#170d1e', '#ff74c0'], ['#efe2cc', '#a3201a'], ['#1c0a10', '#ff5f58'], ['#0b1f1c', '#8ff0cf']];
+const luma = h => { const n = parseInt(h.slice(1).length < 6 ? h.slice(1).replace(/./g, '$&$&') : h.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; }, glowOf = (a, b) => luma(a) < .16 ? b : a; // 光って見える色（暗い板なら、字の色）
 // 壁の写真が無い東側の色。動画の流川・薬研堀通りから拾った割合（ベージュ・白灰・灰・茶・赤れんが・墨）
 const STREETC = [[.40,.36,.29,.30], [.40,.36,.29,.62], [.52,.51,.48,.20], [.52,.51,.48,.30], [.25,.25,.245,.62], [.25,.25,.245,.20], [.20,.15,.115,.50], [.37,.16,.095,.50], [.055,.057,.063,.80], [.46,.37,.30,.24]];
 const FACE = ['"Dela Gothic One"', '"Yuji Boku"', '"Zen Old Mincho"'];
@@ -194,6 +210,8 @@ const TALL = ['焼鳥', 'お好み焼', '小料理', '炉端焼', 'スナック'
 const WIDE = ['大衆酒場', 'BAR', '焼鳥', '小料理', 'スナック', '鮨', 'COCKTAIL', '炭火焼', 'おばんざい', 'WINE', '喫茶', '麺処', '居酒屋', 'MUSIC', '酒と肴', '串揚げ', 'DINING', '餃子', '個室', '日本酒', 'CLUB', '牡蠣', '鍋', 'COFFEE', '立呑み', 'DARTS', '鉄板焼', '寿司', 'LOUNGE', 'ビール', '焼肉', '定食'];
 const LONG = ['大衆酒場', 'お好み焼', '焼鳥と日本酒', '喫茶室', '炭火焼肉', '海鮮市場', '酒と肴', 'CRAFT BEER', '麺処', '小料理', '串揚げ酒場', '鉄板焼', 'WINE & DINING', '餃子酒場', 'おでん', 'COFFEE STAND'];
 const STREET = ['アリスガーデン', '流川通り', '薬研堀通り', 'えびす通り', '中央通り', '並木通り', '本通り', '新天地公園'];
+// 暗い板の字は、管が光っているように、にじみを重ねる
+const glowText = (g, ink, r) => { if (luma(ink[0]) > .16) return; g.shadowColor = ink[1]; g.shadowBlur = r; const f0 = g.fillText; g.fillText = function (...a) { f0.apply(g, a); g.shadowBlur = r * .4; f0.apply(g, a); g.save(); g.globalAlpha = .45; g.fillStyle = '#fff'; g.shadowBlur = 0; f0.apply(g, a); g.restore(); g.shadowBlur = r; }; }, glowEnd = g => { delete g.fillText; g.shadowBlur = 0; g.shadowColor = 'transparent'; };
 function atlas() {
   const [c, g] = canvas(2048), at = {tall: [], panel: [], long: [], street: []};
   g.fillStyle = '#17171a'; g.fillRect(0, 0, 2048, 2048); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -202,10 +220,10 @@ function atlas() {
     const gl = g.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, Math.max(w, h) * .6); gl.addColorStop(0, 'rgba(255,255,255,.20)'); gl.addColorStop(1, 'rgba(0,0,0,.28)');
     g.fillStyle = gl; g.fillRect(x + 2, y + 2, w - 4, h - 4);
     if (i % 3 === 0) { g.strokeStyle = ink[1]; g.lineWidth = 3; g.strokeRect(x + 11, y + 11, w - 22, h - 22); }
-    g.fillStyle = ink[1]; const f = FACE[i % 3];
+    g.fillStyle = ink[1]; const f = FACE[i % 3]; glowText(g, ink, vert ? 26 : 16);
     if (vert) { const s = Math.min(w * .74, h * .86 / txt.length); g.font = `${s}px ${f},serif`; [...txt].forEach((ch, k) => { const cy = y + h / 2 + (k - (txt.length - 1) / 2) * s * 1.06; if (ch === 'ー') { g.save(); g.translate(x + w / 2, cy); g.rotate(Math.PI / 2); g.scale(1, -1); g.fillText(ch, 0, 0); g.restore(); } else g.fillText(ch, x + w / 2, cy); }); }
     else { let s = h * .62; g.font = `${s}px ${f},serif`; s *= Math.min(1, (w - 34) / g.measureText(txt).width); g.font = `${s}px ${f},serif`; g.fillText(txt, x + w / 2, y + h / 2 + s * .04); }
-    list.push({u: [x + 3, y + 3, x + w - 3, y + h - 3].map(v => v / 2048), c: ink[0], a: w / h});
+    glowEnd(g); list.push({u: [x + 3, y + 3, x + w - 3, y + h - 3].map(v => v / 2048), c: ink[0], g: glowOf(...ink), a: w / h});
   };
   TALL.forEach((t, i) => put(at.tall, i * 128, 0, 128, 640, INK[(i * 5) % 8], t, i, true));
   WIDE.forEach((t, i) => put(at.panel, i % 8 * 256, 640 + (i >> 3) * 128, 256, 128, INK[(i * 3 + (i >> 3)) % 8], t, i));
@@ -215,14 +233,16 @@ function atlas() {
 }
 
 // 店の表（shops.json）にある屋号の看板。横長 290x72 を1段7枚、縦長 86x480 は下の段
+// 明るい板の半分ほどは、同じ色の光る字に置きかえる（黒い板＋板だった色の字）
+const SW = (t, bg, fg) => { const l = luma(bg), v = hash(t.length * 5.7 + t.charCodeAt(0) * .31 + t.charCodeAt(t.length - 1) * .17); if (l < .16) return [bg, fg]; if (v < (l > .75 ? .62 : l > .45 ? .55 : .34)) { const c = new THREE.Color(l > .8 ? pickN(v * 7) : bg), h = {}; c.getHSL(h); c.setHSL(h.h, Math.min(1, h.s * 1.15), Math.max(.66, h.l)); return ['#101116', '#' + c.getHexString()]; } if (l > .75) return ['#efe0c6', fg]; return [bg, fg]; }, pickN = v => ['#ffcf8a', '#ff74c0', '#8fd4ff', '#ff6a5a', '#ffe6c0'][Math.floor(v * 5) % 5];
 function shopAtlas(list) {
   const [c, g] = canvas(2048), M = new Map(); let a = 0, b = 0;
   g.fillStyle = '#17171a'; g.fillRect(0, 0, 2048, 2048); g.textAlign = 'center'; g.textBaseline = 'middle';
-  const get = (t, bg, fg, v) => { const key = [t, bg, fg, v].join('|'); if (M.has(key)) return M.get(key); const w = v ? 86 : 290, h = v ? 480 : 72, x = v ? 32 + b * 87 : a % 7 * 292, y = v ? 1567 : Math.floor(a / 7) * 73; if (v ? ++b > 23 : ++a > 147) { console.error('看板の置き場が足りない', t); return null; }
-    g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = fg; const f = FACE[Math.floor(hash(t.length * 3.3 + t.charCodeAt(0)) * 3)], T_ = [...t];
+  const get = (t, b0, f0, v) => { const [bg, fg] = SW(t, b0, f0); const key = [t, bg, fg, v].join('|'); if (M.has(key)) return M.get(key); const w = v ? 86 : 290, h = v ? 480 : 72, x = v ? 32 + b * 87 : a % 7 * 292, y = v ? 1567 : Math.floor(a / 7) * 73; if (v ? ++b > 23 : ++a > 147) { console.error('看板の置き場が足りない', t); return null; }
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h); { const q = g.createLinearGradient(x, y, x, y + h); q.addColorStop(0, 'rgba(0,0,0,.22)'); q.addColorStop(.5, 'rgba(255,255,255,.10)'); q.addColorStop(1, 'rgba(0,0,0,.30)'); g.fillStyle = q; g.fillRect(x, y, w, h); } g.fillStyle = fg; glowText(g, [bg, fg], v ? 16 : 11); const f = FACE[Math.floor(hash(t.length * 3.3 + t.charCodeAt(0)) * 3)], T_ = [...t];
     if (v) { const s = Math.min(w * .78, h * .88 / T_.length); T_.forEach((ch, k) => { const cy = y + h / 2 + (k - (T_.length - 1) / 2) * s * 1.05; g.font = `${s}px ${f},serif`; if (ch === 'ー') { g.save(); g.translate(x + w / 2, cy); g.rotate(Math.PI / 2); g.scale(1, -1); g.fillText(ch, 0, 0); g.restore(); } else g.fillText(ch, x + w / 2, cy, w * .92); }); }
     else { let s = h * .66; g.font = `${s}px ${f},serif`; s *= Math.min(1, (w - 26) / g.measureText(t).width); g.font = `${s}px ${f},serif`; g.fillText(t, x + w / 2, y + h / 2 + s * .04); }
-    const r = {u: [x + 1, y + 1, x + w - 1, y + h - 1].map(q => q / 2048), c: bg, a: w / h}; M.set(key, r); return r; };
+    glowEnd(g); g.restore(); const r = {u: [x + 1, y + 1, x + w - 1, y + h - 1].map(q => q / 2048), c: bg, g: glowOf(bg, fg), a: w / h}; M.set(key, r); return r; };
   for (const s of list) { if (s.f) s.F = get(s.n, ...s.f); if (s.t) s.T = get(...s.t, 1); if (s.bb) s.B = get(...s.bb); }
   return {tex: tex(c), arch: get('東胡通り', '#f4f1ea', '#c43a55'), gate: get('お好み横丁', '#20272a', '#ff5a3c')};
 }
@@ -291,7 +311,7 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
 
   // ---- 夜の明かりの絵
   const [lc, lg] = canvas(1024); lg.fillStyle = '#000'; lg.fillRect(0, 0, 1024, 1024); world(lg, 1024); lg.globalCompositeOperation = 'lighter';
-  const halo = []; // 光のにじみ
+  const halo = [], fronts = []; // 光のにじみ／道に面した店先（scene.js が小物を置く）
   const pool = (x, z, r, col, a) => { const g = lg.createRadialGradient(x, z, 0, x, z, r); g.addColorStop(0, col); g.addColorStop(.35, col + '70'); g.addColorStop(1, col + '00'); lg.globalAlpha = a; lg.fillStyle = g; lg.fillRect(x - r, z - r, 2 * r, 2 * r); };
 
   // ---- 建物
@@ -326,15 +346,16 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
         if (!b.w) wallQuad(x0, z0, x1, z1, y0, b.h, nx, nz, [r, b.h, k, bz], u0); u0 += L + 1.3;
         if (k !== 2 || y0 > 2.3) continue;
         if (shopOn(x0, z0, x1, z1)) continue;
+        if (L > 2.4) fronts.push([x0, z0, dx, dz, nx, nz, L, q.r.ped ? 1 : 0]);
         const s = hash(bi * 7.7 + i), bb = Math.max(bz, q.r.ped ? .7 : 0);
         for (let t = 2.3; t < L; t += 4.6) if (hash(bi + i * 3.1 + t) < .3 + .65 * bb) pool(x0 + dx * t + nx * 1.4, z0 + dz * t + nz * 1.4, 6.5, hash(t + bi) > .3 ? '#ffb068' : '#ffe2b8', .20 + .22 * bb);
         for (let t = 1.2, g = 0; t < L - 1 && !q.r.ped; t += 3.1, g++) { const v = hash(bi * 9.1 + i * 2.3 + g); if (v < .10) deco.push([v < .055 ? 0 : 1, x0 + dx * t + nx * .75, z0 + dz * t + nz * .75, Math.atan2(nx, nz), v * 100]); else if (v > .10 && v < .15) deco.push([3, x0 + dx * t + nx * .5, z0 + dz * t + nz * .5, Math.atan2(nx, nz), v * 100]); else if (v > .15 && v < .15 + .10 * bb) deco.push([4, x0 + dx * t + nx * 1.05, z0 + dz * t + nz * 1.05, Math.atan2(nx, nz), v * 100]); else if (v > .3 && v < .3 + .11 * bb) deco.push([5, x0 + dx * t, z0 + dz * t, Math.atan2(nx, nz), v * 100]); else if (v > .5 && v < .512) deco.push([6, x0 + dx * t + nx * .5, z0 + dz * t + nz * .5, Math.atan2(nx, nz), v * 100]); else if (v > .93 && q.r.w < 6 && !q.r.n) deco.push([2, x0 + dx * t + nx * .5, z0 + dz * t + nz * .5, 0, v]); }
         if (L > 2.6 && L < 30 && hash(bi * 3.3 + i) < .3 + .6 * bb) { // 店先の横看板
-          const nn = Math.max(1, Math.min(4, Math.round(L / 6))); for (let n = 0; n < nn; n++) { const S_ = at.long[Math.floor(hash(bi * 1.7 + i + n * 5) * 16)], w = Math.min(L / nn - .5, 3.6), t = L * (n + .5) / nn, px = x0 + dx * t, pz = z0 + dz * t; board(px + nx * .14, 3.3, pz + nz * .14, nx, nz, w, w / S_.a, .2, S_.u); pool(px + nx * 1.6, pz + nz * 1.6, 5, S_.c, .22); } }
+          const nn = Math.max(1, Math.min(4, Math.round(L / 6))); for (let n = 0; n < nn; n++) { const S_ = at.long[Math.floor(hash(bi * 1.7 + i + n * 5) * 16)], w = Math.min(L / nn - .5, 3.6), t = L * (n + .5) / nn, px = x0 + dx * t, pz = z0 + dz * t; board(px + nx * .14, 3.3, pz + nz * .14, nx, nz, w, w / S_.a, .2, S_.u); pool(px + nx * 1.6, pz + nz * 1.6, 5, S_.g, .22); } }
         if (L > 3 && s < .22 + .72 * bb && b.h > 8) { // 袖看板（ビルの縦の看板）
           const e = hash(bi + 9) > .5 ? .45 : L - .45, px = x0 + dx * e, pz = z0 + dz * e, w = 1.05, out_ = .2 + w / 2, ax = px + nx * out_, az = pz + nz * out_;
-          if (hash(bi * 2.9) < .36) { const S_ = at.tall[Math.floor(hash(bi * 5.1) * 16)], h = Math.min(b.h - 5, 5.2); if (h > 2.4) { board(ax, 4.3 + h / 2, az, dx, dz, Math.min(w, h / 5 * 1.0), h, .22, S_.u); pool(ax, az, 9, S_.c, .34); halo.push(ax, 4.3 + h / 2, az, S_.c, 5.5); } }
-          else { const n = Math.min(9, Math.floor((b.h - 4.8) / .62)); let c0 = null; for (let m = 0; m < n; m++) { const S_ = at.panel[Math.floor(hash(bi * 3.7 + m * 1.9) * 32)]; board(ax, 4.5 + m * .60, az, dx, dz, w, .54, .2, S_.u); if (m % 3 === 1) { pool(ax, az, 8, S_.c, .2); c0 = S_.c; } } if (c0) halo.push(ax, 4.5 + n * .3, az, c0, 5); } }
+          if (hash(bi * 2.9) < .36) { const S_ = at.tall[Math.floor(hash(bi * 5.1) * 16)], h = Math.min(b.h - 5, 5.2); if (h > 2.4) { board(ax, 4.3 + h / 2, az, dx, dz, Math.min(w, h / 5 * 1.0), h, .22, S_.u); pool(ax, az, 9, S_.g, .34); halo.push(ax, 4.3 + h / 2, az, S_.g, 5.5); } }
+          else { const n = Math.min(9, Math.floor((b.h - 4.8) / .62)); let c0 = null; for (let m = 0; m < n; m++) { const S_ = at.panel[Math.floor(hash(bi * 3.7 + m * 1.9) * 32)]; board(ax, 4.5 + m * .60, az, dx, dz, w, .54, .2, S_.u); if (m % 3 === 1) { pool(ax, az, 8, S_.g, .2); c0 = S_.g; } } if (c0) halo.push(ax, 4.5 + n * .3, az, c0, 5); } }
       } });
     if (!b.roof && !b.f && area > 70 && b.h > 11) { const c = [0, 0]; for (let i = 0; i < a.length; i += 2) { c[0] += a[i] * 2 / a.length; c[1] += a[i + 1] * 2 / a.length; } // 塔屋
       const w = Math.min(3, Math.sqrt(area) * .22), an = Math.atan2(a[3] - a[1], a[2] - a[0]), C = Math.cos(an) * w, Z = Math.sin(an) * w, q4 = [c[0] - C + Z, c[1] - Z - C, c[0] + C + Z, c[1] + Z - C, c[0] + C - Z, c[1] + Z + C, c[0] - C - Z, c[1] - Z + C], T = b.h + 2.4 + r;
@@ -369,22 +390,22 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
       if (s.k < 1) { at_(0, 1.08, .1, w - .08, 2.1, .06, '#5a4030'); at_(w / 2 - .17, 1.05, .16, .04, .3, .06, '#c9a24a', .15); } else if (s.k < 3 || s.k === 5) { at_(0, 1.08, .11, .05, 2.1, .06, fr); at_(-.1, 1.05, .16, .03, .5, .05, '#b9bcc0', .1); }
       at_(0, .03, .22, w, .05, .1, '#ffb45c', .55); const [px, pz] = P_(td + w / 2 + .27, .13); add(new THREE.CylinderGeometry(.15, .15, .05, 20).rotateX(Math.PI / 2), M4(px, 1.5, pz, an), '#3a2a18'); add(new THREE.CylinderGeometry(.105, .105, .07, 20).rotateX(Math.PI / 2), M4(px, 1.5, pz, an), '#ffb03a', .7); pool(...P_(td, .8), 3, '#ffb068', .35); }
     const [mx, mz] = P_(L / 2, 0); GG = G2;
-    if (s.F) { bx(mx + nx * .1, 3.4, mz + nz * .1, L, .8, .2, an, s.f[0], .25); const w = Math.min(L - .3, 3.1), n = L > 11 ? 2 : 1; for (let i = 0; i < n; i++) { const [px, pz] = P_(L * (i + .5) / n, .215); face(px, 3.4, pz, nx, nz, w, w / s.F.a, s.F.u); } }
+    if (s.F) { bx(mx + nx * .1, 3.4, mz + nz * .1, L, .8, .2, an, s.F.c, luma(s.F.c) < .16 ? 0 : .16); const w = Math.min(L - .3, 3.1), n = L > 11 ? 2 : 1; for (let i = 0; i < n; i++) { const [px, pz] = P_(L * (i + .5) / n, .215); face(px, 3.4, pz, nx, nz, w, w / s.F.a, s.F.u); } }
     if (s.F) { const w = s.f[0]; bx(mx + nx * .14, 3.83, mz + nz * .14, L, .06, .3, an, '#2b2a2c', 0); bx(mx + nx * .14, 2.98, mz + nz * .14, L, .05, .3, an, '#2b2a2c', 0); // 看板の縁
       if (si % 3 !== 1) for (let i = 0, n = Math.max(1, Math.min(4, Math.round(L / 2.4))); i < n; i++) { const [px, pz] = P_(L * (i + .5) / n, 0); bx(px, 4.02, pz, .035, .035, .62, an, '#1d1d1f', 0, 0, .36); bx(px, 3.98, pz, .16, .09, .17, an, '#1d1d1f', 0, 0, .66); bx(px, 3.93, pz, .12, .02, .13, an, '#fff0d4', 1.5, 0, .66); } } // 首の曲がった灯り
     if (s.k !== 5 && s.k !== 6 && si % 5 < 2 && !(D_ && Math.abs(td - .6) < 1.6)) { const [px, pz] = P_(.6, .62), l = byInk[(si * 5) % 8], S_ = l[si % l.length]; if (!blocked(px, pz)) { bx(px, .62, pz, .5, 1.12, .24, an, '#d9d6cc', .12); GG = G; face(px + nx * .125, .86, pz + nz * .125, nx, nz, .46, .23, S_.u); GG = G2; bx(px, .5, pz, .4, .36, .25, an, '#f6efe0', .3); bx(px, .05, pz, .54, .08, .3, an, '#2b2a2c', 0); pool(...P_(.6, 1.1), 2.4, '#ffe2b8', .3); } } // 置き看板
     if (D_ && s.k !== 5) { const t = td - [1, 1.6, 1.1, 1.05, 1.05, 1.9, 1][s.k] / 2 - .34; if (t > .2) { const [px, pz] = P_(t, .11); bx(px, 1.35, pz, .36, .52, .05, an, '#3a2a18', 0); bx(px, 1.35, pz, .30, .45, .07, an, '#f3ead6', .45); for (let j = 0; j < 4; j++) bx(px, 1.49 - j * .09, pz, .2, .018, .08, an, '#6b5a48', 0); bx(px, 1.66, pz, .3, .04, .13, an, '#1d1d1f', 0, 0, .04); } } // お品書き（文字は入れない）
-    if (s.T) { const e = .5, h = s.t[0].length < 3 ? 2.2 : 3.6, [px, pz] = P_(e, .75); board(px, 4.2 + h / 2, pz, dx, dz, h / 5, h, .2, s.T.u); pool(px, pz, 8, s.t[1], .3); halo.push(px, 4.2 + h / 2, pz, s.t[1], 4); }
+    if (s.T) { const e = .5, h = s.t[0].length < 3 ? 2.2 : 3.6, [px, pz] = P_(e, .75); board(px, 4.2 + h / 2, pz, dx, dz, h / 5, h, .2, s.T.u); pool(px, pz, 8, s.T.g, .34); halo.push(px, 4.2 + h / 2, pz, s.T.g, 4); }
     if (s.cl) bx(mx + nx * .12, 3.9 + (s.cl[1] - 3.9) / 2, mz + nz * .12, L, s.cl[1] - 3.9, .2, an, s.cl[0], 0);
     if (s.cl) for (let t = .3; t < L; t += .45) { const [px, pz] = P_(t, .27); bx(px, 3.9 + (s.cl[1] - 3.9) / 2, pz, .1, s.cl[1] - 4, .1, an, '#3a3a3f', 0); }
     if (s.B) { const w = Math.min(L - .4, 7), h = w / s.B.a * 1.25; bx(mx + nx * .1, 5.3 + h / 2, mz + nz * .1, w + .2, h + .2, .16, an, s.bb[1], .2); face(mx + nx * .19, 5.3 + h / 2, mz + nz * .19, nx, nz, w, w / s.B.a, s.B.u); pool(mx + nx * 2, mz + nz * 2, 9, s.bb[1], .25); }
     GG = G;
-    if (s.st) { const [px, pz] = P_(L - .5, .72); const n = Math.max(1, Math.min(s.st.length < 2 ? 1 : s.st.length * 3, 11, Math.floor((s.h - 4.6) / .72))); for (let i = 0; i < n; i++) { const l = byInk[+s.st[i % s.st.length]], S_ = l[Math.floor(hash(si * 3.7 + i * 1.9) * l.length)]; board(px, 4.7 + i * .72, pz, dx, dz, 1.28, .66, .22, S_.u); if (i % 3 === 1) pool(px, pz, 8, S_.c, .2); } halo.push(px, 4.7 + n * .36, pz, INK[+s.st[0]][0], 4); }
+    if (s.st) { const [px, pz] = P_(L - .5, .72); const n = Math.max(1, Math.min(s.st.length < 2 ? 1 : s.st.length * 3, 11, Math.floor((s.h - 4.6) / .72))); for (let i = 0; i < n; i++) { const l = byInk[+s.st[i % s.st.length]], S_ = l[Math.floor(hash(si * 3.7 + i * 1.9) * l.length)]; board(px, 4.7 + i * .72, pz, dx, dz, 1.28, .66, .22, S_.u); if (i % 3 === 1) pool(px, pz, 8, S_.g, .2); } halo.push(px, 4.7 + n * .36, pz, glowOf(...INK[+s.st[0]]), 4); }
     if (s.aw) { const y = 2.55, a = P_(.1, 1.15), b = P_(L - .1, 1.15), c = P_(L - .1, .1), d = P_(.1, .1); quad([[a[0], y, a[1]], [b[0], y, b[1]], [c[0], 3.02, c[1]], [d[0], 3.02, d[1]]], s.aw, .05); quad([[a[0], y - .24, a[1]], [b[0], y - .24, b[1]], [b[0], y, b[1]], [a[0], y, a[1]]], s.aw, .05); }
     if (s.nb) for (const t of L > 7 ? [.18, .82] : [.85]) deco.push([4, ...P_(L * t, .95), an, hash(si + t) * 100]);
     if (s.ln) deco.push([2, ...P_(L * .2, .5), 0, .5]);
     const lit = [.05, .24, .42, .16, .08, .62, .12][s.k]; for (let t = 2.3; t < L + 1; t += 4.6) { const [px, pz] = P_(Math.min(t, L - .5), 1.4); pool(px, pz, 6.5, s.k === 5 ? '#e6f0ff' : hash(si + t) > .3 ? '#ffb068' : '#ffe2b8', lit); }
-    if (s.f) { const [px, pz] = P_(L / 2, 1.6); pool(px, pz, 5.5, s.f[0], .2); }
+    if (s.f) { const [px, pz] = P_(L / 2, 1.6); pool(px, pz, 5.5, s.F?.g || s.f[0], .24); }
   });
   // 東胡通りの門（歩ける範囲の東の外。位置と寸法は目測）
   { const x = 284, z = -77.6, a = Math.atan2(-94, -30), c = Math.cos(a), t = Math.sin(a); for (const o of [-4.2, 4.2]) cy(x + c * o, 2.9, z - t * o, .14, .12, 5.8, '#3b3f42'); bx(x, 5.5, z, 8.4, .12, .14, a, '#3b3f42', 0); bx(x, 5.05, z, 5.4, .95, .16, a, '#f4f1ea', .5); GG = G2; if (at2.arch) face(x + t * .1, 5.05, z + c * .1, t, c, 3.7, .92, at2.arch.u); GG = G; pool(x, z, 9, '#fff0dc', .4); }
@@ -467,5 +488,5 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   const areaName = [...D.areas].map(a => ({p: a.p, n: a.n && a.n.includes('西新天地') ? 'アリスガーデン' : a.n && a.n.includes('公園') ? a.n : null})).filter(a => a.n);
   const inside = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
   const nameAt = (x, z) => { for (const a of areaName) if (inside(x, z, a.p)) return a.n; if (Math.hypot(x, z - 38) < 24) return '新天地公園'; if (Math.hypot(x + 142, z + 15) < 9) return 'アリスガーデン'; const q = near(x, z, r => r.n && r.c !== 'tram', 60); if (!q) return '新天地・流川かいわい'; const n = q.r.n.replace('掘', '堀').replace('広島海田線', '電車通り'); return q.d < (q.r.c === 'secondary' ? 14 : q.r.n === '中央通り' ? 15 : 7) ? n : n + 'の近く'; };
-  return {cull, scene, uni, ground, halos, canWalk, nameAt, PLACES, roads, near, inArea: (x, z) => D.areas.some(a => inside(x, z, a.p)) || Math.hypot(x, z - 38) < 24};
+  return {fronts, blocked, cull, scene, uni, ground, halos, canWalk, nameAt, PLACES, roads, near, inArea: (x, z) => D.areas.some(a => inside(x, z, a.p)) || Math.hypot(x, z - 38) < 24};
 }
