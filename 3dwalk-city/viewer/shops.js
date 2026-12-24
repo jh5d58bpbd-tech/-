@@ -28,10 +28,10 @@ let dn = null; view.addEventListener('pointerdown', e => { dn = dn || !e.isPrima
 view.addEventListener('pointermove', e => { if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > (e.pointerType === 'mouse' ? 8 : 16)) dn = null; if (e.pointerType === 'mouse' && !e.buttons && W.C) view.style.cursor = self.SHOPS.pre?.(e.clientX, e.clientY, true) || at(e.clientX, e.clientY) || self.NPC?.hit(e.clientX, e.clientY)?.d < 12 ? 'pointer' : ''; });
 view.addEventListener('pointercancel', () => { dn = null; });
 // 押した結果は1回につき1つ、self.TAP に知らせる（押せた・遠い・空振り）。指の下に出る印と、テストの数え上げに使う
-view.addEventListener('click', e => { const d = dn; /* pointerup で開くと、続く click が開いた画面の中まで届いてしまう */ dn = null; if (!d || !W.C || performance.now() - d.t > 800) return; const x = e.clientX, y = e.clientY, S = self.SHOPS, tap = (r, k) => self.TAP?.(r, k, x, y); S.kind = 'friend'; if (S.pre?.(x, y)) return tap('ok', S.kind);
+view.addEventListener('click', e => { const d = dn; /* pointerup で開くと、続く click が開いた画面の中まで届いてしまう */ dn = null; if (!d || !W.C || performance.now() - d.t > 800) return; const x = e.clientX, y = e.clientY, S = self.SHOPS, tap = (r, k) => self.TAP?.(r, k, x, y); S.kind = 'friend'; if (S.pre?.(x, y)) return tap('ok', S.kind); if (W.room) return tap('miss', '');
   if (!$('stopwalk').hidden || document.querySelector('dialog[open]')) return; const c = at(x, y), h = self.NPC?.hit(x, y);
   if (h && (!c || h.tight && h.d < dist(c))) { self.NPC.call(h.o); tap(h.d < 12 ? 'ok' : 'far', 'person'); } /* 入口の手前にいる人を直接押した時は、人が先 */ else if (c) { S.open(c); tap('ok', 'door'); } else if (at(x, y, 70)) { self.FRIENDS?.note('もうちいと近づいてみて'); tap('far', 'door'); } else tap('miss', ''); });
-addEventListener('keydown', e => { if (e.code !== 'Enter' || !W.C || e.target.closest?.('button,a,input,textarea,summary,dialog')) return; const c = near(6); if (c) { e.preventDefault(); self.SHOPS.open(c); } }); // キーボードでも開ける
+addEventListener('keydown', e => { if (e.code !== 'Enter' || !W.C || W.room || e.target.closest?.('button,a,input,textarea,summary,dialog')) return; const c = near(6); if (c) { e.preventDefault(); self.SHOPS.open(c); } }); // キーボードでも開ける
 const near = r => list().filter(c => dist(c) < r && facing(c) && clear(c)).sort((a, b) => dist(a) - dist(b))[0];
 // ---- 近くの入口の丸札のまわりに、細い輪がゆっくり灯る
 let ring = null, glow = null, n = 0, cur = null; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, fr = W.frame;

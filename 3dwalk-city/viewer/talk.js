@@ -23,7 +23,7 @@ function chat() { const L = self.LIVE?.all.filter(o => o.p) || []; if (L.length 
 function bye() { const w = who, t = pick(W.night ? T.bye : T.byeday); hide(); speak(t, w.pitch); w.wave = 2.5; mutter(w, t); }
 const kind = o => { if (!T) return null; const L = T.types.filter(t => (o.k > 2 ? t.body === o.k : !t.body) && (t.when === 'any' || t.when === (W.night ? 'night' : 'day'))); if (!o.tk || !L.includes(o.tk)) o.tk = pick(L); return o.tk; };
 function open(o) { if (!T || o.gone || !$('stopwalk').hidden || document.querySelector('dialog[open]')) return false; hide(); who = o; kind(o); o.pitch ??= .75 + Math.random() * .6; o.talk = true; $('pick').hidden = true; if (innerWidth < 700) W.tilt(-17); /* 札に隠れないよう、相手を画面の上へ */ onEnd = () => { o.talk = false; if (innerWidth < 700) W.tilt(4); hush(); who = null; };
-  W.turn(Math.atan2(o.x - W.P.x, -(o.z - W.P.z)) * 180 / Math.PI); line(fresh('h' + o.tk.title, o.tk.hello), menu()); return true; }
+  W.turn(Math.atan2(o.x - W.P.x, -(o.z - W.P.z)) * 180 / Math.PI); line(self.REP?.hello() || fresh('h' + o.tk.title, o.tk.hello), menu()); return true; }
 // ---- すれちがう人のひとりごと（同時に2つまで。ビルの吹き出しが開いている時と、店や会話の画面では出さない）
 const box = $('chat'), B = [0, 1].map(() => { const e = document.createElement('div'); box.append(e); return {e, o: null, t: 0}; }); let next = 4;
 function mutter(o, t) { const b = B.find(b => !b.o) || B[0]; b.o = o; b.t = 3.4; b.e.textContent = t; b.w = b.e.offsetWidth; }

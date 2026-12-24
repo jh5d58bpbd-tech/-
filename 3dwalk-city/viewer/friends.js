@@ -55,10 +55,10 @@ function show(list) { // 受け取った内容は信用せず、番号と範囲�
   for (const p of seats.slice(0, cap)) { if (p.sameTab) continue; const d = p.presence; let x = num(d.x, w[0], w[2]), z = num(d.z, w[1], w[3]); if (x === null || z === null || isBlocked(p) || Array.isArray(d.h) && me && d.h.includes(me)) continue; n++; keep.add(p.peer); if (net?.pub) [x, z] = apart(p.peer, x, z);
     const a = fixAv(d.a), name = fixName(d.n), blur = d.b === 1, key = a.join() + name + blur; let o = others.get(p.peer);
     if (!o) { o = {x, z, yaw: 0, v: 0, wave: 0, bub: null, bubT: 0, seq: Array.isArray(d.act) ? d.act[2] : null}; others.set(p.peer, o); note(`${name}さんが来たよ`); }
-    if (o.key !== key) { if (o.g) { W.C.scene.remove(o.g); o.g.userData.dispose(); drop(o.tag); if (o.ring) o.ring = null; } o.key = key; o.g = avatar(a, W.C.uni); o.tag = plate(blur ? name + '（このあたり）' : name); o.top = a[8] === 3 ? 2.3 : 2.02; o.tag.position.y = o.top; o.g.add(o.tag); W.C.scene.add(o.g); }
+    if (o.key !== key) { if (o.g) { o.g.parent?.remove(o.g); o.g.userData.dispose(); drop(o.tag); if (o.ring) o.ring = null; } o.key = key; o.g = avatar(a, W.C.uni); o.tag = plate(blur ? name + '（このあたり）' : name); o.top = a[8] === 3 ? 2.3 : 2.02; o.tag.position.y = o.top; o.g.add(o.tag); W.C.scene.add(o.g); }
     Object.assign(o, {live: self.LIVE?.fix(d.l) || null, tx: x, tz: z, tyaw: num(d.y, -1e4, 1e4) ?? 0, name, blur, by: p.by, peer: p.peer, av: a, raw: d});
     if (Array.isArray(d.act) && d.act[2] !== o.seq) { o.seq = d.act[2]; act(o, d.act[0], d.act[1]); } }
-  for (const [k, o] of others) if (!keep.has(k)) { W.C.scene.remove(o.g); if (o.bub) drop(o.bub); drop(o.tag); o.g.userData.dispose(); others.delete(k); note(`${o.name}さんが帰ったよ`); }
+  for (const [k, o] of others) if (!keep.has(k)) { o.g.parent?.remove(o.g); if (o.bub) drop(o.bub); drop(o.tag); o.g.userData.dispose(); others.delete(k); note(`${o.name}さんが帰ったよ`); }
   $('open-friends').textContent = net ? `友達${n + 1}` : '友達'; if ($('d-friends').open) renderList(); self.MATCH?.see(others);
 }
 function act(o, kind, i) { if (o.bub) { drop(o.bub); o.bub = null; } let s = null; if (kind === 0) { o.wave = 3; note(`${o.name}さんが手を振っとるよ`); return; }
@@ -74,7 +74,7 @@ function safePos() {
   return {x: cell.x, z: cell.z, y: 0, b: 1};
 }
 let lastSent = '', joinedAt = 0;
-function send() { if (!net || !W.C) return; const d = {v: 1, j: joinedAt, n: fixName(nick), a: av, ...safePos(), act: myAct, ...(self.MATCH?.out() || {}), l: net.pub ? null : self.LIVE?.mine || null, h: [...session].slice(0, 20)}, s = JSON.stringify(d); if (s === lastSent) return; lastSent = s; net.presence(d); }
+function send() { if (!net || !W.C) return; const d = {v: 1, j: joinedAt, n: fixName(nick), a: av, ...safePos(), act: myAct, ...(self.MATCH?.out() || {}), l: net.pub ? null : self.LIVE?.mine || null, ...(!net.pub && self.FRIENDS.duo ? {u: self.FRIENDS.duo} : {}), h: [...session].slice(0, 20)}, s = JSON.stringify(d); if (s === lastSent) return; lastSent = s; net.presence(d); }
 setInterval(send, 200);
 function mine(kind, i) { myAct = [kind, i, ++seq]; send(); $('pick').hidden = true; note(kind === 0 ? '手を振ったよ' : kind === 1 ? `スタンプ「${STAMP[i][0]}」を送ったよ` : `「${PHRASE[i]}」を送ったよ`); }
 
@@ -170,5 +170,5 @@ $('open-stamp').onclick = () => pick(1, STAMP); $('open-say').onclick = () => pi
 
 serverStart();
 function portrait(c, a) { const keep = av; av = a; preview(); pv.g.rotation.y = .35; pose(pv.g, 0, 0, false); pv.r.render(pv.s, pv.c); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.getContext('2d').drawImage(pv.r.domElement, 75, 20, 250, 250, 0, 0, c.width, c.height); av = keep; }
-self.FRIENDS = {plate, avatar, pose, mine, SV, STAMP, PHRASE, mem, drawStamp, portrait, note, fixName, isBlocked, block, report, bots, send, getRoom, enterRoom, colors: OPT[4].c, get av() { return av; }, get nick() { return nick; }, set nick(v) { nick = fixName(v); mem.set('city-nick', nick); }, act, safePos, others, get net() { return net; }, get party() { return party; }, roomName};
+self.FRIENDS = {duo: null /* 二人遊びの番号。友達の部屋でだけ送る */, plate, avatar, pose, mine, SV, STAMP, PHRASE, mem, drawStamp, portrait, note, fixName, isBlocked, block, report, bots, send, getRoom, enterRoom, colors: OPT[4].c, get av() { return av; }, get nick() { return nick; }, set nick(v) { nick = fixName(v); mem.set('city-nick', nick); }, act, safePos, others, get net() { return net; }, get party() { return party; }, roomName};
 }

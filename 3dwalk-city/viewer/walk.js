@@ -65,15 +65,18 @@ function frame(now) {
   const sp = run || keys.has('ShiftLeft') ? 6.5 : 2.2, y = P.yaw * Math.PI / 180, sx = Math.sin(y), cx = Math.cos(y), ac = 1 - Math.exp(-dt * 9);
   const link = self.WALK.hook?.(P, dt, m > .1); // 現在地と連動中は、その方向へ歩かせる（link.js）
   P.vx += ((link ? link.vx : (sx * f + cx * s) * sp) - P.vx) * ac; P.vz += ((link ? link.vz : (-cx * f + sx * s) * sp) - P.vz) * ac;
-  const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt; if (C.canWalk(nx, P.z)) P.x = nx; else P.vx = 0; if (C.canWalk(P.x, nz)) P.z = nz; else P.vz = 0;
+  const can = self.WALK.can || C.canWalk, nx = P.x + P.vx * dt, nz = P.z + P.vz * dt; if (can(nx, P.z)) P.x = nx; else P.vx = 0; if (can(P.x, nz)) P.z = nz; else P.vz = 0; // can：店内の床と家具も見る（rooms.js）
   const la = 1 - Math.exp(-dt * 14); P.yaw += (tYaw - P.yaw) * la; P.pitch += (tPitch - P.pitch) * la; fov += (tFov - fov) * la;
-  const v = Math.hypot(P.vx, P.vz); step += v * dt * 4.5; const bob = calm ? 0 : Math.min(1, v / 1.8); cam.position.set(P.x + Math.cos(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob, 1.6 + Math.sin(step * 2) * .017 * bob, P.z + Math.sin(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob); cam.rotation.set(P.pitch * Math.PI / 180, -P.yaw * Math.PI / 180, 0); cam.fov = fov; cam.updateProjectionMatrix();
+  const v = Math.hypot(P.vx, P.vz); step += v * dt * 4.5; const bob = calm ? 0 : Math.min(1, v / 1.8); cam.position.set(P.x + Math.cos(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob, (self.WALK.eye?.() ?? 1.6) + Math.sin(step * 2) * .017 * bob, P.z + Math.sin(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob); cam.rotation.set(P.pitch * Math.PI / 180, -P.yaw * Math.PI / 180, 0); cam.fov = fov; cam.updateProjectionMatrix();
   C.uni.eye.value.copy(cam.position); if (Math.hypot(P.x - cx0, P.z - cz0) > 6) C.cull(cx0 = P.x, cz0 = P.z, Q.far); self.WALK.frame?.(dt, now, cam); renderer.info.reset();
   if (still) return requestAnimationFrame(frame);
+  self.WALK.before?.(cam); const indoor = self.WALK.inside?.(cam); // 店内にいる間は、街を描かない
+  if (!indoor) {
   if (!Q.mir) C.uni.mirror.value = null; else if (C.uni.wet.value > .01) { C.ground.visible = false; const dr = C.drops?.visible; if (dr) C.drops.visible = false; C.uni.mirror.value = null; C.uni.mir.value = 1; C.scene.scale.y = -1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(C.scene, cam); renderer.setRenderTarget(null); C.scene.scale.y = 1; C.ground.visible = true; if (dr) C.drops.visible = true; C.uni.mirror.value = rt.texture; C.uni.mir.value = 0; } // 濡れた路面の映り込み
-  renderer.render(C.scene, cam); self.WALK.after?.();
-  if (n % Q.map === 0) drawMap();
-  if (n % 15 === 0) { const nm = Math.hypot(P.x + 121, P.z + 25) < 22 ? 'アリスガーデン' : C.nameAt(P.x, P.z); if (nm !== last) $('room').textContent = last = nm; }
+  renderer.render(C.scene, cam); }
+  self.WALK.after?.();
+  if (n % Q.map === 0 && !indoor) drawMap();
+  if (n % 15 === 0) { const nm = self.WALK.where?.() || (Math.hypot(P.x + 121, P.z + 25) < 22 ? 'アリスガーデン' : C.nameAt(P.x, P.z)); if (nm !== last) $('room').textContent = last = nm; }
   requestAnimationFrame(frame);
 }
 async function start() {
