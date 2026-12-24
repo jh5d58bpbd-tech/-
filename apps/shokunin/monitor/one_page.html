@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>出面と請求 使い方の1枚説明</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:0}
+:root{--accent:#e25a14;--accent-dk:#b84a0c;--soft:#fff1e8;--ink:#1a1a1a;--sub:#555;--line:#e2e2e2;--warn:#d92d20;--warn-bg:#fdeceb}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:'M PLUS Rounded 1c',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;padding:11mm 13mm 8mm;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:5mm;border-bottom:2.5px solid var(--ink);padding-bottom:3.5mm}
+header img{height:22mm}
+header small{display:block;font-size:10pt;color:var(--accent-dk);font-weight:800;letter-spacing:.06em}
+header h1{margin:1mm 0 0;font-size:22pt;font-weight:800}
+header .url{margin-left:auto;text-align:right;font-size:9pt;color:var(--sub);line-height:1.5}
+header .url b{display:block;font-size:11pt;color:var(--ink);border:1.5px dashed #bbb;border-radius:2mm;padding:1.5mm 3mm;margin-top:1mm;min-width:58mm}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm;margin-top:5mm}
+.card{border:1.5px solid var(--line);border-radius:4mm;padding:3.5mm 4mm;display:flex;flex-direction:column}
+.card.key{border:2px solid var(--accent)}
+.n{display:inline-flex;align-items:center;justify-content:center;width:8mm;height:8mm;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:12pt;margin-right:2mm;flex:none}
+.card h2{display:flex;align-items:center;margin:0 0 2mm;font-size:13pt;font-weight:800;line-height:1.3}
+.card p,.card li{font-size:9.6pt;line-height:1.65;margin:0}
+.card ul{margin:0;padding-left:4mm}
+.card li{margin-bottom:1mm}
+.card img{width:100%;border:1px solid #cfcfcf;border-radius:2.5mm;margin-top:auto;display:block}
+.os{font-size:9pt;background:var(--soft);border-radius:2.5mm;padding:2mm 2.5mm;margin:1.5mm 0 2mm;line-height:1.6}
+.wide{display:grid;grid-template-columns:1.1fr .9fr;gap:5mm;margin-top:4mm}
+.warn{border:2px solid var(--warn);border-radius:4mm;padding:3.5mm 4.5mm;background:#fff}
+.warn h2{color:var(--warn);margin:0 0 2mm;font-size:13pt}
+.warn li{font-size:9.6pt;line-height:1.7}
+.warn ul{margin:0;padding-left:4.5mm}
+.help{border:1.5px solid var(--ink);border-radius:4mm;padding:3.5mm 4.5mm}
+.help h2{margin:0 0 2mm;font-size:13pt}
+.help p{font-size:9.6pt;line-height:1.7;margin:0 0 1.5mm}
+footer{margin-top:auto;padding-top:3mm;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:8.4pt;color:var(--sub)}
+</style></head><body>
+<section class="page">
+  <header>
+    <img src="../pwa/assets/koitaro-base.png" alt="">
+    <div><small>使い方の1枚説明</small><h1>出面と請求</h1></div>
+    <div class="url">アプリのURL<b>&nbsp;</b></div>
+  </header>
+
+  <div class="row">
+    <div class="card key">
+      <h2><span class="n">1</span>ホーム画面に追加</h2>
+      <p>URLを開いて、ホーム画面にアイコンを置きます。以後はアイコンから開きます（電波なしでも開けます）。</p>
+      <div class="os"><b>iPhone</b>：Safari の共有ボタン →「ホーム画面に追加」<br><b>Android</b>：Chrome の︙ →「ホーム画面に追加」</div>
+      <h2 style="margin-top:2mm"><span class="n">2</span>はじめの設定</h2>
+      <p>名前 → 元請と単価 → 外注さん（いなければ空）→ 最初の現場。1分ほどです。</p>
+    </div>
+    <div class="card">
+      <h2><span class="n">3</span>毎日：出面は1〜2タップ</h2>
+      <ul>
+        <li>「<b>今日の出面を記録</b>」→「記録」</li>
+        <li>前回と同じなら「<b>すぐ記録（1タップ）</b>」</li>
+        <li>まちがえたら、下に出る「<b>取り消す</b>」</li>
+        <li>同じ日・同じ現場に2回入れると、一言お知らせ</li>
+      </ul>
+      <img src="img/o1_home.png" alt="">
+    </div>
+    <div class="card">
+      <h2><span class="n">4</span>締めたら：請求書</h2>
+      <ul>
+        <li>「請求書」で元請と締めを選ぶと、<b>出面から自動で</b>できています</li>
+        <li>「<b>PDFにして送る</b>」で LINE・メールへ</li>
+        <li>入金されたら「入金済み」に</li>
+      </ul>
+      <img src="img/o2_invoice.png" alt="">
+    </div>
+  </div>
+
+  <div class="wide">
+    <div class="warn">
+      <h2>データとバックアップ（大事）</h2>
+      <ul>
+        <li>記録は<b>このスマホの中だけ</b>。外のサーバーには送っていません</li>
+        <li>スマホをなくす・壊れる・アイコンを消すと、<b>記録は戻せません</b></li>
+        <li>お知らせが出たら「<b>バックアップを取る</b>」。週1回が目安</li>
+        <li>バックアップのファイルには元請・金額が全部入っています。<b>人には送らないでください</b>（私にも送らなくて大丈夫です）</li>
+        <li>機種変更：設定 →「スマホを変えるとき」の手順どおりに</li>
+      </ul>
+    </div>
+    <div class="card">
+      <img src="img/o3_backup.png" alt="" style="margin-top:0">
+    </div>
+  </div>
+
+  <div class="help" style="margin-top:4mm">
+    <h2>止まったら</h2>
+    <p>迷った画面・おかしいと思った画面の<b>スクリーンショットと一言</b>を、LINEで送ってください。いちばん助かります。</p>
+    <p>そのほかの機能：外注さんの出面と支払明細書／振込の一覧／お金の予定／経費とレシート写真／年間集計と確定申告用のCSV／現場の写真・声のメモ</p>
+  </div>
+  <footer><span>出面と請求（モニター版）使い方の1枚説明</span><span>くわしくは「モニター向け_使い方ガイド」（2ページ）</span></footer>
+</section>
+</body></html>

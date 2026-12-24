@@ -1,0 +1,34 @@
+const {chromium,devices}=require('playwright');(async()=>{
+const OUT='/home/user/-/apps/shokunin/test/screens',U='file:///home/user/-/apps/shokunin/pwa/index.html';
+const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
+const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:2});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const sh=async(n,full)=>{await p.waitForTimeout(250);await p.screenshot({path:OUT+'/'+n+'.png',fullPage:!!full});};
+const top=async sel=>{await p.evaluate(s=>{const e=document.querySelector(s);const y=e.getBoundingClientRect().top+scrollY-84;scrollTo(0,y);},sel);};
+await p.goto(U);await p.waitForTimeout(300);
+await sh('14_setup_wizard');
+await p.fill('#wzName','山田足場（山田 太郎）');await p.click('#wzNext');await p.fill('#wzCName','株式会社サンプル建設');await p.fill('#wzCUnit','20000');await p.click('#wzNext');await p.fill('#wzWName','田中 一郎');await p.fill('#wzWDaily','15000');await sh('14b_setup_worker');
+await p.click('#wzLater');await p.click('#setBtn');await p.click('#setMore summary');await p.click('#demoBtn');await p.waitForTimeout(200);if(await p.locator('#mYes').isVisible())await p.click('#mYes');await p.waitForTimeout(300);
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dezura-proto-v1'));delete s.demo;s.a2hsOff=new Date().toISOString().slice(0,10);
+  const t=new Date(),ds=[];for(let i=1;i<=3;i++){const d=new Date(t);d.setDate(d.getDate()-i);ds.push(d.toISOString().slice(0,10));}
+  const today=t.toISOString().slice(0,10);s.days=s.days.filter(d=>d.date!==today&&(ds.indexOf(d.date)<0||d.date===ds[2]));s.wdays=s.wdays.filter(d=>d.date!==today&&ds.indexOf(d.date)<0);localStorage.setItem('dezura-proto-v1',JSON.stringify(s));});
+await p.reload();await p.waitForTimeout(400);
+await sh('01_home');
+await top('#bkRem');await sh('12_backup_reminder');
+await p.click('#qkBtn');await sh('02_today_sheet');await p.click('#qkNo');
+await p.click('#recGap');await p.waitForTimeout(200);await top('#calBox');await sh('03_calendar_gaps');
+await p.click('#modeList');await p.click('#whoW');await p.click('#wChips [data-w]');await top('#wBox');await sh('04_worker_chips');
+await p.click('#whoMe');
+await p.click('nav [data-v="sum"]');await p.evaluate(()=>scrollTo(0,0));await sh('05_summary_top');
+await top('#cfTitle');await sh('05b_money_plan');
+await top('#annTitle');await sh('06_annual');
+await top('#siteNet');await p.evaluate(()=>scrollBy(0,-60));await sh('07_site_profit');
+await p.click('nav [data-v="inv"]');await p.waitForTimeout(300);await p.evaluate(()=>scrollTo(0,0));await sh('08_invoice');
+await p.evaluate(()=>{const v=document.getElementById('invView');scrollTo(0,v.getBoundingClientRect().top+scrollY-90);});await sh('08b_invoice_doc');
+await p.click('nav [data-v="sum"]');await top('#wpTitle');await sh('09_worker_pay');
+await p.click('nav [data-v="exp"]');await p.evaluate(()=>scrollTo(0,0));await sh('10_expense');
+await p.click('#setBtn');await p.evaluate(()=>scrollTo(0,0));await sh('11_settings');
+await top('#bkLast');await sh('11b_settings_backup');
+await p.click('#siteList [data-ms]');await p.waitForTimeout(200);await p.click('#memoBody [data-vr]');await p.waitForTimeout(1300);await p.click('#memoBody [data-vs]');await p.waitForTimeout(900);
+await p.click('#memoBody [data-done]');await p.waitForTimeout(5200);
+await p.evaluate(()=>{const m=document.querySelector('#memoSheet .mbox');m.scrollTop=m.scrollHeight;});await sh('13_site_memo_status_voice');
+console.log('errors',JSON.stringify(errs));await b.close();})();
