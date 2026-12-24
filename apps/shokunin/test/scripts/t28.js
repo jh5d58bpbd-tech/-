@@ -116,7 +116,7 @@ await p.click('#setBtn');await p.click('#expBtn');await p.waitForTimeout(300);co
 chk('B1 バックアップ（1年分）が取れる（約'+Math.round(bk.length/1024)+'KB）',JSON.parse(bk).days.length===288);
 await p.click('#setMore summary');await p.click('#resetBtn');await p.click('#mYes');await p.waitForTimeout(300);st=await S();chk('B2 すべて消す',st.days.length===0);
 await p.click('#setBtn');await p.evaluate(()=>{document.getElementById('setMore').open=true;document.getElementById('bkBox').hidden=false;});
-await p.fill('#bkText',bk);await p.click('#pasteBtn');await p.locator('#m3Btns button').first().click();await p.waitForTimeout(500);st=await S();
+await p.evaluate(()=>{const d=document.getElementById('bkTxtBox');if(d)d.open=true;document.getElementById('bkBox').hidden=false;});await p.fill('#bkText',bk);await p.click('#pasteBtn');await p.locator('#m3Btns button').first().click();await p.waitForTimeout(500);st=await S();
 chk('B3 戻すと件数が同じ',st.days.length===288&&st.wdays.length===384&&st.expenses.length===240&&st.invoices.length===38);
 await p.click('nav [data-v="sum"]').then(()=>p.evaluate(()=>document.querySelectorAll('details.fold').forEach(d=>d.open=true)));await p.waitForTimeout(250);await p.selectOption('#annYear',String(YR));await p.waitForTimeout(250);A=await readAnn();
 chk('B4 戻したあとの年間集計も手計算と一致',A[12].slice(1).map(num).join()===H.billT.join(),[A[12],H.billT]);

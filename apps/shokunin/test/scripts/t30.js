@@ -228,7 +228,7 @@ await p.click('#setBtn');await p.waitForTimeout(100);
 chk('B2 設定にも「○日間バックアップしていません」',(await txt(p,'#bkLast')).includes('40日間バックアップしていません'));
 const F=base();F.days=[day('b1',ad(-40)),day('only',ad(-60),'s2')];F.expenses=[{id:'e1',date:ad(-50),cat:'材料',amount:1000,memo:'',siteId:'',shop:'',pay:'',photo:''}];
 await p.evaluate(()=>{document.getElementById('setMore').open=true;document.getElementById('bkBox').hidden=false;});
-await p.fill('#bkText',JSON.stringify(F));await p.click('#pasteBtn');await p.waitForTimeout(150);
+await p.evaluate(()=>{const d=document.getElementById('bkTxtBox');if(d)d.open=true;document.getElementById('bkBox').hidden=false;});await p.fill('#bkText',JSON.stringify(F));await p.click('#pasteBtn');await p.waitForTimeout(150);
 const M=await txt(p,'#m3Msg');
 chk('B3 戻す前に中身：ファイルの件数・期間',M.includes('出面 2件')&&M.includes('経費 1件')&&M.includes('記録の期間'),M);
 chk('B4 今のデータとのちがい（今だけにある記録3件・ファイルのほうが古い）',M.includes('今のデータにだけある記録が 3件')&&M.includes('ファイルのほうが古い'),M);

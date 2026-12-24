@@ -900,6 +900,36 @@ details.fold[open]>summary{margin-bottom:10px;border-color:var(--ink)}
 .hrow .done{flex:none;font-size:13px;font-weight:800;color:var(--sub)}
 .histgo{display:flex;min-height:48px;margin:-4px 0 8px auto}
 .m3msg .pv{display:block;background:#f7f7f7;border-radius:12px;padding:8px 10px;margin:6px 0;font-size:14.5px;line-height:1.65}
+/* v25：お試しデータの帯・カレンダーの案内・バックアップを自分あてに送る・スマホでの確認 */
+.demobar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:#fff;border:2px solid var(--accent);border-radius:var(--r);padding:10px 12px;margin:0 0 12px}
+.demobar .koi{height:44px;margin:0;flex:none}
+.demobar .db-t{flex:1 1 0;min-width:0;font-size:14px;line-height:1.5}
+.demobar .db-t b{display:block;font-size:15.5px;color:var(--ink)}
+.demobar .db-t span{color:var(--sub)}
+.demobar.mixed{border-color:var(--warn);background:#fff7f5}
+.demobar.mixed .db-t span{color:var(--warn);font-weight:700}
+.demobar .btn{flex:1 1 100%;width:100%;margin:0;min-height:48px;font-size:15px}
+.caltip .ct-hd{display:flex;gap:10px;align-items:flex-start}
+.caltip .koi{height:52px;margin:0;flex:none}
+.caltip .ct-t{font-weight:800;font-size:16.5px;margin:0}
+.caltip .note{margin:4px 0 0}
+.bkflow{margin:12px 0 0}
+.bkflow .btn{margin-top:10px}
+.bkdone{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#eef6f1;color:var(--ok);font-weight:800;font-size:15px}
+.phc-i{border-top:1px solid var(--line);padding:12px 0 10px}
+.phc-i:first-of-type{border-top:0}
+.phc-i h3{font-size:15.5px;margin:0;display:flex;gap:8px;align-items:baseline}
+.phc-i h3 .n{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px}
+.phc-i .note{margin:4px 0 8px}
+.phc-b{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.phc-b button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:#fff;font:inherit;font-size:13.5px;font-weight:800;color:var(--ink);padding:2px;white-space:nowrap;letter-spacing:-.02em}
+.phc-b button[aria-pressed="true"].ok{border-color:var(--ok);background:#eef6f1;color:var(--ok)}
+.phc-b button[aria-pressed="true"].ng{border-color:var(--warn);background:#fff1ee;color:var(--warn)}
+.phc-b button[aria-pressed="true"].un{border-color:var(--ink);background:#f1f1f1}
+.phc-sum{font-weight:800;margin:6px 0 0}
+.qnone .koi{height:80px;margin:4px auto 4px;display:block}
+.qnone{text-align:center}
+.inv-demo{margin:0 0 6px;padding:4px 8px;border:1.5px solid #c0392b;border-radius:6px;color:#c0392b;font-weight:800;font-size:.95em;text-align:center}
 </style>
 </head>
 <body>
@@ -914,6 +944,7 @@ details.fold[open]>summary{margin-bottom:10px;border-color:var(--ink)}
 </header>
 
 <main>
+<div class="demobar" id="demoBar" hidden><span id="demoKoi"></span><div class="db-t"><b>お試しデータを表示中</b><span id="demoTxt">会社名・人名・金額はすべて架空です</span></div><button class="btn" id="demoEnd" type="button">自分のデータで始める</button></div>
 <!-- 記録 -->
 <section id="v-rec">
   <div class="card onb" id="onb" hidden>
@@ -945,6 +976,11 @@ details.fold[open]>summary{margin-bottom:10px;border-color:var(--ink)}
     <div class="bk-hd"><span id="bkKoi"></span><div><p class="bk-t" id="bkRemT">バックアップを取りましょう</p><p class="note" id="bkRemN"></p></div></div>
     <p class="bk-warn">ファイルには元請・外注さん・金額が全部入っています。<b>人には送らず</b>、自分だけが見られる場所に保管してください。</p>
     <div class="bk-act"><button class="btn" id="bkRemGo" type="button">バックアップを取る</button><button class="link" id="bkRemLater" type="button">あとで</button></div>
+  </div>
+  <div class="card caltip" id="calTip" hidden>
+    <div class="ct-hd"><span id="calKoi"></span><div><p class="ct-t">締め日・入金予定日を、スマホのカレンダーに入れましょう</p>
+    <p class="note">このアプリは、<b>閉じているあいだはお知らせできません</b>。カレンダーに入れておくと、前の日と当日にスマホが知らせてくれます（元請名・金額は入りません）。</p></div></div>
+    <div class="bk-act"><button class="btn" id="calTipGo" type="button">カレンダーに入れる</button><button class="link" id="calTipLater" type="button">あとで</button></div>
   </div>
   <div class="card home" id="homeBox">
     <div class="hm-tiles">
@@ -1251,18 +1287,35 @@ details.fold[open]>summary{margin-bottom:10px;border-color:var(--ink)}
   <h2>データ（バックアップ）</h2>
   <div class="card">
     <p class="bklast" id="bkLast"></p>
-    <button class="btn ghost" id="expBtn">バックアップを取る</button>
-    <p class="bk-warn">バックアップのファイルには、元請・外注さん・金額・写真がすべて入っています。<b>人には送らないでください。</b>自分だけが見られる場所に保管します。</p>
+    <button class="btn" id="expBtn">バックアップを取って、自分あてに送る</button>
+    <div id="bkBox" hidden>
+      <p class="note" id="bkInfo" hidden></p>
+      <div class="bkflow" id="bkFlow" hidden>
+        <p class="note" style="margin:0"><b>ファイルができました。</b>次に、自分あてに送っておくと、スマホが壊れても戻せます。</p>
+        <button class="btn" id="bkSend" type="button">自分あてに送る（LINE・メール）</button>
+        <button class="btn ghost" id="bkSave" type="button">このスマホに保存する</button>
+        <p class="bkdone" id="bkDone" hidden></p>
+        <details class="more" id="bkHow"><summary>送り方（LINE の Keep・メール）</summary>
+          <ol class="howto">
+            <li>「自分あてに送る」を押すと、送り先を選ぶ画面が出ます。</li>
+            <li>LINE なら「LINE」→「Keep」（または自分だけのトーク）を選んで送ります。</li>
+            <li>メールなら「メール」→ 宛先に<b>自分の</b>アドレスを入れて送ります。</li>
+            <li>送り先を選ぶ画面が出ないときは「このスマホに保存する」を押し、保存されたファイル（iPhone は「ファイル」アプリ、Android は「ダウンロード」）を LINE やメールで自分あてに送ります。</li>
+            <li>戻すときは、そのファイルをスマホに保存してから「バックアップのファイルから戻す」で選びます。</li>
+          </ol>
+          <p class="note" style="margin:6px 0 0"><b>人には送らないでください。</b>元請・外注さん・金額・写真が全部入っています。</p>
+        </details>
+      </div>
+      <details class="more" id="bkTxtBox"><summary>うまくいかないとき（文字でコピーして残す）</summary>
+        <textarea id="bkText" aria-label="バックアップの文字"></textarea>
+        <button class="btn small ghost" id="bkCopy" style="margin-top:8px">コピー</button>
+        <p class="note">この文字がバックアップです（写真・声のメモは入りません）。コピーして、メモ帳や LINE の自分あてに貼って保管します。戻すときは、この枠に貼り付けて「貼り付けた文字から戻す」を押します。</p>
+      </details>
+    </div>
+    <p class="bk-warn">バックアップのファイルには、元請・外注さん・金額・写真がすべて入っています。<b>人には送らないでください。</b>送るのは自分あて（LINEの Keep・自分のメール）だけです。</p>
     <button class="btn ghost" id="impBtn">バックアップのファイルから戻す</button>
     <button class="btn ghost" id="undoRestore" type="button" hidden></button>
     <button class="btn ghost" id="histGo2" type="button">操作の履歴を見る（戻す）</button>
-    <div id="bkBox" hidden>
-      <p class="note" id="bkInfo" hidden></p>
-      <button class="btn" id="bkSave" hidden></button>
-      <textarea id="bkText" aria-label="バックアップの文字"></textarea>
-      <button class="btn small ghost" id="bkCopy" style="margin-top:8px">コピー</button>
-      <p class="note">この文字がバックアップです。コピーして、メモ帳やLINEの自分あてに貼って保管します。戻すときは、この枠に貼り付けて「貼り付けた文字から戻す」を押します。</p>
-    </div>
     <input type="file" id="impFile" accept="application/json,.json" style="display:none">
     <p class="note" id="honest">記録と写真は、このスマホ（このブラウザ）の中だけに保存しています。外のサーバーには送っていません。そのため、スマホをなくす・壊れる・ブラウザのデータを消す・ホーム画面のアプリを消すと、記録は消えて、だれにも戻せません。守れるのは、バックアップのファイルだけです。</p>
     <details class="more" id="moveHow"><summary>スマホを変えるとき（データの移し方）</summary>
@@ -1278,6 +1331,14 @@ details.fold[open]>summary{margin-bottom:10px;border-color:var(--ink)}
     <p class="note" id="offChk"></p>
     <p class="note" id="phUse"></p>
   </div>
+  <details class="more setmore" id="phChk"><summary>本物のスマホでの確認（8つ・5分）<small class="fsum" id="phcS"></small></summary>
+  <div class="card">
+    <p class="note" style="margin-top:0">パソコンのテストでは確かめられないことです。1つずつ試して「できた／できなかった／分からない」を押してください。結果はこのスマホの中にだけ残ります。<b>できなかったものは、その画面のスクリーンショットといっしょに、作った人に知らせてください。</b></p>
+    <div id="phcList"></div>
+    <p class="phc-sum" id="phcSum"></p>
+    <button class="btn ghost" id="phcCopy" type="button">結果をコピーする（LINE で知らせる用）</button>
+  </div>
+  </details>
   <details class="more setmore" id="setMore"><summary>詳しく設定する（請求の期限・外注の締め日・よく使う明細・すべて消す など）</summary>
   <div class="card">
     <label for="issueDays">請求書を出す期限（記録画面のお知らせ用）</label>
@@ -1467,6 +1528,11 @@ function fix(d){var leg=!(d&&d.v23),o=Object.assign(blank(),d);["clients","sites
     if(i.paid&&!i.pays.length&&(i.total||0)-i.gen>0)i.pays.push({id:uid(),d:i.paid,a:(i.total||0)-i.gen,k:"入金"});});
   if(leg)o.estimates.concat(o.invoices.filter(function(i){return i.kind==="free";})).forEach(function(d){if(d.rd!=="f")d.rd="r";});
   o.v23=1;o.noReg=o.noReg===1?1:0;
+  /* v25：スマホでの確認の結果・バックアップの送り方・カレンダーの案内 */
+  var pc={};if(o.phc&&typeof o.phc==="object"&&!Array.isArray(o.phc))Object.keys(o.phc).forEach(function(k){if(["ok","ng","un"].indexOf(o.phc[k])>=0)pc[k]=o.phc[k];});o.phc=pc;
+  if(["send","save","copy"].indexOf(o.bkVia)<0)delete o.bkVia;
+  ["calAt","calOff"].forEach(function(k){if(typeof o[k]!=="string")delete o[k];});
+  o.demo=o.demo===1?1:0;o.demoMix=o.demo&&o.demoMix===1?1:0;
   o.wpays.forEach(function(p){if(!p.id)p.id=uid();if(["振込","現金","その他"].indexOf(p.how)<0)p.how="";});
   if(!Array.isArray(o.hist))o.hist=[];o.hist=o.hist.filter(function(h){return h&&typeof h.m==="string";}).slice(-300);
   /* 文字の大きさ（v18）：前のデータは「大きめ」で始める */
@@ -1486,6 +1552,7 @@ function hTrack(){if(HS!==S){HS=S;HB=hSnap(S);hNote="";return;}
   HB=nb;if(!ch.length){hNote="";return;}
   if(!Array.isArray(S.hist))S.hist=[];
   S.hist.push({id:uid(),t:Date.now(),m:hNote+(ch.length===1?hMsg(ch[0]):hMulti(ch)),ch:ch});hNote="";
+  if(S.demo&&!S.demoMix){S.demoMix=1;setTimeout(renderDemo,0);}
   var sz=0;for(var i=S.hist.length-1;i>=0;i--){var h=S.hist[i];h.ch.forEach(function(x){sz+=(x.b||"").length+(x.a||"").length;});if(sz>400000||S.hist.length-i>300){S.hist.splice(0,i+1);break;}}}
 function hQuiet(j){var o=hObj(j);if(!o)return j;delete o.used;delete o.snap;if(!o.gen)delete o.gen;return JSON.stringify(o);}
 function hObj(x){try{return x?JSON.parse(x):null;}catch(e){return null;}}
@@ -1640,7 +1707,7 @@ function phAllKeys(){return ptx("readonly",function(f,t,set){var r=f.getAllKeys(
 function loadThumbs(){return phAllThumbs().then(function(o){PH=o||{};phReady=true;});}
 /* データの中で使っている写真の番号 */
 function photoIdsOf(o){var keep=S;S=o;try{return photoIds();}finally{S=keep;}}
-function prevGet(){try{var p=JSON.parse(localStorage.getItem(KEY+"-prev")||"null");if(p&&p.s&&p.at){if((Date.now()-Date.parse(p.at))>14*864e5){localStorage.removeItem(KEY+"-prev");return null;}return p;}}catch(e){}return null;}
+function prevGet(){try{var p=JSON.parse(localStorage.getItem(KEY+"-prev")||"null");if(p&&p.s&&p.at){if(p.why!=="demo"&&(Date.now()-Date.parse(p.at))>14*864e5){localStorage.removeItem(KEY+"-prev");return null;}return p;}}catch(e){}return null;}
 function photoIds(){var ids=[];S.sites.forEach(function(s){(s.voices||[]).forEach(function(v){ids.push(v.id);});});S.expenses.forEach(function(x){if(x.photo)ids.push(x.photo);});S.workers.forEach(function(w){if(w.card)ids.push(w.card);});
   S.sites.forEach(function(s){(s.photos||[]).forEach(function(p){ids.push(p.id);});});return ids.filter(function(v,i,a){return a.indexOf(v)===i;});}
 /* どこからも使われなくなった写真を、次に開いたときに消す（取り消しができる間は消さない） */
@@ -1800,7 +1867,8 @@ function qAttr(arr){return ' data-q="'+esc(qN(arr.join(" ")))+'"';}
 function applyQ(inp,box,extra){var q=qN($(inp).value),n=0,all=0;
   $(box).querySelectorAll("[data-q]").forEach(function(r){all++;var hit=(!q||r.dataset.q.indexOf(q)>=0)&&(!extra||extra(r));r.hidden=!hit;if(hit)n++;});
   var em=$(box).querySelector(".qnone");
-  if(all&&!n){if(!em){em=document.createElement("p");em.className="note qnone";$(box).appendChild(em);}em.textContent=q?"「"+$(inp).value.trim()+"」は見つかりませんでした。":"あてはまるものはありません。";em.hidden=false;}
+  if(all&&!n){if(!em){em=document.createElement("div");em.className="qnone";$(box).appendChild(em);}
+    em.innerHTML=koiImg("sleep")+'<p class="note">'+(q?"「"+esc($(inp).value.trim())+"」は見つかりませんでした。":"あてはまるものはありません。")+'</p><p class="note">'+(q?"字を短くするか、さがす枠の文字を消すと全部出ます。":"「だけ」のボタンをもう一度押すと全部出ます。")+'</p>';em.hidden=false;}
   else if(em)em.hidden=true;}
 var sumUn=false;
 function applySumQ(){applyQ("sumQ","sumList",sumUn?function(r){return r.dataset.un==="1";}:null);}
@@ -2170,19 +2238,20 @@ function voiceHtml(s){var vs=s.voices||[];
   return '<div class="phsec"><div class="ttl">声のメモ（'+vs.length+'件）</div>'+
     (vs.length?vs.map(function(v,i){return '<div class="vrow2"><button class="btn small ghost" data-vp="'+i+'" aria-label="再生">▶ 聞く</button><span>'+esc(jp(v.date))+'　'+v.sec+'秒</span><button class="x" data-vd="'+i+'" aria-label="声のメモを消す">×</button></div>';}).join(""):'')+
     (vrec&&vrec.sid===s.id?'<button class="btn rec-on" data-vs="1">■ 止めて残す（<span id="vSec">0</span>秒）</button>':
-     VREC?'<button class="btn ghost" data-vr="1">● 声で残す（60秒まで）</button>':'<p class="note" style="margin:6px 0 0">このブラウザでは録音できません。</p>')+
+     VREC?'<button class="btn ghost" data-vr="1">● 声で残す（60秒まで）</button>':'<p class="note" style="margin:6px 0 0">このスマホ（ブラウザ）では録音できません。iPhone は iOS の版によって録音できないことがあります。文字のメモを使ってください。</p>')+
     '<p class="note" style="margin:6px 0 0">録音した声は、このスマホの中だけに残します。文字にはしません（文字にするには声を外のサーバーに送る必要があるため）。</p></div>';}
 function voiceStop(){if(vrec&&vrec.mr&&vrec.mr.state!=="inactive")vrec.mr.stop();}
 function voiceClick(e,s){
   if(e.target.closest("[data-vr]")){if(vrec)return;navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
       var mt=["audio/mp4","audio/webm;codecs=opus","audio/webm"].filter(function(t){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t);})[0]||"";
-      var mr=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:undefined),ch=[],t0=Date.now(),sid=s.id;
+      var mr;try{mr=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:32000}:undefined);}catch(er){st.getTracks().forEach(function(t){t.stop();});toast("このスマホでは録音できません（iPhone は iOS の版によって録音できないことがあります。文字のメモを使ってください）");return;}
+      var ch=[],t0=Date.now(),sid=s.id;
       vrec={mr:mr,sid:sid,t0:t0};
       vrec.tm=setInterval(function(){var el=$("vSec");if(el)el.textContent=Math.round((Date.now()-t0)/1000);if(Date.now()-t0>=60000)voiceStop();},500);
       mr.ondataavailable=function(ev){if(ev.data&&ev.data.size)ch.push(ev.data);};
       mr.onstop=function(){clearInterval(vrec&&vrec.tm);st.getTracks().forEach(function(t){t.stop();});vrec=null;
         var sec=Math.max(1,Math.min(60,Math.round((Date.now()-t0)/1000))),bl=new Blob(ch,{type:mr.mimeType||mt||"audio/webm"}),ss=site(sid);
-        if(!ss||!bl.size){toast("録音できませんでした");return;}
+        if(!ss||!bl.size){toast("録音できませんでした（iPhone は iOS の版によって録音できないことがあります。文字のメモを使ってください）");return;}
         var fr=new FileReader();fr.onload=function(){var id="v"+uid();phPut(id,fr.result,"voice").then(function(){PH[id]="voice";if(!Array.isArray(ss.voices))ss.voices=[];var v={id:id,date:today(),sec:sec};ss.voices.push(v);save();
           if(!$("memoSheet").hidden&&memoSid===sid)showMemo(ss);
           undoToast(ss.name+"に声のメモ（"+sec+"秒）を残しました",function(){ss.voices=ss.voices.filter(function(x){return x.id!==id;});if(!$("memoSheet").hidden&&memoSid===sid)showMemo(ss);});},
@@ -2687,7 +2756,7 @@ function docHtml(dd){var me=S.me,regOk=/^T\d{13}$/.test((me.reg||"").trim()),row
   while(rows.length<12)rows.push(["","","","","",""]);
   return '<div class="inv">'+
     '<div class="inv-no"><div>No.　'+esc(dd.no)+'</div></div>'+
-    '<div class="inv-top"><div>'+
+    '<div class="inv-top"><div>'+(S.demo?'<p class="inv-demo">お試しデータ（架空）・送らないでください</p>':'')+
       '<div class="inv-ttl">'+dd.title+'</div>'+
       '<div class="inv-to"><span>'+esc(dd.to)+'</span><span>'+esc(dd.hon)+'</span></div>'+
       '<table class="inv-info">'+dd.rows.map(function(r){return '<tr><th>'+r[0]+'</th><td>'+esc(r[1]).replace(/\n/g,"<br>")+'</td></tr>';}).join("")+
@@ -2924,7 +2993,7 @@ $("invPeriod").addEventListener("change",function(){invSel.key=this.value;render
 
 /* ---------- 設定 ---------- */
 var CLOSE={31:"末日",15:"15日",20:"20日",25:"25日"}, PAY={m1end:"翌月末",m1d10:"翌月10日",m1d15:"翌月15日",m2end:"翌々月末"};
-function renderSet(){
+function renderSet(){renderPhc();
   $("fsN").classList.toggle("on",S.fs==="n");$("fsL").classList.toggle("on",S.fs!=="n");
   $("fsN").setAttribute("aria-pressed",S.fs==="n");$("fsL").setAttribute("aria-pressed",S.fs!=="n");
   ["name","reg","addr","tel","bank"].forEach(function(k){$("me"+k[0].toUpperCase()+k.slice(1)).value=S.me[k]||"";});
@@ -3065,7 +3134,7 @@ $("siteList").addEventListener("click",function(e){var b=e.target.closest("[data
   if(S.days.some(function(d){return d.siteId===b.dataset.ds;})||S.wdays.some(function(r){return r.siteId===b.dataset.ds;})){toast("出面の記録がある現場は消せません");return;}
   var si=S.sites.findIndex(function(s){return s.id===b.dataset.ds;});if(si<0)return;var ds=S.sites.splice(si,1)[0];if(editS===ds.id)resetSForm();save();renderSet();
   undoToast("現場「"+ds.name+"」を消しました",function(){S.sites.splice(Math.min(si,S.sites.length),0,ds);});});
-function loadDemo(){
+function loadDemo(keepPh){
   S=blank();
   S.me={name:"山田足場（山田 太郎）",reg:"",addr:"〇〇県〇〇市〇〇町1-2-3",tel:"090-0000-0000",bank:"〇〇銀行 〇〇支店 普通 1234567"};
   var a={id:uid(),name:"株式会社サンプル建設",unit:20000,close:20,pay:"m1end",otUnit:3000},b={id:uid(),name:"見本工務店",unit:18000,close:31,pay:"m1d15",otUnit:0};
@@ -3130,31 +3199,59 @@ function loadDemo(){
   calcDoc(es);S.estimates.push(es);
   S=fix(S); /* 入金済みの請求書に「入金」の記録を付けるなど、ふだんのデータと同じ形にそろえる */
   save(); selSite=null; invSel=null; selW=[]; wpSel=null; ePend=""; wPend=""; invMode="per"; docSel=null; docEdit=false; docDraft=null;
-  if(PHOK)phClear().catch(function(){});
+  if(PHOK&&!keepPh)phClear().catch(function(){});
 }
 $("demoBtn").onclick=function(){
-  var go=function(){var fs0=S.fs;loadDemo();S.fs=fs0||"l";S.wiz=1;S.demo=1;save();show("rec");toast("お試し用のデータを入れました");};
-  if(S.days.length||S.clients.length)ask("今のデータを消して、お試し用のデータに入れ替えますか？",go);else go();
+  var real=!S.demo&&!isEmpty(),
+    go=function(){var fs0=S.fs;
+      if(real){try{localStorage.setItem(KEY+"-prev",JSON.stringify({at:new Date().toISOString(),s:S,why:"demo"}));}catch(e){toast("今のデータをとっておけませんでした。先にバックアップを取ってください");return;}}
+      loadDemo(real||S.demo);S.fs=fs0||"l";S.wiz=1;S.demo=1;save();show("rec");toast(real?"今のデータをとっておいて、お試しデータを出しました":"お試し用のデータを入れました");};
+  if(real)ask("今のデータ（出面 "+S.days.length+"件・経費 "+S.expenses.length+"件）はとっておいて、お試しデータを表示しますか？ 上の「自分のデータに戻る」で元に戻せます。",go);else go();
 };
+/* お試しデータの帯：いつでも「自分のデータで始める（戻る）」へ。お試しの中で記録すると「混ざっています」と出す */
+function demoPrev(){var pv=prevGet();return pv&&pv.why==="demo"?pv:null;}
+function renderDemo(){var el=$("demoBar");if(!el)return;el.hidden=!S.demo;if(!S.demo)return;
+  if(!$("demoKoi").innerHTML)$("demoKoi").innerHTML=koiImg("base");
+  var pv=demoPrev();$("demoEnd").textContent=pv?"自分のデータに戻る":"自分のデータで始める";
+  el.classList.toggle("mixed",!!S.demoMix);
+  $("demoTxt").textContent=S.demoMix?"今の記録はお試しデータの中です（練習用）。本番の記録は、下のボタンを押してから入れてください。":"会社名・人名・金額はすべて架空です。請求書は送らないでください。";}
+$("demoEnd").onclick=function(){var pv=demoPrev();
+  if(pv){var o=fix(pv.s);ask3("お試しデータを消して、とっておいた自分のデータ（出面 "+o.days.length+"件・経費 "+o.expenses.length+"件）に戻ります。お試しで入れた記録は消えます。",[
+    {t:"自分のデータに戻る",fn:function(){S=o;save();localStorage.removeItem(KEY+"-prev");selSite=null;invSel=null;selW=[];wpSel=null;ePend="";wPend="";loadThumbs().then(refresh,refresh);show("rec");toast("自分のデータに戻りました");}},
+    {t:"もう少しお試しを見る",ghost:true}]);return;}
+  ask3("お試しデータを消して、自分のデータで始めます。お試しで入れた記録も消えます。はじめの設定（4つ）から始めます。",[
+    {t:"お試しデータを消して始める",fn:function(){var fs0=S.fs;S=blank();S.fs=fs0;save();selSite=null;invSel=null;selW=[];wpSel=null;ePend="";wPend="";
+      if(PHOK)phClear().then(loadThumbs,function(){}).catch(function(){});show("rec");openWiz();toast("お試しデータを消しました。はじめの設定から始めます");}},
+    {t:"もう少しお試しを見る",ghost:true}]);};
 var bkFile=null;
 $("expBtn").onclick=function(){$("bkBox").hidden=false;$("bkText").value=JSON.stringify(S);
-  var ids=photoIds();$("bkInfo").hidden=true;$("bkSave").hidden=true;bkFile=null;
+  var ids=photoIds();$("bkInfo").hidden=true;$("bkFlow").hidden=true;$("bkDone").hidden=true;bkFile=null;
   if(ids.length&&PHOK){backupWithPhotos(ids);return;}
-  try{var blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});var u=URL.createObjectURL(blob);var a=document.createElement("a");a.href=u;a.download="dezura-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);markBk();}catch(e){}};
+  bkFile=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  var info=$("bkInfo");info.hidden=false;info.className="note";info.textContent=(S.demo?"⚠ 今はお試しデータです。":"")+"出面 "+S.days.length+"件・外注 "+S.wdays.length+"件・請求書 "+S.invoices.length+"件・経費 "+S.expenses.length+"件が入っています。";
+  $("bkSave").textContent="このスマホに保存する";$("bkFlow").hidden=false;};
+function bkName(){return "dezura-backup-"+today()+".json";}
+function bkDl(){if(!bkFile)return false;try{var u=URL.createObjectURL(bkFile),a=document.createElement("a");a.href=u;a.download=bkName();document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},4000);return true;}catch(e){return false;}}
+function bkShowDone(via){var el=$("bkDone");el.hidden=false;el.textContent=via==="send"?"✓ 自分あてに送りました。LINE やメールに届いているか確かめてください。":"✓ このスマホに保存しました。LINE やメールで自分あてにも送っておくと、もっと安心です。";}
+$("bkSend").onclick=function(){if(!bkFile)return;var f=null,can=false;
+  try{f=new File([bkFile],bkName(),{type:"application/json"});can=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){}
+  if(can){navigator.share({files:[f],title:"出面と請求のバックアップ（自分あて）"}).then(function(){markBk("send");bkShowDone("send");},function(e){if(e&&e.name==="AbortError")return;if(bkDl()){markBk("save");bkShowDone("save");}$("bkHow").open=true;});return;}
+  if(bkDl()){markBk("save");bkShowDone("save");$("bkHow").open=true;toast("このスマホでは送り先を選べませんでした。保存したファイルを LINE やメールで自分あてに送ってください");}
+  else toast("ファイルを作れませんでした。下の「文字でコピーして残す」を使ってください");};
 /* 写真があるときは、写真を集めてから「ファイルを保存」のボタンを出す（集めるのに少し時間がかかるため、もう一度押してもらう） */
 function backupWithPhotos(ids){var info=$("bkInfo");info.hidden=false;info.className="note";info.textContent="写真"+ids.length+"枚をまとめています…";
   phGetMany(ids).then(function(m){var photos={},n=0;ids.forEach(function(id){if(m[id]){photos[id]={f:m[id],t:PH[id]||""};n++;}});
     var txt=JSON.stringify(Object.assign({},S,{photos:photos})),mb=txt.length/1048576,big=mb>=5;
     bkFile=new Blob([txt],{type:"application/json"});
     var nv=ids.filter(function(id){return PH[id]==="voice";}).length;
-    $("bkSave").textContent="バックアップのファイルを保存（"+(nv?"写真"+(n-nv)+"枚・声のメモ"+nv+"件":"写真"+n+"枚")+"・約"+mb.toFixed(1)+"MB）";$("bkSave").hidden=false;
+    $("bkSave").textContent="このスマホに保存する（"+(nv?"写真"+(n-nv)+"枚・声のメモ"+nv+"件":"写真"+n+"枚")+"・約"+mb.toFixed(1)+"MB）";$("bkFlow").hidden=false;
     info.className="note"+(big?" bkwarn":"");
     info.textContent=(big?"写真が多いので、バックアップのファイルが大きくなっています（約"+mb.toFixed(1)+"MB）。保存や、LINEなどで送るのに時間がかかることがあります。いらない写真を消すと小さくなります。":"写真もファイルに入ります。")+
       "下の文字には写真は入りません（写真も残すときは、ファイルで保存してください）。";},
   function(){info.className="note bkwarn";info.textContent="写真を読み出せませんでした。下の文字（写真なし）だけ使えます。";});}
 $("bkSave").onclick=function(){if(!bkFile)return;
-  try{var u=URL.createObjectURL(bkFile),a=document.createElement("a");a.href=u;a.download="dezura-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},4000);markBk();toast("バックアップのファイルを書き出しました");}catch(e){toast("ファイルを書き出せませんでした");}};
-$("bkCopy").onclick=function(){var t=$("bkText").value;try{navigator.clipboard.writeText(t).then(function(){markBk();toast("コピーしました。メモ帳やLINEの自分あてに貼って保管してください");},function(){$("bkText").select();toast("自動でコピーできません。文字を長押ししてコピーしてください");});}catch(e){$("bkText").select();toast("文字を長押ししてコピーしてください");}};
+  if(bkDl()){markBk("save");bkShowDone("save");toast("バックアップのファイルを書き出しました");}else toast("ファイルを書き出せませんでした");};
+$("bkCopy").onclick=function(){var t=$("bkText").value;try{navigator.clipboard.writeText(t).then(function(){markBk("copy");toast("コピーしました。メモ帳やLINEの自分あてに貼って保管してください");},function(){$("bkText").select();toast("自動でコピーできません。文字を長押ししてコピーしてください");});}catch(e){$("bkText").select();toast("文字を長押ししてコピーしてください");}};
 function restoreFrom(text){var d;try{d=JSON.parse(text);}catch(e){toast("読み込めない内容です");return;}
   if(!d||!Array.isArray(d.clients)||!Array.isArray(d.sites)||!Array.isArray(d.days)||!Array.isArray(d.invoices)){toast("このアプリのバックアップではありません");return;}
   var photos=d.photos&&typeof d.photos==="object"&&!Array.isArray(d.photos)?d.photos:null;delete d.photos;var np=photos?Object.keys(photos).length:0;
@@ -3163,9 +3260,9 @@ function restoreFrom(text){var d;try{d=JSON.parse(text);}catch(e){toast("読み�
   ask3('<b>戻す前に、中身を確かめてください</b><span class="pv"><b>バックアップのファイル</b><br>'+bkSumTxt(fs0)+(np?"・写真 "+np+"枚":"")+'</span><span class="pv"><b>今のスマホのデータ</b><br>'+bkSumTxt(cs0)+'</span>'+
     (only?'⚠ 今のデータにだけある記録が <b>'+only+'件</b> あります（ファイルには入っていません）。置き換えると、その分は消えます。<br>':cs0.n?'今のデータの記録は、ぜんぶファイルにも入っています。<br>':'')+
     (fs0.to&&cs0.to&&fs0.to<cs0.to?'⚠ ファイルのほうが古いです（ファイルの一番新しい記録 '+sl(fs0.to)+'、今のデータ '+sl(cs0.to)+'）。<br>':'')+
-    '置き換える前に、今のデータを自動でとっておきます（14日間。「戻す前のデータに戻す」で戻せます）。',[
+    (S.demo?'今はお試しデータなので、置き換えるとお試しデータは消えます。':'置き換える前に、今のデータを自動でとっておきます（14日間。「戻す前のデータに戻す」で戻せます）。'),[
     {t:"ファイルの中身に置き換える",fn:function(){
-    try{localStorage.setItem(KEY+"-prev",JSON.stringify({at:new Date().toISOString(),s:S}));}catch(e){}
+    if(!S.demo){try{localStorage.setItem(KEY+"-prev",JSON.stringify({at:new Date().toISOString(),s:S}));}catch(e){}}
     S=fix(d);save();selSite=null;invSel=null;selW=[];wpSel=null;ePend="";wPend="";show("rec");
     var msg=function(k){return "バックアップから戻しました（出面 "+S.days.length+"件・経費 "+S.expenses.length+"件"+(S.wdays.length?"・外注 "+S.wdays.length+"件":"")+(k?"・写真 "+k+"枚":"")+"）";};
     var un=function(){undoToast(msg(np&&PHOK?np:0)+"。戻す前に戻すときは「取り消す」",function(){var pv=prevGet();if(pv){S=fix(pv.s);localStorage.removeItem(KEY+"-prev");}},9000);};
@@ -3176,15 +3273,15 @@ function bkSum(o){var ds=[].concat((o.days||[]).map(function(x){return x.date;})
   return {n:n,days:(o.days||[]).length,wdays:(o.wdays||[]).length,inv:(o.invoices||[]).length,exp:(o.expenses||[]).length,cl:(o.clients||[]).length,st:(o.sites||[]).length,wk:(o.workers||[]).length,from:ds[0]||"",to:ds[ds.length-1]||""};}
 function bkSumTxt(x){return "出面 "+x.days+"件・外注 "+x.wdays+"件・請求書 "+x.inv+"件・経費 "+x.exp+"件<br>元請 "+x.cl+"・現場 "+x.st+"・外注先 "+x.wk+"<br>"+(x.from?"記録の期間："+sl(x.from)+"〜"+sl(x.to):"記録はありません");}
 $("undoRestore").onclick=function(){var pv=prevGet();if(!pv)return;var o=fix(pv.s);
-  ask("バックアップから戻す前のデータ（出面 "+o.days.length+"件・経費 "+o.expenses.length+"件"+(o.wdays.length?"・外注 "+o.wdays.length+"件":"")+"）に戻します。今のデータはなくなります。よろしいですか？",function(){
+  ask((pv.why==="demo"?"お試しデータを見る前":"バックアップから戻す前")+"のデータ（出面 "+o.days.length+"件・経費 "+o.expenses.length+"件"+(o.wdays.length?"・外注 "+o.wdays.length+"件":"")+"）に戻します。今のデータはなくなります。よろしいですか？",function(){
     S=o;save();localStorage.removeItem(KEY+"-prev");selSite=null;invSel=null;selW=[];wpSel=null;loadThumbs().then(refresh,refresh);show("set");toast("戻す前のデータに戻しました");});};
 function renderSafe(){var pv=prevGet(),b=$("undoRestore");if(!b)return;b.hidden=!pv;
-  if(pv){var d=new Date(pv.at);b.textContent="バックアップから戻す前のデータに戻す（"+(d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+pad(d.getMinutes())+"にとっておいた分）";}
+  if(pv){var d=new Date(pv.at);b.textContent=(pv.why==="demo"?"お試しデータを見る前":"バックアップから戻す前")+"のデータに戻す（"+(d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+pad(d.getMinutes())+"にとっておいた分）";}
   var el=$("offChk");if(!el)return;
   if(location.protocol==="file:"||inFrame()||!("serviceWorker" in navigator)){el.textContent="電波なしで開く準備：この画面では確かめられません（ホーム画面に追加したアプリで確かめてください）。";return;}
   navigator.serviceWorker.getRegistration().then(function(r){if(!r||!r.active){el.textContent="電波なしで開く準備：まだです。電波のあるところで、一度アプリを開き直してください。";return;}
     return caches.keys().then(function(ks){var k=ks.filter(function(x){return /^dezura-/.test(x);})[0];el.textContent=k?"電波なしで開く準備：できています（"+k.replace("dezura-","")+"）。電波がなくても開けます。":"電波なしで開く準備：まだです。電波のあるところで、一度アプリを開き直してください。";});}).catch(function(){el.textContent="電波なしで開く準備：確かめられませんでした。";});}
-$("pasteBtn").onclick=function(){$("bkBox").hidden=false;var t=$("bkText").value.trim();if(!t){toast("下の枠にバックアップの文字を貼り付けてから押してください");$("bkText").focus();return;}restoreFrom(t);};
+$("pasteBtn").onclick=function(){$("bkBox").hidden=false;$("bkTxtBox").open=true;var t=$("bkText").value.trim();if(!t){toast("下の枠にバックアップの文字を貼り付けてから押してください");$("bkText").focus();return;}restoreFrom(t);};
 $("impBtn").onclick=function(){$("impFile").click();};
 $("impFile").addEventListener("change",function(){var f=this.files&&this.files[0];this.value="";if(!f)return;
   var r=new FileReader();r.onload=function(){restoreFrom(r.result);};
@@ -3375,7 +3472,7 @@ function renderExpList(){
   $("expList").innerHTML=list.length?list.map(function(x){var st=site(x.siteId),sub=[x.pay?esc(x.pay):"",x.shop?esc(x.shop):"",st?"現場："+esc(st.name):""].filter(Boolean).join("｜")+(x.memo?'</div><div class="s emo">メモ：'+esc(x.memo):"");
     return '<div class="row erow"><div class="l">'+(x.photo?thumbBtn(x.photo,'data-vx="'+x.id+'"'):'')+'<div class="txt"><div class="t">'+(q&&x.date.slice(0,4)!==today().slice(0,4)?x.date.slice(0,4)+"/":"")+jp(x.date)+'　'+esc(x.cat)+'</div>'+(sub?'<div class="s">'+sub+'</div>':'')+'</div></div>'+
       '<div style="display:flex;align-items:center;gap:4px"><span class="amt">'+yen(x.amount)+'</span><button class="x" data-dx="'+x.id+'" aria-label="削除">×</button></div></div>';}).join("")
-    :q?'<p class="note qnone">「'+esc($("expQ").value.trim())+'」は見つかりませんでした。</p>':'<div class="empty">'+koiImg("sleep","koi-sleep")+'<p class="note">この月の経費はまだありません。</p><button class="btn small" id="expGo" style="margin-top:8px">金額を入れて追加する</button></div>';
+    :q?'<div class="qnone">'+koiImg("sleep")+'<p class="note">「'+esc($("expQ").value.trim())+'」は見つかりませんでした。</p><p class="note">字を短くするか、さがす枠の文字を消すと全部出ます。</p></div>':'<div class="empty">'+koiImg("sleep","koi-sleep")+'<p class="note">この月の経費はまだありません。</p><button class="btn small" id="expGo" style="margin-top:8px">金額を入れて追加する</button></div>';
   if($("expGo"))$("expGo").onclick=function(){$("eAmt").scrollIntoView({block:"center"});$("eAmt").focus();};
   $("expTotal").textContent=yen(q?qsum:expTotalOf(ym));
 }
@@ -3579,7 +3676,7 @@ function buildWCsv(y){
 }
 
 /* ---------- 画面切り替え ---------- */
-function refresh(){foldSync();setTimeout(padB,0);applyFs();renderA2hs();renderBkRem();[].forEach.call(document.querySelectorAll(".wtl"),function(e){e.textContent=S.wtax==="in"?"税込":"税抜";});({rec:renderRec,sum:renderSum,inv:renderInv,exp:renderExp,set:renderSet})[curV]();}
+function refresh(){foldSync();setTimeout(padB,0);applyFs();renderA2hs();renderBkRem();renderDemo();renderCalTip();[].forEach.call(document.querySelectorAll(".wtl"),function(e){e.textContent=S.wtax==="in"?"税込":"税抜";});({rec:renderRec,sum:renderSum,inv:renderInv,exp:renderExp,set:renderSet})[curV]();}
 function show(v){
   if(v!==curV&&undoFn)hideToast();
   curV=v;
@@ -3803,12 +3900,13 @@ function bkNeed(){if(!S.wiz||S.demo)return null;var n=recCount();if(n<3)return n
   if(!S.bkAt){var f=firstRec();return (n>=5||(f&&dLeft(f)<=-3))?{first:true,n:n}:null;}
   var ago=-dLeft(S.bkAt),add=n-(+S.bkN||0);return (ago>=14&&add>0)||(ago>=7&&add>=30)||ago>=30?{first:false,ago:ago,add:add}:null;}
 function renderBkRem(){var el=$("bkRem");if(!el)return;var k=bkNeed();el.hidden=!k||curV!=="rec";
-  if($("bkLast"))$("bkLast").textContent=S.bkAt?(dLeft(S.bkAt)<0?(-dLeft(S.bkAt))+"日間バックアップしていません（前回："+jp(S.bkAt)+"）":"今日バックアップしました"):"バックアップは、まだ一度も取っていません";
+  var via=S.bkVia==="send"?"・自分あてに送った":S.bkVia==="save"?"・このスマホに保存":S.bkVia==="copy"?"・文字でコピー":"";
+  if($("bkLast"))$("bkLast").textContent=S.bkAt?(dLeft(S.bkAt)<0?(-dLeft(S.bkAt))+"日間バックアップしていません（前回："+jp(S.bkAt)+via+"）":"今日バックアップしました（"+jp(S.bkAt)+via+"）"):"バックアップは、まだ一度も取っていません";
   if(!k)return;if(!$("bkKoi").innerHTML)$("bkKoi").innerHTML=koiImg("worried","bk-koi");
   $("bkRemT").textContent=k.first?"バックアップを取りましょう":"バックアップを取り直しましょう";
   $("bkRemN").textContent=k.first?"記録はこのスマホの中だけにあります。なくしたり壊れたりすると戻せません。":
     k.ago+"日間バックアップしていません（前回："+jp(S.bkAt)+"）。"+(k.add>0?"そのあと記録が"+k.add+"件ふえています。":"月に1回は取っておくと安心です。");}
-function markBk(){S.bkAt=today();S.bkN=recCount();delete S.bkOff;save();renderBkRem();}
+function markBk(via){S.bkAt=today();S.bkN=recCount();if(via)S.bkVia=via;delete S.bkOff;save();renderBkRem();}
 $("bkRemGo").onclick=function(){show("set");$("expBtn").click();var c=$("expBtn").closest(".card");if(c)c.scrollIntoView({block:"start"});};
 $("bkRemLater").onclick=function(){S.bkOff=today();save();renderBkRem();toast("3日後に、もう一度お知らせします");};
 function maybeWiz(){if(isEmpty()&&!S.wiz)openWiz();}
@@ -3857,7 +3955,38 @@ function buildIcs(){var st=new Date().toISOString().replace(/[-:]/g,"").replace(
     L.push("BEGIN:VEVENT","UID:"+uid,"DTSTAMP:"+st,"DTSTART;VALUE=DATE:"+d,"DTEND;VALUE=DATE:"+nx,"SUMMARY:"+sm,"DESCRIPTION:"+ds,"TRANSP:TRANSPARENT",
       "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+sm,"TRIGGER:-PT15H","END:VALARM","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+sm,"TRIGGER:PT9H","END:VALARM","END:VEVENT");});
   L.push("END:VCALENDAR");return L.map(icsFold).join("\r\n")+"\r\n";}
+/* v25：本物のスマホでの確認（できた／できなかった／分からない） */
+var PHC=[
+  ["off","電波なしで開く","ホーム画面に追加して一度開く → 機内モードにする → アイコンから開けるか、1件記録できるか"],
+  ["pdf","請求書のPDFを LINE で送る","お試しデータの請求書で「PDFにして送る」→ LINE の自分あて（Keep）に送る → 開いて文字化け・ずれがないか"],
+  ["zip","税理士さんに渡すデータ","経費 →「確定申告の準備」→「まとめて作る（zip）」で保存 → パソコンで開き、Excel で CSV が文字化けしないか"],
+  ["ics","カレンダーに入れる","集計 →「お金の予定」→「スマホのカレンダーに入れる」→ 予定が入るか、前の日と当日に知らせが来るか"],
+  ["photo","レシートの写真","経費で写真を撮って保存 → アプリを閉じて開き直しても写真が出るか、「レシートの写真を一覧で見る」に出るか"],
+  ["voice","声のメモ","現場のメモで「声で残す」→ 5秒話す → 再生できるか（iPhone は iOS の版で録音できないことがあります。そのときは「できなかった」に）"],
+  ["sun","晴れた外での見やすさ","晴れた日の外で、オレンジのボタンの白い文字と、小さい文字が読めるか"],
+  ["bk","バックアップと戻す","「バックアップを取って、自分あてに送る」→ 届いたファイルを保存 →「バックアップのファイルから戻す」で、戻す前の確認が出るか"]];
+var PHV={ok:"できた",ng:"できなかった",un:"分からない"};
+function renderPhc(){var el=$("phcList");if(!el)return;var r=S.phc||{};
+  el.innerHTML=PHC.map(function(x,i){return '<div class="phc-i"><h3><span class="n">'+(i+1)+'</span>'+x[1]+'</h3><p class="note">'+x[2]+'</p><div class="phc-b" role="group" aria-label="'+x[1]+'の結果">'+
+    ["ok","ng","un"].map(function(v){return '<button type="button" class="'+v+'" data-phc="'+x[0]+'" data-v="'+v+'" aria-pressed="'+(r[x[0]]===v)+'">'+PHV[v]+'</button>';}).join("")+'</div></div>';}).join("");
+  var c={ok:0,ng:0,un:0};PHC.forEach(function(x){if(r[x[0]])c[r[x[0]]]++;});var rest=PHC.length-c.ok-c.ng-c.un;
+  $("phcSum").textContent="できた "+c.ok+"・できなかった "+c.ng+"・分からない "+c.un+"・まだ "+rest;
+  $("phcS").textContent=rest===PHC.length?"":"できた "+c.ok+"／"+PHC.length+(c.ng?"・⚠ できなかった "+c.ng:"");}
+$("phcList").addEventListener("click",function(e){var b=e.target.closest("[data-phc]");if(!b)return;if(!S.phc||typeof S.phc!=="object")S.phc={};
+  var k=b.dataset.phc,v=b.dataset.v;if(S.phc[k]===v)delete S.phc[k];else S.phc[k]=v;save();renderPhc();});
+function devName(){var u=navigator.userAgent||"",m;if((m=u.match(/iPhone OS (\d+)_(\d+)/)))return "iPhone（iOS "+m[1]+"."+m[2]+"）";if((m=u.match(/Android (\d+(\.\d+)?)/)))return "Android "+m[1];return "そのほか";}
+$("phcCopy").onclick=function(){var r=S.phc||{},t="出面と請求　スマホでの確認\n機種："+devName()+"\n"+(window.matchMedia&&matchMedia("(display-mode: standalone)").matches?"ホーム画面のアプリで確認\n":"ブラウザで確認\n")+
+    PHC.map(function(x,i){return (i+1)+". "+x[1]+"："+(r[x[0]]?PHV[r[x[0]]]:"まだ");}).join("\n");
+  try{navigator.clipboard.writeText(t).then(function(){toast("コピーしました。LINE に貼り付けて送れます");},function(){toast("自動でコピーできませんでした");});}catch(e){toast("自動でコピーできませんでした");}};
+/* v25：最初の1週間は、記録の画面で「カレンダーに入れる」を案内する（閉じているあいだはお知らせできないため） */
+function firstRec(){var ds=[].concat(S.days.map(function(x){return x.date;}),S.wdays.map(function(x){return x.date;})).filter(function(x){return typeof x==="string";}).sort();return ds[0]||null;}
+function calTipNeed(){if(!S.wiz||S.demo||S.calAt||curV!=="rec")return false;if(S.calOff&&dLeft(addDays(S.calOff,3))>0)return false;
+  var f=firstRec();if(!f||dLeft(f)<-7)return false;if($("bkRem")&&!$("bkRem").hidden)return false;return icsEvents().length>0;}
+function renderCalTip(){var el=$("calTip");if(!el)return;var k=calTipNeed();el.hidden=!k;if(k&&!$("calKoi").innerHTML)$("calKoi").innerHTML=koiImg("joy");}
+$("calTipGo").onclick=function(){$("icsBtn").onclick();};
+$("calTipLater").onclick=function(){S.calOff=today();save();renderCalTip();toast("3日後にもう一度お知らせします。集計の「お金の予定」からも入れられます");};
 $("icsBtn").onclick=function(){var ev=icsEvents();if(!ev.length){toast("これから70日のあいだに入れる予定はありません");return;}
+  S.calAt=today();save();renderCalTip();
   try{var blob=new Blob([buildIcs()],{type:"text/calendar"}),u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="dezura-yotei.ics";document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(u);},4000);toast("予定のファイル（"+ev.length+"件）を作りました。開くと、カレンダーに入れられます");}catch(e){toast("ファイルを作れませんでした");}};
 })();

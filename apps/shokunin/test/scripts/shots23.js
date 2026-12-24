@@ -46,6 +46,6 @@ await p.click('#setBtn');await p.waitForTimeout(250);await top('#sName');await s
 await p.evaluate(()=>{document.getElementById('setMore').open=true;});await top('#bkLast');await sh('11b_settings_backup');
 // 復元の前の確認
 const bk=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dezura-proto-v1'));s.days=s.days.slice(0,40);return JSON.stringify(s);});
-await p.evaluate(()=>{document.getElementById('bkBox').hidden=false;});await p.fill('#bkText',bk);await p.click('#pasteBtn');await p.waitForTimeout(300);await sh('23_restore_preview');
+await p.evaluate(()=>{document.getElementById('bkBox').hidden=false;});await p.evaluate(()=>{const d=document.getElementById('bkTxtBox');if(d)d.open=true;document.getElementById('bkBox').hidden=false;});await p.fill('#bkText',bk);await p.click('#pasteBtn');await p.waitForTimeout(300);await sh('23_restore_preview');
 await p.locator('#m3Btns button',{hasText:'やめる'}).click();
 console.log('errors',JSON.stringify(errs));await b.close();})();

@@ -49,7 +49,7 @@ await c.close();
 c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1});p=await c.newPage();p.on('pageerror',e=>errs.push('new2:'+e.message));await p.goto(NEW);await p.waitForTimeout(300);
 if(await p.locator('#wzLater').isVisible())await p.click('#wzLater');
 await p.click('#setBtn');await p.evaluate(()=>{document.getElementById('setMore').open=true;document.getElementById('bkBox').hidden=false;});
-await p.fill('#bkText',oldBk);await p.click('#pasteBtn');await p.waitForTimeout(200);
+await p.evaluate(()=>{const d=document.getElementById('bkTxtBox');if(d)d.open=true;document.getElementById('bkBox').hidden=false;});await p.fill('#bkText',oldBk);await p.click('#pasteBtn');await p.waitForTimeout(200);
 const M=await p.textContent('#m3Msg');
 chk('C11 v22のバックアップ：戻す前に件数と期間が出る',M.includes('出面 '+O.days.length+'件')&&M.includes('請求書 '+O.invoices.length+'件')&&M.includes('記録の期間'),M.slice(0,300));
 await p.locator('#m3Btns button').first().click();await p.waitForTimeout(400);
