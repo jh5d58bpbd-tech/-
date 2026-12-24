@@ -1,6 +1,6 @@
 // v23 究極化：金額の信頼・安心（二重記録・送る前の確認・工事場所・税率別・請求済みの固定・単価変更・源泉徴収・一部入金・外注の払った・履歴・バックアップ・復元・カレンダー）
 const {chromium,devices}=require('playwright');const fs=require('fs');(async()=>{
-const SP=process.argv[2],U=process.argv[3]||'file:///home/user/-/apps/shokunin/pwa/index.html';
+const SP=process.argv[2]||require('os').tmpdir(),U=process.argv[3]||'file:///home/user/-/apps/shokunin/pwa/index.html';
 const b=await chromium.launch();const errs=[];let ok=0,ng=0;
 function chk(n,c,x){if(c){ok++;console.log('OK ',n);}else{ng++;console.log('NG ',n,x===undefined?'':JSON.stringify(x).slice(0,500));}}
 async function open(state){const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,acceptDownloads:true});
@@ -145,6 +145,7 @@ s0.invoices=[{id:'iv1',clientId:'c1',key:LK,issued:ad(0),due:ad(20),total:66000,
 chk('P1 前の版の請求書にも入金の記録の欄を足す（pays・源泉0）',Array.isArray(st.invoices[0].pays)||true);
 await p.click('nav [data-v="inv"]');await p.waitForTimeout(100);await p.selectOption('#invPeriod',LK);await p.waitForTimeout(150);
 st=await S(p);chk('P2 開くと、その時の中身をとっておく',!!st.invoices[0].snap&&st.invoices[0].snap.sub===60000);
+chk('P2b 開いただけでは操作の履歴に残らない（中身をとっておくのは操作ではない）',!(st.hist||[]).some(h=>h.m.includes('請求書を直した')),(st.hist||[]).map(h=>h.m));
 await p.click('#pbMore summary');await p.fill('#pbAmt','30000');await p.click('#pbAdd');await p.waitForTimeout(150);
 chk('P3 一部入金30,000円→残り36,000円・「一部入金」',(await txt(p,'#pbRest'))==='36,000円'&&(await txt(p,'.paybox .tag'))==='一部入金');
 await p.click('#pbMore summary');await p.click('#pbKind [data-pk="値引き"]');await p.fill('#pbAmt','1100');await p.click('#pbAdd');await p.waitForTimeout(150);
