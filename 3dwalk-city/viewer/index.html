@@ -104,8 +104,12 @@ body.still #joy{border-color:#ffb03a;box-shadow:0 0 0 0 rgba(255,176,58,.7);anim
 body.meet #open-friends{background:#ffb03a;color:#0d0f1a}
 #tapfx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}i.ok,i.far,i.miss{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;pointer-events:none;z-index:9;animation:tapo .6s ease-out both}i.ok{background:radial-gradient(rgba(255,200,112,.85),rgba(255,176,58,.25) 60%,transparent 72%);border:3px solid #ffd68a}i.ok.person{border-color:#9fe8d2;background:radial-gradient(rgba(159,232,210,.8),rgba(159,232,210,.2) 60%,transparent 72%)}i.far{border:3px dashed #ffb03a}i.miss{border:1.5px solid rgba(255,255,255,.6);width:44px;height:44px;margin:-22px 0 0 -22px}@keyframes tapo{from{transform:scale(.45);opacity:1}to{transform:scale(1.35);opacity:0}}
 body.hint #near div,body.hint #bub button{box-shadow:0 0 0 4px rgba(255,200,112,.75);transition:box-shadow .15s}
-#testbar{left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;padding:0 4px 0 14px;font-size:13px;color:var(--dim);white-space:nowrap;z-index:2}#testbar button{height:44px;padding:0 12px;font-weight:600}body.first #testbar{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#testbar{right:12px;bottom:calc(66px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;padding:0 4px 0 14px;font-size:13px;color:var(--dim);white-space:nowrap;z-index:2}#testbar button{height:44px;padding:0 12px;font-weight:600}body.first #testbar{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 #bench{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;padding:0 20px calc(40px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent 55%,rgba(8,9,16,.9))}#bench b{font-size:18px}#bench button{height:48px;padding:0 28px;border:1px solid var(--line);border-radius:24px;background:var(--bg);margin-top:8px}
+#d-game{border-top:4px solid #ffb03a;padding-top:14px}#gm-x{right:8px;top:8px}#gm-h{margin:0;padding-right:40px;font-size:22px}#gm-n{margin:0 0 10px;color:#ffb03a;font-size:14px;font-weight:700}#gm-w{position:relative;border-radius:14px;overflow:hidden;max-width:calc((100dvh - 210px)*.9);min-width:240px;margin:0 auto 10px}#gm-c{display:block;width:100%;aspect-ratio:9/10;touch-action:none}#gm-over{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;padding:20px;text-align:center;background:rgba(13,15,26,.74)}#gm-over[hidden]{display:none}#gm-over p{margin:0;font-size:16px;line-height:1.6;text-wrap:balance}#gm-over p:empty,#gm-star:empty{display:none}#gm-star{font-size:40px;letter-spacing:6px;color:#ffd678}#gm-over .main{width:min(220px,100%);background:#ffb03a;color:#0d0f1a}#gm-fin{margin-top:0}
+.playb{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0;height:auto!important;min-height:58px;padding:8px!important;line-height:1.4!important;background:#ffb03a!important;color:#0d0f1a!important}.playb small{font-size:13px;font-weight:400}.pbox p{margin:0 0 8px;padding:12px 14px;border:1px solid rgba(255,176,58,.5);border-radius:12px;font-size:15px}
+#gm-l button{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;width:100%;min-height:56px;text-align:left;border-top:1px solid var(--line);font-weight:600}#gm-l small{display:block;color:var(--dim);font-weight:400;font-size:13px}#gm-l b{color:#ffb03a;font-size:14px}
+@media(max-height:500px){#d-game{display:none}#d-game[open]{width:min(640px,calc(100vw - 24px));display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-content:start}#gm-w{grid-row:1/6;grid-column:1;width:calc((100dvh - 70px)*.9);max-width:none;margin:0}}
 #d-test{border-top:4px solid #ffb03a}#d-test ol{padding-left:1.3em;margin:0 0 12px}#d-test li{margin:6px 0;font-size:15px}#te-text{font-size:13px}#te-msg{color:var(--hot);margin:0}#as-l{display:grid;gap:8px}#as-l button{min-height:52px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;font-weight:600;text-align:center}#as-l button[aria-pressed=true]{background:#ffb03a;color:#0d0f1a;border-color:transparent}#as-go:disabled{opacity:.4}
 @media(prefers-reduced-motion:reduce){#fade,#tip{transition:none}body.still #joy{animation:none}i.ok,i.far,i.miss{animation-name:tapf}@keyframes tapf{to{opacity:0}}}
 #open-walk{background:#ff8fb4;color:#0d0f1a;border-color:transparent!important;font-weight:700}#open-walk[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff}.server #open-walk{display:none}@media(max-width:350px){#acts{gap:4px}#acts button{padding:0 8px;font-size:13px}}#acts button{white-space:nowrap}#c-form+p+button+.small,#c-form~.small{margin-top:10px}#d-walk{border-top:4px solid #ff8fb4}#d-chat{border-top:4px solid #ff8fb4}
@@ -149,7 +153,7 @@ h2[autofocus]{outline:none}#d-deck{border-top:4px solid #ff8fb4}#k-card{position
 <div id="link" class="panel" role="status" hidden><span id="ltxt"></span><button id="demo" hidden>おためしで歩く</button></div>
 <div id="map" class="panel"><canvas id="mapc" width="640" height="640" aria-label="地図"></canvas></div>
 <dialog id="d-hello" aria-labelledby="he-t"><h2 id="he-t">流川を、歩こうや。</h2><p>広島のアリスガーデンから流川まで。本物の街の形を、そのまま歩ける場所です。</p>
-<dl><dt>歩く</dt><dd>左下の丸を、上へすべらせる</dd><dt>のぞく</dt><dd>お店の札を押すと、中身が分かる</dd><dt>会う</dt><dd>「友達」から待ち合わせ。集まると提灯が灯る</dd></dl>
+<dl><dt>歩く</dt><dd>左下の丸を、上へすべらせる</dd><dt>のぞく</dt><dd>お店の札を押すと、中で遊べる</dd><dt>会う</dt><dd>「友達」から待ち合わせ。集まると提灯が灯る</dd></dl>
 <div class="he2"><button class="main" id="he-go" autofocus>歩きはじめる</button><button class="row" id="he-snd">音も出して歩く</button></div><p class="small">外で使う時は、立ち止まって見てください。店の名前はすべて架空です。</p></dialog>
 <div id="joy" aria-label="移動ジョイスティック"><div id="knob"></div></div>
 <button id="run" class="panel" aria-pressed="false">走る</button>
@@ -223,6 +227,7 @@ h2[autofocus]{outline:none}#d-deck{border-top:4px solid #ff8fb4}#k-card{position
 <dialog id="d-play" aria-labelledby="pl-h"><h2 id="pl-h" tabindex="-1" autofocus>あそび</h2>
   <section id="pl-l"><p>今夜の灯り</p><b id="pl-t"></b><span id="pl-w"></span><span id="pl-s"></span><button id="pl-go">灯りまで案内</button></section>
   <button class="row two2" id="pl-seal"><b>スタンプ帳</b><small></small></button><button class="row two2" id="pl-trail"><b>歩いた道</b><small></small></button>
+  <h3>お店で遊ぶ</h3><p class="small" id="gm-sum"></p><div id="gm-l"></div>
   <h3 id="pl-ph">写真を撮る</h3><div class="opt" id="pl-p" role="group" aria-labelledby="pl-ph"></div><p class="small">友達と部屋におったら、並んで写るんよ。写真はこの端末の中だけじゃけえ、どこにも送らんよ。</p>
   <button class="main" data-close>街に戻る</button></dialog>
 <dialog id="d-seal" aria-labelledby="sb-h"><h2 id="sb-h" tabindex="-1" autofocus>スタンプ帳</h2><p><b id="sb-n"></b><br><span id="sb-next" class="small"></span></p><div id="sb-l"></div><p id="sb-t" class="small"></p><p class="small">お店のカードから、1軒に1つ押せるんよ。押すとそのお店まで案内するよ。記録はこの端末にだけ残ります。</p><button class="main" data-close>街に戻る</button></dialog>
@@ -257,6 +262,8 @@ h2[autofocus]{outline:none}#d-deck{border-top:4px solid #ff8fb4}#k-card{position
 <details id="credit" class="panel"><summary>© OpenStreetMap ほか</summary><p>地図データ：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）、<a href="https://overturemaps.org">Overture Maps Foundation</a>。建物の一部：<a href="https://doi.org/10.5281/zenodo.8174931">doi:10.5281/zenodo.8174931</a>（CC BY 4.0）。建物の形・高さ・壁の色：<a href="https://www.geospatial.jp/ckan/dataset/plateau-34100-hiroshima-shi-2024">出典：国土交通省 PLATEAUウェブサイト（3D都市モデル 広島市 2024年度）、を加工して作成</a>。質感：<a href="https://polyhaven.com/license">Poly Haven</a>（CC0）を加工。<br>道・建物の位置と形は実データ。壁の色は上空写真から測った近い色で、流川・薬研堀通りの店構えは通りの様子を参考に再現しました。店名はすべて架空で、ビルの中の店も創作です。実在の店とは関係ありません。音楽と街の音は、すべてこのページのために合成したもので、録音は使っていません。</p></details>
 <div id="testbar" class="panel" hidden><span id="te-time" role="timer"></span><button id="te-end">終える</button></div>
 <div id="bench" role="status" hidden><b id="be-t"></b><span>約30秒かかります。画面はそのままで。</span><button id="be-x">やめる</button></div>
+<dialog id="d-game" aria-labelledby="gm-h"><button id="gm-x" class="x" aria-label="お店を出る">×</button><h2 id="gm-h" tabindex="-1" autofocus></h2><p id="gm-n"></p>
+  <div id="gm-w"><canvas id="gm-c" role="img"></canvas><div id="gm-over"><b id="gm-star" role="img"></b><p id="gm-res" role="status"></p><p id="gm-how"></p><button class="main" id="gm-go">始める</button></div></div><button class="main" id="gm-fin" hidden>できた</button><p class="small">架空のお店の、架空の遊びです。お金はかかりません。★はこの端末にだけ残ります。</p></dialog>
 <dialog id="d-test" aria-labelledby="te-h"><h2 id="te-h" tabindex="-1" autofocus>はじめての人テスト</h2>
   <ol><li>「始める」を押して、このスマホを、はじめての人に渡す</li><li>使い方は説明しない。聞かれても「好きに触ってみて」とだけ言う</li><li>終わったら返してもらい、結果をコピーする</li></ol>
   <p class="small">歩く・店のカードを開く・合流の入口を開く、の3つに進めた時間と、押せた回数、滑らかさを記録します。30秒たつと、質問が1つ出ます。家の中など、立ち止まれる所で試してください。</p>
@@ -286,6 +293,7 @@ h2[autofocus]{outline:none}#d-deck{border-top:4px solid #ff8fb4}#k-card{position
 <script src="guide.js"></script>
 <script src="play.js"></script>
 <script src="social.js"></script>
+<script src="games.js"></script>
 <script src="trial.js"></script>
 </body>
 </html>

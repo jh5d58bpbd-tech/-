@@ -17,7 +17,7 @@ const GOAL = [
   {t: 'つぎは、流川通りまで歩こうや', s: () => `あと約${Math.max(10, Math.round(Math.hypot(W.P.x - RIVER().x, W.P.z - RIVER().z) / 10) * 10)}m`, b: '案内してもらう', f: () => { bonus = false; self.NAV.go(RIVER()); }}];
 let step = Math.max(0, Math.min(3, F.mem.get('city-goal', 0) | 0)), gsig = '', greeter = null, bonus = false, went = 0, at0 = null;
 const setGoal = n => { step = n; F.mem.set('city-goal', n); gsig = ''; if (greeter && n) { greeter.rest = 0; greeter = null; } };
-let peeked = false; // 歩く前に、もう店をのぞいた人
+let stepWas = -1, stepT = 0, peeked = false; // 歩く前に、もう店をのぞいた人
 function done(i) { if (i === 1 && step === 0) peeked = true; if (step !== i) return; if (i === 0 && peeked) i = 1; setGoal(i + 1); if (step === 3) bonus = true; F.note(i < 2 ? 'ええね！ 次の目標が出たよ' : '見つけたね。これで、ひと通り分かったよ'); }
 const begin = () => { peeked = bonus = false; went = 0; at0 = null; setGoal(0); };
 $('go-x').onclick = () => { bonus = false; setGoal(3); F.note('目標を消したよ。設定から、また出せるけえ'); }; $('goal-again').onclick = () => { $('d-set').close(); begin(); hello(); };
@@ -71,7 +71,7 @@ const pre = U.pre; U.pre = (x, y, look) => { if (pre?.(x, y, look)) return true;
 
 // ---- 毎こまの更新
 let n = 0, bottom = 0, born = false, sayT = 0; const fr = W.frame; W.frame = (dt, now, cam) => { if (step === 0 && Math.hypot(W.P.x + 146, W.P.z + 15.4) > 6 && !$('d-hello').open) done(0); self.BUB.hold = step === 0; if (step === 0) { const P = W.P; if (at0 && !$('d-hello').open) { const d = Math.hypot(P.x - at0[0], P.z - at0[1]); if (d < 1.5) went += d; } at0 = [P.x, P.z]; if (went > 4.5) done(0); }
-  { const c = document.body.classList; c.toggle('first', step < 2); c.toggle('first0', step === 0); c.toggle('still', step === 0 && went < .6 && !$('d-hello').open); c.toggle('meet', step === 2); } if ($('d-friends').open || $('d-walk').open) done(2);
+  { const c = document.body.classList; if (step !== stepWas) { stepWas = step; stepT = now; } c.toggle('first', step === 0 || step === 1 && now - stepT < 4e4); /* 店をのぞかない人にも、40秒たてば全部のボタンを出す */ c.toggle('first0', step === 0); c.toggle('still', step === 0 && went < .6 && !$('d-hello').open); c.toggle('meet', step === 2); } if ($('d-friends').open || $('d-walk').open) done(2);
   fr?.(dt, now, cam); if (n++ % 10 === 0) { choose(); setEvent(); if (!F.net) mate = null;
     if (step === 0 && !born && W.night !== undefined) { born = true; greeter = self.NPC.plant(W.P.x + Math.sin(W.P.yaw * Math.PI / 180) * 5.6 + .5, W.P.z - Math.cos(W.P.yaw * Math.PI / 180) * 5.6 + .9); } if (bonus && W.C.nameAt(W.P.x, W.P.z) === '流川通り') bonus = false;
     const nav = !$('nav').hidden, link = !$('link').hidden; let y = nav ? self.NAV.bottom : (link ? $('link') : $('head')).getBoundingClientRect().bottom + 6; const put = (e, on) => { e.hidden = !on; if (on) { e.style.top = y + 'px'; y += e.offsetHeight + 6; } };

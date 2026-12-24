@@ -1,78 +1,1075 @@
-{"note":"お店の多いビルの表。id は shops.json の shops の id。店名はすべて架空。実名とリンクは permission が true の店だけ","buildings":[
-{"id":"DL056","name":"宵町会館","shops":[
- {"floor": 1, "name": "立呑み よい口", "genre": "立呑み", "hours": "16:00〜23:00", "note": "まずは一階で、軽く一杯。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 2, "name": "しずく", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "歌ってもいい、黙っていてもいい。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 3, "name": "バー 三日月", "genre": "バー", "hours": "19:00〜翌2:00", "note": "月の形のカウンター。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 4, "name": "夜長", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "長い夜には、長い話を。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 5, "name": "石蕗", "genre": "小料理", "hours": "17:30〜23:30", "note": "季節の炊き合わせを少しずつ。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 6, "name": "ラウンジ 朧", "genre": "ラウンジ", "hours": "20:00〜翌1:00", "note": "灯りを落とした、奥の席。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 7, "name": "天窓", "genre": "バー", "hours": "19:00〜翌2:00", "note": "いちばん上の、小さな窓。", "permission": false, "realName": "", "url": "", "reserve": ""}
-]},
-{"id":"FR133","name":"桃山","shops":[
- {"floor": 1, "name": "桃の実", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "桃色の扉から順番に。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 1, "name": "うさぎ", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "三人も座れば、もうにぎやか。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 2, "name": "ほろ", "genre": "バー", "hours": "19:00〜翌2:00", "note": "幌馬車みたいな、丸い天井。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 3, "name": "夢見草", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "桜の別の名前です。", "permission": false, "realName": "", "url": "", "reserve": ""}
-]},
-{"id":"FR301","name":"三和ビル","shops":[
- {"floor": 1, "name": "おでん 湯気", "genre": "酒場", "hours": "17:00〜24:00", "note": "大根から始めましょう。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 2, "name": "赤い靴", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "懐かしい歌が流れます。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 3, "name": "バー 栞", "genre": "バー", "hours": "19:00〜翌2:00", "note": "本棚のある静かな店。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 4, "name": "青磁", "genre": "ラウンジ", "hours": "20:00〜翌1:00", "note": "器の色にちなんだ名前。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 5, "name": "鳥籠", "genre": "バー", "hours": "19:00〜翌2:00", "note": "丸い籠の灯りが目印。", "permission": false, "realName": "", "url": "", "reserve": ""}
-]},
-{"id":"FR326","name":"桂会館","shops":[
- {"floor": 1, "name": "串の桂", "genre": "焼鳥", "hours": "17:00〜24:00", "note": "一階から上がる、炭の香り。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 2, "name": "花束", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "誕生日の人が多い店。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 3, "name": "ぼんぼり", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "和紙の灯りの下で。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 4, "name": "バー 硝子", "genre": "バー", "hours": "19:00〜翌2:00", "note": "薄いグラスで一杯。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 5, "name": "紅", "genre": "ラウンジ", "hours": "20:00〜翌1:00", "note": "深い赤の椅子が並びます。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 6, "name": "月の舟", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "ゆっくり漕ぎ出す夜に。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 7, "name": "雲の上", "genre": "バー", "hours": "19:00〜翌2:00", "note": "桂会館のてっぺん。", "permission": false, "realName": "", "url": "", "reserve": ""}
-]},
-{"id":"FL156","name":"紫苑会館","shops":[
- {"floor": 1, "name": "酒房 しおん", "genre": "居酒屋", "hours": "17:00〜24:00", "note": "紫の大看板の真下です。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 2, "name": "菊乃", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "女将の手料理が二品つきます。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 3, "name": "バー 蒼", "genre": "バー", "hours": "19:00〜翌2:00", "note": "青い光のカウンター。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 4, "name": "すみれ", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "小さな花の名前の店。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 5, "name": "ラウンジ 絹", "genre": "ラウンジ", "hours": "20:00〜翌1:00", "note": "声をひそめて、ゆっくり。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 6, "name": "星屑", "genre": "カラオケ", "hours": "11:00〜翌5:00", "note": "歌うための六階。", "permission": false, "realName": "", "url": "", "reserve": ""}
-]},
-{"id":"FL219","name":"格子館","shops":[
- {"floor": 1, "name": "格子の間", "genre": "居酒屋", "hours": "17:00〜24:00", "note": "格子ごしに通りが見えます。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 2, "name": "鉄板 二階", "genre": "鉄板焼", "hours": "17:30〜23:00", "note": "階段を上がると、いい音が。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 3, "name": "バー 影", "genre": "バー", "hours": "19:00〜翌2:00", "note": "影絵の壁がある店。", "permission": false, "realName": "", "url": "", "reserve": ""}
-]},
-{"id":"FL323","name":"黒塔ビル","shops":[
- {"floor": 1, "name": "炭 黒塔", "genre": "焼肉", "hours": "17:00〜24:00", "note": "黒い塔の足もとで。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 2, "name": "辛口", "genre": "居酒屋", "hours": "17:00〜24:00", "note": "お酒も話も、辛口で。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 3, "name": "バー 十三夜", "genre": "バー", "hours": "19:00〜翌2:00", "note": "満月の二日前の名前。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 4, "name": "白鍵", "genre": "バー", "hours": "19:00〜翌2:00", "note": "古いピアノのある店。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 5, "name": "椿", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "赤い椿が一輪。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 6, "name": "ラウンジ 漆", "genre": "ラウンジ", "hours": "20:00〜翌1:00", "note": "黒い天板に、灯りが映ります。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 7, "name": "琥珀", "genre": "バー", "hours": "19:00〜翌2:00", "note": "琥珀色のお酒ばかり。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 8, "name": "塔の上", "genre": "バー", "hours": "19:00〜翌2:00", "note": "街の灯りを見おろして。", "permission": false, "realName": "", "url": "", "reserve": ""}
-]},
-{"id":"AL086","name":"白角館","shops":[
- {"floor": 1, "name": "白い皿", "genre": "洋食", "hours": "11:00〜15:00／17:30〜22:00", "note": "昼の定食もあります。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 2, "name": "喫茶 二階席", "genre": "喫茶", "hours": "8:00〜18:00", "note": "窓から並木が見えます。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 3, "name": "角の部屋", "genre": "バー", "hours": "19:00〜翌2:00", "note": "三角の部屋のカウンター。", "permission": false, "realName": "", "url": "", "reserve": ""}
-]},
-{"id":"AR046","name":"お好み六番館","shops":[
- {"floor": 1, "name": "入口 鉄平", "genre": "お好み焼", "hours": "11:00〜22:00", "note": "まずは一枚、の一階。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 2, "name": "みつば", "genre": "お好み焼", "hours": "11:00〜22:00", "note": "三つ葉をどっさりのせて。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 2, "name": "どんぐり", "genre": "お好み焼", "hours": "11:00〜22:00", "note": "端はかりかり、中はふんわり。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 3, "name": "鉄板 小春", "genre": "お好み焼", "hours": "11:00〜22:00", "note": "そばは、よく焼きで。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 3, "name": "ひまわり", "genre": "お好み焼", "hours": "11:00〜22:00", "note": "卵は二つが基本です。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 4, "name": "てっぺん", "genre": "お好み焼", "hours": "11:00〜22:00", "note": "ねぎの山が名物。", "permission": false, "realName": "", "url": "", "reserve": ""}
-]},
-{"id":"CR039","name":"砂色館","shops":[
- {"floor": 1, "name": "貝がら", "genre": "海鮮", "hours": "11:30〜14:00／17:00〜23:00", "note": "一階は、海の味。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 2, "name": "はなれ", "genre": "和食", "hours": "11:30〜14:00／17:30〜22:00", "note": "小さな座敷が三つ。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 3, "name": "こだま", "genre": "カラオケ", "hours": "11:00〜翌5:00", "note": "声がよく返ってきます。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 4, "name": "バー 砂時計", "genre": "バー", "hours": "19:00〜翌2:00", "note": "砂が落ちるまで、一杯。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 5, "name": "茉莉", "genre": "スナック", "hours": "20:00〜翌1:00", "note": "花のお茶も出しています。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 6, "name": "ラウンジ 帆影", "genre": "ラウンジ", "hours": "20:00〜翌1:00", "note": "白い帆布の仕切りの奥。", "permission": false, "realName": "", "url": "", "reserve": ""},
- {"floor": 7, "name": "灯台", "genre": "バー", "hours": "19:00〜翌2:00", "note": "遠くからも見える、上の灯り。", "permission": false, "realName": "", "url": "", "reserve": ""}
-]}
-]}
+{
+ "note": "お店の多いビルの表。id は shops.json の shops の id。店名はすべて架空。実名とリンクは permission が true の店だけ",
+ "buildings": [
+  {
+   "id": "DL056",
+   "name": "宵町会館",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "立呑み よい口",
+     "genre": "立呑み",
+     "hours": "16:00〜23:00",
+     "note": "まずは一階で、軽く一杯。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "しずく",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "歌ってもいい、黙っていてもいい。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "バー 三日月",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "月の形のカウンター。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "夜長",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "長い夜には、長い話を。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 5,
+     "name": "石蕗",
+     "genre": "小料理",
+     "hours": "17:30〜23:30",
+     "note": "季節の炊き合わせを少しずつ。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 6,
+     "name": "ラウンジ 朧",
+     "genre": "ラウンジ",
+     "hours": "20:00〜翌1:00",
+     "note": "灯りを落とした、奥の席。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 7,
+     "name": "天窓",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "いちばん上の、小さな窓。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "FR133",
+   "name": "桃山",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "桃の実",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "桃色の扉から順番に。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 1,
+     "name": "うさぎ",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "三人も座れば、もうにぎやか。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "ほろ",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "幌馬車みたいな、丸い天井。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "夢見草",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "桜の別の名前です。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "FR301",
+   "name": "三和ビル",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "おでん 湯気",
+     "genre": "酒場",
+     "hours": "17:00〜24:00",
+     "note": "大根から始めましょう。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "赤い靴",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "懐かしい歌が流れます。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "バー 栞",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "本棚のある静かな店。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "青磁",
+     "genre": "ラウンジ",
+     "hours": "20:00〜翌1:00",
+     "note": "器の色にちなんだ名前。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 5,
+     "name": "鳥籠",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "丸い籠の灯りが目印。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "FR326",
+   "name": "桂会館",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "串の桂",
+     "genre": "焼鳥",
+     "hours": "17:00〜24:00",
+     "note": "一階から上がる、炭の香り。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "花束",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "誕生日の人が多い店。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "ぼんぼり",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "和紙の灯りの下で。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "バー 硝子",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "薄いグラスで一杯。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 5,
+     "name": "紅",
+     "genre": "ラウンジ",
+     "hours": "20:00〜翌1:00",
+     "note": "深い赤の椅子が並びます。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 6,
+     "name": "月の舟",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "ゆっくり漕ぎ出す夜に。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 7,
+     "name": "雲の上",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "桂会館のてっぺん。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "FL156",
+   "name": "紫苑会館",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "酒房 しおん",
+     "genre": "居酒屋",
+     "hours": "17:00〜24:00",
+     "note": "紫の大看板の真下です。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "菊乃",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "女将の手料理が二品つきます。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "バー 蒼",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "青い光のカウンター。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "すみれ",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "小さな花の名前の店。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 5,
+     "name": "ラウンジ 絹",
+     "genre": "ラウンジ",
+     "hours": "20:00〜翌1:00",
+     "note": "声をひそめて、ゆっくり。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 6,
+     "name": "星屑",
+     "genre": "カラオケ",
+     "hours": "11:00〜翌5:00",
+     "note": "歌うための六階。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "FL219",
+   "name": "格子館",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "格子の間",
+     "genre": "居酒屋",
+     "hours": "17:00〜24:00",
+     "note": "格子ごしに通りが見えます。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "鉄板 二階",
+     "genre": "鉄板焼",
+     "hours": "17:30〜23:00",
+     "note": "階段を上がると、いい音が。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "バー 影",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "影絵の壁がある店。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "FL323",
+   "name": "黒塔ビル",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "炭 黒塔",
+     "genre": "焼肉",
+     "hours": "17:00〜24:00",
+     "note": "黒い塔の足もとで。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "辛口",
+     "genre": "居酒屋",
+     "hours": "17:00〜24:00",
+     "note": "お酒も話も、辛口で。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "バー 十三夜",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "満月の二日前の名前。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "白鍵",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "古いピアノのある店。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 5,
+     "name": "椿",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "赤い椿が一輪。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 6,
+     "name": "ラウンジ 漆",
+     "genre": "ラウンジ",
+     "hours": "20:00〜翌1:00",
+     "note": "黒い天板に、灯りが映ります。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 7,
+     "name": "琥珀",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "琥珀色のお酒ばかり。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 8,
+     "name": "塔の上",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "街の灯りを見おろして。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "AL086",
+   "name": "白角館",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "白い皿",
+     "genre": "洋食",
+     "hours": "11:00〜15:00／17:30〜22:00",
+     "note": "昼の定食もあります。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "喫茶 二階席",
+     "genre": "喫茶",
+     "hours": "8:00〜18:00",
+     "note": "窓から並木が見えます。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "角の部屋",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "三角の部屋のカウンター。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "AR046",
+   "name": "お好み六番館",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "入口 鉄平",
+     "genre": "お好み焼",
+     "hours": "11:00〜22:00",
+     "note": "まずは一枚、の一階。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "みつば",
+     "genre": "お好み焼",
+     "hours": "11:00〜22:00",
+     "note": "三つ葉をどっさりのせて。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "どんぐり",
+     "genre": "お好み焼",
+     "hours": "11:00〜22:00",
+     "note": "端はかりかり、中はふんわり。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "鉄板 小春",
+     "genre": "お好み焼",
+     "hours": "11:00〜22:00",
+     "note": "そばは、よく焼きで。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "ひまわり",
+     "genre": "お好み焼",
+     "hours": "11:00〜22:00",
+     "note": "卵は二つが基本です。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "てっぺん",
+     "genre": "お好み焼",
+     "hours": "11:00〜22:00",
+     "note": "ねぎの山が名物。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "CR039",
+   "name": "砂色館",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "貝がら",
+     "genre": "海鮮",
+     "hours": "11:30〜14:00／17:00〜23:00",
+     "note": "一階は、海の味。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "はなれ",
+     "genre": "和食",
+     "hours": "11:30〜14:00／17:30〜22:00",
+     "note": "小さな座敷が三つ。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "こだま",
+     "genre": "カラオケ",
+     "hours": "11:00〜翌5:00",
+     "note": "声がよく返ってきます。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "バー 砂時計",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "砂が落ちるまで、一杯。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 5,
+     "name": "茉莉",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "花のお茶も出しています。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 6,
+     "name": "ラウンジ 帆影",
+     "genre": "ラウンジ",
+     "hours": "20:00〜翌1:00",
+     "note": "白い帆布の仕切りの奥。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 7,
+     "name": "灯台",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "遠くからも見える、上の灯り。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "AR056",
+   "name": "のれん横丁",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "まとや",
+     "genre": "射的",
+     "hours": "12:00〜22:00",
+     "note": "コルクの音が、横丁のはじまり。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 1,
+     "name": "すいすい",
+     "genre": "金魚すくい",
+     "hours": "12:00〜22:00",
+     "note": "紙は薄い。急がず、すっと。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 1,
+     "name": "ひとつぶ",
+     "genre": "駄菓子",
+     "hours": "11:00〜20:00",
+     "note": "今日のおすすめを、覚えて帰って。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "千代柄",
+     "genre": "絵合わせ",
+     "hours": "12:00〜21:00",
+     "note": "昔からの柄を、めくって合わせる。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "CL023",
+   "name": "桃の家",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "しろくま珈琲",
+     "genre": "喫茶",
+     "hours": "9:00〜19:00",
+     "note": "泡の上は、ちいさな画用紙。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "紙ふうせん",
+     "genre": "絵合わせ",
+     "hours": "11:00〜20:00",
+     "note": "柄と柄が、そっと出会う部屋。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "ぽろん",
+     "genre": "音あそび",
+     "hours": "13:00〜22:00",
+     "note": "三つの鍵で、夜の曲を。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "うつわ 余白",
+     "genre": "創作料理",
+     "hours": "17:30〜23:00",
+     "note": "皿の余白まで、ごちそう。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "AR086",
+   "name": "モザイク百貨",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "たこ福",
+     "genre": "たこ焼き",
+     "hours": "11:00〜21:00",
+     "note": "外はかりっと、くるりと丸く。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "的場屋",
+     "genre": "射的",
+     "hours": "11:00〜21:00",
+     "note": "動く的ほど、おもしろい。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "金魚の間",
+     "genre": "金魚すくい",
+     "hours": "11:00〜21:00",
+     "note": "百貨の三階に、水の音。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "万華",
+     "genre": "喫茶",
+     "hours": "11:00〜20:00",
+     "note": "一筆が、八つの花になる。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "FR055",
+   "name": "二番館",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "串と灯",
+     "genre": "焼鳥",
+     "hours": "17:00〜翌0:00",
+     "note": "焼き目は、灯りの色。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "夜店 ひばり",
+     "genre": "射的",
+     "hours": "18:00〜翌1:00",
+     "note": "大人の夜店、開いています。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "バー 潮目",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "色の境目を、たのしむ一杯。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "歌の間",
+     "genre": "カラオケ",
+     "hours": "18:00〜翌3:00",
+     "note": "一曲だけの、小さな舞台。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 5,
+     "name": "ラウンジ 紋",
+     "genre": "ラウンジ",
+     "hours": "20:00〜翌1:00",
+     "note": "柄合わせで、ひと休み。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "FR115",
+   "name": "白帆ビル",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "麺 白帆",
+     "genre": "ラーメン",
+     "hours": "11:00〜翌1:00",
+     "note": "注文は、ひと息で。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "水槽",
+     "genre": "金魚すくい",
+     "hours": "18:00〜翌0:00",
+     "note": "青い灯りの下の、赤いひれ。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "バー 二重奏",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "二つの色を、重ねて。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "夜更けの皿",
+     "genre": "創作料理",
+     "hours": "18:00〜翌1:00",
+     "note": "盛りつけは、あなたにまかせる。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 5,
+     "name": "三つ鍵",
+     "genre": "音あそび",
+     "hours": "18:00〜翌1:00",
+     "note": "指三本で、流川の夜を。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "FL132",
+   "name": "白帆第二ビル",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "丸天",
+     "genre": "たこ焼き",
+     "hours": "17:00〜翌2:00",
+     "note": "千枚通しの、手ぎわ勝負。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "鉄の音",
+     "genre": "お好み焼",
+     "hours": "17:00〜翌1:00",
+     "note": "重ねて、返して、塗って。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "夜の画室",
+     "genre": "喫茶",
+     "hours": "18:00〜翌0:00",
+     "note": "絵を描いてから、飲む。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "スナック 汐",
+     "genre": "スナック",
+     "hours": "20:00〜翌1:00",
+     "note": "手拍子は、控えめに。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 5,
+     "name": "バー 余韻",
+     "genre": "バー",
+     "hours": "19:00〜翌2:00",
+     "note": "三層の色が、混ざるまで。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 6,
+     "name": "射的倶楽部 的",
+     "genre": "射的",
+     "hours": "19:00〜翌1:00",
+     "note": "いちばん上の棚が、いちばん遠い。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "ER098",
+   "name": "木立ビル",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "餃子 羽",
+     "genre": "餃子",
+     "hours": "17:00〜翌0:00",
+     "note": "羽の色は、見てのとおり。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "木もれ喫茶",
+     "genre": "喫茶",
+     "hours": "10:00〜20:00",
+     "note": "葉っぱの形から、始めてみる。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "柄の間",
+     "genre": "絵合わせ",
+     "hours": "12:00〜21:00",
+     "note": "六つの柄、十二枚の札。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "ひと弾き",
+     "genre": "音あそび",
+     "hours": "14:00〜22:00",
+     "note": "弾けなくても、鳴らせる。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  }
+ ]
+}

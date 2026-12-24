@@ -27,7 +27,7 @@ function lay(L, t) { const {o, m, n} = L; for (let i = 0; i < n; i++) { const h 
     q4.setFromAxisAngle(UP, h * 6 + (o.f === 1 && !calm ? t * .1 : 0)); m.setMatrixAt(i, m4.compose(v3.set(x, y, z), q4, s3.set(sx, sy, sx))); } m.instanceMatrix.needsUpdate = true; }
 
 // ---- スタンプ：お店の前まで行くと1つ押せる
-const INKS = ['#b3261e', '#1f3f8f', '#2f6b4a', '#7a3f8a', '#a8621a', '#23262e'], RANK = [[96, '流川の主'], [60, '灯りの案内人'], [40, '常連さん'], [20, '顔なじみ'], [10, '二軒目の人'], [5, '一軒目の人'], [0, 'これから']];
+const INKS = ['#b3261e', '#1f3f8f', '#2f6b4a', '#7a3f8a', '#a8621a', '#23262e'], RANK = [[120, '流川の主'], [96, '夜の生き字引'], [60, '灯りの案内人'], [40, '常連さん'], [20, '顔なじみ'], [10, '二軒目の人'], [5, '一軒目の人'], [0, 'これから']];
 let seals = mem.get('city-seal', {}), nights = mem.get('city-lights', []); if (!seals || typeof seals !== 'object' || Array.isArray(seals)) seals = {}; if (!Array.isArray(nights)) nights = [];
 const cards = () => [...U.list(), ...(self.BUB?.B || []).flatMap(b => b.L)], nm = c => c.permission === true && c.realName || c.name, at = c => c.to || c.door, idn = c => [...c.id].reduce((a, q) => (a * 31 + q.charCodeAt(0)) % 99991, 7);
 function drawSeal(g, c, s, on) { const n = idn(c), ink = INKS[n % 6], ch = [...nm(c).replace(/^(バー|ラウンジ|スナック|喫茶|立呑み|鉄板|炭|串の?|酒房|つけ麺|鶏そば|味噌らーめん|串焼|ネットルーム|おでん|小料理|入口)\s*/, '')].find(q => /[\p{Script=Han}]/u.test(q)) || [...nm(c)][0]; g.save(); g.translate(s / 2, s / 2); if (!on) { g.strokeStyle = 'rgba(120,110,90,.55)'; g.setLineDash([s * .03, s * .03]); g.lineWidth = s * .012; g.beginPath(); g.arc(0, 0, s * .40, 0, 7); g.stroke(); g.restore(); return; }

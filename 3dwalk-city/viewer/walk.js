@@ -58,7 +58,7 @@ addEventListener('resize', size);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let step = 0, cx0 = 1e9, cz0 = 1e9, prev = performance.now(), n = 0, last = '';
 function frame(now) {
   const raw = now - prev, dt = Math.min(.05, raw / 1000); prev = now; n++;
-  self.LITE?.tick(raw);
+  const still = self.WALK.still; if (!still) self.LITE?.tick(raw); // still：お店で遊んでいる間は、うしろの街を描き直さない
   let f = -jy, s = jx; if (keys.has('KeyW') || keys.has('ArrowUp')) f++; if (keys.has('KeyS') || keys.has('ArrowDown')) f--; if (keys.has('KeyD')) s++; if (keys.has('KeyA')) s--;
   if (keys.has('ArrowLeft') || keys.has('KeyQ')) tYaw -= 90 * dt; if (keys.has('ArrowRight') || keys.has('KeyE')) tYaw += 90 * dt;
   const m = Math.hypot(f, s); if (m > 1) { f /= m; s /= m; }
@@ -69,6 +69,7 @@ function frame(now) {
   const la = 1 - Math.exp(-dt * 14); P.yaw += (tYaw - P.yaw) * la; P.pitch += (tPitch - P.pitch) * la; fov += (tFov - fov) * la;
   const v = Math.hypot(P.vx, P.vz); step += v * dt * 4.5; const bob = calm ? 0 : Math.min(1, v / 1.8); cam.position.set(P.x + Math.cos(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob, 1.6 + Math.sin(step * 2) * .017 * bob, P.z + Math.sin(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob); cam.rotation.set(P.pitch * Math.PI / 180, -P.yaw * Math.PI / 180, 0); cam.fov = fov; cam.updateProjectionMatrix();
   C.uni.eye.value.copy(cam.position); if (Math.hypot(P.x - cx0, P.z - cz0) > 6) C.cull(cx0 = P.x, cz0 = P.z, Q.far); self.WALK.frame?.(dt, now, cam); renderer.info.reset();
+  if (still) return requestAnimationFrame(frame);
   if (!Q.mir) C.uni.mirror.value = null; else if (C.uni.wet.value > .01) { C.ground.visible = false; const dr = C.drops?.visible; if (dr) C.drops.visible = false; C.uni.mirror.value = null; C.uni.mir.value = 1; C.scene.scale.y = -1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(C.scene, cam); renderer.setRenderTarget(null); C.scene.scale.y = 1; C.ground.visible = true; if (dr) C.drops.visible = true; C.uni.mirror.value = rt.texture; C.uni.mir.value = 0; } // 濡れた路面の映り込み
   renderer.render(C.scene, cam); self.WALK.after?.();
   if (n % Q.map === 0) drawMap();
@@ -84,6 +85,7 @@ async function start() {
   await new Promise(k => setTimeout(k, 30)); C = buildCity(D, renderer, await mat, SHOPS); size(); self.LITE?.start(); drawBase(); setNight(night);
   $('rooms').innerHTML = '<button id="open-nav">ナビ</button><button id="open-ev">イベント</button><button id="open-walk" aria-pressed="false">みんなの街</button><button id="open-play">あそび</button>' + C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
   $('rooms').onclick = e => { const b = e.target.closest('button'); if (b?.id === 'open-nav') return self.NAV?.open(); if (b?.id === 'open-ev') return self.EVENTS?.open(); if (b?.id === 'open-play') return self.PLAY?.menu(); if (b?.id === 'open-walk') return self.MATCH?.open(); if (b) { big(false); self.WALK.onJump?.(); warp(C.PLACES[+b.dataset.i]); } };
+  if (document.readyState === 'loading') await new Promise(k => document.addEventListener('DOMContentLoaded', k, {once: true})); // あとの部品がそろう前に動き出すと、止まってしまう
   place({x: -146, z: -15.4, yaw: 104}); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
 }
 start().catch(e => { $('load').textContent = '読み込めませんでした：' + e.message; console.error(e); });
