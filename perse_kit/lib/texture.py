@@ -30,7 +30,11 @@ def _grain(chip, H, W):
 
 def make_tile(f):
     """-> (線形BGRの画像, 横mm, 縦mm)"""
-    chip = cv2.imread(str(ROOT / f['画像']))
+    if f['画像']:
+        chip = cv2.imread(str(ROOT / f['画像']))
+    else:                                                     # 自作の汎用見本：肌は乱数で作る
+        n = np.random.default_rng(len(f['品番'])).normal(128, 7 + 9 * f.get('粗さ', 0.5), (200, 200))
+        chip = cv2.cvtColor(np.clip(cv2.GaussianBlur(n, (0, 0), 1.2 if f['柄'] != '無地（濃淡）' else 3.0), 0, 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)
     base = lin(np.array([[f['色RGB'][::-1]]], np.uint8))[0, 0]
     size = f['サイズ']; rng = np.random.default_rng(1)
     if f['柄'] == '木目':

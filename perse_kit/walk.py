@@ -37,6 +37,7 @@ def three():
 
 def bake(job_path, work):
     bk, srv = work / 'bake', work / 'srv'; bk.mkdir(parents=True, exist_ok=True)
+    (bk / 'mesh.npz').unlink(missing_ok=True)                  # モデルが変わると古い展開は使えない
     env = dict(os.environ, SCENE='walk_scene', WALK_JOB=str(job_path.resolve()), PYTHONPATH=str(KIT / 'lib'))
     bl = perse_home() / 'blender'
     for mode in ('night', 'day'):
@@ -68,7 +69,7 @@ def pack(job_path, work, name):
     srv = work / 'srv'
     embed = {f.name: b64(f) for f in [srv / 'model.json', *sorted(srv.glob('*.jpg'))]}
     stills = []
-    for v in job['画角']:
+    for v in job['画角'] + job.get('静止画の追加', []):
         for jp in ('昼', '夜'):
             f = work.parent / '昼夜' / f'{v}_{jp}.jpg'
             if not f.exists():
@@ -83,6 +84,10 @@ def pack(job_path, work, name):
                '<script>' + (VENDOR / 'three.min.js').read_text(encoding='utf-8') + '</script>\n<script>const EMBED=' + json.dumps(embed) + ';</script>')
     page = cut(page, 'async function fetchBytes(url, guess) {',
                "async function fetchBytes(url, guess) {\n  return new Blob([Uint8Array.from(atob(EMBED[url]), c => c.charCodeAt(0))]);")
+    page = cut(page, "  {name:'トイレ前',x:2.05,z:6.55,yaw:0},",
+               "  {name:'トイレ前',x:2.05,z:6.55,yaw:0},\n  {name:'トイレ1',x:1.30,z:5.55,yaw:-90,pitch:-34},\n  {name:'トイレ2',x:1.30,z:6.85,yaw:-90,pitch:-34},")
+    page = cut(page, "{name:'掘りごたつ席',x:9.85,z:4.73,yaw:90,pitch:-22}", "{name:'掘りごたつ席',x:9.55,z:5.75,yaw:90,pitch:-24}")
+    page = cut(page, "{name:'半個室',x:10.05,z:7.30,yaw:115}", "{name:'半個室',x:9.75,z:7.15,yaw:128,pitch:-24}")
     gallery = ('<style>#pb{position:fixed;left:12px;top:100px;z-index:5;padding:10px 16px;border-radius:20px;border:1px solid rgba(241,235,225,.3);background:rgba(18,16,14,.8);color:#f1ebe1;font:600 14px sans-serif}'
                '#gal{position:fixed;inset:0;z-index:10;background:#12100e;overflow:auto;padding:56px 12px 24px;-webkit-user-select:auto;user-select:auto}#gal figure{max-width:1000px;margin:0 auto 18px}#gal img{width:100%;border-radius:8px}'
                '#gal figcaption{color:#b9ae9e;font-size:13px}#gx{position:fixed;right:12px;top:10px}</style><button id="pb">静止画を見る</button><div id="gal" hidden><button id="gx" class="x" style="padding:10px 16px">3Dに戻る</button>'

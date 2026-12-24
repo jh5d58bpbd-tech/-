@@ -20,22 +20,36 @@ class Unregistered(SystemExit):
     pass
 
 
+def need_sample(maker, code):
+    return (f'要サンプル：{maker or ""} {code} は未登録です。色や柄を推測では作りません。次の画像と情報をください。\n'
+            '  1. カタログの、品番が読めるページの写真\n'
+            '  2. 見本帳かサンプル片を正面から撮った写真（自然光、白い紙を横に置く）\n'
+            '  3. 柄の繰り返しと目地が分かる、定規を当てた写真（タイル・板・柄物のとき）\n'
+            '  4. メーカー名、分類（床・壁など）、巾・厚み・1枚の大きさ、光沢、貼り方向の指定')
+
+
 class Library:
     def __init__(self):
         p = ROOT / 'library.json'
         self.items = json.loads(p.read_text(encoding='utf-8')) if p.exists() else []
+        for f in self.items:                                   # 古い登録にも全項目をそろえる
+            f.setdefault('粗さ', {'マット': 0.85, '半ツヤ': 0.45, 'ツヤ': 0.15}.get(f['光沢'], 0.7))
+            f.setdefault('目地', f"約{f['サイズ']['格子mm']}角の目地" if 'サイズ' in f and '格子mm' in f['サイズ'] else ('板の継ぎ目' if f['柄'] == '木目' else '不明'))
+            f.setdefault('貼り方向', '不明')
+            f.setdefault('確認状態', 'カタログ写真から色を採取。現物サンプル未確認')
+        g = ROOT / 'generic.json'
+        self.generic = json.loads(g.read_text(encoding='utf-8')) if g.exists() else []
 
     def find(self, code, maker=None):
-        for f in self.items:
+        for f in self.items + self.generic:
             if norm(f['品番']) == norm(code) and (maker is None or norm(f['メーカー']) == norm(maker)):
                 return f
 
     def get(self, code, maker=None):
         f = self.find(code, maker)
         if not f:
-            raise Unregistered(f'未登録です：{maker or ""} {code}\n'
-                               '色や柄を推測では作りません。カタログのそのページの写真か、サンプルの画像を送ってください。')
-        if not (ROOT / f['画像']).exists():
+            raise Unregistered(need_sample(maker, code))
+        if f['画像'] and not (ROOT / f['画像']).exists():
             raise Unregistered(f'{code} のサンプル画像がありません。写真を送るか、lib/register_catalog.py を実行してください。')
         return f
 
@@ -48,7 +62,7 @@ class Library:
         (ROOT / 'images').mkdir(parents=True, exist_ok=True)
         rel = f"images/{norm(item['メーカー'])}_{norm(item['品番'])}.png"
         cv2.imwrite(str(ROOT / rel), image_bgr)
-        item = {**item, '画像': rel}
+        item = {'粗さ': {'マット': 0.85, '半ツヤ': 0.45, 'ツヤ': 0.15}[item['光沢']], '目地': '不明', '貼り方向': '不明', '出典': '不明', '確認状態': '現物未確認', **item, '画像': rel}
         self.items = [f for f in self.items if not (norm(f['品番']) == norm(item['品番']) and norm(f['メーカー']) == norm(item['メーカー']))]
         self.items.append(item)
 

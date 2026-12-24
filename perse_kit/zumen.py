@@ -34,9 +34,9 @@ JA = {'plaster': ('壁：左官調 グレージュ', (232, 226, 214)), 'plaster_
       'tare_face': ('垂れ壁（チャコール）', (148, 144, 140)), 'ceil_wd': ('木の天井・軒裏', (226, 190, 146)), 'ceil_flat': ('平天井（チャコール）', (160, 156, 152)),
       'washi': ('和紙調ついたて', (246, 238, 218)), 'blk': ('黒（金物・造作）', (96, 96, 96)), 'marble': ('テーブル天板（大理石調）', (140, 134, 128)),
       'foil': ('箔パネル', (214, 190, 140)), 'frosted': ('すりガラス風建具', (214, 228, 232)), 'glassb': ('ガラス', (220, 238, 240)), 'glass': ('ガラス', (220, 238, 240)),
-      'steel': ('ステンレス機器', (206, 212, 216)), 'ceramic': ('衛生陶器', (246, 246, 244)), 'raised': ('小上がり', (236, 206, 158)), 'wall': ('壁', (228, 224, 216)),
+      'steel': ('ステンレス・鏡', (206, 212, 216)), 'ceramic': ('衛生陶器', (246, 246, 244)), 'raised': ('小上がり', (236, 206, 158)), 'wall': ('壁', (228, 224, 216)),
       'fabric_dk': ('張地', (110, 106, 104)), 'fabric_tp': ('張地', (170, 154, 140)), 'zabuton': ('座布団', (130, 126, 134)), 'leaf': ('植栽', (160, 188, 130)),
-      'ceil_blk': ('天井（黒塗装）', (90, 90, 90)), 'dark': ('黒（脚・金物）', (96, 96, 96)), 'floor': ('床', (225, 222, 216)), 'ceil': ('天井', (240, 240, 238))}
+      'ceil_blk': ('天井（黒塗装）', (90, 90, 90)), 'dark': ('黒（脚・金物）', (96, 96, 96)), 'wood': ('木部（扉・カウンター）', (188, 138, 96)), 'floor': ('床', (225, 222, 216)), 'ceil': ('天井', (240, 240, 238))}
 SKIP_GROUPS = {'lights', 'outside'}
 
 
@@ -287,7 +287,9 @@ def elevation_sheets(M):
     rooms = [('個室', kosh, 2.40, [0.90, 2.00], 'NESW', {'grid', 'spots'}),
              ('掘りごたつ席', hori, s.YC, [D.RH, s.YK, s.HD], 'NESW', {'grid', 'spots'}),
              ('半個室', hanko, s.GY, [0.70, 2.10], 'NESW', {'grid', 'spots'}),
-             ('カウンターまわり', counter, s.GY, [D.RS, ktop, D.TB], 'NE', {'grid', 'spots', 'chairs'})]
+             ('カウンターまわり', counter, s.GY, [D.RS, ktop, D.TB], 'NE', {'grid', 'spots', 'chairs'}),
+             ('トイレ1', (0.0, D.XS - 0.06, D.ZT + 0.0, D.ZW1 - 0.06), D.CH, [0.80, 2.0], 'NSW', set()),
+             ('トイレ2', (0.0, D.XS - 0.06, D.ZW1 + 0.06, D.ZW2 - 0.06), D.CH, [0.80, 2.0], 'NSW', set())]
     for name, box, ch, levels, faces, off in rooms:
         im, d = sheet(f'展開図　{name}', '約1/30', ['高さはすべて仮定（元の図面に高さの記載なし）'])
         order = []
@@ -402,12 +404,95 @@ def sheet_finish():
     return pages
 
 
+# ------------------------------------------------------------------ 仕上げ色分け平面図
+# 記号, 材料名, 部位, 呼び名（採用した品番があれば上書き）
+FLOORS = [('F1', 'wood_fl', '座敷・小上がり', '木目フローリング'), ('F2', 'tile_dk', '通路・トイレ・倉庫', 'フロアタイル600角 ダークグレー'), ('F3', 'vinyl_lt', 'カウンター席（段上げ）', '塩ビシート ライトグレー'),
+          ('F4', 'carpet', '個室', 'タイルカーペット ダーク'), ('F5', 'kit_wall', '厨房', '未定（防滑床を想定）')]
+FCOL = {'F1': (236, 206, 158), 'F2': (150, 150, 148), 'F3': (176, 196, 206), 'F4': (196, 160, 140), 'F5': (228, 228, 220)}
+
+
+def adopted_floors():
+    """採用.json の品番を、素材名 → (色, 呼び名) にする。"""
+    from finishes import Library
+    p = KIT / 'out' / '案件D' / '採用.json'; j = KIT / 'jobs' / '案件D_仕上げ.json'
+    if not (p.exists() and j.exists()):
+        return {}
+    parts = json.loads(j.read_text(encoding='utf-8'))['部位']; lib = Library(); res = {}
+    for part, c in json.loads(p.read_text(encoding='utf-8')).items():
+        f = lib.get(c['品番'], c.get('メーカー'))
+        res[parts[part]['素材']] = (tuple(f['色RGB']), f"{f['メーカー']} {f['品番']}（採用）")
+    return res
+
+
+def sheet_color_plan(M):
+    im, d = sheet('仕上げ色分け平面図（床・壁）', '1/50', ['色は区分を示すもので、材料の色ではない'])
+    sc = 190.0; P = lambda x, z: (420 + x * sc, 330 + z * sc)
+    new = adopted_floors()
+    colors = {m: (new[m][0] if m in new else FCOL[c]) for c, m, _, _ in FLOORS}
+    D = M.D
+    for x1, z1, x2, z2 in ((0, D.ZT, D.XR, D.ZF), (D.X1, D.ZK, D.X2, D.ZT), (D.X2, 0, D.XR, D.ZT)):
+        d.rectangle((*P(x1, z1), *P(x2, z2)), fill=colors['tile_dk'])
+    flo = [p for p in M.parts() if p[4] in colors and p[3][1] < 0.6 and p[3][1] - p[2][1] < 0.5 and (p[3][0] - p[2][0]) * (p[3][2] - p[2][2]) > 0.3 and p[0] != 'shell']
+    for g, kind, lo, hi, m in sorted(flo, key=lambda p: p[3][1]):
+        if m != 'tile_dk':
+            d.rectangle((*P(max(lo[0], 0), max(lo[2], 0)), *P(min(hi[0], D.XR), min(hi[2], D.ZF))), fill=colors[m])
+    for g, kind, lo, hi, m in M.parts():                           # 壁
+        if kind == 'box' and g in ('shell', 'kosh', 'store', 'wc', 'screen', 'hanko', 'tare') and lo[1] < 0.3 and hi[1] > 1.5 and min(hi[0] - lo[0], hi[2] - lo[2]) < 0.55:
+            d.rectangle((*P(lo[0], lo[2]), *P(hi[0], hi[2])), fill=(70, 70, 70))
+    marks = [('F1', 11.0, 3.5), ('F1', 11.0, 5.6), ('F2', 9.0, 6.0), ('F3', 4.5, 6.08), ('F4', 9.8, 2.0), ('F5', 4.0, 2.8), ('F2', 0.75, 5.8)]
+    walls = [('W1', 7.6, 1.2), ('W1', 12.3, 1.6), ('W2', 12.3, 7.9), ('W2', 6.0, 8.95), ('W3', 4.0, 1.0), ('W4', 3.2, 4.75)]
+    for t, x, z in marks + walls:
+        X, Y = P(x, z); f = F(48); tw = d.textlength(t, font=f)
+        shape = d.rectangle if t[0] == 'W' else d.ellipse
+        shape((X - 48, Y - 38, X + 48, Y + 38), fill='white', outline=INK, width=4)
+        d.text((X - tw / 2, Y - 26), t, font=f, fill=INK)
+    x, y = 2900, 200
+    d.text((x, y), '床', font=F(56), fill=INK); y += 90
+    for code, m, part, name in FLOORS:
+        d.rectangle((x, y, x + 80, y + 60), fill=colors[m], outline=INK, width=3)
+        d.text((x + 100, y + 2), f'{code} {part}', font=F(32), fill=INK)
+        d.text((x, y + 70), new[m][1] if m in new else name, font=F(28), fill=RED if m in new or '未定' in name else INK); y += 135
+    d.text((x, y), '壁', font=F(56), fill=INK); y += 80
+    for code, name, sub in (('W1', '左官調 ダーク', '個室'), ('W2', '左官調 グレージュ', '客席・通路'), ('W3', '厨房の壁', '厨房（不燃の確認）'), ('W4', '石目調', 'カウンター内の垂れ壁まわり')):
+        d.text((x, y), f'{code} {name}', font=F(32), fill=INK); d.text((x, y + 42), sub, font=F(28), fill=DIM); y += 100
+    d.text((x, y + 20), '品番は仕上げ表。未定は赤字', font=F(30), fill=RED)
+    return im
+
+
+# ------------------------------------------------------------------ 工事順序メモ
+STEPS = [('1', '着手前の確認', '現調で寸法・天井高・下地・既存配管を確認。図面と違う所は書き戻してから着手'),
+         ('2', '養生・解体', '残すもの（サッシ・設備）を養生。解体前にガス・水道・電気を止める'),
+         ('3', '墨出し', '通り芯、床の段（段上げ150・座敷）、カウンター、掘りごたつの位置を床に出す'),
+         ('4', '設備の先行配管・配線', '厨房の給排水・ガス・換気、照明とコンセントの配線。位置は図面の「仮」を施主と確定してから'),
+         ('5', '軽鉄・木下地', '間仕切り、垂れ壁、軒、棚の受け、手すりの下地を入れる。重い物の下地を忘れない'),
+         ('6', 'ボード・左官下地', '防火区画・内装制限の範囲は不燃／準不燃の認定材を使う（要確認）'),
+         ('7', '造作', 'カウンター、座敷の框、掘りごたつ、格子、建具枠'),
+         ('8', '左官・塗装・クロス', '色は現物サンプルで承認をもらってから'),
+         ('9', '床仕上げ', 'タイル→塩ビシート→フローリングの順は現場の下地高さで調整。厨房は防滑'),
+         ('10', '器具付け・建具・什器', '照明、間接照明の電源は点検できる所。衛生器具、建具の建付け調整'),
+         ('11', '清掃・是正・引き渡し', '図面と仕上げ表を持って施主と確認。違いは写真で残す')]
+
+
+def sheet_steps():
+    im, d = sheet('工事順序メモ（職人説明用）', '-', ['日数は現場と職人の段取りで決める（未定）'])
+    y = 120
+    for n, head, body in STEPS:
+        d.ellipse((110, y + 8, 200, y + 98), outline=INK, width=5); d.text((155 - d.textlength(n, font=F(50)) / 2, y + 26), n, font=F(50), fill=INK)
+        d.text((240, y + 4), head, font=F(56), fill=INK); d.text((240, y + 76), body, font=F(40), fill=INK)
+        d.line((240, y + 134, W - 110, y + 134), fill=(190, 190, 190), width=2); y += 162
+    d.text((240, y + 6), '法令の確認（飲食店の保健所基準・内装制限・消防）は、この図面では判断していません。', font=F(40), fill=RED)
+    return im
+
+
 def make():
     out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob('*.png'):
+        old.unlink()
     M = Model()
-    pages = [('平面図', sheet_plan(M)), *elevation_sheets(M), ('詳細図', detail_sheet(M))]
+    pages = [('平面図', sheet_plan(M)), ('仕上げ色分け平面図', sheet_color_plan(M)), *elevation_sheets(M), ('詳細図', detail_sheet(M))]
     pages += [(f'仕上げ表{i + 1}', p) for i, p in enumerate(sheet_finish())]
     pages.append(('照明コンセント位置図_仮', sheet_elec(M)))
+    pages.append(('工事順序メモ', sheet_steps()))
     for i, (name, im) in enumerate(pages, 1):
         im.save(out / f'{i:02d}_{name}.png')
     pages[0][1].save(out / '図面セット.pdf', save_all=True, append_images=[p for _, p in pages[1:]], resolution=300)

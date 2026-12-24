@@ -7,6 +7,7 @@
 import base64
 import json
 import re
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -19,7 +20,7 @@ sys.path.insert(0, str(KIT / 'lib'))
 from daynight import LIMITS, measure  # noqa: E402
 from paths import perse_home  # noqa: E402
 
-PATTERNS = {'会社名らしい語': r'株式会社|有限会社|合同会社|㈱|㈲', '電話番号': r'0\d{1,4}-\d{1,4}-\d{3,4}', 'メール': r'[\w.+-]+@[\w-]+\.[\w.]+',
+PATTERNS = {'公開しない案件': r'洗面所', '会社名らしい語': r'株式会社|有限会社|合同会社|㈱|㈲', '電話番号': r'0\d{1,4}-\d{1,4}-\d{3,4}', 'メール': r'[\w.+-]+@[\w-]+\.[\w.]+',
             '住所らしい語': r'〒\d{3}-?\d{4}|広島市[^\s、。]{1,8}区[^\s、。]*\d'}
 BUDGET = {'HTML_MB': 25, 'テクスチャ辺px': 2048, '三角形': 300000}
 
@@ -92,6 +93,31 @@ def main():
         if bad:
             ng.append(f"{p.relative_to(out)}：{'・'.join(bad)}")
         lines.append(f"| {p.relative_to(out)} | {m['白飛び%']} | {m['黒つぶれ%']} | {m['中央の明るさ']} | {'・'.join(bad) or '目安内'} |")
+
+    # ---- 画像の粗さと色のばらつき
+    lines += ['', '## 画像の大きさと色のそろい', '']
+    shots = sorted((out / '昼夜').glob('*.jpg'))
+    small = [p.name for p in shots if (lambda a: a.shape[1] < 1440 or a.shape[0] < 900)(cv2.imread(str(p)))]
+    lines.append(f"- 静止画 {len(shots)}枚。1440×900未満：{'、'.join(small) or 'なし'}")
+    ng += [f'{n}：画像が小さい' for n in small]
+    for jp in ('昼', '夜'):
+        tone = {p.name: (lambda c: float(c[..., 2].mean() / max(c[..., 0].mean(), 1)))(cv2.imread(str(p))) for p in shots if p.stem.endswith(jp) and '外観' not in p.name}
+        if not tone:
+            continue
+        mid = float(np.median(list(tone.values())))
+        odd = [f'{n}（{v / mid:.2f}倍）' for n, v in tone.items() if not 0.7 <= v / mid <= 1.4]
+        lines.append(f"- {jp}の色味（赤／青の比）：中央値 {mid:.2f}。外れる面：{'、'.join(odd) or 'なし'}（素材の色の違いも含むので目でも確認）")
+
+    lines += ['', '## HTML を開いて確認（ネットを切ったスマホ幅）', '']
+    pages = [str(p) for p in sorted(out.rglob('*.html'))]
+    if pages:
+        r = subprocess.run(['node', str(KIT / 'lib' / 'web.js'), 'check', *pages], capture_output=True, text=True, check=True)
+        for x in json.loads(r.stdout):
+            name = Path(x['file']).relative_to(out)
+            bad = [t for t, c in (('エラー', x['errors']), ('ネット接続', x['net']), ('横はみ出し', x['wide']), ('画像切れ', x['broken']), ('リンク切れ', x['anchor']), ('文字切れ', x['clipped'])) if c]
+            wait = f"（3Dの表示まで {x['ready']:.1f}秒・この作業機で測定）" if x['ready'] else ''
+            lines.append(f"- {name}：{'・'.join(bad) or '問題なし'}{wait}")
+            ng += [f'{name}：{t}' for t in bad]
 
     lines += ['', '## スマホでの重さ', '']
     for p in sorted(out.rglob('*.html')):

@@ -124,12 +124,38 @@ class Photo:
         return res, mask
 
 
+def sheet(out, before, keys, job, finish_):
+    """比較表：今の写真と各案を番号つきで1枚に並べる。"""
+    from PIL import Image, ImageDraw, ImageFont
+    font = ImageFont.truetype('/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf', 30)
+    pics = [('今の写真', before)] + [(f"案{k}　{job['案'][k]['名前']}", cv2.imread(str(out / (f"案{k}" + (f"_{finish_['品番']}" if finish_ else '') + '.jpg')))) for k in keys]
+    w = 640; h = int(before.shape[0] * w / before.shape[1]); cols = 2 if before.shape[1] >= before.shape[0] else 3
+    im = Image.new('RGB', (cols * (w + 24) + 24, ((len(pics) + cols - 1) // cols) * (h + 70) + 24), (250, 248, 244)); d = ImageDraw.Draw(im)
+    for i, (t, a) in enumerate(pics):
+        x, y = 24 + (i % cols) * (w + 24), 24 + (i // cols) * (h + 70)
+        im.paste(Image.fromarray(a[..., ::-1]).resize((w, h)), (x, y)); d.text((x, y + h + 10), t, font=font, fill=(42, 37, 32))
+    im.save(out / '比較表.jpg', quality=90)
+
+
+def adopt(job, out, k):
+    """採用した案を、本制作（3Dパース・仕上げ表）への指示としてまとめる。"""
+    plan = job['案'][k]
+    (out / '採用案.md').write_text(
+        f"# 採用：案{k}　{plan['名前']}\n\n本制作へ進める前に、次を決めます。\n\n"
+        f"- 床：柄 {plan['床']['柄']}／見本色 RGB{tuple(plan['床']['色'])}。**品番は未定** → サンプルを受け取って `finish.py add` で登録\n"
+        f"- 壁：見本色 RGB{tuple(plan['壁']['色'])}。品番は未定 → 同上\n"
+        "- 登録後：`finish.py adopt` → `daynight.py`／`teian.py` で描き直すと、仕上げ表と色分け図にも反映\n", encoding='utf-8')
+    print('→', out / '採用案.md')
+
+
 def main():
     a = sys.argv[1:]
     job = json.loads(Path(a[0]).read_text(encoding='utf-8'))
     code = a[a.index('--床') + 1] if '--床' in a else None
     finish_ = Library().get(code) if code else None                 # 未登録ならここで止まる
     p = Photo(job); out = KIT / 'out' / job['名前']; out.mkdir(parents=True, exist_ok=True)
+    if '--採用' in a:
+        return adopt(job, out, a[a.index('--採用') + 1])
     if '--確認' in a:
         ov = p.im8.copy()
         for m, c in ((p.floor, (0, 0, 255)), (p.walls['左'], (0, 255, 0)), (p.walls['奥'], (255, 0, 255)), (p.walls['右'], (255, 128, 0))):
@@ -149,11 +175,13 @@ def main():
     if len(keys) > 1:
         data[0]['img'] = p.im8
         for d in data:
-            small = cv2.resize(d['img'], (966, 1288), interpolation=cv2.INTER_AREA)
+            k_ = min(1.0, 1200 / max(d['img'].shape[:2]))
+            small = cv2.resize(d['img'], None, fx=k_, fy=k_, interpolation=cv2.INTER_AREA)
             d['img'] = 'data:image/jpeg;base64,' + base64.b64encode(cv2.imencode('.jpg', small, [cv2.IMWRITE_JPEG_QUALITY, 86])[1]).decode()
         page = (PAGE % (job['名前'], json.dumps(data, ensure_ascii=False))).replace('max-width:1100px', 'max-width:640px').replace(
             '色はカタログ写真から採ったものです。決定は現物サンプルで確認してください。', '完成イメージです。色と柄は現物サンプルで確認してください。')
         (out / '比較.html').write_text(page, encoding='utf-8'); print('→', out / '比較.html')
+        sheet(out, p.im8, keys, job, finish_)
 
 
 if __name__ == '__main__':

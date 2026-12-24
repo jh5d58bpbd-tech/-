@@ -10,3 +10,5 @@ jobs/変更.json
 禁止語.txt
 __pycache__/
 vendor/three.min.js
+cases/
+jobs/brand.json

@@ -21,6 +21,8 @@ sys.path[:0] = [str(HOME / 'blender'), str(HOME / 'render')]
 
 look = cfg.get(MODE, {})
 os.environ.update({k: str(v) for k, v in look.get('環境変数', {}).items()})
+from model import apply as _apply_changes
+_apply_changes()
 base = importlib.import_module(cfg['シーン'])
 name = look.get('シーン', cfg['シーン'])
 scene = importlib.import_module(name)
@@ -42,8 +44,6 @@ for vn, args in cfg.get('追加の画角', {}).items():         # [カメラx, z
     import dshop
     cx, cz, tx, tz, fov, cy, sy = args
     views[vn] = dshop.view(cx, cz, tx, tz, fov, cy=cy, sy=sy)
-from model import apply as _apply_changes
-_apply_changes()
 os.environ['SCENE'] = name
 sys.modules[name] = scene
 import kyuke_cycles as K  # noqa: E402
