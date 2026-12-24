@@ -9,9 +9,10 @@ const nm = c => c.permission === true && c.realName || c.name, busy = () => !!do
 // ---- 目標は一度に1つだけ。終わると次が出る
 const nearest = () => U.list().map(c => [Math.hypot(c.door[0] - W.P.x, c.door[1] - W.P.z), c]).sort((a, b) => a[0] - b[0])[0];
 const RIVER = () => W.C.PLACES.find(p => p.name === '流川通り（中ほど）');
+const tower = () => { const b = (self.BUB?.B || []).map(o => [Math.hypot(o.x - W.P.x, o.z - W.P.z), o]).sort((a, b) => a[0] - b[0])[0], n = nearest(); return b && b[0] < 40 && (!n || b[0] < n[0]) ? b[1] : null; }; // お店の多いビルのほうが近い時
 const GOAL = [
   {t: '流川通りまで歩こうや', s: () => `あと約${Math.max(10, Math.round(Math.hypot(W.P.x - RIVER().x, W.P.z - RIVER().z) / 10) * 10)}m・左下の丸で歩く`, b: '案内してもらう', f: () => self.NAV.go(RIVER())},
-  {t: '近くのお店を、1軒のぞいてみんさい', s: () => { const n = nearest(); return n ? `いちばん近いお店まで約${Math.max(10, Math.round(n[0] / 10) * 10)}m` : ''; }, b: '案内してもらう', f: () => { const n = nearest(); if (n) self.NAV.card(n[1]); }},
+  {t: '近くのお店を、1軒のぞいてみんさい', s: () => { const n = nearest(), o = tower(); return o ? `すぐそこの${o.t.name}に${o.L.length}軒あるよ` : n ? `いちばん近いお店まで約${Math.max(10, Math.round(n[0] / 10) * 10)}m` : ''; }, b: () => tower() ? 'お店の一覧を見る' : '案内してもらう', f: () => { const n = nearest(), o = tower(); if (o) self.BUB.listAll(o); else if (n) self.NAV.card(n[1]); }},
   {t: '友達と合流しようや', s: '1人でも、見本の人で試せるよ', b: 'みんなの街を開く', f: () => M.open()}];
 let step = Math.max(0, Math.min(3, F.mem.get('city-goal', 0) | 0)), gsig = '', greeter = null;
 const setGoal = n => { step = n; F.mem.set('city-goal', n); gsig = ''; if (greeter && n) { greeter.rest = 0; greeter = null; } };
@@ -21,7 +22,7 @@ $('go-x').onclick = () => { setGoal(3); F.note('目標を消したよ。設定�
 // ---- はじめの一枚：ここで何ができるか。端末で1回だけ
 const hello = () => { if (!document.querySelector('dialog[open]')) $('d-hello').showModal(); }; $('d-hello').addEventListener('close', () => F.mem.set('city-hello', 1)); $('he-go').onclick = () => $('d-hello').close(); $('he-snd').onclick = () => { $('d-hello').close(); if (!self.SOUND.on) $('snd').click(); };
 (function wait() { $('load').hidden ? !F.mem.get('city-hello', 0) && setTimeout(hello, 700) : setTimeout(wait, 100); })();
-function drawGoal() { const g = GOAL[step]; if (!g) return; const s = typeof g.s === 'string' ? g.s : g.s(), k = step + s; if (k === gsig) return; gsig = k; $('go-n').textContent = `目標 ${step + 1}/3`; $('go-t').textContent = g.t; $('go-s').textContent = s; $('go-b').hidden = !g.b; $('go-b').textContent = g.b || ''; $('go-b').onclick = g.f || null; }
+function drawGoal() { const g = GOAL[step]; if (!g) return; const s = typeof g.s === 'string' ? g.s : g.s(), b = typeof g.b === 'function' ? g.b() : g.b, k = step + s + b; if (k === gsig) return; gsig = k; $('go-n').textContent = `目標 ${step + 1}/3`; $('go-t').textContent = g.t; $('go-s').textContent = s; $('go-b').hidden = !b; $('go-b').textContent = b || ''; $('go-b').onclick = g.f || null; }
 const op = U.open; U.open = c => { op(c); if ($('d-shop').open) { done(1); if (self.NAV.state.dest?.card === c) self.NAV.end(); } };
 
 // ---- イベントの集合場所：床の輪と札。近づくと、時間と、いまいる人が出る

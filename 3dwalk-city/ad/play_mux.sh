@@ -1,0 +1,3 @@
+# コマ・枠・音を1本の動画にまとめる: play_mux.sh コマのフォルダ 音.wav 出力.mp4
+set -e; F=$1; L=; I=; for i in 0 1 2 3 4; do I="$I -framerate 30 -i $F/p${i}_%04d.jpg -i $F/f$i.png"; L="$L[$((i*2)):v]scale=858:1540:flags=lanczos,pad=1080:1920:111:300[g$i];[g$i][$((i*2+1)):v]overlay=0:0,setsar=1[v$i];"; done
+ffmpeg -y -hide_banner -loglevel error $I -i $2 -filter_complex "$L[v0][v1][v2][v3][v4]concat=n=5:v=1,format=yuv420p[v]" -map "[v]" -map 10:a -c:v libx264 -preset medium -crf 20 -profile:v high -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 192k -af loudnorm=I=-15:TP=-1.5 -ar 48000 -movflags +faststart -t 20 $3
