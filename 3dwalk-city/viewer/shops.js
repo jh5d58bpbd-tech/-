@@ -6,11 +6,12 @@ const list = () => W.shops?.cards || [], out = c => { const a = c.dir * Math.PI 
 const link = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : null; } catch (e) { return null; } };
 const clear = c => { const [nx, nz] = out(c), x = c.door[0] + nx * .7, z = c.door[1] + nz * .7, d = Math.hypot(W.P.x - x, W.P.z - z), n = Math.ceil(d / .4); for (let i = 0; i < n; i++) if (!W.C.canWalk(x + (W.P.x - x) * i / n, z + (W.P.z - z) * i / n)) return false; return true; }; // 建物ごしには反応しない
 const facing = c => { const [nx, nz] = out(c); return (W.P.x - c.door[0]) * nx + (W.P.z - c.door[1]) * nz > .2; }, dist = c => Math.hypot(W.P.x - c.door[0], W.P.z - c.door[1]);
-// 入口が画面のどこに見えているか。[左, 上, 右, 下]。指で押せるよう最低76pxにする
+// 入口が画面のどこに見えているか。[左, 上, 右, 下]。指で押せるよう最低96px（マウスは76px）にする
+const MIN = matchMedia('(pointer:coarse)').matches ? 96 : 76;
 function box(c) { const [nx, nz] = out(c), r = [1e9, 1e9, -1e9, -1e9]; for (const o of [-.75, 1]) for (const y of [0, 2.3]) { v3.set(c.door[0] + nz * o, y, c.door[1] - nx * o).applyMatrix4(W.cam.matrixWorldInverse); if (v3.z > -.15) return null; v3.applyMatrix4(W.cam.projectionMatrix); const x = (v3.x + 1) / 2 * innerWidth, q = (1 - v3.y) / 2 * innerHeight; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], q); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], q); }
-  r.raw = r.slice(); const px = Math.max(0, 76 - r[2] + r[0]) / 2, py = Math.max(0, 76 - r[3] + r[1]) / 2; return [r[0] - px, r[1] - py, r[2] + px, r[3] + py]; }
+  r.raw = r.slice(); const px = Math.max(0, MIN - r[2] + r[0]) / 2, py = Math.max(0, MIN - r[3] + r[1]) / 2; return [r[0] - px, r[1] - py, r[2] + px, r[3] + py]; }
 // 大きくした分は隣と重なるので、指に近い入口を選ぶ
-const off = (b, x, y) => Math.hypot(Math.max(0, Math.abs(x - (b[0] + b[2]) / 2) - Math.max(0, b[2] - b[0] - 76) / 2), Math.max(0, Math.abs(y - (b[1] + b[3]) / 2) - Math.max(0, b[3] - b[1] - 76) / 2));
+const off = (b, x, y) => Math.hypot(Math.max(0, Math.abs(x - (b[0] + b[2]) / 2) - Math.max(0, b[2] - b[0] - MIN) / 2), Math.max(0, Math.abs(y - (b[1] + b[3]) / 2) - Math.max(0, b[3] - b[1] - MIN) / 2));
 const at = (x, y, far = FAR) => list().filter(c => dist(c) < far && facing(c)).map(c => [c, box(c)]).filter(([c, b]) => b && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && clear(c)).map(([c, b]) => [off(b, x, y) + dist(c) * .4, c]).sort((a, b) => a[0] - b[0])[0]?.[1];
 // 店のある地点だけを外の地図で開く。店名も、見ている人の位置も渡さない
 function mapLink(c) { const p = c.door || c.spot, g = W.D?.geo; if (!p || !g) return []; const a = document.createElement('a'), s = document.createElement('p'); a.className = 'row'; a.target = '_blank'; a.rel = 'noopener noreferrer'; const la = (g[1] - p[1] / g[3]).toFixed(6), lo = (g[0] + p[0] / g[2]).toFixed(6), b = a.cloneNode(); a.textContent = '近くのお店の一覧を見る'; a.href = `https://www.google.com/maps/search/${encodeURIComponent('飲食店')}/@${la},${lo},19z`; b.textContent = 'この場所だけを地図で見る'; b.href = `https://www.google.com/maps/search/?api=1&query=${la},${lo}`;
@@ -24,9 +25,12 @@ function open(c) {
 let out_ = false; dlg.addEventListener('pointerdown', e => { out_ = e.target === dlg; }); dlg.addEventListener('click', e => { if (out_ && e.target === dlg) dlg.close(); out_ = false; }); // カードの外を押しても閉じる
 // ---- タップ（ドラッグや2本指とは区別する）
 let dn = null; view.addEventListener('pointerdown', e => { dn = dn || !e.isPrimary ? null : {x: e.clientX, y: e.clientY, t: performance.now()}; });
-view.addEventListener('pointermove', e => { if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 10) dn = null; if (e.pointerType === 'mouse' && !e.buttons && W.C) view.style.cursor = self.SHOPS.pre?.(e.clientX, e.clientY, true) || at(e.clientX, e.clientY) || self.NPC?.hit(e.clientX, e.clientY)?.d < 12 ? 'pointer' : ''; });
-view.addEventListener('pointercancel', () => { dn = null; }); view.addEventListener('click', e => { const d = dn; /* pointerup で開くと、続く click が開いた画面の中まで届いてしまう */ dn = null; if (!d || !W.C || performance.now() - d.t > 600 || self.SHOPS.pre?.(e.clientX, e.clientY)) return; const x = e.clientX, y = e.clientY, c = at(x, y), h = document.querySelector('dialog[open]') ? null : self.NPC?.hit(x, y);
-  if (h && (!c || h.tight && h.d < dist(c))) self.NPC.call(h.o); /* 入口の手前にいる人を直接押した時は、人が先 */ else if (c) self.SHOPS.open(c); else if (!$('stopwalk').hidden || document.querySelector('dialog[open]')) return; else if (at(x, y, 70)) self.FRIENDS?.note('もうちいと近づいてみて'); });
+view.addEventListener('pointermove', e => { if (dn && Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > (e.pointerType === 'mouse' ? 8 : 16)) dn = null; if (e.pointerType === 'mouse' && !e.buttons && W.C) view.style.cursor = self.SHOPS.pre?.(e.clientX, e.clientY, true) || at(e.clientX, e.clientY) || self.NPC?.hit(e.clientX, e.clientY)?.d < 12 ? 'pointer' : ''; });
+view.addEventListener('pointercancel', () => { dn = null; });
+// 押した結果は1回につき1つ、self.TAP に知らせる（押せた・遠い・空振り）。指の下に出る印と、テストの数え上げに使う
+view.addEventListener('click', e => { const d = dn; /* pointerup で開くと、続く click が開いた画面の中まで届いてしまう */ dn = null; if (!d || !W.C || performance.now() - d.t > 800) return; const x = e.clientX, y = e.clientY, S = self.SHOPS, tap = (r, k) => self.TAP?.(r, k, x, y); S.kind = 'friend'; if (S.pre?.(x, y)) return tap('ok', S.kind);
+  if (!$('stopwalk').hidden || document.querySelector('dialog[open]')) return; const c = at(x, y), h = self.NPC?.hit(x, y);
+  if (h && (!c || h.tight && h.d < dist(c))) { self.NPC.call(h.o); tap(h.d < 12 ? 'ok' : 'far', 'person'); } /* 入口の手前にいる人を直接押した時は、人が先 */ else if (c) { S.open(c); tap('ok', 'door'); } else if (at(x, y, 70)) { self.FRIENDS?.note('もうちいと近づいてみて'); tap('far', 'door'); } else tap('miss', ''); });
 addEventListener('keydown', e => { if (e.code !== 'Enter' || !W.C || e.target.closest?.('button,a,input,textarea,summary,dialog')) return; const c = near(6); if (c) { e.preventDefault(); self.SHOPS.open(c); } }); // キーボードでも開ける
 const near = r => list().filter(c => dist(c) < r && facing(c) && clear(c)).sort((a, b) => dist(a) - dist(b))[0];
 // ---- 近くの入口の丸札のまわりに、細い輪がゆっくり灯る

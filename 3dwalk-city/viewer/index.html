@@ -80,7 +80,7 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 #d-shop{padding:0;margin:auto auto calc(16px + env(safe-area-inset-bottom,0px));border-top:4px solid #ffb03a}#s-in{padding:18px 20px 20px}#s-genre{color:#ffb03a;font-weight:600;font-size:14px;margin:0}#d-shop h2{font-size:26px;margin:2px 0 10px}#s-note{font-size:16px}#d-shop dl{margin:0 0 12px;padding:10px 0;border:solid var(--line);border-width:1px 0}#d-shop dt{font-size:13px;color:var(--dim)}#d-shop dd{margin:0}#s-links a{text-decoration:none;color:inherit}#s-links p{margin:8px 0}
 #bub{position:fixed;inset:0;pointer-events:none;overflow:hidden}#bub button{position:absolute;left:0;top:0;pointer-events:none;height:44px;display:flex;align-items:center;gap:8px;padding:0 13px 0 6px;max-width:min(250px,calc(100vw - 16px));border-radius:12px;background:rgba(13,15,26,.9);border:1.5px solid #ffb03a;font-size:15px;font-weight:600;white-space:nowrap;will-change:transform}
 #bub i{flex:none;font-style:normal;font-size:13px;min-width:36px;height:30px;line-height:30px;text-align:center;border-radius:8px;background:#ffb03a;color:#0d0f1a}#bub span{overflow:hidden;text-overflow:ellipsis}#bub small{font-size:13px;font-weight:400;color:var(--dim)}
-#bub .mark{height:32px;padding:0 11px;border-radius:16px;font-size:13px}#bub .more{padding:0 14px;border-style:dashed}#bub .live{height:52px;border-radius:26px 26px 26px 4px;background:#c7276f;border:2px solid #ffd3e6;padding:0 18px;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}#bub .live small{color:#fff;line-height:1.3}#bub .live span{line-height:1.25}
+#bub .mark{height:40px;padding:0 13px;border-radius:20px;font-size:14px}#bub .more{padding:0 14px;border-style:dashed}#bub .live{height:52px;border-radius:26px 26px 26px 4px;background:#c7276f;border:2px solid #ffd3e6;padding:0 18px;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}#bub .live small{color:#fff;line-height:1.3}#bub .live span{line-height:1.25}
 #b-list button{display:grid;grid-template-columns:52px 1fr;align-items:center;width:100%;min-height:52px;border-top:1px solid var(--line)}#b-list i{font-style:normal;color:#ffb03a;font-weight:600}#b-list small{display:block;color:var(--dim);font-size:13px}#b-list{margin-bottom:8px}
 #d-live{border-top:4px solid #ff5fa8}select{width:100%;font:16px/1.5 inherit;font-family:inherit;padding:10px 12px;color:var(--ink);background:#1b1f33;border:1px solid var(--line);border-radius:10px}#d-live .opt button[aria-pressed=true]{background:#ff5fa8;color:var(--bg);border-color:transparent}#l-msg{color:#ff8fc1;margin:0;font-size:14px}
 #open-ev{background:#ffb03a;color:#0d0f1a;border-color:transparent!important;font-weight:700}#d-ev{border-top:4px solid #ffb03a}#ev-l{padding:0;margin:0}#ev-l li{list-style:none;padding:14px 0;border-top:1px solid var(--line);margin:0;--ev:#ffb03a}#ev-l li.user,#s-more .user{--ev:#b9a2ff}
@@ -98,7 +98,16 @@ dialog input:focus-visible,textarea:focus-visible{outline:2px solid var(--hot)}
 @media(max-width:350px){#joy{width:104px;height:104px}#run{left:128px;width:56px;height:56px}}
 @media(orientation:landscape) and (max-height:500px){#tools{display:flex;align-items:flex-start}.seg{padding:2px}.seg button{width:50px}.seg #open-sky{width:auto;padding:0 10px}#map{width:112px;bottom:calc(68px + env(safe-area-inset-bottom,0px))}#map.big{width:min(94vw,calc(100dvh - 90px))}#joy{width:108px;height:108px;bottom:calc(88px + env(safe-area-inset-bottom,0px))}#run{bottom:calc(114px + env(safe-area-inset-bottom,0px));left:calc(max(18px,env(safe-area-inset-left,0px)) + 116px)}#head{padding:6px 12px;max-width:calc(100vw - 480px)}h1{font-size:15px}#goal{max-width:250px;padding:7px 12px 9px}#go-n,#go-s{display:none}#goal b{font-size:14px}#d-hello{width:min(620px,calc(100vw - 20px));padding:14px 20px 12px}#d-hello h2{font-size:24px}#d-hello dl{grid-template-columns:auto 1fr;gap:3px 14px;margin:8px 0;font-size:14px}#d-hello .he2{display:flex;gap:8px}#d-hello .small{margin:8px 0 0}#acts{left:calc(max(18px,env(safe-area-inset-left,0px)) + 190px);bottom:calc(72px + env(safe-area-inset-bottom,0px))}#pick,#note{bottom:calc(122px + env(safe-area-inset-bottom,0px))}}
 #d-hello{width:min(440px,calc(100vw - 20px));margin:auto auto calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(rgba(13,15,26,.86),rgba(13,15,26,.97));border-top:4px solid var(--hot);padding:22px 22px 18px}#d-hello::backdrop{background:linear-gradient(rgba(5,6,12,.05),rgba(5,6,12,.5))}#d-hello h2{font-size:31px;letter-spacing:.02em;margin:0 0 6px}#d-hello dl{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;margin:14px 0;font-size:15px;line-height:1.5;align-items:baseline}#d-hello dt{font:700 19px/1.4 "Zen Old Mincho",serif;color:#ffb03a}#d-hello dd{margin:0}#d-hello .small{margin:12px 0 0}#d-hello dt{white-space:nowrap}@media(max-width:350px){#d-hello{padding:16px 16px 12px}#d-hello h2{font-size:25px}#d-hello dl{font-size:14px;margin:10px 0;gap:6px 10px}#d-hello p{font-size:14px}}
-@media(prefers-reduced-motion:reduce){#fade,#tip{transition:none}}
+/* はじめての人には、いま要るものだけを見せる */
+body.first #tools .seg:nth-child(1),body.first #tools .seg:nth-child(4),body.first #open-live,body.first #rooms{display:none}body.first #tools .seg{width:auto;justify-self:end;margin-left:auto}body.first0 #run,body.first0 #map:not(.big){display:none}
+body.still #joy{border-color:#ffb03a;box-shadow:0 0 0 0 rgba(255,176,58,.7);animation:joyglow 1.5s infinite}body.still #joy::after{content:"↑ 上へすべらせる";position:absolute;left:0;bottom:calc(100% + 12px);padding:8px 14px;border-radius:18px;background:#ffb03a;color:#0d0f1a;font-size:15px;font-weight:700;white-space:nowrap}@keyframes joyglow{to{box-shadow:0 0 0 22px rgba(255,176,58,0)}}
+body.meet #open-friends{background:#ffb03a;color:#0d0f1a}
+#tapfx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}i.ok,i.far,i.miss{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;pointer-events:none;z-index:9;animation:tapo .6s ease-out both}i.ok{background:radial-gradient(rgba(255,200,112,.85),rgba(255,176,58,.25) 60%,transparent 72%);border:3px solid #ffd68a}i.ok.person{border-color:#9fe8d2;background:radial-gradient(rgba(159,232,210,.8),rgba(159,232,210,.2) 60%,transparent 72%)}i.far{border:3px dashed #ffb03a}i.miss{border:1.5px solid rgba(255,255,255,.6);width:44px;height:44px;margin:-22px 0 0 -22px}@keyframes tapo{from{transform:scale(.45);opacity:1}to{transform:scale(1.35);opacity:0}}
+body.hint #near div,body.hint #bub button{box-shadow:0 0 0 4px rgba(255,200,112,.75);transition:box-shadow .15s}
+#testbar{left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;padding:0 4px 0 14px;font-size:13px;color:var(--dim);white-space:nowrap;z-index:2}#testbar button{height:44px;padding:0 12px;font-weight:600}body.first #testbar{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#bench{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;padding:0 20px calc(40px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent 55%,rgba(8,9,16,.9))}#bench b{font-size:18px}#bench button{height:48px;padding:0 28px;border:1px solid var(--line);border-radius:24px;background:var(--bg);margin-top:8px}
+#d-test{border-top:4px solid #ffb03a}#d-test ol{padding-left:1.3em;margin:0 0 12px}#d-test li{margin:6px 0;font-size:15px}#te-text{font-size:13px}#te-msg{color:var(--hot);margin:0}#as-l{display:grid;gap:8px}#as-l button{min-height:52px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;font-weight:600;text-align:center}#as-l button[aria-pressed=true]{background:#ffb03a;color:#0d0f1a;border-color:transparent}#as-go:disabled{opacity:.4}
+@media(prefers-reduced-motion:reduce){#fade,#tip{transition:none}body.still #joy{animation:none}i.ok,i.far,i.miss{animation-name:tapf}@keyframes tapf{to{opacity:0}}}
 #open-walk{background:#ff8fb4;color:#0d0f1a;border-color:transparent!important;font-weight:700}#open-walk[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff}.server #open-walk{display:none}@media(max-width:350px){#acts{gap:4px}#acts button{padding:0 8px;font-size:13px}}#acts button{white-space:nowrap}#c-form+p+button+.small,#c-form~.small{margin-top:10px}#d-walk{border-top:4px solid #ff8fb4}#d-chat{border-top:4px solid #ff8fb4}
 .chk{display:flex!important;gap:10px;align-items:flex-start;margin:14px 0!important;line-height:1.6}.chk input{flex:none;width:24px;height:24px;margin:0;accent-color:#ff8fb4}
 #w-list{list-style:none;padding:0;margin:0 0 12px}#w-list li{margin:0;border-top:1px solid var(--line)}#w-list button{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;min-height:68px;text-align:left}#w-list i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 20px "Zen Old Mincho",serif;color:#fff;text-shadow:0 1px 3px #000;border:1px solid var(--line)}#w-list b{display:block;font-size:16px}#w-list small{color:var(--dim);font-size:13px}#w-list em{font-style:normal;font-size:13px;color:#ff8fb4}
@@ -140,7 +149,7 @@ h2[autofocus]{outline:none}#d-deck{border-top:4px solid #ff8fb4}#k-card{position
 <div id="link" class="panel" role="status" hidden><span id="ltxt"></span><button id="demo" hidden>おためしで歩く</button></div>
 <div id="map" class="panel"><canvas id="mapc" width="640" height="640" aria-label="地図"></canvas></div>
 <dialog id="d-hello" aria-labelledby="he-t"><h2 id="he-t">流川を、歩こうや。</h2><p>広島のアリスガーデンから流川まで。本物の街の形を、そのまま歩ける場所です。</p>
-<dl><dt>歩く</dt><dd>左下の丸で進む。画面をなぞると見回せる</dd><dt>のぞく</dt><dd>光る入口を押すと、お店のことが分かる</dd><dt>会う</dt><dd>友達と待ち合わせ。集まるほど提灯が灯る</dd></dl>
+<dl><dt>歩く</dt><dd>左下の丸を、上へすべらせる</dd><dt>のぞく</dt><dd>お店の札を押すと、中身が分かる</dd><dt>会う</dt><dd>「友達」から待ち合わせ。集まると提灯が灯る</dd></dl>
 <div class="he2"><button class="main" id="he-go" autofocus>歩きはじめる</button><button class="row" id="he-snd">音も出して歩く</button></div><p class="small">外で使う時は、立ち止まって見てください。店の名前はすべて架空です。</p></dialog>
 <div id="joy" aria-label="移動ジョイスティック"><div id="knob"></div></div>
 <button id="run" class="panel" aria-pressed="false">走る</button>
@@ -157,6 +166,8 @@ h2[autofocus]{outline:none}#d-deck{border-top:4px solid #ff8fb4}#k-card{position
   <button class="row" id="sound" aria-pressed="false">音を出す</button><p class="small">イヤホンがおすすめです。iPhoneは、消音モードだと鳴りません。歩いて外にいるときは、周りの音が聞こえる音量にしてください。</p>
   <h3 id="look-h">見回し</h3><div class="opt" id="look-s" role="group" aria-labelledby="look-h"></div><div class="opt" id="look-v" role="group" aria-label="上下の向き"></div>
   <button class="row" id="goal-again">最初の目標をもう一度出す</button>
+  <h3 id="lite-h">動きの軽さ</h3><div class="opt" id="lite" role="group" aria-labelledby="lite-h"></div><p class="small" id="lite-now"></p>
+  <button class="row" id="open-test">はじめての人テスト</button>
   <h3 id="npc-h">通行人</h3><div class="opt" id="npc" role="group" aria-labelledby="npc-h"></div><p class="small">街を歩いとる、名札のない人はコンピューターです。近くでタップしたら話せるよ。声は、音を出している時だけ端末の読み上げで出ます。名札がある人は友達です。</p>
   <h3>そのほか</h3><button class="row" id="set-work">仕事の声かけを設定</button><button class="row" id="set-apply">お店を載せてほしい方へ</button><button class="row" id="set-rep">困ったことを知らせる</button>
   <h3>安全とプライバシー</h3>
@@ -238,18 +249,29 @@ h2[autofocus]{outline:none}#d-deck{border-top:4px solid #ff8fb4}#k-card{position
 <div id="sheet" class="panel" role="group" hidden><button id="sh-x" aria-label="会話を閉じる">×</button><p id="sh-who"></p><p id="sh-say" aria-live="polite"></p><div id="sh-opt"></div></div>
 <dialog id="d-nav" aria-labelledby="g-h"><h2 id="g-h">どこへ行く？</h2><div class="opt" id="g-kind" role="group" aria-label="種類"></div><label for="g-q">名前や業種で探す</label><input id="g-q" maxlength="20" autocomplete="off"><div id="g-list"></div><p class="small">道は地図データから出しています。実際に歩くときは、信号と横断歩道を守り、画面は立ち止まって見てください。</p><button class="main" data-close>街に戻る</button></dialog>
 <div id="tip" hidden></div>
-<div id="near" aria-hidden="true"></div>
+<div id="near" aria-hidden="true"></div><div id="tapfx" aria-hidden="true"></div>
 <div id="goal" class="panel" role="status" hidden><button id="go-x" class="x" aria-label="目標を消す">×</button><p id="go-n"></p><b id="go-t"></b><span id="go-s"></span><button id="go-b" hidden></button></div>
 <div id="evh" class="panel" role="status" hidden><button id="eh-x" class="x" aria-label="集合の表示を消す">×</button><p>集合場所</p><b id="eh-t"></b><span id="eh-w"></span><div id="eh-r"><div id="eh-p"></div><span id="eh-n"></span></div><div id="eh-b"></div></div>
 <div id="ckin" class="panel" role="status" data-n="0" hidden></div>
 <div id="mate" class="panel" role="group" aria-label="合流した人へ" hidden><button id="mt-x" class="x" aria-label="閉じる">×</button><b id="mt-t" role="status"></b><div id="mt-c"></div><div id="mt-d"></div></div>
 <details id="credit" class="panel"><summary>© OpenStreetMap ほか</summary><p>地図データ：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）、<a href="https://overturemaps.org">Overture Maps Foundation</a>。建物の一部：<a href="https://doi.org/10.5281/zenodo.8174931">doi:10.5281/zenodo.8174931</a>（CC BY 4.0）。建物の形・高さ・壁の色：<a href="https://www.geospatial.jp/ckan/dataset/plateau-34100-hiroshima-shi-2024">出典：国土交通省 PLATEAUウェブサイト（3D都市モデル 広島市 2024年度）、を加工して作成</a>。質感：<a href="https://polyhaven.com/license">Poly Haven</a>（CC0）を加工。<br>道・建物の位置と形は実データ。壁の色は上空写真から測った近い色で、流川・薬研堀通りの店構えは通りの様子を参考に再現しました。店名はすべて架空で、ビルの中の店も創作です。実在の店とは関係ありません。音楽と街の音は、すべてこのページのために合成したもので、録音は使っていません。</p></details>
+<div id="testbar" class="panel" hidden><span id="te-time" role="timer"></span><button id="te-end">終える</button></div>
+<div id="bench" role="status" hidden><b id="be-t"></b><span>約30秒かかります。画面はそのままで。</span><button id="be-x">やめる</button></div>
+<dialog id="d-test" aria-labelledby="te-h"><h2 id="te-h" tabindex="-1" autofocus>はじめての人テスト</h2>
+  <ol><li>「始める」を押して、このスマホを、はじめての人に渡す</li><li>使い方は説明しない。聞かれても「好きに触ってみて」とだけ言う</li><li>終わったら返してもらい、結果をコピーする</li></ol>
+  <p class="small">歩く・店のカードを開く・合流の入口を開く、の3つに進めた時間と、押せた回数、滑らかさを記録します。30秒たつと、質問が1つ出ます。家の中など、立ち止まれる所で試してください。</p>
+  <p id="te-msg" role="status"></p><button class="main" id="te-go">始める</button><button class="row" id="te-bench">この端末の重さを測る（約30秒）</button>
+  <h3>記録</h3><p id="te-n"></p><div id="te-out"><label for="te-text">渡せる文（このまま送れます）</label><textarea id="te-text" rows="8" readonly></textarea><button class="row" id="te-copy">結果をコピー</button><button class="row" id="te-del">記録を消す</button></div>
+  <p class="small">記録はこの端末の中だけに残り、どこにも送りません。位置・名前・文章は記録しません。</p><button class="main" data-close>街に戻る</button></dialog>
+<dialog id="d-ask" aria-labelledby="as-h"><h2 id="as-h" tabindex="-1" autofocus>ここで、何ができると思う？</h2><p>思ったものを、いくつでも。</p><div id="as-l"></div><button class="main" id="as-go">決めた</button></dialog>
+<dialog id="d-result" aria-labelledby="re-h"><h2 id="re-h" tabindex="-1" autofocus></h2><p id="re-p"></p><p>このスマホを、持ち主に返してください。</p><button class="main" id="re-ok">結果を見る</button></dialog>
 <nav id="rooms" class="panel" aria-label="場所へ移動"></nav>
 <div id="load" class="panel" role="status">広島・流川を歩いて、話して、待ち合わせる街<br>いま組み立てよるけえ、ちいと待ってね</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
 <script src="city.js"></script>
 <script src="walk.js"></script>
+<script src="lite.js"></script>
 <script src="link.js"></script>
 <script src="friends.js"></script>
 <script src="sky.js"></script>
@@ -264,5 +286,6 @@ h2[autofocus]{outline:none}#d-deck{border-top:4px solid #ff8fb4}#k-card{position
 <script src="guide.js"></script>
 <script src="play.js"></script>
 <script src="social.js"></script>
+<script src="trial.js"></script>
 </body>
 </html>

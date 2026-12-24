@@ -51,13 +51,14 @@ map.addEventListener('click', e => { if (!C) return; hideTip(); if (!isBig) retu
 // ---- 描画
 const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'}); renderer.outputEncoding = THREE.LinearEncoding; renderer.info.autoReset = false; view.appendChild(renderer.domElement);
 const cam = new THREE.PerspectiveCamera(68, 1, .1, 2000); cam.rotation.order = 'YXZ';
-const rt = new THREE.WebGLRenderTarget(8, 8); let pr = Math.min(devicePixelRatio, 2);
-function size() { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); rt.setSize(Math.max(8, Math.round(innerWidth * pr / 2.6)), Math.max(8, Math.round(innerHeight * pr / 2.6))); if (C) C.uni.res.value.set(innerWidth * pr, innerHeight * pr); }
+const rt = new THREE.WebGLRenderTarget(8, 8); let Q = {pr: 2, mir: 2.6, far: 1, map: 3}, pr = Math.min(devicePixelRatio, 2), level = null; // 軽さの段階は lite.js が決める
+function setLevel(q, n) { Q = q; level = n; pr = Math.min(devicePixelRatio, q.pr); if (C) { C.uni.lite.value = n; size(); cx0 = 1e9; } }
+function size() { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); { const m = Q.mir || 99; rt.setSize(Math.max(8, Math.round(innerWidth * pr / m)), Math.max(8, Math.round(innerHeight * pr / m))); }; if (C) C.uni.res.value.set(innerWidth * pr, innerHeight * pr); }
 addEventListener('resize', size);
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let step = 0, cx0 = 1e9, cz0 = 1e9, prev = performance.now(), n = 0, slow = 0, last = '';
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let step = 0, cx0 = 1e9, cz0 = 1e9, prev = performance.now(), n = 0, last = '';
 function frame(now) {
   const raw = now - prev, dt = Math.min(.05, raw / 1000); prev = now; n++;
-  if (n > 40 && raw < 500) { slow = slow * .95 + raw * .05; if (slow > 34 && pr > .8 && n % 45 === 0) { pr = Math.max(.75, pr * .82); size(); } } // 重い端末では解像度を下げる
+  self.LITE?.tick(raw);
   let f = -jy, s = jx; if (keys.has('KeyW') || keys.has('ArrowUp')) f++; if (keys.has('KeyS') || keys.has('ArrowDown')) f--; if (keys.has('KeyD')) s++; if (keys.has('KeyA')) s--;
   if (keys.has('ArrowLeft') || keys.has('KeyQ')) tYaw -= 90 * dt; if (keys.has('ArrowRight') || keys.has('KeyE')) tYaw += 90 * dt;
   const m = Math.hypot(f, s); if (m > 1) { f /= m; s /= m; }
@@ -67,10 +68,10 @@ function frame(now) {
   const nx = P.x + P.vx * dt, nz = P.z + P.vz * dt; if (C.canWalk(nx, P.z)) P.x = nx; else P.vx = 0; if (C.canWalk(P.x, nz)) P.z = nz; else P.vz = 0;
   const la = 1 - Math.exp(-dt * 14); P.yaw += (tYaw - P.yaw) * la; P.pitch += (tPitch - P.pitch) * la; fov += (tFov - fov) * la;
   const v = Math.hypot(P.vx, P.vz); step += v * dt * 4.5; const bob = calm ? 0 : Math.min(1, v / 1.8); cam.position.set(P.x + Math.cos(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob, 1.6 + Math.sin(step * 2) * .017 * bob, P.z + Math.sin(P.yaw * Math.PI / 180) * Math.sin(step) * .012 * bob); cam.rotation.set(P.pitch * Math.PI / 180, -P.yaw * Math.PI / 180, 0); cam.fov = fov; cam.updateProjectionMatrix();
-  C.uni.eye.value.copy(cam.position); if (Math.hypot(P.x - cx0, P.z - cz0) > 6) C.cull(cx0 = P.x, cz0 = P.z); self.WALK.frame?.(dt, now, cam); renderer.info.reset();
-  if (C.uni.wet.value > .01) { C.ground.visible = false; const dr = C.drops?.visible; if (dr) C.drops.visible = false; C.uni.mirror.value = null; C.uni.mir.value = 1; C.scene.scale.y = -1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(C.scene, cam); renderer.setRenderTarget(null); C.scene.scale.y = 1; C.ground.visible = true; if (dr) C.drops.visible = true; C.uni.mirror.value = rt.texture; C.uni.mir.value = 0; } // 濡れた路面の映り込み
+  C.uni.eye.value.copy(cam.position); if (Math.hypot(P.x - cx0, P.z - cz0) > 6) C.cull(cx0 = P.x, cz0 = P.z, Q.far); self.WALK.frame?.(dt, now, cam); renderer.info.reset();
+  if (!Q.mir) C.uni.mirror.value = null; else if (C.uni.wet.value > .01) { C.ground.visible = false; const dr = C.drops?.visible; if (dr) C.drops.visible = false; C.uni.mirror.value = null; C.uni.mir.value = 1; C.scene.scale.y = -1; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(C.scene, cam); renderer.setRenderTarget(null); C.scene.scale.y = 1; C.ground.visible = true; if (dr) C.drops.visible = true; C.uni.mirror.value = rt.texture; C.uni.mir.value = 0; } // 濡れた路面の映り込み
   renderer.render(C.scene, cam); self.WALK.after?.();
-  if (n % 3 === 0) drawMap();
+  if (n % Q.map === 0) drawMap();
   if (n % 15 === 0) { const nm = Math.hypot(P.x + 121, P.z + 25) < 22 ? 'アリスガーデン' : C.nameAt(P.x, P.z); if (nm !== last) $('room').textContent = last = nm; }
   requestAnimationFrame(frame);
 }
@@ -80,11 +81,11 @@ async function start() {
   const mat = new Promise(k => { const i = new Image(); i.onload = () => k(i); i.onerror = () => k(null); i.src = 'mat.jpg'; }); // 質感（無くても動く）
   SHOPS = await sh; D.b.push(...(SHOPS?.add || []).map(a => ({p: a.p, h: a.h, r: a.r}))); const txt = TALL.concat(WIDE, LONG, STREET, (SHOPS?.shops || []).flatMap(q => [q.n, q.t?.[0] || '', q.bb?.[0] || '']), '東胡').join(''); // 看板の書体を待つ（最長4秒）
   await Promise.race([Promise.all(FACE.map(f => document.fonts.load(`40px ${f}`, txt))).catch(() => {}), new Promise(k => setTimeout(k, 4000))]);
-  await new Promise(k => setTimeout(k, 30)); C = buildCity(D, renderer, await mat, SHOPS); size(); drawBase(); setNight(night);
+  await new Promise(k => setTimeout(k, 30)); C = buildCity(D, renderer, await mat, SHOPS); size(); self.LITE?.start(); drawBase(); setNight(night);
   $('rooms').innerHTML = '<button id="open-nav">ナビ</button><button id="open-ev">イベント</button><button id="open-walk" aria-pressed="false">みんなの街</button><button id="open-play">あそび</button>' + C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
   $('rooms').onclick = e => { const b = e.target.closest('button'); if (b?.id === 'open-nav') return self.NAV?.open(); if (b?.id === 'open-ev') return self.EVENTS?.open(); if (b?.id === 'open-play') return self.PLAY?.menu(); if (b?.id === 'open-walk') return self.MATCH?.open(); if (b) { big(false); self.WALK.onJump?.(); warp(C.PLACES[+b.dataset.i]); } };
   place({x: -146, z: -15.4, yaw: 104}); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
 }
 start().catch(e => { $('load').textContent = '読み込めませんでした：' + e.message; console.error(e); });
-self.WALK = {cam, setNight, get shops() { return SHOPS; }, get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, tilt: p => { tPitch = p; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
+self.WALK = {cam, setNight, setLevel, get level() { return level; }, get shops() { return SHOPS; }, get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, tilt: p => { tPitch = p; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
 }

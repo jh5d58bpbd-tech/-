@@ -114,7 +114,7 @@ const cut = f => () => { const o = at(who_()); if (!o) return; if (o.st?.ok && !
 $('p-block').onclick = $('c-block').onclick = cut(o => F.block(o)); $('p-rep').onclick = $('c-rep').onclick = cut(o => F.report(o));
 
 // ---- 街の人をタップ（店の入口より先に見る）
-function person(x, y, look) { if (!W.C || !look && document.querySelector('dialog[open]')) return false; const L = seen.map(o => { const d = Math.hypot(o.x - W.P.x, o.z - W.P.z); if (!o.g || d > 70) return null; const p = h => { v3.set(o.x, h, o.z).project(W.cam); return v3.z > 1 ? null : [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, a = p(1.8), b = p(0), t = p(o.top); if (!a || !b || !t) return null; const w = Math.max(28, (b[1] - a[1]) * .22); return Math.abs(a[0] - x) < w && y > a[1] - 14 && y < b[1] + 14 || Math.abs(t[0] - x) < 52 && Math.abs(t[1] - y) < 22 ? [d, o] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0])[0]; if (L && !look) card(L[1]); return !!L; }
+function person(x, y, look) { if (!W.C || !look && document.querySelector('dialog[open]')) return false; const L = seen.map(o => { const d = Math.hypot(o.x - W.P.x, o.z - W.P.z); if (!o.g || d > 70) return null; const p = h => { v3.set(o.x, h, o.z).project(W.cam); return v3.z > 1 ? null : [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }, a = p(1.8), b = p(0), t = p(o.top); if (!a || !b || !t) return null; const w = Math.max(44, (b[1] - a[1]) * .24); return Math.abs(a[0] - x) < w && y > a[1] - 24 && y < b[1] + 24 || Math.abs(t[0] - x) < 52 && Math.abs(t[1] - y) < 22 ? [d, o] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0])[0]; if (L && !look) card(L[1]); return !!L; }
 const pre = self.SHOPS.pre; self.SHOPS.pre = (x, y, look) => person(x, y, look) || !!pre?.(x, y, look);
 
 // ---- お知らせの札・画面の更新

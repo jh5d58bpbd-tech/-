@@ -1,0 +1,50 @@
+// 押した時の印と、はじめての人テスト（30秒で分かるか・押せたか・滑らかか）
+// 記録はこの端末の中だけ（city-test、city-bench）。位置・名前・文章は記録しない。送る機能もない
+{
+const $ = id => document.getElementById(id), W = self.WALK, F = self.FRIENDS, U = self.SHOPS, G = self.GUIDE, Q = self.LITE, el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
+// ---- 押した時の印：押せた＝灯る輪、遠い＝点線の輪、空振り＝細い輪と、押せる札の合図
+const fx = $('tapfx'); let missN = 0, missT = 0;
+self.TAP = (r, kind, x, y) => { const e = el('i', null, r + (kind ? ' ' + kind : '')); e.style.left = x + 'px'; e.style.top = y + 'px'; (document.querySelector('dialog[open]') || fx).append(e); setTimeout(() => e.remove(), 620); if (r === 'ok') { missN = 0; try { navigator.vibrate?.(14); } catch (e) {} }
+  if (r === 'miss') { const t = performance.now(); missN = t - missT < 7000 ? missN + 1 : 1; missT = t; const b = document.body.classList; b.remove('hint'); void fx.offsetWidth; b.add('hint'); setTimeout(() => b.remove('hint'), 900); if (missN === 2 && G.step > 0) { const any = G.chips.length || [...$('bub').children].some(e => !e.hidden); F.note(any ? '丸い札か、光る入口を押してみんさい' : 'ここには押せるものがないよ。前へ歩いてみんさい'); } }
+  if (T) { const k = r === 'ok' ? {door: '入口', person: '人', bubble: '吹き出し', friend: '友達'}[kind] || 'ほか' : r === 'far' ? '遠い' : '空振り'; T.tap[k] = (T.tap[k] || 0) + 1; if (r !== 'ok' && T.run.length < 40) T.run.push(k); } };
+
+// ---- テストの記録
+const load = k => { const v = F.mem.get(k, []); return Array.isArray(v) ? v : []; }, REAL = ['街を歩く', 'お店をのぞく', '友達と合流する'], FAKE = ['買い物をする', '点を競って勝つ'], NONE = 'まだ分からん', LIMIT = 180;
+let T = null, last = null, n = 0, tick = 0;
+const device = () => { const u = navigator.userAgent, os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : '不明'; return `${os}・${innerWidth}×${innerHeight}`; };
+const blocked = () => F.net ? '先に、友達の部屋（みんなの街）を出てから始めてください。' : self.LINK?.exposed || self.LINK?.on ? '先に、現在地との連動をやめてから始めてください。' : '';
+const say = t => { $('te-msg').textContent = t; };
+function start() { const m = blocked(); if (m) return say(m); $('d-test').close(); self.NAV.end(); self.TALK?.close?.(); G.begin(); W.place({x: -146, z: -15.4, yaw: 104}); G.hello();
+  T = {was: performance.now(), t: 0, walk: 0, hit: {}, tap: {}, run: [], other: {}, idle: 0, idleMax: 0, ask: null, asked: false, ms: [], lv: Q.level}; last = [W.P.x, W.P.z]; seen = new Set(); $('testbar').hidden = false; }
+let seen = new Set(); const GOALS = {'d-shop': '店のカード', 'd-friends': '合流の入口', 'd-walk': '合流の入口'}, SKIP = new Set(['d-hello', 'd-test', 'd-ask', 'd-result', 'd-bld']);
+const LABEL = {'d-set': '設定', 'd-ev': 'イベント', 'd-play': 'あそび', 'd-nav': 'ナビ', 'd-live': 'ライブ', 'd-sky': '時間と天気', 'd-av': '姿', 'd-rep': '通報', 'd-apply': '掲載', 'd-ck': 'チェックイン'};
+const mark = k => { if (!(k in T.hit)) T.hit[k] = Math.round(T.t); }, all = () => ['歩いた', '店のカード', '合流の入口'].every(k => k in T.hit);
+let touched = 0; addEventListener('pointerdown', () => { touched = performance.now(); if (T) T.idle = 0; }, true);
+function watch(dt, now) { if (!T) return; const open = document.querySelector('dialog[open]'); if (open?.id === 'd-ask' || document.hidden) return; T.t += dt; if (dt > 0 && dt < .5) { T.ms.push(dt * 1000); if (T.ms.length > 12000) T.ms.splice(0, 4000); }
+  const d = Math.hypot(W.P.x - last[0], W.P.z - last[1]); last = [W.P.x, W.P.z]; if (d < 1.5) T.walk += d; if (T.walk > 3) mark('歩いた'); if (d < .002 && !open) { T.idle += dt; T.idleMax = Math.max(T.idleMax, T.idle); } else T.idle = 0;
+  if (open && open !== seen.cur) { if (GOALS[open.id]) mark(GOALS[open.id]); else if (!SKIP.has(open.id)) { const k = LABEL[open.id] || 'ほかの画面'; T.other[k] = (T.other[k] || 0) + 1; } } seen.cur = open;
+  if (now - tick > 250) { tick = now; $('te-time').textContent = `テスト中 ${Math.floor(T.t)}秒`; } if (!T.asked && !open && (T.t >= 30 || all())) return ask(); if (T.asked && !open && all() || T.t > LIMIT && !open) finish(); }
+function ask() { T.asked = true; const pick = new Set(), L = [...REAL, ...FAKE].map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(q => q[1]); L.push(NONE); const draw = () => $('as-l').replaceChildren(...L.map(t => { const b = el('button', t); b.setAttribute('aria-pressed', pick.has(t)); b.onclick = () => { if (pick.has(t)) pick.delete(t); else { if (t === NONE) pick.clear(); else pick.delete(NONE); pick.add(t); } $('as-go').disabled = !pick.size; draw(); }; return b; })); $('as-go').disabled = true; draw(); $('as-go').onclick = () => { if (T) T.ask = [...pick]; $('d-ask').close(); }; $('d-ask').showModal(); }
+const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) * p)] : 0; };
+function finish() { if (!T) return; const t = T; T = null; $('testbar').hidden = true; const L = load('city-test'), r = {d: new Date().toLocaleDateString('ja-JP'), dev: device(), sec: Math.round(t.t), hit: t.hit, ask: t.ask, tap: t.tap, run: t.run, other: t.other, idle: Math.round(t.idleMax), fps: t.ms.length > 30 ? [Math.round(1000 / q(t.ms, .5)), Math.round(1000 / q(t.ms, .95))] : null, lite: Q.level, cap: Q.capped}; L.push(r); F.mem.set('city-test', L.slice(-12)); const [v, why] = judge(r); $('re-h').textContent = v ? 'ありがとう。最後まで進めたよ' : 'ありがとう。テストは終わりです'; $('re-p').textContent = why; $('d-result').showModal(); }
+const knew = r => r.ask && REAL.every(t => r.ask.includes(t)) && r.ask.length === 3;
+const judge = r => { const g = ['歩いた', '店のカード', '合流の入口'].filter(k => k in r.hit); return [g.length === 3, `3つのうち${g.length}つまで進めた${r.ask ? `。30秒の質問は、${knew(r) ? '3つとも当たり' : `${REAL.filter(t => r.ask.includes(t)).length}つ当たり`}` : ''}。`]; };
+const LV = ['きれい', '少し軽く', '軽く', 'いちばん軽く'];
+function report() { const L = load('city-test'), B = F.mem.get('city-bench', null), o = ['【流川3Dウォーク はじめての人テスト】']; if (L.length) o.push(`${L.length}人分：最後まで進めた ${L.filter(r => judge(r)[0]).length}人、30秒で3つとも分かった ${L.filter(knew).length}人`);
+  L.forEach((r, i) => { const s = k => k in r.hit ? `${r.hit[k]}秒` : 'できず', ok = ['入口', '人', '吹き出し', '友達', 'ほか'].filter(k => r.tap[k]).map(k => `${k}${r.tap[k]}`); o.push('', `■ ${i + 1}人目（${r.d}、${r.dev}）`, `歩いた ${s('歩いた')}／店のカード ${s('店のカード')}／合流の入口 ${s('合流の入口')}（全体 ${r.sec}秒）`, `30秒の質問：${r.ask ? `${r.ask.join('、')} → ${knew(r) ? '3つとも当たり' : '一部だけ'}` : '答えなし'}`, `押せた：${ok.join('、') || 'なし'}／遠い ${r.tap['遠い'] || 0}／空振り ${r.tap['空振り'] || 0}`, `手が止まった：最長 ${r.idle}秒／寄り道：${Object.entries(r.other).map(([k, v]) => k + v).join('、') || 'なし'}`, `滑らかさ：${r.fps ? `ふだん ${r.fps[0]}こま/秒、重い時 ${r.fps[1]}こま/秒` : '不明'}（${LV[r.lite] || '不明'}${r.cap ? '、30こま固定の端末' : ''}）`); });
+  if (B?.r) { o.push('', `■ 重さ（${B.d}、${B.dev}）1秒あたりのこま数。きれい → 軽量`); for (const [t, a, b] of B.r) o.push(`${t}：${a} → ${b}`); } o.push('', '※位置・名前・文章は入っていません。'); return o.join('\n'); }
+function menu() { say(''); const L = load('city-test'), B = F.mem.get('city-bench', null), any = L.length || B; $('te-n').textContent = L.length ? `これまで ${L.length}人分。最後まで進めた ${L.filter(r => judge(r)[0]).length}人、30秒で3つとも分かった ${L.filter(knew).length}人。` : 'まだ記録はありません。'; $('te-out').hidden = !any; $('te-text').value = any ? report() : ''; $('te-del').textContent = '記録を消す'; if (!$('d-test').open) $('d-test').showModal(); }
+$('open-test').onclick = () => { $('d-set').close(); menu(); }; $('te-go').onclick = start; $('te-end').onclick = () => { const d = document.querySelector('dialog[open]'); d?.close(); finish(); }; $('re-ok').onclick = () => { $('d-result').close(); menu(); }; $('d-ask').addEventListener('cancel', e => e.preventDefault());
+$('te-copy').onclick = async () => { const a = $('te-text'), b = $('te-copy'); try { await navigator.clipboard.writeText(a.value); b.textContent = 'コピーしました'; } catch (e) { a.focus(); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} b.textContent = ok ? 'コピーしました' : '文を選びました。長押しでコピーしてください'; } setTimeout(() => { b.textContent = '結果をコピー'; }, 2600); };
+let sure = 0; $('te-del').onclick = () => { if (performance.now() - sure > 4000) { sure = performance.now(); $('te-del').textContent = 'もう一度押すと、全部消えます'; return; } sure = 0; for (const k of ['city-test', 'city-bench']) try { localStorage.removeItem(k); } catch (e) {} menu(); };
+
+// ---- 重さを測る：夜の流川など4場面を、きれい・軽量の順に2秒ずつ
+let B = null; const SC = [['昼・晴れ', 'day', 'sun'], ['昼・雨', 'day', 'rain'], ['夜・晴れ', 'night', 'sun'], ['夜・雨上がり', 'night', 'after']];
+async function bench() { const m = blocked(); if (m) return say(m); $('d-test').close(); self.NAV.end(); const P = {x: W.P.x, z: W.P.z, yaw: W.P.yaw}, sky = W.sky.pick, r = []; B = {stop: false}; $('bench').hidden = false; const wait = ms => new Promise(k => setTimeout(k, ms));
+  const run = async () => { const a = []; let p = 0; await new Promise(k => { const t0 = performance.now(), f = t => { if (p) a.push(t - p); p = t; W.setYaw(15 + Math.sin((t - t0) / 640) * 50, 5); if (performance.now() - t0 > 2000 && a.length > 5 || B.stop) k(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }); return Math.round(1000 / q(a, .5)); };
+  let i = 0; for (const [t, a, s] of SC) { const row = [t]; for (const lv of [0, 3]) { if (B.stop) break; $('be-t').textContent = `重さを測っています（${++i}/8）${t}`; Q.force(lv); W.place({x: 62, z: 8, yaw: 15}); W.sky.set(a, s); W.sky.snap(); self.NPC.refill(); await wait(800); row.push(await run()); } if (row.length === 3) r.push(row); }
+  const stop = B.stop; B = null; Q.force(null); W.sky.set(...sky); W.sky.snap(); W.place(P); self.NPC.refill(); $('bench').hidden = true; if (!stop && !document.hidden) F.mem.set('city-bench', {d: new Date().toLocaleDateString('ja-JP'), dev: device(), r}); menu(); if (stop) say('途中でやめたので、記録していません。'); }
+$('te-bench').onclick = bench; $('be-x').onclick = () => { if (B) B.stop = true; }; addEventListener('visibilitychange', () => { if (document.hidden && B) B.stop = true; });
+let was = 0; const fr = W.frame; W.frame = (dt, now, cam) => { fr?.(dt, now, cam); const d = was ? (now - was) / 1000 : 0; was = now; watch(d > .5 ? 0 : d, now); };
+self.TRIAL = {menu, start, finish, report, bench, get on() { return T; }};
+}

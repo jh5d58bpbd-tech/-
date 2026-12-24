@@ -26,7 +26,7 @@ vec3 fin(vec3 c, vec3 p){ float d = distance(p, eye); float f = 1. - exp(-pow(d 
   return pow(clamp(c, 0., 1.), vec3(1./2.2)); }
 vec3 mt(sampler2D m, vec2 q, float d, float far){ return mix(texture2D(m, q).rgb, vec3(.5), smoothstep(far * .3, far, d)); } // 質感。遠くは省く
 vec3 spill(vec2 q){ vec3 g = texture2D(glow, (q - gr.xy) / gr.z).rgb; return g * g * (.55 + 2.3 * g); } // 灯りの下だけを明るく、離れると早く暗く
-uniform float mir;
+uniform float mir, lite;
 float gsh(vec3 p, vec3 n){ return mix(texture2D(shade, (p.xz + n.xz * .4 - gr.xy) / gr.z).r, 1., smoothstep(3., 14., p.y)); } // 小物や人にかかる建物の影
 `;
 const VERT = `attribute vec3 normal2; varying vec3 P, N; varying vec2 U;
@@ -119,7 +119,7 @@ void main(){
   }
   vec3 V = normalize(P - eye), c;
   if (night < .5){
-    float s = sunl(N); if (s > .01 && k < 2.5) s *= mir > .5 || cloud > .8 ? gsh(P, N) : sunlit(P + N * .4); // 映り込みと、日の弱い曇りや雨は、軽い影で足りる
+    float s = sunl(N); if (s > .01 && k < 2.5) s *= mir > .5 || cloud > .8 || lite > .5 ? gsh(P, N) : sunlit(P + N * .4); // 映り込みと、日の弱い曇りや雨は、軽い影で足りる
     float ao = texture2D(tall, (P.xz + N.xz * 2.5 - gr.xy) / gr.z).g * exp(-y / 11.);
     vec3 amb = (1. - .42 * ao) * mix(vec3(.29,.32,.38), vec3(.33,.40,.53), clamp(y / 20., 0., 1.)) * (.75 + .25 * N.y) * (1. + .95 * cloud);
     if (k > 1.5 && y < 3.4 && k < 2.5) amb *= .80 + .20 * smoothstep(3.3, 2.2, y); // 看板の下の影
@@ -149,7 +149,7 @@ void main(){
   a = mix(vec3(.10,.15,.055) * (.6 + .9 * n), a, inside ? s.a : 1.);
   vec3 V = normalize(P - eye), c; float d = distance(P, eye);
   if (night < .5){
-    float sh = 1.; if (inside) { sh = 0.; for (int i = 0; i < 5; i++) { vec2 o = i == 0 ? vec2(0.) : i == 1 ? vec2(1.,.4) : i == 2 ? vec2(-.4,1.) : i == 3 ? vec2(-1.,-.4) : vec2(.4,-1.); sh += texture2D(shade, t + o * .55 / gr.z).r * .2; } } // 影の縁をやわらかく
+    float sh = 1.; if (inside && lite > 1.5) sh = texture2D(shade, t).r; else if (inside) { sh = 0.; for (int i = 0; i < 5; i++) { vec2 o = i == 0 ? vec2(0.) : i == 1 ? vec2(1.,.4) : i == 2 ? vec2(-.4,1.) : i == 3 ? vec2(-1.,-.4) : vec2(.4,-1.); sh += texture2D(shade, t + o * .55 / gr.z).r * .2; } } // 影の縁をやわらかく
     a *= 1. - .45 * wet; c = a * (vec3(.33,.38,.47) * (1. + 1.15 * cloud) * (inside ? 1. - .4 * texture2D(tall, t).g : 1.) + vec3(1.18,1.05,.86) * sh * (1. - .92 * cloud));
   } else c = a * (vec3(.022,.024,.042) + (inside ? spill(q) : vec3(.02)) * mix(1.45, 1.15, wet));
   if (wet > .01){
@@ -157,7 +157,9 @@ void main(){
     vec2 uv = gl_FragCoord.xy / res; float rough = mix(.020, .004, pud);
     vec2 j = (vec2(ns(q * 24.), ns(q * 24. + 31.)) - .5 + (m1.rg - .5) * .8 * (1. - pud)) * rough;
     if (rain > .02 && d < 22.) for (int i = 0; i < 2; i++){ vec2 g = q * (2.1 + float(i) * 1.3) + float(i) * 7.3, id = floor(g); float ph = tm * 1.5 + h1(id) * 9., t0 = fract(ph); vec2 o = fract(g) - .3 - .4 * vec2(h1(id + floor(ph)), h1(id + 5. + floor(ph))); float r = length(o); j += o / max(r, .02) * sin((r - t0 * .3) * 60.) * smoothstep(.07, 0., abs(r - t0 * .3)) * (1. - t0) * .02 * rain * (1. - d / 22.); } // 雨粒の輪
-    vec3 m = vec3(0.); for (int i = 0; i < 6; i++){ float o = (float(i) - 2.5) * rough * .9; vec3 e = texture2D(mirror, uv + j + vec2(0., o)).rgb; m += pow(e, vec3(2.2)); }
+    vec3 m = vec3(0.); if (lite > 2.5) { vec2 g = q + normalize(V.xz) * (3. + 5. * ns(q * .7)) + j * 60.; m = spill(g) * 3.4; } // いちばん軽い時は、近くの灯りの色だけをにじませる
+    else if (lite > 1.5) { for (int i = 0; i < 3; i++){ vec3 e = texture2D(mirror, uv + j + vec2(0., (float(i) - 1.) * rough * 1.8)).rgb; m += 2. * pow(e, vec3(2.2)); } }
+    else for (int i = 0; i < 6; i++){ float o = (float(i) - 2.5) * rough * .9; vec3 e = texture2D(mirror, uv + j + vec2(0., o)).rgb; m += pow(e, vec3(2.2)); }
     float fr = .05 + .95 * pow(1. - abs(V.y), 4.);
     c += m / 6. * mix(.22, .80, pud) * fr * wet * mix(.85, 1., night);
   }
@@ -425,13 +427,13 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   const mark = (x, z, i, yaw) => { const S_ = at.street[i], n = [Math.sin(yaw), Math.cos(yaw)]; cy(x, 1.5, z, .05, .05, 3, '#777b7e'); board(x + n[0] * .08, 2.75, z + n[1] * .08, n[0], n[1], 1.7, 1.7 / S_.a, .05, S_.u); };
 
   // ---- three.js へ
-  const uni = {night: {value: 1}, mir: {value: 0}, eye: {value: new THREE.Vector3()}, gr: {value: new THREE.Vector4(GROUND.x, GROUND.z, S, 0)}, glow: {value: tex(lc, false)}, tall: {value: tex(hc, false)}, splat: {value: tex(sc)}, shade: {value: tex(dc)}, atlas: {value: at.tex}, cloud: {value: 0}, wet: {value: 1}, rain: {value: 0}, warm: {value: 0}, dim: {value: 0}, tm: {value: 0}, mirror: {value: null}, mat: {value: null}, res: {value: new THREE.Vector2(1, 1)}};
+  const uni = {night: {value: 1}, mir: {value: 0}, lite: {value: 0}, eye: {value: new THREE.Vector3()}, gr: {value: new THREE.Vector4(GROUND.x, GROUND.z, S, 0)}, glow: {value: tex(lc, false)}, tall: {value: tex(hc, false)}, splat: {value: tex(sc)}, shade: {value: tex(dc)}, atlas: {value: at.tex}, cloud: {value: 0}, wet: {value: 1}, rain: {value: 0}, warm: {value: 0}, dim: {value: 0}, tm: {value: 0}, mirror: {value: null}, mat: {value: null}, res: {value: new THREE.Vector2(1, 1)}};
   const an = renderer.capabilities.getMaxAnisotropy(); uni.splat.value.anisotropy = uni.atlas.value.anisotropy = uni.shade.value.anisotropy = Math.min(8, an);
   { let m; if (img) { m = new THREE.Texture(img); m.needsUpdate = true; m.minFilter = THREE.LinearMipmapLinearFilter; m.anisotropy = Math.min(4, an); } else { m = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); m.needsUpdate = true; } m.wrapS = m.wrapT = THREE.RepeatWrapping; uni.mat.value = m; }
   // 80m角の区画に分け、見えない区画と遠い小物は描かない
   const far = [], tiles = (geo, ix, m, lim) => { const p = geo.attributes.position.array, T = new Map(); for (let i = 0; i < ix.length; i += 3) { const a = ix[i] * 3, k = Math.floor(p[a] / 80) + ',' + Math.floor(p[a + 2] / 80); let t = T.get(k); if (!t) T.set(k, t = {x: [], b: new THREE.Box3()}); for (let j = 0; j < 3; j++) { t.x.push(ix[i + j]); const o = ix[i + j] * 3; t.b.expandByPoint(tmp.set(p[o], p[o + 1], p[o + 2])); } }
     for (const t of T.values()) { const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(new Uint32Array(t.x), 1)); g.boundingBox = t.b; g.boundingSphere = t.b.getBoundingSphere(new THREE.Sphere()); const o = new THREE.Mesh(g, m); o.matrixAutoUpdate = false; scene.add(o); far.push([o, t.b, lim]); } }, tmp = new THREE.Vector3();
-  const cull = (x, z) => { for (const [o, b, lim] of far) o.visible = Math.hypot(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.z - z, 0, z - b.max.z)) < lim; };
+  const cull = (x, z, k = 1) => { for (const [o, b, lim] of far) o.visible = Math.hypot(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.z - z, 0, z - b.max.z)) < (lim < 1e3 ? lim * k : lim); };
   const f32 = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n), scene = new THREE.Scene();
   const mk = (vs, fs) => new THREE.ShaderMaterial({vertexShader: vs, fragmentShader: fs, uniforms: uni, side: THREE.DoubleSide, extensions: {derivatives: true}});
   const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; scene.add(o); return o; };

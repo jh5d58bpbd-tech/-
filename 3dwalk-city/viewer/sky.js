@@ -23,9 +23,9 @@ const fr = W.frame; let first = true; W.frame = (dt, now, cam) => {
   fr?.(dt, now, cam); if (!S) return; u ??= W.C.uni; const L = LOOK[S.sky], k = first ? 1 : 1 - Math.exp(-dt * 1.2), go = (n, v) => { u[n].value += (v - u[n].value) * k; }; first = false;
   go('cloud', L[0]); go('wet', L[1]); go('rain', L[2]); go('warm', S.warm); go('dim', S.dim); u.tm.value = now / 1000 % 3600;
   if ((coverT -= dt) < 0) { coverT = .4; cover = roof(W.P.x, W.P.z) ? 1 : 0; }
-  if (S.sky === 'rain' && !mesh) W.C.drops = mesh = drops(); if (mesh) { const o = mesh.material.uniforms.open; o.value += (u.rain.value * (1 - cover) - o.value) * Math.min(1, dt * 4); mesh.visible = o.value > .02; }
+  if (S.sky === 'rain' && !mesh) W.C.drops = mesh = drops(); if (mesh) { const o = mesh.material.uniforms.open; o.value += (u.rain.value * (1 - cover) - o.value) * Math.min(1, dt * 4); mesh.visible = o.value > .02; const c = mesh.geometry.attributes.position.count; mesh.geometry.setDrawRange(0, Math.floor(c / 6 * self.LITE.now.rain) * 6); }
 };
 const roof = (x, z) => { const q = W.C.near(x, z, r => r.cov, 9); return !!q && q.d < 6; }; // アーケードの下
-W.sky = {at, roof, set(t, s) { time = t ?? time; sky = s ?? sky; update(); }, snap() { first = true; }, get now() { return S; }, get rain() { return S?.sky === 'rain'; }, get after() { return S?.sky === 'after'; }, get sunny() { return S?.sky === 'sun' && !S.night; }, get indoors() { return !!cover; }};
+W.sky = {at, roof, set(t, s) { time = t ?? time; sky = s ?? sky; update(); }, snap() { first = true; }, get now() { return S; }, get pick() { return [time, sky]; }, get rain() { return S?.sky === 'rain'; }, get after() { return S?.sky === 'after'; }, get sunny() { return S?.sky === 'sun' && !S.night; }, get indoors() { return !!cover; }};
 update(); setInterval(update, 20000); addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
 }
