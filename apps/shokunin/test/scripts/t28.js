@@ -4,6 +4,7 @@ const SP=process.argv[2],U=process.argv[3]||'file:///home/user/-/apps/shokunin/p
 const YR=2025,state=fs.readFileSync(SP+'/year.json','utf8'),H=JSON.parse(fs.readFileSync(SP+'/year_hand.json','utf8'));
 const b=await chromium.launch();const errs=[];let ok=0,ng=0;const R=[];
 function chk(n,c,x){R.push((c?'OK ':'NG ')+n+(c||x===undefined?'':' '+JSON.stringify(x).slice(0,300)));if(c){ok++;console.log('OK ',n);}else{ng++;console.log('NG ',n,x===undefined?'':JSON.stringify(x).slice(0,400));}}
+const pdfGo=async p=>{await p.click('#pdfBtn');await p.waitForTimeout(120);if(await p.locator('#chkSheet').isVisible())await p.click('#chkGo');};/* v23：送る前の確認が出たら「このまま」 */
 const yen=n=>Math.round(n).toLocaleString('ja-JP')+'円';const num=s=>{s=String(s).trim();const neg=/^[−-]/.test(s);const v=+s.replace(/[^\d]/g,'');return neg?-v:v;};
 const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,acceptDownloads:true});
 await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},state);
@@ -24,7 +25,7 @@ await p.click('#undoBtn');await p.waitForTimeout(150);
 await p.click('#qkBtn');await p.click('#qkGo');await p.waitForTimeout(150);st=await S();chk('Q3 「今日の出面を記録」→「記録」の2タップでも記録',st.days.length===289);
 await p.click('#undoBtn');await p.waitForTimeout(150);st=await S();chk('Q4 取り消して元の件数',st.days.length===288&&st.wdays.length===384);
 // ---- 年間集計（請求した額で） ----
-await p.click('nav [data-v="sum"]');await p.waitForTimeout(300);
+await p.click('nav [data-v="sum"]').then(()=>p.evaluate(()=>document.querySelectorAll('details.fold').forEach(d=>d.open=true)));await p.waitForTimeout(300);
 chk('Y0 年間集計の初期の年は今年',(await p.inputValue('#annYear'))===String(new Date().getFullYear()));
 await p.click('.yb[data-yr="annYear"][data-d="1"]');await p.waitForTimeout(300);
 chk('Y1 ‹ で'+YR+'年に切り替え',(await p.inputValue('#annYear'))===String(YR));
@@ -72,14 +73,14 @@ chk('I3 小計・消費税（切り捨て）・合計が一致',iv.txt.includes(
 chk('I4 登録番号の欄（元請に登録番号あり）／自分の振込先',iv.txt.includes('〇〇銀行'));
 // PDF（ファイルの作成）
 const pdfBtn=await p.locator('#pdfBtn').count();chk('I5 「PDFにして送る」ボタン',pdfBtn===1);
-const [dl3]=await Promise.all([p.waitForEvent('download'),p.click('#pdfBtn')]);const pdf=fs.readFileSync(await dl3.path());fs.writeFileSync(SP+'/t28_invoice.pdf',pdf);
+const [dl3]=await Promise.all([p.waitForEvent('download'),pdfGo(p)]);const pdf=fs.readFileSync(await dl3.path());fs.writeFileSync(SP+'/t28_invoice.pdf',pdf);
 chk('I6 共有できない環境では、PDFファイルとして保存（'+Math.round(pdf.length/1024)+'KB）',pdf.slice(0,5).toString()==='%PDF-'&&pdf.length>10000,pdf.length);
 await p.waitForTimeout(300);
 await p.evaluate(()=>{window.__sh=null;Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});Object.defineProperty(navigator,'share',{value:d=>{window.__sh={n:d.files&&d.files.length,t:d.files&&d.files[0].type,name:d.files&&d.files[0].name};return Promise.resolve();},configurable:true});});
-await p.click('#pdfBtn');await p.waitForTimeout(1500);const sh=await p.evaluate(()=>window.__sh);
+await pdfGo(p);await p.waitForTimeout(1500);const sh=await p.evaluate(()=>window.__sh);
 chk('I7 共有できるスマホでは、PDFファイルを共有メニュー（LINE・メールなど）へ渡す',sh&&sh.n===1&&sh.t==='application/pdf'&&/\.pdf$/.test(sh.name),sh);
 // ---- 支払明細書（日当13,333円・半日あり） ----
-await p.click('nav [data-v="sum"]');await p.waitForTimeout(200);
+await p.click('nav [data-v="sum"]').then(()=>p.evaluate(()=>document.querySelectorAll('details.fold').forEach(d=>d.open=true)));await p.waitForTimeout(200);
 await p.evaluate(()=>{document.getElementById('wpAll').click();});await p.selectOption('#wpPeriod',H.pm.key);await p.waitForTimeout(200);
 await p.click('[data-pm="w4|'+H.pm.key+'"]');await p.waitForTimeout(250);
 const pm=await p.evaluate(()=>{const box=document.getElementById('pmSheet');const rs=[...box.querySelectorAll('tr')].map(tr=>[...tr.children].map(td=>td.textContent.trim()));
@@ -89,7 +90,7 @@ chk('P2 消費税（税抜×10%・切り捨て）'+yen(H.pm.tax)+'・お支払�
 await p.keyboard.press('Escape');await p.evaluate(()=>{const s=document.getElementById('pmSheet');if(s)s.hidden=true;});
 const wrow=await p.evaluate(k=>{const b=document.querySelector('#wpList [data-pm="w4|'+k+'"]');const r=b&&b.closest('.row');return r?r.textContent:'';},H.pm.key);
 chk('P3 集計の外注さんへの支払い：お支払額 '+yen(H.pm.total)+'（日当の合計＋消費税）',wrow.includes(yen(H.pm.total))&&wrow.includes('日当の合計 '+yen(H.pm.X)+'＋消費税 '+yen(H.pm.tax)),wrow);
-const pmOpen=async()=>{await p.click('nav [data-v="sum"]');await p.waitForTimeout(200);await p.evaluate(()=>{document.getElementById('wpAll').click();});await p.selectOption('#wpPeriod',H.pm.key);await p.waitForTimeout(200);
+const pmOpen=async()=>{await p.click('nav [data-v="sum"]').then(()=>p.evaluate(()=>document.querySelectorAll('details.fold').forEach(d=>d.open=true)));await p.waitForTimeout(200);await p.evaluate(()=>{document.getElementById('wpAll').click();});await p.selectOption('#wpPeriod',H.pm.key);await p.waitForTimeout(200);
   await p.click('[data-pm="w4|'+H.pm.key+'"]');await p.waitForTimeout(250);const t=await p.evaluate(()=>document.getElementById('pmSheet').textContent);
   await p.keyboard.press('Escape');await p.evaluate(()=>{const s=document.getElementById('pmSheet');if(s)s.hidden=true;});return t;};
 const setTax=async v=>{await p.click('#setBtn');await p.waitForTimeout(150);await p.evaluate(()=>{document.getElementById('setMore').open=true;});await p.selectOption('#wTax',v);await p.waitForTimeout(200);};
@@ -115,9 +116,9 @@ await p.click('#setBtn');await p.click('#expBtn');await p.waitForTimeout(300);co
 chk('B1 バックアップ（1年分）が取れる（約'+Math.round(bk.length/1024)+'KB）',JSON.parse(bk).days.length===288);
 await p.click('#setMore summary');await p.click('#resetBtn');await p.click('#mYes');await p.waitForTimeout(300);st=await S();chk('B2 すべて消す',st.days.length===0);
 await p.click('#setBtn');await p.evaluate(()=>{document.getElementById('setMore').open=true;document.getElementById('bkBox').hidden=false;});
-await p.fill('#bkText',bk);await p.click('#pasteBtn');await p.click('#mYes');await p.waitForTimeout(500);st=await S();
+await p.fill('#bkText',bk);await p.click('#pasteBtn');await p.locator('#m3Btns button').first().click();await p.waitForTimeout(500);st=await S();
 chk('B3 戻すと件数が同じ',st.days.length===288&&st.wdays.length===384&&st.expenses.length===240&&st.invoices.length===38);
-await p.click('nav [data-v="sum"]');await p.waitForTimeout(250);await p.selectOption('#annYear',String(YR));await p.waitForTimeout(250);A=await readAnn();
+await p.click('nav [data-v="sum"]').then(()=>p.evaluate(()=>document.querySelectorAll('details.fold').forEach(d=>d.open=true)));await p.waitForTimeout(250);await p.selectOption('#annYear',String(YR));await p.waitForTimeout(250);A=await readAnn();
 chk('B4 戻したあとの年間集計も手計算と一致',A[12].slice(1).map(num).join()===H.billT.join(),[A[12],H.billT]);
 // ---- はみ出し・エラー ----
 let ov=0;for(const v of ['rec','sum','inv','exp']){await p.click('nav [data-v="'+v+'"]');await p.waitForTimeout(200);ov=Math.max(ov,await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));}
