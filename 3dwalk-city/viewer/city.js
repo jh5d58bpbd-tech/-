@@ -214,11 +214,11 @@ function atlas() {
   at.dark = [10, 1950, 20, 1960].map(v => v / 2048); at.tex = tex(c); return at;
 }
 
-// 店の表（shops.json）にある屋号の看板。横長 290x72 を1段7枚、縦長 96x480 は下の段
+// 店の表（shops.json）にある屋号の看板。横長 290x72 を1段7枚、縦長 86x480 は下の段
 function shopAtlas(list) {
   const [c, g] = canvas(2048), M = new Map(); let a = 0, b = 0;
   g.fillStyle = '#17171a'; g.fillRect(0, 0, 2048, 2048); g.textAlign = 'center'; g.textBaseline = 'middle';
-  const get = (t, bg, fg, v) => { const key = [t, bg, fg, v].join('|'); if (M.has(key)) return M.get(key); const w = v ? 96 : 290, h = v ? 480 : 72, x = v ? 32 + b * 97 : a % 7 * 292, y = v ? 1567 : Math.floor(a / 7) * 73; if (v ? ++b > 20 : ++a > 147) { console.error('看板の置き場が足りない', t); return null; }
+  const get = (t, bg, fg, v) => { const key = [t, bg, fg, v].join('|'); if (M.has(key)) return M.get(key); const w = v ? 86 : 290, h = v ? 480 : 72, x = v ? 32 + b * 87 : a % 7 * 292, y = v ? 1567 : Math.floor(a / 7) * 73; if (v ? ++b > 23 : ++a > 147) { console.error('看板の置き場が足りない', t); return null; }
     g.fillStyle = bg; g.fillRect(x, y, w, h); g.fillStyle = fg; const f = FACE[Math.floor(hash(t.length * 3.3 + t.charCodeAt(0)) * 3)], T_ = [...t];
     if (v) { const s = Math.min(w * .78, h * .88 / T_.length); T_.forEach((ch, k) => { const cy = y + h / 2 + (k - (T_.length - 1) / 2) * s * 1.05; g.font = `${s}px ${f},serif`; if (ch === 'ー') { g.save(); g.translate(x + w / 2, cy); g.rotate(Math.PI / 2); g.scale(1, -1); g.fillText(ch, 0, 0); g.restore(); } else g.fillText(ch, x + w / 2, cy, w * .92); }); }
     else { let s = h * .66; g.font = `${s}px ${f},serif`; s *= Math.min(1, (w - 26) / g.measureText(t).width); g.font = `${s}px ${f},serif`; g.fillText(t, x + w / 2, y + h / 2 + s * .04); }

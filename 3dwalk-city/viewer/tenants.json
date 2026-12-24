@@ -1070,6 +1070,178 @@
      "reserve": ""
     }
    ]
+  },
+  {
+   "id": "FR188",
+   "name": "綾館",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "針の音",
+     "genre": "サウンドバー",
+     "hours": "18:00〜翌1:00",
+     "note": "話すより、聴く夜に。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "花灯り",
+     "genre": "キャバクラ",
+     "hours": "20:00〜翌1:00",
+     "note": "花の色の灯りと、ゆっくりした会話。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "夜光貝",
+     "genre": "キャバクラ",
+     "hours": "20:00〜翌1:00",
+     "note": "聞いてもらうだけで、軽うなる夜。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "黒曜石",
+     "genre": "ホストクラブ",
+     "hours": "19:00〜翌1:00",
+     "note": "黒い鏡の壁に、グラスの光。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "FR257",
+   "name": "響ビル",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "七番線",
+     "genre": "ナイトクラブ",
+     "hours": "21:00〜翌5:00",
+     "note": "終電のあとに、始まる音。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "低音室",
+     "genre": "サウンドバー",
+     "hours": "19:00〜翌3:00",
+     "note": "低い音が、椅子から届く。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "オービット流",
+     "genre": "ナイトクラブ",
+     "hours": "22:00〜翌5:00",
+     "note": "光の輪が、天井をまわる。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "青の円卓",
+     "genre": "ホストクラブ",
+     "hours": "19:00〜翌1:00",
+     "note": "青い灯りの、まるい席。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
+  },
+  {
+   "id": "FL336",
+   "name": "桃猫会館",
+   "shops": [
+    {
+     "floor": 1,
+     "name": "猫の目",
+     "genre": "ナイトクラブ",
+     "hours": "21:00〜翌4:00",
+     "note": "暗い所ほど、よう見える。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 2,
+     "name": "ルミエの庭",
+     "genre": "キャバクラ",
+     "hours": "20:00〜翌1:00",
+     "note": "天井から、小さな灯りの庭。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 3,
+     "name": "花筏",
+     "genre": "キャバクラ",
+     "hours": "20:00〜翌1:00",
+     "note": "川を流れる花の、名前から。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 4,
+     "name": "暁の獅子",
+     "genre": "ホストクラブ",
+     "hours": "19:00〜翌1:00",
+     "note": "積み上げるのは、笑い話とグラス。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 5,
+     "name": "銀の靴音",
+     "genre": "ホストクラブ",
+     "hours": "19:00〜翌1:00",
+     "note": "階段の足音まで、もてなし。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    },
+    {
+     "floor": 6,
+     "name": "夜半の針",
+     "genre": "サウンドバー",
+     "hours": "19:00〜翌2:00",
+     "note": "一枚ずつ、針を落とす。",
+     "permission": false,
+     "realName": "",
+     "url": "",
+     "reserve": ""
+    }
+   ]
   }
  ]
 }

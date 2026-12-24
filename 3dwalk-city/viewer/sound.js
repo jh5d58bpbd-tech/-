@@ -80,7 +80,7 @@ function engine(A, dest) {
 const vol = {b: 45, a: 70}; try { Object.assign(vol, JSON.parse(localStorage.getItem('city-vol')) || {}); } catch (e) {} for (const k in vol) vol[k] = clamp(+vol[k] || 0, 0, 100);
 let A = null, E = null, on = false; const curve = v => (v / 100) ** 2;
 const level = () => { if (E) { E.bgm.gain.setTargetAtTime(curve(vol.b) * 4, A.currentTime, .08); E.amb.gain.setTargetAtTime(curve(vol.a) * 1.6, A.currentTime, .08); } };
-const tick = () => { if (!on || !W.C || A.state !== 'running') return; const n = W.night; E.run(A.currentTime + 1.3, mix(W.P.x, W.P.z, n), n, W.P.x, W.P.z, W.P.yaw, vol.b > 0); };
+const tick = () => { if (!on || !W.C || A.state !== 'running') return; const n = W.night; E.run(A.currentTime + 1.3, mix(W.P.x, W.P.z, n), n, W.P.x, W.P.z, W.P.yaw, vol.b > 0 && !W.quiet && !W.dj); };
 function show() { $('snd').setAttribute('aria-label', on ? '音を消す' : '音を出す'); $('snd').setAttribute('aria-pressed', on); $('v-b').value = vol.b; $('v-a').value = vol.a; $('sound').textContent = on ? '音を消す' : '音を出す'; $('sound').setAttribute('aria-pressed', on); }
 function toggle() { on = !on; if (on) { const AC = self.AudioContext || self.webkitAudioContext; if (!AC) { on = false; return; } if (!A) { A = new AC({latencyHint: 'playback'}); E = engine(A, A.destination); level(); } A.resume().then(tick); } if (E) E.out.gain.setTargetAtTime(on ? 1 : 0, A.currentTime, on ? .5 : .06); if (!on && A) setTimeout(() => { if (!on) A.suspend(); }, 500); show(); }
 $('snd').onclick = $('sound').onclick = toggle;
