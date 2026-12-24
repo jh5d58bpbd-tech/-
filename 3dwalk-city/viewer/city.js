@@ -222,7 +222,7 @@ function shopAtlas(list) {
     else { let s = h * .66; g.font = `${s}px ${f},serif`; s *= Math.min(1, (w - 26) / g.measureText(t).width); g.font = `${s}px ${f},serif`; g.fillText(t, x + w / 2, y + h / 2 + s * .04); }
     const r = {u: [x + 1, y + 1, x + w - 1, y + h - 1].map(q => q / 2048), c: bg, a: w / h}; M.set(key, r); return r; };
   for (const s of list) { if (s.f) s.F = get(s.n, ...s.f); if (s.t) s.T = get(...s.t, 1); if (s.bb) s.B = get(...s.bb); }
-  return {tex: tex(c), arch: get('東胡通り', '#f4f1ea', '#c43a55')};
+  return {tex: tex(c), arch: get('東胡通り', '#f4f1ea', '#c43a55'), gate: get('お好み横丁', '#20272a', '#ff5a3c')};
 }
 
 function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
@@ -386,6 +386,10 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   });
   // 東胡通りの門（歩ける範囲の東の外。位置と寸法は目測）
   { const x = 284, z = -77.6, a = Math.atan2(-94, -30), c = Math.cos(a), t = Math.sin(a); for (const o of [-4.2, 4.2]) cy(x + c * o, 2.9, z - t * o, .14, .12, 5.8, '#3b3f42'); bx(x, 5.5, z, 8.4, .12, .14, a, '#3b3f42', 0); bx(x, 5.05, z, 5.4, .95, .16, a, '#f4f1ea', .5); GG = G2; if (at2.arch) face(x + t * .1, 5.05, z + c * .1, t, c, 3.7, .92, at2.arch.u); GG = G; pool(x, z, 9, '#fff0dc', .4); }
+  // お好み焼きの通りの門（動画の始まりに写る門の、位置と骨組みだけを写した。文字と提灯は創作。位置と寸法は目測）
+  { const x = -128.6, z = -8.8, a = Math.atan2(-.977, -.216), c = Math.cos(a), t = Math.sin(a), at_ = (o, y, f = 0) => [x + c * o + t * f, y, z - t * o + c * f]; for (const o of [-4.7, 4.7]) { const p = at_(o, 0); bx(p[0], 2.75, p[2], .26, 5.5, .26, a, '#6f7679', 0); bx(p[0], .2, p[2], .42, .4, .42, a, '#4c5254', 0); }
+    bx(x, 5.4, z, 9.7, .22, .26, a, '#6f7679', 0); bx(x, 5.55, z, 5.4, 1.36, .3, a, '#20272a', .06); for (const y of [4.86, 6.24]) bx(x, y, z, 5.5, .07, .36, a, '#c9482c', .25); GG = G2; if (at2.gate) for (const s of [1, -1]) { const p = at_(0, 5.55, .17 * s); face(...p, t * s, c * s, 4.6, 1.14, at2.gate.u); } GG = G;
+    for (const o of [-4.1, -3.5, 3.5, 4.1]) { const p = at_(o, 4.82); cy(p[0], 5.17, p[2], .015, .015, .3, '#1b1b1d'); add(new THREE.SphereGeometry(.2, 10, 8), new THREE.Matrix4().makeScale(1, 1.28, 1).setPosition(...p), '#ff5a34', 1); for (const d of [-.26, .26]) cy(p[0], 4.82 + d, p[2], .1, .1, .05, '#17171a'); } pool(x, z, 12, '#ff9a62', .55); for (const o of [-3.8, 3.8]) halo.push(...at_(o, 4.82), '#ff6a3a', 2.6); }
   for (const [k, x, z, a, v] of deco) {
     if (x < W[0] || x > W[2] || z < W[1] || z > W[3] || k !== 5 && blocked(x, z)) continue;
     if (k !== 5 && SH.cards?.some(c => Math.hypot(c.door[0] - x, c.door[1] - z) < 1.5)) continue; // 入口の前はあける
@@ -433,7 +437,7 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
   const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; scene.add(o); return o; };
   const PLACES = [
     {name: 'アリスガーデン', x: -121, z: -25, yaw: 20}, {name: '本通り', x: -214, z: -131, yaw: 106}, {name: '並木通り', x: -190, z: 12, yaw: 14}, {name: '中央通り', x: -46, z: -92, yaw: 15}, {name: 'えびす通り', x: 30, z: -156, yaw: 106},
-    {name: '新天地公園', x: 0, z: 40, yaw: 15}, {name: '流川通り（北口）', x: 127, z: -215, yaw: 195}, {name: '流川通り（中ほど）', x: 62, z: 8, yaw: 15}, {name: '薬研堀通り', x: 208, z: -52, yaw: 195}];
+    {name: '新天地公園', x: 0, z: 40, yaw: 15}, {name: '流川通り（北口）', x: 127, z: -215, yaw: 195}, {name: '流川通り（中ほど）', x: 62, z: 8, yaw: 15}, {name: '薬研堀通り', x: 208, z: -52, yaw: 195}, {name: 'お好み焼きの通り', x: -119, z: -11, yaw: 235}];
   [[0, -1], [6, 1], [3, 4], [4, 3], [8, 2], [5, 7], [2, 5], [1, 6]].forEach(([p, i]) => { const q = PLACES[p], y = q.yaw * Math.PI / 180, s = i < 0 ? 0 : i; for (const sd of [2.6, -2.6, 4, -4, 1.8, -1.8]) { const x = q.x + Math.sin(y) * 8 + Math.cos(y) * sd, z = q.z - Math.cos(y) * 8 + Math.sin(y) * sd; if (!blocked(x, z)) { mark(x, z, s, -y); break; } } });
 
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', f32(V.p, 3)); wg.setAttribute('normal', f32(V.n, 3)); wg.setAttribute('uv', f32(V.u, 2)); wg.setAttribute('info', f32(V.i, 4)); wg.setAttribute('tint', f32(V.c, 4)); tiles(wg, V.x, mk(WALL_V, WALL_F), 1e4);
@@ -456,6 +460,6 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
 
   const areaName = [...D.areas].map(a => ({p: a.p, n: a.n && a.n.includes('西新天地') ? 'アリスガーデン' : a.n && a.n.includes('公園') ? a.n : null})).filter(a => a.n);
   const inside = (x, z, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
-  const nameAt = (x, z) => { for (const a of areaName) if (inside(x, z, a.p)) return a.n; if (Math.hypot(x, z - 38) < 24) return '新天地公園'; const q = near(x, z, r => r.n && r.c !== 'tram', 60); if (!q) return '新天地・流川かいわい'; const n = q.r.n.replace('掘', '堀').replace('広島海田線', '電車通り'); return q.d < (q.r.c === 'secondary' ? 14 : q.r.n === '中央通り' ? 15 : 7) ? n : n + 'の近く'; };
+  const nameAt = (x, z) => { for (const a of areaName) if (inside(x, z, a.p)) return a.n; if (Math.hypot(x, z - 38) < 24) return '新天地公園'; if (Math.hypot(x + 142, z + 15) < 9) return 'アリスガーデン'; const q = near(x, z, r => r.n && r.c !== 'tram', 60); if (!q) return '新天地・流川かいわい'; const n = q.r.n.replace('掘', '堀').replace('広島海田線', '電車通り'); return q.d < (q.r.c === 'secondary' ? 14 : q.r.n === '中央通り' ? 15 : 7) ? n : n + 'の近く'; };
   return {cull, scene, uni, ground, halos, canWalk, nameAt, PLACES, roads, near, inArea: (x, z) => D.areas.some(a => inside(x, z, a.p)) || Math.hypot(x, z - 38) < 24};
 }

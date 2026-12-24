@@ -8,16 +8,21 @@ const nm = c => c.permission === true && c.realName || c.name, busy = () => !!do
 
 // ---- 目標は一度に1つだけ。終わると次が出る
 const nearest = () => U.list().map(c => [Math.hypot(c.door[0] - W.P.x, c.door[1] - W.P.z), c]).sort((a, b) => a[0] - b[0])[0];
+const RIVER = () => W.C.PLACES.find(p => p.name === '流川通り（中ほど）');
 const GOAL = [
-  {t: '近くの人をタップして、話してみんさい', s: '左下の丸で歩く・なぞって見回す'},
-  {t: '流川通りで、光る入口をタップしてみんさい', s: () => { const n = nearest(); return n ? `いちばん近いお店まで約${Math.max(10, Math.round(n[0] / 10) * 10)}m` : ''; }, b: '案内してもらう', f: () => { const n = nearest(); if (n) self.NAV.card(n[1]); }},
-  {t: '一緒に歩く人を見つけようや', s: '1人でも、見本の人で試せるよ', b: 'みんなの街を開く', f: () => M.open()}];
+  {t: '流川通りまで歩こうや', s: () => `あと約${Math.max(10, Math.round(Math.hypot(W.P.x - RIVER().x, W.P.z - RIVER().z) / 10) * 10)}m・左下の丸で歩く`, b: '案内してもらう', f: () => self.NAV.go(RIVER())},
+  {t: '近くのお店を、1軒のぞいてみんさい', s: () => { const n = nearest(); return n ? `いちばん近いお店まで約${Math.max(10, Math.round(n[0] / 10) * 10)}m` : ''; }, b: '案内してもらう', f: () => { const n = nearest(); if (n) self.NAV.card(n[1]); }},
+  {t: '友達と合流しようや', s: '1人でも、見本の人で試せるよ', b: 'みんなの街を開く', f: () => M.open()}];
 let step = Math.max(0, Math.min(3, F.mem.get('city-goal', 0) | 0)), gsig = '', greeter = null;
 const setGoal = n => { step = n; F.mem.set('city-goal', n); gsig = ''; if (greeter && n) { greeter.rest = 0; greeter = null; } };
-function done(i) { if (step !== i) return; setGoal(i + 1); F.note(i < 2 ? 'やったね。次の目標が出たよ' : '目標、ぜんぶできたね。あとは好きに歩きんさい'); }
-$('go-x').onclick = () => { setGoal(3); F.note('目標を消したよ。設定から、また出せるけえ'); }; $('goal-again').onclick = () => { $('d-set').close(); setGoal(0); };
+let peeked = false; // 流川に着く前に、もう店をのぞいた人
+function done(i) { if (i === 1 && step === 0) peeked = true; if (step !== i) return; if (i === 0 && peeked) i = 1; setGoal(i + 1); F.note(i < 2 ? 'やったね。次の目標が出たよ' : '目標、ぜんぶできたね。あとは好きに歩きんさい'); }
+$('go-x').onclick = () => { setGoal(3); F.note('目標を消したよ。設定から、また出せるけえ'); }; $('goal-again').onclick = () => { $('d-set').close(); peeked = false; setGoal(0); hello(); };
+// ---- はじめの一枚：ここで何ができるか。端末で1回だけ
+const hello = () => { if (!document.querySelector('dialog[open]')) $('d-hello').showModal(); }; $('d-hello').addEventListener('close', () => F.mem.set('city-hello', 1)); $('he-go').onclick = () => $('d-hello').close(); $('he-snd').onclick = () => { $('d-hello').close(); if (!self.SOUND.on) $('snd').click(); };
+(function wait() { $('load').hidden ? !F.mem.get('city-hello', 0) && setTimeout(hello, 700) : setTimeout(wait, 100); })();
 function drawGoal() { const g = GOAL[step]; if (!g) return; const s = typeof g.s === 'string' ? g.s : g.s(), k = step + s; if (k === gsig) return; gsig = k; $('go-n').textContent = `目標 ${step + 1}/3`; $('go-t').textContent = g.t; $('go-s').textContent = s; $('go-b').hidden = !g.b; $('go-b').textContent = g.b || ''; $('go-b').onclick = g.f || null; }
-const op = U.open; U.open = c => { op(c); if ($('d-shop').open) done(1); };
+const op = U.open; U.open = c => { op(c); if ($('d-shop').open) { done(1); if (self.NAV.state.dest?.card === c) self.NAV.end(); } };
 
 // ---- イベントの集合場所：床の輪と札。近づくと、時間と、いまいる人が出る
 const INK = {shop: '#ffb03a', user: '#b9a2ff'}, shut = new Set(); let ev = null, mark = null, esig = '';
@@ -60,12 +65,12 @@ const SPOTS = [0, -24, 24, -46, 46, -70, 70, -92, 92].flatMap(s => [0, 34, -34, 
 const pre = U.pre; U.pre = (x, y, look) => { if (pre?.(x, y, look)) return true; const p = pool.find(p => p.o && x > p.r[0] - 6 && x < p.r[2] + 6 && y > p.r[1] - 6 && y < p.r[3] + 6); if (!p) return false; if (!look) p.o.k === 'p' ? self.NPC.call(p.o.o) : U.open(p.o.o); return true; };
 
 // ---- 毎こまの更新
-let n = 0, bottom = 0, born = false, sayT = 0; const fr = W.frame; W.frame = (dt, now, cam) => { fr?.(dt, now, cam); if (n++ % 10 === 0) { choose(); setEvent(); if (!F.net) mate = null;
-    if (step === 0 && !born && W.night !== undefined) { born = true; greeter = self.NPC.plant(W.P.x + Math.sin(W.P.yaw * Math.PI / 180) * 5.6 + .5, W.P.z - Math.cos(W.P.yaw * Math.PI / 180) * 5.6 + .9); if (!greeter && !self.NPC.on) setGoal(1); }
+let n = 0, bottom = 0, born = false, sayT = 0; const fr = W.frame; W.frame = (dt, now, cam) => { self.BUB.hold = step === 0 && !peeked && Math.hypot(W.P.x + 146, W.P.z + 15.4) < 3; fr?.(dt, now, cam); if (n++ % 10 === 0) { choose(); setEvent(); if (!F.net) mate = null;
+    if (step === 0 && !born && W.night !== undefined) { born = true; greeter = self.NPC.plant(W.P.x + Math.sin(W.P.yaw * Math.PI / 180) * 5.6 + .5, W.P.z - Math.cos(W.P.yaw * Math.PI / 180) * 5.6 + .9); } if (step === 0 && W.C.nameAt(W.P.x, W.P.z) === '流川通り') done(0);
     const nav = !$('nav').hidden, link = !$('link').hidden; let y = nav ? self.NAV.bottom : (link ? $('link') : $('head')).getBoundingClientRect().bottom + 6; const put = (e, on) => { e.hidden = !on; if (on) { e.style.top = y + 'px'; y += e.offsetHeight + 6; } };
-    if (ev) drawEvent(); else esig = ''; const g = step < 3 && !ev && !nav && !mate?.show && $('sheet').hidden; if (g) drawGoal(); put($('ckin'), self.SOCIAL.bar && $('sheet').hidden && !document.body.classList.contains('shot')); put($('evh'), !!ev && $('sheet').hidden); put($('goal'), g); bottom = y; $('req').style.top = y + 'px';
+    if (ev) drawEvent(); else esig = ''; const g = step < 3 && !$('d-hello').open && !ev && !nav && !mate?.show && $('sheet').hidden; if (g) drawGoal(); put($('ckin'), self.SOCIAL.bar && $('sheet').hidden && !document.body.classList.contains('shot')); put($('evh'), !!ev && $('sheet').hidden); put($('goal'), g); bottom = y; $('req').style.top = y + 'px';
     const m = !!mate?.show && $('sheet').hidden && $('pick').hidden; if (mate) drawMate(); $('mate').hidden = !m; document.body.classList.toggle('mated', m); }
   place(); if (greeter && !greeter.gone && !greeter.talk && (sayT -= dt) < 0) { sayT = 6; greeter.wave = 3; } };
-const tk = self.TALK.open; self.TALK.open = o => { const r = tk(o); if (r) done(0); return r; };
+const tk = self.TALK.open; self.TALK.open = o => { const r = tk(o); if (r && o === greeter) greeter = null; return r; }; // 話したら、手を振るのをやめる
 self.GUIDE = {meet, done, setGoal, get step() { return step; }, get bottom() { return bottom; }, get low() { return $('mate').hidden ? 0 : $('mate').offsetHeight + 6; }, get chips() { return pool.filter(p => p.o).map(p => ({k: p.o.k, t: p.o.t, r: p.r, o: p.o.o})); }, get event() { return ev; }, get mate() { return mate; }};
 }

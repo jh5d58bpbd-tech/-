@@ -52,7 +52,7 @@ map.addEventListener('click', e => { if (!C) return; hideTip(); if (!isBig) retu
 const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'}); renderer.outputEncoding = THREE.LinearEncoding; renderer.info.autoReset = false; view.appendChild(renderer.domElement);
 const cam = new THREE.PerspectiveCamera(68, 1, .1, 2000); cam.rotation.order = 'YXZ';
 const rt = new THREE.WebGLRenderTarget(8, 8); let pr = Math.min(devicePixelRatio, 2);
-function size() { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); rt.setSize(Math.max(8, Math.round(innerWidth * pr / 2)), Math.max(8, Math.round(innerHeight * pr / 2))); if (C) C.uni.res.value.set(innerWidth * pr, innerHeight * pr); }
+function size() { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); rt.setSize(Math.max(8, Math.round(innerWidth * pr / 2.6)), Math.max(8, Math.round(innerHeight * pr / 2.6))); if (C) C.uni.res.value.set(innerWidth * pr, innerHeight * pr); }
 addEventListener('resize', size);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let step = 0, cx0 = 1e9, cz0 = 1e9, prev = performance.now(), n = 0, slow = 0, last = '';
 function frame(now) {
@@ -83,7 +83,7 @@ async function start() {
   await new Promise(k => setTimeout(k, 30)); C = buildCity(D, renderer, await mat, SHOPS); size(); drawBase(); setNight(night);
   $('rooms').innerHTML = '<button id="open-nav">ナビ</button><button id="open-ev">イベント</button><button id="open-walk" aria-pressed="false">みんなの街</button><button id="open-play">あそび</button>' + C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
   $('rooms').onclick = e => { const b = e.target.closest('button'); if (b?.id === 'open-nav') return self.NAV?.open(); if (b?.id === 'open-ev') return self.EVENTS?.open(); if (b?.id === 'open-play') return self.PLAY?.menu(); if (b?.id === 'open-walk') return self.MATCH?.open(); if (b) { big(false); self.WALK.onJump?.(); warp(C.PLACES[+b.dataset.i]); } };
-  place({x: -136, z: -14, yaw: 105}); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
+  place({x: -146, z: -15.4, yaw: 104}); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame);
 }
 start().catch(e => { $('load').textContent = '読み込めませんでした：' + e.message; console.error(e); });
 self.WALK = {cam, setNight, get shops() { return SHOPS; }, get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, tilt: p => { tPitch = p; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};

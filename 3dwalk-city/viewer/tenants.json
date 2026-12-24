@@ -58,7 +58,7 @@
  {"floor": 2, "name": "喫茶 二階席", "genre": "喫茶", "hours": "8:00〜18:00", "note": "窓から並木が見えます。", "permission": false, "realName": "", "url": "", "reserve": ""},
  {"floor": 3, "name": "角の部屋", "genre": "バー", "hours": "19:00〜翌2:00", "note": "三角の部屋のカウンター。", "permission": false, "realName": "", "url": "", "reserve": ""}
 ]},
-{"id":"AR073","name":"お好み六番館","shops":[
+{"id":"AR046","name":"お好み六番館","shops":[
  {"floor": 1, "name": "入口 鉄平", "genre": "お好み焼", "hours": "11:00〜22:00", "note": "まずは一枚、の一階。", "permission": false, "realName": "", "url": "", "reserve": ""},
  {"floor": 2, "name": "みつば", "genre": "お好み焼", "hours": "11:00〜22:00", "note": "三つ葉をどっさりのせて。", "permission": false, "realName": "", "url": "", "reserve": ""},
  {"floor": 2, "name": "どんぐり", "genre": "お好み焼", "hours": "11:00〜22:00", "note": "端はかりかり、中はふんわり。", "permission": false, "realName": "", "url": "", "reserve": ""},

@@ -17,7 +17,7 @@ function build(o) { o.mark = mk('mark', () => listAll(o)); o.mark.textContent = 
 const put = (e, x, y) => { e.hidden = false; e.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; };
 function layout() { const a = area();
   if (n++ % 10 === 0) { const P = W.P, near = []; for (const o of B) { const dx = P.x - o.x, dz = P.z - o.z; o.d = Math.hypot(dx, dz); o.ok = o.d < SEE && dx * o.nx + dz * o.nz > -.5 && seen(o); if (o.ok) { const t = Math.atan2(-dx, dz) * 180 / Math.PI; o.off = Math.abs(((t - P.yaw) % 360 + 540) % 360 - 180); near.push(o); } }
-    near.sort((p, q) => p.d - q.d); const lim = o => o === cur ? KEEP : OPEN; cur = near.filter(o => o.d < lim(o) && o.off < (o.d < 5 ? 100 : 48)).sort((p, q) => p.d + p.off / 6 - q.d - q.off / 6)[0] || null; const M = new Set(near.filter(o => o !== cur).slice(0, 4)); for (const o of B) o.show = M.has(o); }
+    near.sort((p, q) => p.d - q.d); const lim = o => o === cur ? KEEP : OPEN; cur = self.BUB.hold ? null : near.filter(o => o.d < lim(o) && o.off < (o.d < 5 ? 100 : 48)).sort((p, q) => p.d + p.off / 6 - q.d - q.off / 6)[0] || null; const M = new Set(near.filter(o => o !== cur).slice(0, 4)); for (const o of B) o.show = M.has(o); }
   for (const o of B) { if (!o.els && (o.show || o === cur)) build(o); if (!o.els) continue; for (const e of o.els) e.hidden = true;
     if (o.show) { const p = px(o.x, Math.min(o.h * .6, 5.4), o.z); if (p && p[0] > a.l + 24 && p[0] < a.r - 24 && p[1] > a.t - 40 && p[1] < a.b) put(o.mark, p[0] - 26, p[1] - 16); }
     if (o === cur) { const p = px(o.x, Math.min(o.h * .55, 6), o.z); if (!p || p[0] < -160 || p[0] > innerWidth + 160) continue; const H = 50, cap = Math.max(2, Math.min(small() ? 5 : 7, Math.floor((a.b - a.t) / H))), over = o.L.length > cap, k = over ? cap - 1 : o.L.length, use = o.rows.slice(0, k), all = over ? [...use, o.more] : use; if (over) o.more.textContent = `ほか${o.L.length - k}軒`; for (const e of all) e.hidden = false;
@@ -41,5 +41,5 @@ U.pre = (x, y, look) => { for (const b of [...box.children].reverse()) { if (b.h
 const fr = W.frame; W.frame = (dt, now, cam) => { fr?.(dt, now, cam); layout(); stage(); if (!$('stopwalk').hidden) for (const d of ['d-bld', 'd-live']) if ($(d).open) $(d).close(); };
 const ov = W.overlay; W.overlay = (g, v, k) => { ov?.(g, v, k); for (const o of lives()) { const x = (o.p.x - v.x) * k, z = (o.p.z - v.z) * k; g.fillStyle = '#ff5fa8'; g.strokeStyle = '#0d0f1a'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 9 : 20, a = i * .6283 - 1.5708; g.lineTo(x + Math.cos(a) * r, z + Math.sin(a) * r); } g.closePath(); g.stroke(); g.fill(); } };
 init(); self.LIVE = {fix, KIND, get mine() { return own && own[2] > Date.now() ? own : null; }, set mine(v) { own = fix(v); ui(); }, near: (x, z) => lives().map(o => ({x: o.p.x, z: o.p.z, kind: o.l[1], d: Math.hypot(o.p.x - x, o.p.z - z)})).sort((a, b) => a.d - b.d)[0] || null, get all() { return lives(); }};
-self.BUB = {get B() { return B; }, get cur() { return cur; }, places, listAll};
+self.BUB = {hold: false, get B() { return B; }, get cur() { return cur; }, places, listAll};
 }
