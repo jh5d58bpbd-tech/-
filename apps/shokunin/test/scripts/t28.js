@@ -84,9 +84,19 @@ await p.evaluate(()=>{document.getElementById('wpAll').click();});await p.select
 await p.click('[data-pm="w4|'+H.pm.key+'"]');await p.waitForTimeout(250);
 const pm=await p.evaluate(()=>{const box=document.getElementById('pmSheet');const rs=[...box.querySelectorAll('tr')].map(tr=>[...tr.children].map(td=>td.textContent.trim()));
   const items=rs.filter(r=>r.length===6&&(r[3]==='日'||r[3]==='時間'));return {sum:items.reduce((t,r)=>t+(+r[5].replace(/[^\d]/g,'')),0),half:items.filter(r=>r[2]==='0.5').length,txt:box.textContent};});
-chk('P1 支払明細書：明細の合計＝支払額 '+yen(H.pm.X)+'（半日'+H.pm.half+'日の端数は1件ごとに切り捨て）',pm.sum===H.pm.X&&pm.half===H.pm.half&&pm.txt.includes(yen(H.pm.X)),pm);
-chk('P2 うち消費税（10/110・切り捨て）'+yen(H.pm.tax),pm.txt.includes(yen(H.pm.tax)));
+chk('P1 支払明細書：明細の合計＝小計（税抜）'+yen(H.pm.X)+'（半日'+H.pm.half+'日の端数は1件ごとに切り捨て）',pm.sum===H.pm.X&&pm.half===H.pm.half&&pm.txt.includes(yen(H.pm.X)),pm);
+chk('P2 消費税（税抜×10%・切り捨て）'+yen(H.pm.tax)+'・お支払金額 '+yen(H.pm.total),pm.txt.includes(yen(H.pm.tax))&&pm.txt.includes(yen(H.pm.total))&&pm.txt.includes('明細の金額は税抜'));
 await p.keyboard.press('Escape');await p.evaluate(()=>{const s=document.getElementById('pmSheet');if(s)s.hidden=true;});
+const wrow=await p.evaluate(k=>{const b=document.querySelector('#wpList [data-pm="w4|'+k+'"]');const r=b&&b.closest('.row');return r?r.textContent:'';},H.pm.key);
+chk('P3 集計の外注さんへの支払い：お支払額 '+yen(H.pm.total)+'（日当の合計＋消費税）',wrow.includes(yen(H.pm.total))&&wrow.includes('日当の合計 '+yen(H.pm.X)+'＋消費税 '+yen(H.pm.tax)),wrow);
+const pmOpen=async()=>{await p.click('nav [data-v="sum"]');await p.waitForTimeout(200);await p.evaluate(()=>{document.getElementById('wpAll').click();});await p.selectOption('#wpPeriod',H.pm.key);await p.waitForTimeout(200);
+  await p.click('[data-pm="w4|'+H.pm.key+'"]');await p.waitForTimeout(250);const t=await p.evaluate(()=>document.getElementById('pmSheet').textContent);
+  await p.keyboard.press('Escape');await p.evaluate(()=>{const s=document.getElementById('pmSheet');if(s)s.hidden=true;});return t;};
+const setTax=async v=>{await p.click('#setBtn');await p.waitForTimeout(150);await p.evaluate(()=>{document.getElementById('setMore').open=true;});await p.selectOption('#wTax',v);await p.waitForTimeout(200);};
+await setTax('in');const tin=await pmOpen();const tinTax=Math.floor(H.pm.X*10/110);
+chk('P4 設定で「税込」にすると、日当のまま払う（お支払金額 '+yen(H.pm.X)+'・うち消費税 '+yen(tinTax)+'）',tin.includes(yen(H.pm.X))&&tin.includes(yen(tinTax))&&!tin.includes(yen(H.pm.total))&&tin.includes('消費税込み'),tin.slice(0,300));
+await setTax('ex');const tex=await pmOpen();
+chk('P5 「税抜」に戻すと元の金額',tex.includes(yen(H.pm.total)));
 // ---- 経費の写真（OCRなし・端末の中） ----
 await p.click('nav [data-v="exp"]');await p.waitForTimeout(200);
 const img=SP+'/koi_test.png';if(!fs.existsSync(img))fs.copyFileSync('/home/user/-/apps/shokunin/pwa/assets/koitaro-base.png',img);

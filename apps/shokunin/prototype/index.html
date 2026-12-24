@@ -854,7 +854,7 @@ a.tl,.memo a{color:var(--accent-dk);font-weight:700;padding:16px 0}
       <div class="grid" id="wChips"></div>
       <div class="nsbox" id="nwBox" hidden>
         <label for="nwName">外注さんの名前</label><input id="nwName" placeholder="田中 一郎">
-        <label for="nwDaily">日当（1日・円）</label><input id="nwDaily" type="number" inputmode="numeric" placeholder="15000">
+        <label for="nwDaily">日当（1日・円・<span class="wtl">税抜</span>）</label><input id="nwDaily" type="number" inputmode="numeric" placeholder="15000">
         <p class="note" style="margin:6px 0 0">電話・メモ・残業の単価は、あとから「設定」で入れられます。</p>
         <div class="mrow" style="margin-top:12px"><button class="btn ghost" id="nwCancel" style="margin:0">やめる</button><button class="btn" id="nwSave" style="margin:0">追加して選ぶ</button></div>
       </div>
@@ -1083,7 +1083,7 @@ a.tl,.memo a{color:var(--accent-dk);font-weight:700;padding:16px 0}
     <button class="btn ghost cam" id="wCardBtn" style="margin-top:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>名刺を撮る／選ぶ（任意）</button>
     <div class="phprev" id="wCardPrev" hidden style="margin-top:0"><button class="thumb lg" id="wCardView" aria-label="名刺の写真を大きく見る"></button><div class="phact"><span class="note">名刺の写真を付けます。名前・日当・電話は下に入れてください</span><div><button class="btn small ghost" id="wCardRe">撮り直す</button><button class="btn small ghost" id="wCardDel">外す</button></div></div></div>
     <label for="wName">名前</label><input id="wName" placeholder="田中 一郎">
-    <label for="wDaily">日当（1日・円）</label><input id="wDaily" type="number" inputmode="numeric" pattern="[0-9]*" placeholder="15000">
+    <label for="wDaily">日当（1日・円・<span class="wtl">税抜</span>）</label><input id="wDaily" type="number" inputmode="numeric" pattern="[0-9]*" placeholder="15000">
     <label for="wTel">電話（任意）</label><input id="wTel" type="tel" inputmode="tel" placeholder="090-0000-0000">
     <details class="more" id="wMore"><summary>詳しく設定する（残業・登録番号・振込先・メモ）</summary>
       <label for="wOt">残業の単価（1時間・円）</label><input id="wOt" type="number" inputmode="numeric" placeholder="空欄なら時間だけ記録">
@@ -1140,6 +1140,9 @@ a.tl,.memo a{color:var(--accent-dk);font-weight:700;padding:16px 0}
     <label for="wPay">外注さんへの支払日</label>
     <select id="wPay"><option value="m1end">翌月末</option><option value="m1d10">翌月10日</option><option value="m1d15">翌月15日</option><option value="m2end">翌々月末</option></select>
     <p class="note" style="margin:6px 0 0">記録画面の「外注の支払日」の残り日数に使います。</p>
+    <label for="wTax">外注さんの日当は</label>
+    <select id="wTax"><option value="ex">税抜（消費税を足して払う）</option><option value="in">税込（そのまま払う）</option></select>
+    <p class="note" style="margin:6px 0 0">税抜なら、払う額は「日当の合計＋消費税10%（1円未満切り捨て）」。支払明細書・振込の一覧・お金の予定に使います。現場の利益や年間集計の外注費は、消費税を足す前の額で数えます。</p>
   </div>
 
   <h2>よく使う明細</h2>
@@ -1194,7 +1197,7 @@ a.tl,.memo a{color:var(--accent-dk);font-weight:700;padding:16px 0}
   <div class="wz-st" id="wzW" hidden>
     <p class="wz-q">外注さん（応援の職人さん）に、日当で払っていますか？</p>
     <label for="wzWName">外注さんの名前</label><input id="wzWName" placeholder="田中 一郎" autocomplete="off">
-    <label for="wzWDaily">日当（1日・円）</label><input id="wzWDaily" type="number" inputmode="numeric" pattern="[0-9]*" placeholder="15000">
+    <label for="wzWDaily">日当（1日・円・<span class="wtl">税抜</span>）</label><input id="wzWDaily" type="number" inputmode="numeric" pattern="[0-9]*" placeholder="15000">
     <p class="note">いなければ、空のまま「次へ」。2人目からは、記録の画面の「外注さんの出面」で足せます。</p>
   </div>
   <div class="wz-st" id="wz3" hidden>
@@ -1246,11 +1249,12 @@ var NINKU=[0.5,1,1.5,2,3];
 
 /* 経費の項目（v15）。前の項目（燃料・ガソリンなど）の記録は書き換えず、そのまま表示・集計する */
 var CATS=["材料費","燃料費","道具","駐車場","食事","その他"], PAYS=["現金","カード","振込"];
-function blank(){return {me:{name:"",reg:"",addr:"",tel:"",bank:""},clients:[],sites:[],days:[],invoices:[],expenses:[],workers:[],wdays:[],wpays:[],wclose:31,estimates:[],dueOv:{},wpay:"m1end",issueDays:5,tpls:[],fs:"l",offs:[]};}
+function blank(){return {me:{name:"",reg:"",addr:"",tel:"",bank:""},clients:[],sites:[],days:[],invoices:[],expenses:[],workers:[],wdays:[],wpays:[],wclose:31,estimates:[],dueOv:{},wpay:"m1end",issueDays:5,tpls:[],fs:"l",offs:[],wtax:"ex"};}
 /* 古いデータ・古いバックアップ（expenses なし）も読めるように補う */
 function fix(d){var o=Object.assign(blank(),d);["clients","sites","days","invoices","expenses","workers","wdays","wpays","estimates","tpls"].forEach(function(k){if(!Array.isArray(o[k]))o[k]=[];});
   /* 外注（v14で追加）：古いデータにはないので空で補う */
   o.wclose=[31,15,20,25].indexOf(+o.wclose)>=0?+o.wclose:31;
+  o.wtax=o.wtax==="in"?"in":"ex";
   o.workers.forEach(function(w){w.daily=+w.daily||0;w.otRate=+w.otRate||0;["name","tel","memo"].forEach(function(k){if(typeof w[k]!=="string")w[k]="";});});
   o.wdays.forEach(function(r){r.amount=+r.amount===0.5?0.5:1;r.ot=+r.ot||0;r.daily=+r.daily||0;r.otRate=+r.otRate||0;});
   /* 写真・払い方・お店（v15で追加）。写真そのものは IndexedDB にあり、ここには番号だけ */
@@ -1443,6 +1447,13 @@ function wRate(r){var w=worker(r.workerId);return r.daily>0?r.daily:(w&&w.daily>
 function wOtRate(r){var w=worker(r.workerId);return r.otRate>0?r.otRate:(w&&w.otRate>0?w.otRate:0);}
 function wAmt(r){return Math.floor(wRate(r)*r.amount)+Math.floor((r.ot||0)*wOtRate(r));}
 function wTotal(rs){return rs.reduce(function(t,r){return t+wAmt(r);},0);}
+/* 外注さんへの支払額（締めごと・外注先ごとのまとまり rs で計算する）。
+   日当が税抜（wtax "ex"・既定）：小計＝日当の合計、消費税＝小計×10%（1円未満切り捨て）、支払額＝小計＋消費税。
+   日当が税込（"in"）：支払額＝日当の合計、うち消費税＝支払額×10/110（1円未満切り捨て）。 */
+function wPayParts(rs){var x=wTotal(rs);if(S.wtax==="in"){var t=Math.floor(x*10/110);return {sub:x-t,tax:t,total:x};}
+  var tx=Math.floor(x*TAX);return {sub:x,tax:tx,total:x+tx};}
+function wPayAmt(rs){return wPayParts(rs).total;}
+function wLbl(){return S.wtax==="in"?"（税込）":"（税抜）";}
 function wDaysN(rs){return rs.reduce(function(t,r){return t+r.amount;},0);}
 function amtLabel(a){return a===0.5?"半日":"1日";}
 function nDays(n){return (Math.round(n*10)/10)+"日";}
@@ -1452,7 +1463,7 @@ function wSub(r){var rt=wRate(r),o=wOtRate(r);
 /* 締めごと・外注先ごとのまとまり（記録があるものだけ） */
 function wGroups(){var g={},out=[];S.wdays.forEach(function(r){var k=wKey(r.date),id=r.workerId+"|"+k;
   if(!g[id]){g[id]={workerId:r.workerId,key:k,rs:[]};out.push(g[id]);}g[id].rs.push(r);});return out;}
-function wUnpaid(){return wGroups().filter(function(x){return !wPaid(x.workerId,x.key);}).reduce(function(t,x){return t+wTotal(x.rs);},0);}
+function wUnpaid(){return wGroups().filter(function(x){return !wPaid(x.workerId,x.key);}).reduce(function(t,x){return t+wPayAmt(x.rs);},0);}
 function wMonth(ym){return wTotal(S.wdays.filter(function(r){return r.date.slice(0,7)===ym;}));}
 function wPeriods(){var seen={},out=[],cur=wKey(today());S.wdays.forEach(function(r){var k=wKey(r.date);if(!seen[k]){seen[k]=1;out.push(k);}});
   if(!seen[cur])out.push(cur);return out.sort().reverse();}
@@ -1485,7 +1496,7 @@ function renderToday(){
   var ppl={};wl.forEach(function(r){ppl[r.workerId]=1;});
   $("tdW").innerHTML='<i>外注</i><span>'+(wl.length?Object.keys(ppl).length+'人｜'+esc(wl.map(function(r){return wName(r)+" "+amtLabel(r.amount);}).join("・")):'<em>まだ記録なし</em>')+'</span>';
   var un=wUnpaid();
-  $("tdMoney").innerHTML='<span>今月の外注費<b>'+yen(wMonth(t.slice(0,7)))+'</b></span><span>未払い<b'+(un?' class="miss"':'')+'>'+yen(un)+'</b></span>';
+  $("tdMoney").innerHTML='<span>今月の外注費'+wLbl()+'<b>'+yen(wMonth(t.slice(0,7)))+'</b></span><span>未払い'+(S.wtax==="in"?'':'（消費税込み）')+'<b'+(un?' class="miss"':'')+'>'+yen(un)+'</b></span>';
 }
 $("todayBox").onclick=function(){show("sum");if(hasW()){$("wpTitle").scrollIntoView({block:"start"});}};
 /* 記録画面の上：未入金・入金予定日を過ぎた請求書・締め日／外注の支払日／請求書を出す期限の残り日数（3日以内は目立たせる） */
@@ -1503,7 +1514,7 @@ function cdRows(){var out=[];
   if(best)out.push({k:"請求書を出す期限",w:jp(best.dl)+"　"+best.c.name+"（"+(+best.p.key.slice(5,7))+"月締め）",n:dLeft(best.dl),go:"issue",id:best.p.clientId+"|"+best.p.key});
   /* 外注の支払日：まだ払っていない締めで一番近い支払日 */
   if(hasW()){var wb=null;wGroups().forEach(function(x){if(wPaid(x.workerId,x.key))return;var dd=dueDate(x.key,S.wpay);if(!wb||dd<wb.dd)wb={dd:dd,key:x.key};});
-    if(wb){var amt=wGroups().filter(function(x){return x.key===wb.key&&!wPaid(x.workerId,x.key);}).reduce(function(t,x){return t+wTotal(x.rs);},0);
+    if(wb){var amt=wGroups().filter(function(x){return x.key===wb.key&&!wPaid(x.workerId,x.key);}).reduce(function(t,x){return t+wPayAmt(x.rs);},0);
       out.push({k:"外注の支払日",w:jp(wb.dd)+"　"+yen(amt),n:dLeft(wb.dd),go:"wpay",id:wb.key});}}
   return out;}
 function renderHome(){
@@ -1658,7 +1669,7 @@ function renderCal(){
     h+='<button class="d'+(wd===0?' sun':'')+(ds===t?' today':'')+(ds===calSel?' sel':'')+(gap?' gap':'')+(off?' off':'')+'" data-day="'+ds+'"'+(gap?' aria-label="'+dd+'日 記録なし"':'')+'><span class="n">'+dd+'</span>'+(off?'<span class="kf">休み</span>':'')+(sum[ds]?'<span class="k">'+sum[ds]+'</span>':'')+(wc[ds]?'<span class="kw">外注'+Object.keys(wc[ds]).length+'人</span>':'')+'</button>';}
   $("calGrid").innerHTML=h;
   var days=Object.keys(sum).length,nk=Object.keys(sum).reduce(function(a,k){return a+sum[k];},0);
-  $("calSum").textContent=(m+1)+"月："+days+"日出勤・"+nk+"人工・"+yen(amountOf(S.days.filter(function(d){return d.date.slice(0,7)===calYM;})))+"（税抜）"+(wm.length?"｜外注 延べ"+nDays(wDaysN(wm))+"・"+yen(wTotal(wm)):"")+(gp.length?"｜記録のない日 "+gp.length+"日（点線の日。日曜と「休み」にした日はのぞく）":"");
+  $("calSum").textContent=(m+1)+"月："+days+"日出勤・"+nk+"人工・"+yen(amountOf(S.days.filter(function(d){return d.date.slice(0,7)===calYM;})))+"（税抜）"+(wm.length?"｜外注 延べ"+nDays(wDaysN(wm))+"・"+yen(wTotal(wm))+wLbl():"")+(gp.length?"｜記録のない日 "+gp.length+"日（点線の日。日曜と「休み」にした日はのぞく）":"");
   if(calSel&&calSel.slice(0,7)===calYM){
     var list=S.days.filter(function(d){return d.date===calSel;}),wl=S.wdays.filter(function(r){return r.date===calSel;});
     $("calDayTitle").textContent=jp(calSel)+"の出面";
@@ -1667,7 +1678,7 @@ function renderCal(){
       (list.length>1?'<div class="row"><div class="t">合計</div><span class="amt">'+yen(amountOf(list))+'</span></div>':'')+
       wl.map(function(r){var s=site(r.siteId)||{name:"（削除した現場）"};
       return '<div class="row"><div class="l"><div class="t"><span class="tag gai">外注</span> '+esc(wName(r))+'</div><div class="s">'+esc(s.name)+'｜'+wSub(r)+'</div></div><span class="amt">'+yen(wAmt(r))+'</span></div>';}).join("")+
-      (wl.length>1?'<div class="row"><div class="t">外注さんへの支払い 合計</div><span class="amt">'+yen(wTotal(wl))+'</span></div>':'')
+      (wl.length>1?'<div class="row"><div class="t">外注費の合計'+wLbl()+'</div><span class="amt">'+yen(wTotal(wl))+'</span></div>':'')
       :'<p class="note">'+(S.offs.indexOf(calSel)>=0?'この日は「休み」にしています。':'この日の記録はありません。下の「記録する」で、この日の出面を入れられます。')+'</p>'+
        (calSel<today()?'<button class="btn small ghost offbtn" data-off="'+calSel+'">'+(S.offs.indexOf(calSel)>=0?'「休み」を取り消す':'この日は休み（記録しない日）にする')+'</button>':'');
     $("calDayTitle").hidden=false;$("calDay").hidden=false;
@@ -2058,14 +2069,14 @@ function renderAnn(){var ys=annYears(),keep=$("annYear").value;
   $("annTbl").innerHTML='<thead><tr><th>月</th><th>売上</th>'+(hw?'<th>外注費</th>':'')+'<th>経費</th><th>利益</th></tr></thead><tbody>'+body+'</tbody>'+
     '<tfoot><tr><td>合計</td><td>'+num(T[0])+'</td>'+(hw?'<td>'+num(T[1])+'</td>':'')+'<td>'+num(T[2])+'</td><td'+(T[3]<0?' class="neg"':'')+'>'+num(T[3])+'</td></tr></tfoot>';
   $("annNote").textContent="単位は円。売上は税抜。"+(annBasis==="paid"?"売上は「入金済み」にした請求書の額を、入金日の月で数えています（まだ入金済みにしていない分は入りません）。":"売上は、出面から計算した額（出面の日の月）と、手入力の請求書の額（請求日の月）です。請求書を作る前の出面も入ります。")+
-    (hw?"外注費は外注さんの出面の日、":"")+"経費は経費の日付の月で数えています。利益＝売上"+(hw?"−外注費":"")+"−経費。";
+    (hw?"外注費は外注さんの出面の日"+(S.wtax==="in"?"":"（税抜）")+"、":"")+"経費は経費の日付の月で数えています。利益＝売上"+(hw?"−外注費":"")+"−経費。";
   var yo=yearOpen(y);
   $("annOpen").innerHTML='<div class="row"><div class="t">'+y+'年に出した請求書の未入金<small class="s">税込・入金済みにしていない分</small></div><span class="amt'+(yo.un?' miss':'')+'">'+yen(yo.un)+'</span></div>'+
-    (hw?'<div class="row"><div class="t">'+y+'年の外注さんへの未払い<small class="s">支払い済みにしていない分</small></div><span class="amt'+(yo.wu?' miss':'')+'">'+yen(yo.wu)+'</span></div>':'');
+    (hw?'<div class="row"><div class="t">'+y+'年の外注さんへの未払い<small class="s">'+y+'年に締めた分・支払い済みにしていない分（'+(S.wtax==="in"?"税込":"消費税を足した額")+'）</small></div><span class="amt'+(yo.wu?' miss':'')+'">'+yen(yo.wu)+'</span></div>':'');
   syncYb();}
 function yearOpen(y){var un=0,wu=0;
   S.invoices.forEach(function(i){if(isSent(i)&&!i.paid&&String(i.issued||"").slice(0,4)===y)un+=i.total||0;});
-  S.wdays.forEach(function(r){if(r.date.slice(0,4)===y&&!wPaid(r.workerId,wKey(r.date)))wu+=wAmt(r);});
+  wGroups().forEach(function(x){if(x.key.slice(0,4)===y&&!wPaid(x.workerId,x.key))wu+=wPayAmt(x.rs);});
   return {un:un,wu:wu};}
 $("annYear").addEventListener("change",function(){if(curV==="sum")renderSum();else renderAnn();});
 /* 前の年・次の年のボタン（選択肢は新しい年が上） */
@@ -2091,23 +2102,24 @@ function renderWp(){
     G=ids.map(function(id){return {id:id,k:wpSel,mine:rs.filter(function(r){return r.workerId===id;})};});}
   var tot=0,un=0;
   if(wpUn){var byD={},ds=[];G.forEach(function(gp){var d=wDue(gp.k);if(!byD[d]){byD[d]=[];ds.push(d);}byD[d].push(gp);});ds.sort();
-    $("wpList").innerHTML=G.length?ds.map(function(d){var gs=byD[d],sm=gs.reduce(function(t,gp){return t+wTotal(gp.mine);},0),n=dLeft(d);tot+=sm;un+=sm;
+    $("wpList").innerHTML=G.length?ds.map(function(d){var gs=byD[d],sm=gs.reduce(function(t,gp){return t+wPayAmt(gp.mine);},0),n=dLeft(d);tot+=sm;un+=sm;
       return '<div class="tf-h'+(n<0?' late':'')+'"><span><b>'+jp(d)+'</b> に払う<small>'+leftTxt(n)+'・'+gs.length+'人</small></span><b class="amt">'+yen(sm)+'</b></div>'+gs.map(function(gp){return tfRow(gp.id,gp.k,gp.mine);}).join("");}).join("")
       :'<p class="note">まだ払っていない外注さんはいません。</p>';}
   else
   $("wpList").innerHTML=G.length?G.map(function(gp){var id=gp.id,k=gp.k,w=worker(id),mine=gp.mine;
     var full=mine.filter(function(r){return r.amount!==0.5;}).length,half=mine.length-full,ot=mine.reduce(function(t,r){return t+(r.ot||0);},0),
-        amt=wTotal(mine),miss=mine.some(function(r){return !wRate(r);}),otMiss=mine.some(function(r){return r.ot&&!wOtRate(r);}),pd=wPaid(id,k);
+        pp=wPayParts(mine),amt=pp.total,miss=mine.some(function(r){return !wRate(r);}),otMiss=mine.some(function(r){return r.ot&&!wOtRate(r);}),pd=wPaid(id,k);
     tot+=amt;if(!pd)un+=amt;
     return '<div class="row"><div class="l"><div class="t">'+esc(w?w.name:"（削除した外注先）")+' <span class="tag '+(pd?'paid':'todo')+'">'+(pd?'支払い済み':'未払い')+'</span></div>'+
       (wpUn?'<div class="s"><b>'+keyLabel(k,S.wclose)+'</b>｜支払日 '+jp(dueDate(k,S.wpay))+'</div>':'')+
       '<div class="s">出面日数 '+nDays(full+half*0.5)+(half?'（1日×'+full+'・半日×'+half+'）':'')+(ot?'｜残業'+ot+'時間':'')+'</div>'+
       (miss?'<div class="s miss">日当が未入力の日があります（0円で計算）</div>':'')+
       (otMiss?'<div class="s">残業の単価がないので、残業は時間だけです</div>':'')+
+      (S.wtax==="in"?'':'<div class="s">日当の合計 '+yen(pp.sub)+'＋消費税 '+yen(pp.tax)+'</div>')+
       (pd?'<div class="s">'+jp(pd.paid)+'に支払い済みにしました</div>':'')+'<button class="link" data-pm="'+id+'|'+k+'">支払明細書 ›</button></div>'+
       '<div style="text-align:right;flex:none"><div class="amt">'+yen(amt)+'</div><button class="chk'+(pd?' on':'')+'" data-wp="'+id+'" data-k="'+k+'" aria-pressed="'+(pd?'true':'false')+'"><i></i>支払い済み</button></div></div>';}).join("")
     :'<p class="note">'+(wpUn?'未払いの外注さんはいません。':'この締めの外注さんの記録はありません。記録画面の「外注さんの出面」から入れられます。')+'</p>';
-  $("wpTotal").innerHTML='<div class="t">'+(wpUn?'未払いの合計':'合計')+'</div><div style="text-align:right"><div class="amt">'+yen(tot)+'</div><div class="s'+(un?' miss':'')+'">うち未払い '+yen(un)+'</div></div>';
+  $("wpTotal").innerHTML='<div class="t">'+(wpUn?'未払いの合計':'合計')+'<small class="s">'+(S.wtax==="in"?'税込':'消費税込み')+'</small></div><div style="text-align:right"><div class="amt">'+yen(tot)+'</div><div class="s'+(un?' miss':'')+'">うち未払い '+yen(un)+'</div></div>';
   var ys={},y0=today().slice(0,4);ys[y0]=1;S.wdays.forEach(function(r){ys[r.date.slice(0,4)]=1;});
   var keepY=$("wpYear").value;
   $("wpYear").innerHTML=Object.keys(ys).sort().reverse().map(function(y){return '<option value="'+y+'">'+y+'年</option>';}).join("");
@@ -2123,7 +2135,7 @@ $("wpList").addEventListener("click",function(e){
   var id=b.dataset.wp,k=b.dataset.k||wpSel,pd=wPaid(id,k),w=worker(id),nm=w?w.name:"";
   if(pd){S.wpays=S.wpays.filter(function(p){return p!==pd;});save();renderSum();
     undoToast(nm+"さんを未払いに戻しました",function(){S.wpays.push(pd);});return;}
-  var np={workerId:id,key:k,paid:today(),amount:wTotal(S.wdays.filter(function(r){return r.workerId===id&&wKey(r.date)===k;}))};
+  var np={workerId:id,key:k,paid:today(),amount:wPayAmt(S.wdays.filter(function(r){return r.workerId===id&&wKey(r.date)===k;}))};
   S.wpays.push(np);save();renderSum();
   undoToast(nm+"さんを支払い済みにしました（"+yen(np.amount)+"）",function(){S.wpays=S.wpays.filter(function(p){return p!==np;});});});
 $("wpCsv").onclick=function(){var y=$("wpYear").value||today().slice(0,4);saveCsv("gaichu-"+y+".csv",buildWCsv(y),y+"年の外注費のCSVを作りました");};
@@ -2500,7 +2512,7 @@ function renderSet(){
   var nv=0;S.sites.forEach(function(x){nv+=(x.voices||[]).length;});np-=nv;var pv=nv?"写真 "+np+"枚・声のメモ "+nv+"件":"写真 "+np+"枚";
   $("phUse").textContent=PHOK?pv+"（このスマホの中だけに保存。外には送りません）":"このブラウザでは写真を保存できません。";
   if(PHOK)try{navigator.storage.estimate().then(function(e){if(e&&e.usage!=null&&curV==="set")$("phUse").textContent=pv+"・このアプリが使っている量 約"+(e.usage/1048576).toFixed(1)+"MB（このスマホの中だけ。外には送りません）";},function(){});}catch(e){}
-  $("wClose").value=String(S.wclose);$("wClose").disabled=S.wpays.length>0;$("wPay").value=S.wpay;$("issueDays").value=String(S.issueDays);
+  $("wClose").value=String(S.wclose);$("wClose").disabled=S.wpays.length>0;$("wPay").value=S.wpay;$("wTax").value=S.wtax;$("issueDays").value=String(S.issueDays);
   $("wCloseNote").textContent=S.wpays.length?"支払い済みにした締めがあるので、締め日は変えられません。":"集計の「外注さんへの支払い」は、この締め日で区切ります。";
   var keepC=$("sClient").value;
   $("sClient").innerHTML=S.clients.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join("");
@@ -2546,6 +2558,8 @@ $("workerList").addEventListener("click",function(e){
   selW=selW.filter(function(id){return id!==dw.id;});if(editW===dw.id)resetWForm();save();renderSet();
   undoToast("外注先「"+dw.name+"」を消しました",function(){S.workers.splice(Math.min(wi,S.workers.length),0,dw);});});
 $("wPay").addEventListener("change",function(){S.wpay=this.value;save();toast("外注さんへの支払日を「"+PAY[S.wpay]+"」にしました");});
+$("wTax").addEventListener("change",function(){var old=S.wtax;S.wtax=this.value==="in"?"in":"ex";save();refresh();
+  undoToast("外注さんの日当を「"+(S.wtax==="in"?"税込":"税抜")+"」にしました",function(){S.wtax=old;});});
 $("issueDays").addEventListener("change",function(){S.issueDays=+this.value;save();toast("請求書を出す期限を「"+this.options[this.selectedIndex].text+"」にしました");});
 $("wClose").addEventListener("change",function(){
   if(S.wpays.length){this.value=String(S.wclose);toast("支払い済みにした締めがあるので変えられません");return;}
@@ -2656,13 +2670,13 @@ function loadDemo(){
         S.invoices.push({id:uid(),clientId:c.id,key:k,issued:iss<td?iss:td,due:due,total:sub+Math.floor(sub*TAX),sub:sub,paid:late?null:(due<td?due:td)});});});
     var wk={};S.wdays.forEach(function(r){if(r.date<sd)wk[wKey(r.date)]=1;});
     Object.keys(wk).forEach(function(k){var rs=S.wdays.filter(function(r){return r.workerId===w1.id&&wKey(r.date)===k;}),dd=dueDate(k,S.wpay);
-      if(rs.length&&!wPaid(w1.id,k))S.wpays.push({workerId:w1.id,key:k,paid:dd<td?dd:td,amount:wTotal(rs)});});
+      if(rs.length&&!wPaid(w1.id,k))S.wpays.push({workerId:w1.id,key:k,paid:dd<td?dd:td,amount:wPayAmt(rs)});});
     /* 記録の順番＝日付の順にする（「最近使った現場」が前の月の現場にならないように） */
     var byDate=function(x,y){return x.date<y.date?-1:x.date>y.date?1:0;};S.days.sort(byDate);S.wdays.sort(byDate);
   }
   /* 先月の締めの外注さんへの支払いは済ませた形にする */
   var pk=wKey(ymd(start)),pdd=ymd(new Date(t.getFullYear(),t.getMonth(),Math.min(5,t.getDate())));
-  [w1,w2].forEach(function(w){var rs=S.wdays.filter(function(r){return r.workerId===w.id&&wKey(r.date)===pk;});if(rs.length)S.wpays.push({workerId:w.id,key:pk,paid:pdd,amount:wTotal(rs)});});
+  [w1,w2].forEach(function(w){var rs=S.wdays.filter(function(r){return r.workerId===w.id&&wKey(r.date)===pk;});if(rs.length)S.wpays.push({workerId:w.id,key:pk,paid:pdd,amount:wPayAmt(rs)});});
   /* 見積書（見本） */
   var ed=ymd(new Date(t.getFullYear(),t.getMonth(),Math.max(1,t.getDate()-3)));
   var es={id:uid(),no:"EST-"+ed.replace(/-/g,"")+"-01",clientId:b.id,toName:b.name,hon:"御中",title:"C邸 解体 追加工事",place:"",date:ed,valid:addDays(ed,30),
@@ -2939,14 +2953,14 @@ function buildCsv(y,basis){
   row(["出面と請求 確定申告の準備用データ",y+"年",basis==="paid"?"入金された額で集計":"請求した額で集計"]);
   row(["※申告書ではありません。会計ソフトや税理士に渡すための集計です。"+(basis==="paid"?"収入は入金済みにした請求書の額（税抜）を入金日の月で数えています。":"収入は出面の記録から計算した額（出面の日の月）と、手入力の請求書の額（請求日の月）。")+"消費税は月ごとに10%・1円未満切り捨て。"]);
   row([]);
-  row(["月","収入（税抜）","消費税","収入（税込）","経費","外注費","差し引き（税抜収入−経費−外注費）"]);
+  row(["月","収入（税抜）","消費税","収入（税込）","経費","外注費"+wLbl(),"差し引き（税抜収入−経費−外注費）"]);
   var T=[0,0,0,0,0,0];
   for(var m=1;m<=12;m++){var ym=y+"-"+pad(m);
     var inc=salesOf(ym,basis),tax=Math.floor(inc*TAX),ex=expTotalOf(ym),wc=wMonth(ym);
     var r=[inc,tax,inc+tax,ex,wc,inc-ex-wc];r.forEach(function(v,i){T[i]+=v;});row([m+"月"].concat(r));}
   row(["合計"].concat(T));
   var wy=S.wdays.filter(function(r){return r.date.slice(0,4)===String(y);});
-  if(wy.length){row([]);row(["外注先","出面日数","外注費の年間合計"]);
+  if(wy.length){row([]);row(["外注先","出面日数","外注費の年間合計"+wLbl()]);
     wYearRows(wy).forEach(function(x){row([x.name,x.days,x.amt]);});
     row(["合計",wDaysN(wy),wTotal(wy)]);}
   row([]);
@@ -2977,30 +2991,30 @@ function buildWCsv(y){
   var L=[],row=function(a){L.push(a.map(csvCell).join(","));},ys=String(y);
   var wy=S.wdays.filter(function(r){return r.date.slice(0,4)===ys;});
   row(["出面と請求 外注費の集計",ys+"年"]);
-  row(["※外注さんの出面 × 日当（登録した金額のまま・税込／税抜の区別なし）から計算した支払い額です。確定申告の外注費（外注工賃）をまとめるための集計で、申告書ではありません。年は出面の日付で分けています。"]);
+  row(["※外注さんの出面 × 日当（"+(S.wtax==="in"?"税込":"税抜")+"）から計算しています。"+(S.wtax==="in"?"":"支払い額は、締めごと・外注先ごとの合計に消費税10%（1円未満切り捨て）を足した額です。")+"確定申告の外注費（外注工賃）をまとめるための集計で、申告書ではありません。月・外注先ごとの年は出面の日付、締めごとの支払いは締めの月で分けています。"]);
   row([]);
-  row(["月","外注費","延べ日数"]);
+  row(["月","外注費"+wLbl(),"延べ日数"]);
   for(var m=1;m<=12;m++){var ym=ys+"-"+pad(m),mr=wy.filter(function(r){return r.date.slice(0,7)===ym;});row([m+"月",wTotal(mr),wDaysN(mr)]);}
   row(["合計",wTotal(wy),wDaysN(wy)]);
   row([]);
-  row(["外注先","出面日数","残業（時間）","支払い合計","うち未払い","電話"]);
+  row(["外注先","出面日数","残業（時間）","外注費の合計"+wLbl(),"うち未払い"+wLbl(),"電話"]);
   wYearRows(wy).forEach(function(x){row([x.name,x.days,x.ot,x.amt,x.unpaid,x.tel]);});
   row([]);
   row(["締めごとの支払い（外注さんの締め日："+CLOSE[S.wclose]+"）"]);
-  row(["締め","期間","外注先","出面日数","支払い額","状態","支払い済みにした日"]);
+  row(["締め","期間","外注先","出面日数","税抜","消費税","支払い額（税込）","状態","支払い済みにした日"]);
   wGroups().filter(function(g){return g.key.slice(0,4)===ys;}).sort(function(a,b){return a.key<b.key?-1:a.key>b.key?1:0;}).forEach(function(g){
     var r=periodRange(g.key,S.wclose),pd=wPaid(g.workerId,g.key),w=worker(g.workerId);
-    row([+g.key.slice(5,7)+"月締め",r.from+"〜"+r.to,w?w.name:"（削除した外注先）",wDaysN(g.rs),wTotal(g.rs),pd?"支払い済み":"未払い",pd?pd.paid:""]);});
+    var pp=wPayParts(g.rs);row([+g.key.slice(5,7)+"月締め",r.from+"〜"+r.to,w?w.name:"（削除した外注先）",wDaysN(g.rs),pp.sub,pp.tax,pp.total,pd?"支払い済み":"未払い",pd?pd.paid:""]);});
   row([]);
   row(["明細"]);
-  row(["日付","外注先","現場","元請","1日・半日","残業（時間）","日当","残業の単価","金額"]);
+  row(["日付","外注先","現場","元請","1日・半日","残業（時間）","日当"+wLbl(),"残業の単価","金額"+wLbl()]);
   wy.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;}).forEach(function(r){var st=site(r.siteId),c=st&&client(st.clientId);
     row([r.date,wName(r),st?st.name:"",c?c.name:"",amtLabel(r.amount),r.ot||0,wRate(r)||"未入力",r.ot?(wOtRate(r)||"なし"):"",wAmt(r)]);});
   return "\uFEFF"+L.join("\r\n")+"\r\n";
 }
 
 /* ---------- 画面切り替え ---------- */
-function refresh(){applyFs();renderA2hs();renderBkRem();({rec:renderRec,sum:renderSum,inv:renderInv,exp:renderExp,set:renderSet})[curV]();}
+function refresh(){applyFs();renderA2hs();renderBkRem();[].forEach.call(document.querySelectorAll(".wtl"),function(e){e.textContent=S.wtax==="in"?"税込":"税抜";});({rec:renderRec,sum:renderSum,inv:renderInv,exp:renderExp,set:renderSet})[curV]();}
 function show(v){
   if(v!==curV&&undoFn)hideToast();
   curV=v;
@@ -3133,15 +3147,15 @@ $("dunSend").onclick=function(){var i=dunInv,t=$("dunText").value;if(!i)return;
 function pmNo(wid,key){var i=S.workers.findIndex(function(w){return w.id===wid;});return "PAY-"+key.replace("-","")+"-"+pad(i+1);}
 function pmRs(wid,key){return S.wdays.filter(function(r){return r.workerId===wid&&wKey(r.date)===key;}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});}
 function pmHtml(wid,key){var w=worker(wid)||{name:"（削除した外注先）",reg:"",bank:{}},rs=pmRs(wid,key),r=periodRange(key,S.wclose),pd=wPaid(wid,key);
-  var X=wTotal(rs),tax=Math.floor(X*10/110),reg=/^T\d{13}$/.test(w.reg||""),items=[];
+  var pp=wPayParts(rs),reg=/^T\d{13}$/.test(w.reg||""),items=[];
   rs.forEach(function(x){var st=site(x.siteId),nm=st?st.name:"",rt=wRate(x);
     items.push([esc(nm),jp(x.date),x.amount===0.5?"0.5":"1","日",rt?yen(rt):"未入力",yen(Math.floor(rt*x.amount))]);
     if(x.ot){var o=wOtRate(x);items.push([esc(nm)+" 残業",jp(x.date),x.ot,"時間",o?yen(o):"—",yen(Math.floor(x.ot*o))]);}});
   var note=(reg?"この明細書は、インボイス制度の「仕入明細書」として作っています。内容に誤りがあるときは、受け取ってから7日以内にご連絡ください。ご連絡がないときは、この内容でご確認いただいたものとします。":"お支払いの内容をお知らせします。内容に誤りがあるときは、ご連絡ください。")+
-    "\n金額は消費税込みです。"+(bankTxt(w.bank)?"\nお振込先："+bankTxt(w.bank):"");
+    (S.wtax==="in"?"\n金額は消費税込みです。":"\n明細の金額は税抜です。合計に消費税（10%・1円未満切り捨て）を足しています。")+(bankTxt(w.bank)?"\nお振込先："+bankTxt(w.bank):"");
   return docHtml({title:"支払明細書",no:pmNo(wid,key),to:w.name,hon:"様",nw:true,
     rows:[["対象期間",sl(r.from)+"〜"+sl(r.to)],[pd?"お支払日":"お支払予定日",sl(pd?pd.paid:wDue(key))],["作成日",sl(today())]].concat(reg?[["相手の登録番号",w.reg]]:[]),
-    amountLabel:"お支払金額（税込）",total:X,col2:"日付",items:items,sub:X-tax,tax:tax,note:esc(note)});}
+    amountLabel:"お支払金額（税込）",total:pp.total,col2:"日付",items:items,sub:pp.sub,tax:pp.tax,note:esc(note)});}
 var pmCur=null,pmFrom=null;
 function openPm(wid,key){pmCur={w:wid,k:key};pmFrom=document.activeElement;var w=worker(wid);
   $("pmTitle").textContent="支払明細書　"+(w?w.name:"")+"さん";
@@ -3154,7 +3168,7 @@ $("pmSheet").addEventListener("keydown",function(e){if(e.key==="Escape")closePm(
 $("pmSend").onclick=function(){if(!pmCur)return;sendPdf("支払明細書",pmNo(pmCur.w,pmCur.k),$("pmView").querySelector(".inv"));};
 
 /* ---------- 振込の一覧の1行 ---------- */
-function tfRow(id,k,mine){var w=worker(id),amt=wTotal(mine),n=wDaysN(mine),bt=w?bankTxt(w.bank):"",miss=mine.some(function(r){return !wRate(r);});
+function tfRow(id,k,mine){var w=worker(id),amt=wPayAmt(mine),n=wDaysN(mine),bt=w?bankTxt(w.bank):"",miss=mine.some(function(r){return !wRate(r);});
   return '<div class="row tfrow"><div class="l"><div class="t">'+esc(w?w.name:"（削除した外注先）")+' <span class="tag todo">未払い</span></div>'+
     '<div class="s">'+keyLabel(k,S.wclose)+'<br>出面 '+nDays(n)+'</div>'+
     (miss?'<div class="s miss">日当が未入力の日があります（0円で計算）</div>':'')+
@@ -3178,7 +3192,7 @@ function cfItems(ym){var t=today(),cur=t.slice(0,7),start=ym+"-01",isCur=ym===cu
   freeInvs().forEach(function(i){if(isSent(i)||!i.due||!inM(i.due))return;out.push({d:i.due,io:1,a:i.total,t:docTo(i),s:i.title||"手入力の請求書",tag:["todo","未請求"],go:"doc|"+i.id});});
   /* 出る：外注さんへの支払い（支払日ごとにまとめる） */
   var by={};wGroups().forEach(function(x){if(wPaid(x.workerId,x.key))return;var d=wDue(x.key);if(!inM(d))return;
-    var o=by[d]||(by[d]={d:d,io:-1,a:0,n:0,ks:[],run:false});o.a+=wTotal(x.rs);o.n++;if(o.ks.indexOf(x.key)<0)o.ks.push(x.key);if(t<=periodRange(x.key,S.wclose).to)o.run=true;});
+    var o=by[d]||(by[d]={d:d,io:-1,a:0,n:0,ks:[],run:false});o.a+=wPayAmt(x.rs);o.n++;if(o.ks.indexOf(x.key)<0)o.ks.push(x.key);if(t<=periodRange(x.key,S.wclose).to)o.run=true;});
   Object.keys(by).forEach(function(d){var o=by[d];out.push({d:d,io:-1,a:o.a,t:"外注さん "+o.n+"人",s:o.ks.map(function(k){return (+k.slice(5,7))+"月締め";}).join("・"),tag:t>d?["late","遅れ"]:o.run?["run","見込み"]:["sent","支払予定"],go:"wp"});});
   return out.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:b.io-a.io;});}
 function renderCf(){var ym=ymAdd(today().slice(0,7),cfOff),m=+ym.slice(5,7),L=cfItems(ym);

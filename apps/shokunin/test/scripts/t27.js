@@ -35,7 +35,7 @@ s0.wdays=[wday('wd1',Y+'-03-10'),wday('wd2',(Y+1)+'-01-02')];
 chk('Y1 年間集計は今年から（来年の日付の請求書があっても）',(await p.inputValue('#annYear'))===String(Y));
 chk('Y2 外注費のCSVも今年から',(await p.inputValue('#wpYear'))===String(Y));
 chk('Y3 年の未入金（その年に出した請求書）',(await txt(p,'#annOpen')).includes('22,000円')&&(await txt(p,'#annOpen')).includes(Y+'年に出した請求書の未入金'),await txt(p,'#annOpen'));
-chk('Y4 年の外注さんへの未払い',(await txt(p,'#annOpen')).includes(Y+'年の外注さんへの未払い')&&(await txt(p,'#annOpen')).match(/未払い[^円]*15,000円/)!==null,await txt(p,'#annOpen'));
+chk('Y4 年の外注さんへの未払い（日当15,000円の税抜＋消費税＝16,500円）',(await txt(p,'#annOpen')).includes(Y+'年の外注さんへの未払い')&&(await txt(p,'#annOpen')).match(/未払い[^円]*16,500円/)!==null,await txt(p,'#annOpen'));
 await p.click('.yb[data-yr="annYear"][data-d="1"]');await p.waitForTimeout(100);
 chk('Y5 ‹ で前の年',(await p.inputValue('#annYear'))===String(Y-1));
 await p.click('.yb[data-yr="annYear"][data-d="-1"]');await p.click('.yb[data-yr="annYear"][data-d="-1"]');await p.waitForTimeout(100);

@@ -75,7 +75,8 @@ H.csvBill=H.bill.map(r=>{const tax=Math.floor(r[0]*0.1);return [r[0],tax,r[0]+ta
 const sent=i=>i.kind!=='free'||!!i.sent;
 H.yearUnpaid=sum(invoices.filter(i=>sent(i)&&!i.paid&&i.issued.slice(0,4)===String(YR)),i=>i.total);
 const paidW=(wid,k)=>wpays.some(p=>p.workerId===wid&&p.key===k);
-H.yearWUnpaid=sum(wdays.filter(r=>r.date.slice(0,4)===String(YR)&&!paidW(r.workerId,pkey(r.date,wclose))),wAmt);
+{const g={};wdays.forEach(r=>{const k=pkey(r.date,wclose),id=r.workerId+'|'+k;(g[id]=g[id]||{w:r.workerId,k,rs:[]}).rs.push(r);});
+ H.yearWUnpaid=Object.values(g).filter(x=>x.k.slice(0,4)===String(YR)&&!paidW(x.w,x.k)).reduce((t,x)=>{const s=sum(x.rs,wAmt);return t+s+Math.floor(s*0.1);},0);}
 H.homeUnpaid=sum(invoices.filter(i=>sent(i)&&!i.paid),i=>i.total);
 H.late=invoices.filter(i=>sent(i)&&!i.paid&&TODAY>i.due).length;
 H.sites=sites.map(s=>{const e=sum(days.filter(d=>d.siteId===s.id),dayAmt),w=sum(wdays.filter(r=>r.siteId===s.id),wAmt),x=sum(expenses.filter(v=>v.siteId===s.id),v=>v.amount);return {name:s.name,e,w,x,n:e-w-x};});
@@ -86,7 +87,7 @@ const k3=YR+'-03',ds3=days.filter(d=>site(d.siteId).clientId==='c1'&&pkey(d.date
 H.inv3={key:k3,lines:ds3.length+ds3.filter(d=>d.ot>0&&d.otUnit>0).length,sub:sum(ds3,dayAmt),tax:Math.floor(sum(ds3,dayAmt)*0.1)};H.inv3.total=H.inv3.sub+H.inv3.tax;
 // 支払明細書の見本：仮名 四郎（日当13,333円・半日で端数）の締めのうち、半日があるもの
 const w4k=[...new Set(wdays.filter(r=>r.workerId==='w4'&&r.amount===0.5).map(r=>pkey(r.date,31)))][0];
-const w4rs=wdays.filter(r=>r.workerId==='w4'&&pkey(r.date,31)===w4k);H.pm={key:w4k,X:sum(w4rs,wAmt),half:w4rs.filter(r=>r.amount===0.5).length};H.pm.tax=Math.floor(H.pm.X*10/110);
+const w4rs=wdays.filter(r=>r.workerId==='w4'&&pkey(r.date,31)===w4k);H.pm={key:w4k,X:sum(w4rs,wAmt),half:w4rs.filter(r=>r.amount===0.5).length};H.pm.tax=Math.floor(H.pm.X*0.1);H.pm.total=H.pm.X+H.pm.tax;
 H.expYear=sum(expenses,e=>e.amount);H.wYear=sum(wdays,wAmt);
 H.workerYear=workers.map(w=>({name:w.name,amt:sum(wdays.filter(r=>r.workerId===w.id),wAmt)}));
 fs.writeFileSync(OUT+'/year_hand.json',JSON.stringify(H,null,1));
