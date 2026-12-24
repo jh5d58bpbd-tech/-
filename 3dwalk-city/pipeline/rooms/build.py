@@ -8,6 +8,13 @@ if what in ('all', 'shot', 'shot2'):
         if m['G']: import kit; n = r.M[k].node_tree.nodes['Principled BSDF']; n.inputs['Emission Color'].default_value = (*kit.lin(r.info['col'][m['G'] - 1]), 1)
     for o, G, p in r.lights:
         if G: o.data.color = kit.lin(r.info['col'][G - 1])
+    if os.environ.get('SIGN_FONT') and getattr(r, 'text', None): # 札の字：SIGN_FONT に字の形のファイルを渡すと、絵の札に書く
+        import bpy, math
+        ink = bpy.data.materials.new('ink'); ink.use_nodes = True; ink.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.02, .01, .006, 1); font = bpy.data.fonts.load(os.environ['SIGN_FONT'])
+        for tx, x, y, z, a, L in r.text:
+            z0 = min(.05 if L < .4 else .085, L / len(tx))
+            for j, ch in enumerate(tx):
+                c = bpy.data.curves.new('t', 'FONT'); c.body = '｜' if ch == 'ー' else ch; c.font = font; c.size = z0; c.align_x = c.align_y = 'CENTER'; c.materials.append(ink); o = bpy.data.objects.new('t', c); bpy.context.scene.collection.objects.link(o); o.location = (x, y, z + ((len(tx) - 1) / 2 - j) * z0); o.rotation_euler = (math.pi / 2, 0, math.radians(a))
     w, h, s = (1600, 1000, 90) if what != 'shot' else (720, 450, 40)
     for k, e, to, f in [q for q in r.shots if len(sys.argv) < 8 or q[0] in sys.argv[7]]: r.shot(f'{work}/{name}_{k}.png', e, to, f, w, h, s, r.info.get('ev', 0)); print('shot', k, round(time.time() - t), flush=True)
     for k, m in r.mats.items():

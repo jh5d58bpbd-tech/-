@@ -5,9 +5,9 @@ W, D, H = 6.9, 7.6, 2.85
 MATS = dict(
     floor=dict(t='speck', c='#6d5a4b', s=1.7, g=.62, f=1), wall=dict(t='plaster', c='#c9b18c', s=2.2, g=.06), kwall=dict(c='#d9d8d0', g=.72), grout=dict(c='#8d8c86', g=.1), ceil=dict(t='oak', c='#6b4a2c', s=1.2, g=.15), beam=dict(t='walnut', c='#4a2f1c', s=1.2, g=.25),
     wood=dict(t='oak', c='#a87442', s=1.1, g=.42), woodd=dict(t='walnut', c='#5e3b22', s=1.1, g=.4), counter=dict(t='walnut', c='#8d5a34', s=1.5, g=.62), plank=dict(t='oak', c='#8a5d36', s=1.3, g=.25),
-    iron=dict(t='brush', c='#1f1d1c', s=.6, g=.6), steel=dict(t='brush', c='#c4c6c8', s=.5, g=.68, m=1), black=dict(c='#141416', g=.45), red=dict(t='leather', c='#a8241c', s=.6, g=.4), redc=dict(c='#b8231f', g=.35), white=dict(c='#efe9dc', g=.5), paper=dict(c='#e8dcc0', g=.05), cloth=dict(t='plaster', c='#24405e', s=1.4, g=.04),
+    iron=dict(t='brush', c='#1f1d1c', s=.6, g=.6), steel=dict(t='brush', c='#c4c6c8', s=.5, g=.68, m=1), hood=dict(c='#a4abb0', g=.6, m=1), black=dict(c='#141416', g=.45), red=dict(t='leather', c='#a8241c', s=.6, g=.4), redc=dict(c='#b8231f', g=.35), white=dict(c='#efe9dc', g=.5), paper=dict(c='#e8dcc0', g=.05), cloth=dict(t='plaster', c='#24405e', s=1.4, g=.04),
     cab=dict(c='#a9c46a', g=.25), egg=dict(c='#e8c6a0', g=.3), noodle=dict(c='#d9a94e', g=.35), sauce=dict(c='#3a1a10', g=.8), onion=dict(c='#5f8f3a', g=.2), crepe=dict(c='#d8a765', g=.3), pork=dict(c='#c9776a', g=.4), glass=dict(c='#9fb8b4', g=.93), rope=dict(c='#b79a63', g=.05),
-    lant=dict(c='#ff4a22', e=1.15), lantw=dict(c='#ffcf90', e=1.7), bulb=dict(c='#ffe6c4', e=30), tubew=dict(c='#fff0dc', e=16), case=dict(c='#eaf4ff', e=5),
+    lant=dict(c='#ff4a22', e=1.15), lantw=dict(c='#ffcf90', e=1.7), ribr=dict(c='#a32412', e=.45), ribw=dict(c='#d39a5c', e=.6), bulb=dict(c='#ffe6c4', e=30), tubew=dict(c='#fff0dc', e=16), case=dict(c='#dfeaf2', e=1.1),
     cove=dict(c='#ffffff', e=12, G=1), fire=dict(c='#ffffff', e=6, G=2), shelf=dict(c='#ffffff', e=9, G=3))
 def build(cell):
     random.seed(5); r = Room('okonomi', MATS, cell); r.k = 4; B, C, L = r.box, r.cyl, r.lathe
@@ -55,6 +55,9 @@ def build(cell):
     zt = .845; yaki(1.45, y + .52, zt, 1, 4); yaki(1.85, y + .68, zt, 1, 4); yaki(2.6, y + .6, zt, 1, 2); yaki(4.55, y + .55, zt, 1, 3); yaki(5.05, y + .7, zt, 1, 1); yaki(5.55, y + .5, zt, 1, 4)
     for i in range(34): a = random.random() * TAU; q = random.random() * .11; r.rod((3.9 + math.cos(a) * q, y + .66 + math.sin(a) * q, zt + .01 + random.random() * .025), (3.9 + math.cos(a + 1.8) * q, y + .66 + math.sin(a + 1.8) * q, zt + .012 + random.random() * .025), .0045, 'noodle', 5)
     for x, yy, a in ((1.12, y + .62, .3), (3.3, y + .5, -.4), (5.3, y + .85, .2)): B(x, yy, zt + .004, .11, .13, .003, 'steel', 0, a); r.rod((x + .055, yy + .12, zt + .01), (x + .075, yy + .26, zt + .06), .009, 'black', 8)
+    # 足かけの棒
+    r.rod((x0 + .05, y - .02, .2), (x1 - .05, y - .02, .2), .019, 'steel', 12)
+    for i in range(6): r.rod((x0 + .2 + i * 1.03, y + .08, .2), (x0 + .2 + i * 1.03, y - .02, .2), .011, 'steel')
     # カウンターの椅子と小物
     for i in range(7):
         x = .98 + i * .8; L(x, 3.86, 0, [(0, 0), (.19, 0), (.19, .012), (.035, .03), (.026, .05), (.026, .56)], 'steel', 20); L(x, 3.86, .56, [(0, 0), (.165, 0), (.18, .02), (.18, .06), (.165, .085), (0, .095)], 'red', 24); r.block.append([x - .15, 3.72, x + .15, 4.05])
@@ -63,8 +66,8 @@ def build(cell):
         for i in range(7): r.rod((x - .1 + random.uniform(-.02, .02), y + .05, .9), (x - .1 + random.uniform(-.035, .035), y + .05 + random.uniform(-.02, .02), 1.08), .0035, 'wood', 5)
     for i in (0, 2, 3, 5): x = .98 + i * .8; C(x + .12, y + .06, .855, .032, .11, 'glass', 14, .036); B(x - .12, y - .01, .856, .1, .15, .008, 'white', .003)
     # 換気の大きな傘
-    hz = 1.95; B(x0 - .05, y + .22, hz, x1 - x0 + .1, .85, .16, 'steel', .008); B(x0 + .1, y + .34, hz + .16, x1 - x0 - .2, .62, .3, 'steel', .01); B(x0 + .1, y + .3, hz - .008, x1 - x0 - .2, .035, .012, 'tubew', 0); B(x0 + .1, y + .95, hz - .008, x1 - x0 - .2, .035, .012, 'cove', 0)
-    for x in (1.7, 4.9): B(x, y + .42, hz + .46, .42, .42, .5, 'steel', .008)
+    hz = 1.95; B(x0 - .05, y + .22, hz, x1 - x0 + .1, .85, .16, 'hood', .008); B(x0 + .1, y + .34, hz + .16, x1 - x0 - .2, .62, .3, 'hood', .01); B(x0 + .1, y + .3, hz - .008, x1 - x0 - .2, .035, .012, 'tubew', 0); B(x0 + .1, y + .95, hz - .008, x1 - x0 - .2, .035, .012, 'cove', 0)
+    for x in (1.7, 4.9): B(x, y + .42, hz + .46, .42, .42, .5, 'hood', .008)
     r.area((x0 + x1) / 2, y + .62, hz - .02, x1 - x0 - .4, .5, ((x0 + x1) / 2, y + .62, 0), 34, '#ffe9cf')
     for i in range(9): x = x0 + .35 + i * .62; r.rod((x, y + .22, hz + .06), (x, y + .17, hz + .06), .006, 'steel', 6); B(x - .1, y + .165, hz - .26, .2, .006, .32, 'paper', 0) # 札
     # ---- 調理場のうしろ
@@ -90,7 +93,15 @@ def build(cell):
         L(x, D - .4, .86, [(0, .01), (.13, .01), (.17, .09), (.178, .09), (.14, 0), (0, 0)], 'steel', 22)
         for i in range(26): a, b = random.random() * TAU, random.random() ** .5 * .12; r.ball(x + math.cos(a) * b, D - .4 + math.sin(a) * b, .93 + random.random() * .035, .026, m, 1.2, .85, .8, 8)
     for i in range(3): r.ball(3.5 + (i % 2) * .17, D - .42 + i * .04, .94, .1, 'cab', 1, 1, .85, 14)
-    B(5.9, D - .66, .86, .8, .5, .62, 'steel', .008); B(5.95, D - .67, .92, .7, .02, .5, 'case', 0); C(.5, D - .4, .86, .15, .26, 'steel', 24); C(.5, D - .4, 1.12, .155, .02, 'steel', 24)
+    # 冷やすケース：奥だけがほの明るい、ガラス戸の箱
+    fx, fy = 5.86, D - .64
+    for q in ((0, 0, .86, .03, .5, .62), (.81, 0, .86, .03, .5, .62), (0, 0, .86, .84, .5, .05), (0, 0, 1.44, .84, .5, .04), (0, .48, .86, .84, .02, .62)): B(fx + q[0], fy + q[1], q[2], q[3], q[4], q[5], 'steel', .004)
+    B(fx + .03, fy + .46, .91, .78, .015, .53, 'case', 0); B(fx + .03, fy + .06, 1.165, .78, .4, .012, 'steel', 0); B(fx + .41, fy, .9, .02, .02, .55, 'steel', 0)
+    for x in (.37, .455): B(fx + x, fy - .02, 1.08, .012, .02, .2, 'black', .003)
+    for z in (.91, 1.177):
+        for i in range(8):
+            for j in range(2): m = ['glass', 'sauce', 'redc', 'onion'][(i + (z > 1)) % 4]; C(fx + .085 + i * .095, fy + .12 + j * .13, z, .03, .15, m, 14, .028); C(fx + .085 + i * .095, fy + .12 + j * .13, z + .15, .013, .04, m, 10)
+    C(.5, D - .4, .86, .15, .26, 'steel', 24); C(.5, D - .4, 1.12, .155, .02, 'steel', 24)
     # ---- 手前の席：小さな鉄板つきの机と長椅子
     for i, (x, y) in enumerate(((1.15, 1.5), (3.05, 1.5))):
         B(x - .6, y - .38, .66, 1.2, .76, .05, 'counter', .01, seg=2); B(x - .3, y - .2, .706, .6, .4, .012, 'iron', .004); B(x - .33, y - .23, .7, .66, .46, .012, 'steel', .003); C(x, y, 0, .05, .66, 'black', 16); C(x, y, 0, .26, .02, 'black', 24); r.block.append([x - .6, y - .38, x + .6, y + .38]); yaki(x - .1, y, .718, .9, 4)
@@ -104,7 +115,9 @@ def build(cell):
     B(W - .42, 1.0, 0, .4, 1.5, .78, 'wood', .006, hit=True); B(W - .43, .98, .78, .42, 1.54, .03, 'counter', .005)
     for i in range(5): L(W - .22, 1.25 + i * .24, .81, [(0, 0), (.035, 0), (.05, .06), (.045, .16), (.02, .22), (.022, .25), (0, .25)], ['cloth', 'white', 'redc'][i % 3], 16)
     def lantern(x, y, z, k=1, m='lant'):
-        n = 9; P = [(.055, 0)] + [(.055 + .095 * math.sin(math.pi * (i + .5) / n) ** .6 + (.006 if i % 2 else 0), .02 + i * .3 / n) for i in range(n)] + [(.055, .32)]; L(x, y, z, [(a * k, b * k) for a, b in P], m, 24); C(x, y, z - .02 * k, .06 * k, .03 * k, 'black', 18); C(x, y, z + .31 * k, .06 * k, .03 * k, 'black', 18); r.rod((x, y, z + .33 * k), (x, y, H), .004, 'black', 5); r.point(x, y, z - .08, 1.2 * k, '#ff9a6a' if m == 'lant' else '#ffd9a8', .08)
+        n = 12; rad = lambda u: .055 + .098 * math.sin(math.pi * u) ** .55; us = [(1 - math.cos(math.pi * i / n)) / 2 for i in range(n + 1)]; L(x, y, z, [(rad(u) * k, .32 * u * k) for u in us], m, 28)
+        for i in range(1, 12): u = i / 12; q = rad(u) * k; L(x, y, z + .32 * u * k, [(q - .002, -.003), (q + .0026, 0), (q - .002, .003)], 'ribr' if m == 'lant' else 'ribw', 24) # 竹ひご
+        C(x, y, z - .02 * k, .06 * k, .03 * k, 'black', 18); C(x, y, z + .31 * k, .06 * k, .03 * k, 'black', 18); r.rod((x, y, z + .33 * k), (x, y, H), .004, 'black', 5); r.point(x, y, z - .08, 1.2 * k, '#ff9a6a' if m == 'lant' else '#ffd9a8', .08)
     for i in range(6): lantern(.7 + i * 1.1, 3.2, 2.02)
     for x in (1.15, 3.05): lantern(x, 1.5, 1.72, 1.25, 'lantw'); r.spot(x, 1.5, 1.95, (x, 1.5, 0), 22, '#ffe0b8', 100, .8, .1)
     r.spot(5.0, .9, H - .22, (5.0, 1.0, 0), 22, '#ffe0b8', 84, .8, .05); r.spot(5.0, 2.7, H - .22, (5.0, 2.7, 0), 20, '#ffe0b8', 84, .8, .05); r.spot(W - .8, 2.6, H - .22, (W, 2.6, 1.6), 16, '#ffe0b8', 90, .8, .05); r.spot(.9, 2.6, H - .22, (0, 2.6, 1.5), 16, '#ffe0b8', 90, .8, .05)
@@ -112,5 +125,7 @@ def build(cell):
     # 猫の置物のかわりに、紙の鯉（広島の5月）を1匹。文字と球団の印は入れない
     L(6.2, 3.1, 2.3, [(.05, 0), (.085, .06), (.095, .2), (.08, .4), (.05, .56), (.09, .68), (.0, .6)], 'redc', 16, (0, math.pi / 2, 0)); r.ball(6.29, 3.02, 2.33, .022, 'white'); r.ball(6.29, 3.18, 2.33, .022, 'white')
     r.info = dict(w=W, d=D, h=H, door=[4.35, 5.65, 2.1], win=[.6, 3.7, .95, 2.1], mirror=None, col=['#ffe3bd', '#ff7a3a', '#ffdcb0'], seat=[[.98 + i * .8, 3.86, 0, .655] for i in range(7)] + [[.85 + j * 1.9, 1.5 + s * .66, 180 if s > 0 else 0, .46] for j in range(2) for s in (-1, 1)], booth=[3.35, 5.9], dj=[3.35, 3.3], steam=[[1.45, 4.8], [1.85, 4.98], [2.6, 4.9], [3.9, 4.96], [4.55, 4.85], [5.05, 5.0], [5.55, 4.8]])
-    r.shots = [('a', (5.3, .5, 1.5), (2.2, 5.6, 1.1), 76), ('b', (3.4, 3.35, 1.42), (2.7, 5.6, .95), 78)]
+    N = ['肉玉そば', '肉玉うどん', 'いか天入り', 'ねぎかけ', 'もちチーズ', '大葉と生えび', 'かき', 'そばめし', 'せんじがら', 'とんぺい焼', 'こんにゃく'] # 絵にだけ書く字（歩く画面では rooms.js の menu が書く）
+    r.text = [(N[i], x0 + .35 + i * .62, 4.463, 1.85, 0, .27) for i in range(9)] + [(N[i], W - .053, 1.435 + i * .25, 1.72, -90, .62) for i in range(11)]
+    r.shots = [('a', (5.3, .5, 1.5), (2.2, 5.6, 1.1), 76), ('b', (.62, 3.05, 1.52), (5.6, 5.0, 1.12), 74)]
     return r

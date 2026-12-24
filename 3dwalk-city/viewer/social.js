@@ -48,5 +48,5 @@ const op = U.open; U.open = c => { op(c); $('s-apply').hidden = c.permission ===
 F.onReport = text => { const s = sendTo($('r-send'), 'report', '通報', text); $('r-how').textContent = s ? '送る前に、文を確かめてください。この画面からは勝手に送りません。' : '届け先は、いま準備中です。文をコピーして、この部屋に誘ってくれた人か、ページを教えてくれた人へ渡してください。'; }; $('set-rep').onclick = () => { $('d-set').close(); F.report(null); };
 
 let n = 0; const fr = W.frame; W.frame = (dt, now, cam) => { fr?.(dt, now, cam); if (n++ % 15 === 0) { M.tick(); drawCk(); } if (!$('stopwalk').hidden) for (const d of MY) if ($(d).open) $(d).close(); };
-self.SOCIAL = {ckOpen, joins, joined, join, on, joinBar, work, apply, ready, dest, get bar() { return +$('ckin').dataset.n > 0; }, set contact(v) { CT = v; }};
+self.SOCIAL = {send: sendTo, copy, ckOpen, joins, joined, join, on, joinBar, work, apply, ready, dest, get bar() { return +$('ckin').dataset.n > 0; }, set contact(v) { CT = v; }};
 }
