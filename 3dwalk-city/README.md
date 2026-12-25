@@ -30,6 +30,9 @@
 - データの作り直し: `pip install pyarrow shapely requests numpy` → 作業フォルダで `python3 fetch_overture.py theme=buildings/type=building theme=transportation/type=segment theme=base/type=land_use theme=base/type=infrastructure theme=base/type=land` → `python3 fetch_plateau.py GMLフォルダ` → `python3 build_city.py 作業フォルダ ../viewer GMLフォルダ`
   （Overture は古い版が消えるので、`fetch_overture.py` の日付を最新の版に直す）
 
+### 確かめる道具（tests/。zipには入れていない）
+`bash tests/run.sh "xt.js"` で画面を機械が操作して確かめる。`tests/server.sh` は通信サーバー、`tests/names.py` は店名、`tests/zip.sh` は配る形とその検査。前の回までの結果は `確認の記録.md`。
+
 ## 現在地との連動（viewer/link.js）
 - 「現在地と連動」で、GPSとコンパスに合わせて街の中を動く。位置は端末の中だけで使い、保存も送信もしない
 - 使うには https の公開先が必要（claude.ai のページでは位置情報が使えない）。範囲外や屋内では「おためしで歩く」で試せる

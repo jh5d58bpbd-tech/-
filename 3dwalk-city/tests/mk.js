@@ -1,0 +1,2 @@
+// 札を1枚作るのにかかる時間
+const {go}=require('./lib2');go('phone2',async p=>{await p.sky('night','sun');await p.at('club',3.8,1.6,0,0);await p.ready('club');await p.W(1500);console.log('札1枚',await p.E(()=>{const o=[];for(let i=0;i<5;i++){const t=performance.now();FUDA.make('r',i,2,1);o.push((performance.now()-t).toFixed(0)+'ms')}return o.join(' ')}),'箱の大きさ',await p.E(()=>(localStorage.getItem('city-fuda').length/1024).toFixed(0)+'KB/5枚'))})

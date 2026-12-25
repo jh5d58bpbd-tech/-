@@ -1,0 +1,4 @@
+// 店先の立ち話の人：全員が立てる所から押せて、話せるか
+const {go}=require('./lib2');go('phone',async p=>{await p.E(()=>LITE.force(0));await p.waitForFunction(()=>PEOPLE.on&&NPC.X.length,null,{timeout:20000});await p.sky('night','sun');await p.W(1200);
+const N=await p.E(()=>NPC.X.length);let ok=0,skip=0,bad=[];for(let i=0;i<N;i++){const r=await p.E(async i=>{const e=NPC.X[i],x=e.x??e.g?.position.x,z=e.z??e.g?.position.z;for(let a=0;a<360;a+=20)for(const d of [3,2.4]){const q=[x+Math.sin(a*Math.PI/180)*d,z+Math.cos(a*Math.PI/180)*d];if(WALK.C.canWalk(...q)){const yaw=Math.atan2(x-q[0],-(z-q[1]))*180/Math.PI;WALK.place({x:q[0],z:q[1],yaw});WALK.setYaw(yaw,-4);await new Promise(r=>setTimeout(r,450));const h=NPC.hit(innerWidth/2,innerHeight/2);if(h&&h.o===e)return [e.on!==false,1,a]}}return [e.on!==false,0]},i);if(!r[0]){skip++;continue}r[1]?ok++:bad.push(i)}
+console.log('押せた',ok,'/',N,'休み',skip,'だめ',bad)})

@@ -1,0 +1,3 @@
+const {go}=require('./lib2');go('phone2',async p=>{const s=n=>p.screenshot({path:`fin_${n}.png`});await p.sky('night','sun');await p.at('club',3.8,1.6,0,0);await p.ready('club');await p.W(1200);await p.E(()=>{const q=ROOMS.wld(ROOMS.cur,3.6,7.6);WALK.place({x:q[0],z:q[1],yaw:ROOMS.cur.y0+4})});await p.W(1500);
+for(const [k,c] of [[1,4],[0,0],[1,2],[0,1]]){await p.E(([k,c])=>RING.cheer(k,c),[k,c]);const n=await p.E(()=>FUDA.box.length);await p.waitForFunction(n=>FUDA.box.length>n,n,{timeout:40000});await p.W(700);if(k&&c==4)await s('p1');if(!k&&!c)await s('p2')}
+await p.E(()=>FUDA.open());await p.W(1200);await s('box');await p.locator('#fu-l button').nth(1).tap();await p.W(1200);await s('big')})

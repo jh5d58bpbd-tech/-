@@ -1,0 +1,1 @@
+const GOALN=process.env.GOAL||'2';const pw=require('playwright');if(!process.env.HELLO){const l=pw.chromium.launch.bind(pw.chromium);pw.chromium.launch=async o=>{const b=await l(o),n=b.newContext.bind(b);b.newContext=async o=>{const c=await n(o);await c.addInitScript(GN=>{try{localStorage['city-hello']??='1';localStorage['city-goal']??=GN}catch(e){}},GOALN);return c};return b}}
