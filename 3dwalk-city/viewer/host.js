@@ -25,7 +25,7 @@ const nook = i => i < 9 ? (y => i % 3 === 2 ? [[2.3, y - .72], [1.5, y - .62]] :
 function come(k) { const r = room(), s = r.I.seat[k], N = nook(k), g = N.length ? N[0] : [s[0] - .66, s[1]]; seat = k; L = [...(st === 'sit' ? [] : self.ROOMS.way(r, ...pos, ...g)), ...N.slice(1), [s[0], s[1]]]; st = 'go'; }
 function home() { if (st === 'home' || st === 'back') return; const r = room(), N = seat >= 0 ? nook(seat).reverse() : [], a = N.length ? N[N.length - 1] : seat >= 0 ? [r.I.seat[seat][0] - .66, r.I.seat[seat][1]] : pos; L = [...(st === 'sit' ? N : []), ...self.ROOMS.way(r, ...a, HOME[0], HOME[1]), [HOME[0], HOME[1]]]; seat = -1; st = 'back'; mate = null; close(); }
 // 席へ案内する：先に歩き、少しあとを客がついていく。二つ目の丸い席があいていれば、そこへ
-function guide() { const r = room(), free = [5, 3, 4, 2, 8, 11, 12].find(i => !r.ppl.some(p => p.o.visible && p.i && p.seat === i) && (nb(i).k != null)); if (free == null) return F.note('いま、空いとる席がないんよ'); const k = nb(free).k; come(k); bow = 0; lead = {i: free, t: 1.1}; self.ROOMS.redo(); }
+function guide() { const r = room(), q = (kept || []).find(i => !r.ppl.some(p => p.o.visible && p.i && p.seat === i) && nb(i).p); if (q != null && nb(q).p) { const p = nb(q).p; kept = null; lead = {i: q, t: .8, p}; F.note(`約束の席よ。${CAST[p.i][3]}が、となりで待っとるけえ`); return self.ROOMS.redo(); } const free = [...(kept || []), 5, 3, 4, 2, 8, 11, 12].find(i => !r.ppl.some(p => p.o.visible && p.i && p.seat === i) && (nb(i).k != null)); if (free == null) return F.note('いま、空いとる席がないんよ'); const k = nb(free).k; come(k); bow = 0; lead = {i: free, t: 1.1}; self.ROOMS.redo(); }
 // ---- 話：用意した文だけ。[話, [いちばん・まあまあ・話が止まる], [それぞれの返事]]
 const TALK = [
   ['この壁の花、真鍮の線だけで描いてあるんよ。灯りをつけたら、影まで花になるけえ。', ['影のほうは、どこで見るん？', '細かい仕事じゃね', '普通の壁でもええのに'], ['ここからよ。少しかがんで見てみて。……ほら、床にも咲いとるじゃろ。', 'ほうなんよ。近くで見たら、線が一本ずつ違うんよ。', 'ふふ。普通の壁も、ええとこあるけどね。']],
@@ -36,6 +36,17 @@ const TALK = [
   ['うちの祖母がね、人の話は耳じゃのうて膝で聞け、言いよったんよ。', ['膝で聞くって、どういうこと？', 'ええ言葉じゃね', '耳で聞くもんじゃろ'], ['相手のほうへ膝を向けるんよ。……いま、こっちへ向いとるね。', 'でしょう。今も、店でまもっとるんよ。', 'ふふ。みんな最初はそう言うんよ。']],
   ['川ぞいを歩いて帰るとね、橋ごとに風の匂いが違うんよ。', ['どの橋がいちばん好き？', '夜の川は気持ちええよね', '寒いだけじゃろ'], ['灯りが少ない橋。水の音だけになるけえ、一日が終わった気がするんよ。', '気持ちええよ。明るい道を選んで帰るけどね。', '冬は、ほんまに寒い。首まわりは大事よ。']],
   ['蘭は、水をやりすぎたらいけんのんよ。気にかけて、かまいすぎんのが難しい。', ['ちょうどええのは、どうやって分かるん？', '人と似とるね', '造花なら楽じゃろ'], ['葉をさわるんよ。少し元気がない時だけ、水をあげる。', 'ほうじゃね。ほどほどが、いちばん長もちするんよ。', '造花も上手なのがあるね。でも、咲いた日の朝はうれしいんよ。']]];
+// ---- 帰る時の一言：天気と席を、次に来る日につなげる。[天気, 席の組, 帰る時, 次にその天気で来た時]。端末に残すのは、何番の一言かだけ
+const WIN = [2, 1, 0], ARCH = [5, 3, 4], DEEP = [8, 7, 6], MIR = [11, 12, 9], NEXT = [
+  ['after', WIN, '次は雨上がりの日に、窓の席へどうぞ。ぬれた道に、看板の灯りが映るんよ。', '雨上がりに来てくれたんじゃね。約束の、窓の席へどうぞ'],
+  ['rain', WIN, '次は雨の日に、窓の席へどうぞ。通りの傘が、ゆっくり流れていくんよ。', '雨の日に来てくれたんじゃね。約束の、窓の席へどうぞ'],
+  ['sun', MIR, '次は晴れた日に、鏡の席へどうぞ。アーチの灯りが、二つに見えるんよ。', '晴れた日に来てくれたんじゃね。約束の、鏡の席へどうぞ'],
+  ['cloud', ARCH, '次はくもりの日に、アーチの席へどうぞ。壁の花の影を、ゆっくり見せたいんよ。', 'くもりの日に来てくれたんじゃね。約束の、アーチの席へどうぞ'],
+  ['after', DEEP, '次は雨上がりの日に、奥の席へどうぞ。蘭の新しいつぼみを、見てほしいんよ。', '雨上がりに来てくれたんじゃね。約束の、奥の席へどうぞ'],
+  ['sun', ARCH, '次は晴れた日に、アーチの席へどうぞ。今日の話の続きを、聞かせてね。', '晴れた日に来てくれたんじゃね。約束の、アーチの席へどうぞ']];
+let said = true, kept = null; const promise = () => { const i = F.mem.get('city-lumie', -1); return NEXT[i] ? i : -1; };
+function bye() { if (said) return; said = true; const s = W.sky?.now?.sky, i0 = self.ROOMS.seat, old = promise(), ok = NEXT.map((_, i) => i).filter(i => i !== old && NEXT[i][0] !== s && !NEXT[i][1].includes(i0 >= 0 ? i0 : sat)), i = ok[Math.floor(Math.random() * ok.length)] ?? 0; F.mem.set('city-lumie', i); smile[0] = 1; if (st === 'home') bow = 1.9; const t = NEXT[i][2]; F.note(`${mate?.n || 'マイ'}「${t}」`, 7500); self.TALK?.speak?.(t, 1.18); }
+let sat = -1;
 const HELLO = {mai: 'ようこそ。今夜は、ゆっくり話そうや。', yuu: 'となり、ええよ。何の話しよったん？', aoi: 'こんばんは。灯りの下、落ち着くじゃろ。', chizuru: 'どうぞ。鏡の向こうにも、もう一軒あるみたいじゃろ。', rei: 'こんばんは。', shiori: 'こんばんは。'};
 let bag = [], n = 0, ups = 0; const say = (t, o) => { self.SHEET.show(`${mate.n}（コンピューター）`, t, o, () => { line = null; talk = 0; document.body.classList.remove('hosting'); self.ROOMS.off(); if (innerWidth < 700 && innerHeight > innerWidth) W.tilt(-4); }); self.TALK?.speak?.(t, 1.18); talk = Math.min(4, 1 + t.length * .07); };
 function close() { if (mate && !$('sheet').hidden && line) self.SHEET.hide(); line = null; }
@@ -56,11 +67,11 @@ let last = 0; function move(r, p, i, now, near) { const u = p.o.userData, f = u.
     const y = -p.o.rotation.y + (f.look ? -f.look : 0); V.set(p.o.position.x + Math.sin(y - .55) * .9, 2.25, p.o.position.z - Math.cos(y - .55) * .9).applyMatrix4(r.M); kl[p.i].value.copy(V); }
   if (!calm || !u.once || !p.i) { u.once = 1; u.go(t, p.i ? 0 : v); } u.lod(near < [5.2, 3.6, 2.0, 1.4][Q.level] ? 0 : 1); }
 const V = new THREE.Vector3();
-let was = false; const fr = W.frame; W.frame = (dt, now, cam) => { fr?.(dt, now, cam); const on = here(); if (on !== was) { was = on; if (!on) { close(); lead = null; if (st !== 'home') { st = 'home'; pos = HOME.slice(0, 2); L = []; seat = -1; mate = null; const p = room()?.ppl?.[0]; if (p) p.o.userData.fig.mode = 'host'; } done = 0; } } if (!on) return;
-  if (lead && !lead.on) { lead.t -= dt; if (lead.t < 0) { lead.on = true; self.ROOMS.sit(room(), lead.i); } } if (lead?.on && self.ROOMS.seat === lead.i && st === 'sit' && !self.ROOMS.auto) { lead = null; mate = mk(room().ppl[0]); setTimeout(() => here() && self.ROOMS.seat >= 0 && open_(), 350); }
+let was = false; const fr = W.frame; W.frame = (dt, now, cam) => { fr?.(dt, now, cam); const on = here(); if (on !== was) { was = on; if (on) { said = false; sat = -1; const i = promise(); kept = i >= 0 && NEXT[i][0] === W.sky?.now?.sky ? NEXT[i][1] : null; if (kept) { F.mem.set('city-lumie', -1); setTimeout(() => here() && F.note(`マイ「${NEXT[i][3]}」`, 6000), 60); } } else { bye(); close(); lead = null; if (st !== 'home') { st = 'home'; pos = HOME.slice(0, 2); L = []; seat = -1; mate = null; const p = room()?.ppl?.[0]; if (p) p.o.userData.fig.mode = 'host'; } done = 0; } } if (!on) return; if (self.ROOMS.seat >= 0) sat = self.ROOMS.seat;
+  if (lead && !lead.on) { lead.t -= dt; if (lead.t < 0) { lead.on = true; self.ROOMS.sit(room(), lead.i); } } if (lead?.on && self.ROOMS.seat === lead.i && (lead.p || st === 'sit') && !self.ROOMS.auto) { mate = mk(lead.p || room().ppl[0]); lead = null; setTimeout(() => here() && self.ROOMS.seat >= 0 && open_(), 350); }
   if (lead?.on && self.ROOMS.seat < 0 && !self.ROOMS.auto) lead = null; if (self.ROOMS.seat < 0 && !self.ROOMS.auto && !lead && (st === 'sit' || mate)) { mate && !mate.p.i ? home() : (close(), mate = null); if (st === 'sit') home(); } };
 // 画面の下のボタン
 const sig = () => st + (lead ? 1 : 0) + (line || '') + $('sheet').hidden;
-function bar(b, r) { if (line && !$('sheet').hidden) return null; const i = self.ROOMS.seat; return [b('おもてへ出る', self.ROOMS.leave), ...(self.MIHON?.on ? [b('材料の名前を消す', self.MIHON.off)] : lead ? [] : i >= 0 ? [b(mate ? '話す' : '話し相手を呼ぶ', () => mate ? open_() : meet(), 'hot')] : [b('席へ案内してもらう', guide, 'hot')]), i >= 0 ? b('席を立つ', self.ROOMS.stand) : b('自分で席を選ぶ', () => F.note('座りたい席を、画面で押してみて')), b('聞き上手', game)]; }
-self.HOST = {CAST, COUNT, HOME, figure, move, bar, sig, guide, meet, talk: open_, game, get st() { return st; }, get mate() { return mate?.n; }, get line() { return line; }, get pos() { return pos; }, get seat() { return seat; }, get L() { return L; }, TALK};
+function bar(b, r) { if (line && !$('sheet').hidden) return null; const i = self.ROOMS.seat; return [b('おもてへ出る', () => { bye(); self.ROOMS.leave(); }), ...(self.MIHON?.on ? [b('材料の名前を消す', self.MIHON.off)] : lead ? [] : i >= 0 ? [b(mate ? '話す' : '話し相手を呼ぶ', () => mate ? open_() : meet(), 'hot')] : [b('席へ案内してもらう', guide, 'hot')]), i >= 0 ? b('席を立つ', self.ROOMS.stand) : b('自分で席を選ぶ', () => F.note('座りたい席を、画面で押してみて')), b('聞き上手', game)]; }
+self.HOST = {CAST, COUNT, HOME, figure, move, bar, sig, guide, meet, talk: open_, game, get st() { return st; }, get mate() { return mate?.n; }, get line() { return line; }, get pos() { return pos; }, get seat() { return seat; }, get L() { return L; }, TALK, NEXT, get kept() { return kept; }};
 }

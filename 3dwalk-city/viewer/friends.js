@@ -12,7 +12,7 @@ const OPT = [
 const count = o => (o.c || o.t).length, fixAv = a => OPT.map((o, i) => { const v = Array.isArray(a) ? a[i] : 0; return Number.isInteger(v) && v >= 0 && v < count(o) ? v : 0; });
 const fixName = s => (typeof s === 'string' ? s : '').normalize('NFKC').replace(/[\p{C}\p{Z}\/.:@<>]/gu, '').slice(0, 8) || '友達';
 let av = fixAv(mem.get('city-av', OPT.map(o => Math.floor(Math.random() * count(o))))), nick = mem.get('city-nick', ''), noteT = 0;
-const note = t => { $('note').textContent = t; $('note').hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { $('note').hidden = true; }, 3500); };
+const note = (t, ms = 3500) => { $('note').textContent = t; $('note').hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { $('note').hidden = true; }, ms); };
 
 // ---- アバター（1.65mほどの簡単な人形。-z が前）
 const AV_V = 'varying vec3 P, N; void main(){ vec4 w = modelMatrix * vec4(position, 1.); P = vec3(w.x, abs(w.y), w.z); N = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }';
