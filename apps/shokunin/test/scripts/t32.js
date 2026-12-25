@@ -23,7 +23,7 @@ await c.close();
 const O=JSON.parse(oldS);
 // 2) v23 で開く
 c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1});
-await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},oldS);
+await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')&&!localStorage.getItem('dezura-proto-v1')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},oldS);
 p=await c.newPage();p.on('pageerror',e=>errs.push('new:'+e.message));await p.goto(NEW);await p.waitForTimeout(400);
 const N0=await p.evaluate(()=>localStorage.getItem('dezura-proto-v1'));chk('C0 開いただけでは保存の中身を書き換えない（何か操作して保存したときに新しい形になる）',N0===oldS);
 await p.click('nav [data-v="sum"]');await p.waitForTimeout(200);await p.evaluate(()=>document.querySelectorAll('details.fold').forEach(d=>d.open=true));await p.waitForTimeout(300);

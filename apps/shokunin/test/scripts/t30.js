@@ -4,7 +4,7 @@ const SP=process.argv[2]||require('os').tmpdir(),U=process.argv[3]||'file:///hom
 const b=await chromium.launch();const errs=[];let ok=0,ng=0;
 function chk(n,c,x){if(c){ok++;console.log('OK ',n);}else{ng++;console.log('NG ',n,x===undefined?'':JSON.stringify(x).slice(0,500));}}
 async function open(state){const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,acceptDownloads:true});
-  if(state)await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},JSON.stringify(state));
+  if(state)await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')&&!localStorage.getItem('dezura-proto-v1')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},JSON.stringify(state));
   const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForTimeout(350);return [c,p];}
 const vis=(p,s)=>p.locator(s).first().isVisible();const txt=async(p,s)=>(await p.locator(s).first().textContent())||'';
 const S=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('dezura-proto-v1')||'null'));

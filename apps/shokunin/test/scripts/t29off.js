@@ -1,6 +1,7 @@
 // 電波なし：本物のサーバーは立てずに、ブラウザの中で https の仮のアドレスに pwa のファイルを返して、service worker の動きを確かめる
 const {chromium,devices}=require('playwright');const fs=require('fs');const path=require('path');(async()=>{
-const ROOT='/home/user/-/apps/shokunin/pwa',ORIGIN='https://demen.test';let ok=0,ng=0;const R=[];
+const ROOT='/home/user/-/apps/shokunin/pwa',ORIGIN='https://demen.test';const recGo=async p=>{await p.evaluate(()=>document.getElementById('recForm').scrollIntoView());await p.waitForTimeout(80);await p.click('#recBtn');};
+let ok=0,ng=0;const R=[];
 function chk(n,c,x){R.push((c?'OK ':'NG ')+n);if(c){ok++;console.log('OK ',n);}else{ng++;console.log('NG ',n,x===undefined?'':JSON.stringify(x).slice(0,300));}}
 const b=await chromium.launch();const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,serviceWorkers:'allow'});
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.webmanifest':'application/manifest+json','.png':'image/png'};let hits=0;
@@ -26,7 +27,7 @@ await p.evaluate(()=>{});
 // 記録もできる（保存は端末の中）
 await p.click('#setBtn');await p.evaluate(()=>{document.getElementById('setMore').open=true;});await p.click('#demoBtn');await p.waitForTimeout(200);if(await p.locator('#mYes').isVisible())await p.click('#mYes');await p.waitForTimeout(300);
 const n0=await p.evaluate(()=>JSON.parse(localStorage.getItem('dezura-proto-v1')).days.length);
-await p.click('nav [data-v="rec"]');await p.click('#recBtn');await p.waitForTimeout(200);if(await p.locator('#m3').isVisible()){await p.locator('#m3Btns button',{hasText:'追加する'}).click();await p.waitForTimeout(200);}
+await p.click('nav [data-v="rec"]');await recGo(p);await p.waitForTimeout(200);if(await p.locator('#m3').isVisible()){await p.locator('#m3Btns button',{hasText:'追加する'}).click();await p.waitForTimeout(200);}
 const n1=await p.evaluate(()=>JSON.parse(localStorage.getItem('dezura-proto-v1')).days.length);
 chk('O7 電波なしでも記録できる',n1===n0+1);
 await c.setOffline(false);

@@ -5,7 +5,7 @@ const b=await chromium.launch();const errs=[];
 const pd=n=>String(n).padStart(2,'0');const ymd=d=>d.getFullYear()+'-'+pd(d.getMonth()+1)+'-'+pd(d.getDate());const T=new Date(),TODAY=ymd(T);
 async function ctx(state){const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:2,acceptDownloads:true});
   await c.addInitScript(()=>{try{delete Navigator.prototype.share;delete Navigator.prototype.canShare;}catch(e){}});
-  if(state)await c.addInitScript(s=>{if(!sessionStorage.getItem('__i')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__i','1');}},JSON.stringify(state));
+  if(state)await c.addInitScript(s=>{if(!sessionStorage.getItem('__i')&&!localStorage.getItem('dezura-proto-v1')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__i','1');}},JSON.stringify(state));
   const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForTimeout(400);return [c,p];}
 const sh=async(p,n)=>{await p.waitForTimeout(300);await p.screenshot({path:OUT+'/'+n+'.png'});console.log('shot',n);};
 const top=async(p,sel)=>{await p.evaluate(s=>{const e=document.querySelector(s);scrollTo(0,e.getBoundingClientRect().top+scrollY-84);},sel);await p.waitForTimeout(150);};

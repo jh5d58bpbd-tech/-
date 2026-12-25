@@ -20,7 +20,7 @@ const s0={me:{name:'テスト工業',reg:'T1234567890123',addr:'〇〇市',tel:'
   workers:[{id:'w1',name:'田中',daily:15000,tel:'',memo:'',otRate:0,card:''}],wdays:[{id:'x1',date:Y+'-01-10',siteId:'s1',workerId:'w1',amount:1,ot:0,daily:15000,otRate:0}],
   wpays:[{id:'wp1',workerId:'w1',key:Y+'-01',paid:Y+'-02-28',amount:16500,how:'振込'}],wclose:31,estimates:[],dueOv:{},wpay:'m1end',issueDays:5,tpls:[],fs:'l',wiz:1,a2hsOff:Y+'-01-01',bkAt:Y+'-12-31',bkN:99,v23:1};
 const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,acceptDownloads:true,serviceWorkers:'block'});await viaHttps(c);
-await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},JSON.stringify(s0));
+await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')&&!localStorage.getItem('dezura-proto-v1')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},JSON.stringify(s0));
 const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForTimeout(300);
 // レシートの写真（架空の小さい画像）を端末の中に入れる
 await p.evaluate(()=>new Promise(r=>{const mk=col=>{const cv=document.createElement('canvas');cv.width=30;cv.height=40;const x=cv.getContext('2d');x.fillStyle=col;x.fillRect(0,0,30,40);return cv.toDataURL('image/jpeg',0.8);};

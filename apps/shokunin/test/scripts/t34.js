@@ -11,7 +11,7 @@ function chk(n,c,x){if(c){ok++;console.log('OK ',n);}else{ng++;console.log('NG '
 const NOSHARE=()=>{try{delete Navigator.prototype.share;delete Navigator.prototype.canShare;}catch(e){}navigator.share=undefined;navigator.canShare=undefined;};
 async function open(state,opt){opt=opt||{};const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,acceptDownloads:true,serviceWorkers:'block'});await viaHttps(c);
   await c.addInitScript(opt.init||NOSHARE);
-  if(state)await c.addInitScript(a=>{if(!sessionStorage.getItem('__init')){localStorage.setItem('dezura-proto-v1',a.s);if(a.prev)localStorage.setItem('dezura-proto-v1-prev',a.prev);sessionStorage.setItem('__init','1');}},{s:JSON.stringify(state),prev:opt.prev?JSON.stringify(opt.prev):null});
+  if(state)await c.addInitScript(a=>{if(!sessionStorage.getItem('__init')&&!localStorage.getItem('dezura-proto-v1')){localStorage.setItem('dezura-proto-v1',a.s);if(a.prev)localStorage.setItem('dezura-proto-v1-prev',a.prev);sessionStorage.setItem('__init','1');}},{s:JSON.stringify(state),prev:opt.prev?JSON.stringify(opt.prev):null});
   const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForTimeout(350);return [c,p];}
 const vis=(p,s)=>p.locator(s).first().isVisible();const txt=async(p,s)=>(await p.locator(s).first().textContent())||'';
 const S=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('dezura-proto-v1')||'null'));
@@ -90,9 +90,9 @@ await c.close();
  chk('B2 設定に「3日間バックアップしていません」',(await txt(p,'#bkLast')).includes('3日間バックアップしていません'));
  await p.click('#expBtn');await p.waitForTimeout(200);st=await S(p);
  chk('B3 押すとファイルを作り「自分あてに送る」「このスマホに保存する」が出る（48px以上）',await vis(p,'#bkSend')&&await vis(p,'#bkSave')&&await h48(p,'#bkSend')&&await h48(p,'#bkSave'));
- chk('B4 中身の件数を見せる',(await txt(p,'#bkInfo')).includes('出面 2件')&&(await txt(p,'#bkInfo')).includes('経費 1件'));
+ chk('B4 中身の件数を見せる',(await txt(p,'#bkInfo2')).includes('出面 2件')&&(await txt(p,'#bkInfo2')).includes('経費 1件'));
  chk('B5 作っただけでは「バックアップした」にしない',st.bkAt===ad(-3));
- chk('B6 「人には送らないでください」と送り方（LINE の Keep・自分のメール）',(await txt(p,'#bkBox')).includes('人には送らないでください')&&(await txt(p,'#bkHow')).includes('Keep')&&(await txt(p,'#bkHow')).includes('自分の'));
+ chk('B6 「人には送らないでください」と送り方（自分のメール・LINE の Keepメモ）',(await txt(p,'#bkBox')).includes('人には送らないでください')&&(await txt(p,'#bkHow')).includes('Keepメモ')&&(await txt(p,'#bkHow')).includes('自分の'));
  const [d]=await Promise.all([p.waitForEvent('download',{timeout:5000}),p.click('#bkSend')]);await p.waitForTimeout(300);st=await S(p);
  chk('B7 送り先を選べないスマホでは、保存して送り方を開く',/^dezura-backup-\d{4}-\d{2}-\d{2}\.json$/.test(d.suggestedFilename())&&st.bkAt===TODAY&&st.bkVia==='save'&&await p.evaluate(()=>document.getElementById('bkHow').open),d.suggestedFilename());
  chk('B8 保存したと出る・自分あてにも送ると安心',(await txt(p,'#bkDone')).includes('保存しました')&&(await txt(p,'#bkDone')).includes('自分あて'));

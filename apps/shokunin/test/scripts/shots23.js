@@ -14,7 +14,7 @@ await p.click('#qkBtn');await sh('02_today_sheet');await p.click('#qkNo');
 // 二重記録の確認
 await p.click('#siteChips [data-s]');await p.waitForTimeout(100);
 const n0=await p.evaluate(()=>JSON.parse(localStorage.getItem('dezura-proto-v1')).days.length);
-await p.click('#recBtn');await p.waitForTimeout(200);if(!(await p.locator('#m3').isVisible())){await p.waitForTimeout(1700);await p.click('#recBtn');await p.waitForTimeout(200);}
+await p.evaluate(()=>document.getElementById('recForm').scrollIntoView());await p.waitForTimeout(100);await p.click('#recBtn');await p.waitForTimeout(200);if(!(await p.locator('#m3').isVisible())){await p.waitForTimeout(1700);await p.evaluate(()=>document.getElementById('recForm').scrollIntoView());await p.waitForTimeout(100);await p.click('#recBtn');await p.waitForTimeout(200);}
 await sh('15_duplicate_ask');if(await p.locator('#m3').isVisible())await p.locator('#m3Btns button',{hasText:'やめる'}).click();
 await p.click('#whoW');await p.waitForTimeout(150);await p.evaluate(()=>document.querySelectorAll('#wChips .chip.sel').forEach(e=>e.click()));await p.waitForTimeout(150);await top('#wChips');await sh('04_worker_chips');await p.click('#whoMe');
 // 集計

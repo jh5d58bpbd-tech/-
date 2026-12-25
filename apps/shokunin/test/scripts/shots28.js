@@ -1,0 +1,20 @@
+// v28 の画面（44〜53）を撮る。架空データ・2026-12-24 に固定。使い方：node shots28.js [出す先]
+const {chromium,devices}=require('playwright');const fs=require('fs'),path=require('path');
+const OUT=process.argv[2]||'/home/user/-/apps/shokunin/test/screens',ROOT='/home/user/-/apps/shokunin/pwa',O='https://dezura-sample.netlify.app',AT='2026-12-24T18:05:00';
+const D=(id,date,siteId,ninku,unit)=>({id,date,siteId,ninku,unit}),W=(id,date,siteId,workerId,amount,daily)=>({id,date,siteId,workerId,amount,daily});
+const st=x=>({me:{name:'見本工業'},wiz:1,a2hsOff:'2026-12-24',calOff:'2026-12-24',bkAt:'2026-12-20',bkTm:'18:20',bkVia:'send',bkOk:'2026-12-20',bkN:99,wclose:31,issueDays:5,clients:[{id:'c1',name:'見本建設',close:31,pay:'m1end',unit:20000},{id:'c2',name:'サンプル工務店',close:20,pay:'m1end',unit:22000}],
+  sites:[{id:'s1',name:'A邸 内装',clientId:'c1',unit:20000},{id:'s2',name:'Bビル 改修',clientId:'c2',unit:22000}],workers:[{id:'w1',name:'田中 一郎',daily:15000},{id:'w2',name:'佐藤 健',daily:14000}],
+  days:[D('d1','2026-12-23','s1',1,20000),D('d2','2026-12-10','s2',10,22000)],wdays:[W('r1','2026-12-23','s1','w1',1,15000),W('r2','2026-12-23','s1','w2',.5,14000)],invoices:[],expenses:[],...x});
+const inv=(id,due,total)=>({id,kind:'free',sent:1,clientId:'c1',due,date:'2026-11-30',sub:Math.round(total/1.1),tax:total-Math.round(total/1.1),total,items:[]});
+(async()=>{const b=await chromium.launch(),errs=[];
+async function open(s,at){const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:2,serviceWorkers:'block'});await c.addInitScript(()=>{navigator.canShare=d=>!!(d&&d.files);navigator.share=()=>Promise.resolve();});
+  await c.route(O+'/**',rt=>{let u=new URL(rt.request().url()).pathname;if(u==='/')u='/index.html';const f=path.join(ROOT,u);if(!fs.existsSync(f))return rt.fulfill({status:404,body:''});rt.fulfill({status:200,body:fs.readFileSync(f),headers:{'content-type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.png':'image/png'}[path.extname(f)]||'application/octet-stream'}});});
+  const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.clock.setFixedTime(new Date(at||AT));await p.goto(O+'/');await p.waitForTimeout(300);
+  if(s){await p.evaluate(x=>localStorage.setItem('dezura-proto-v1',x),JSON.stringify(s));await p.goto(O+'/');await p.waitForTimeout(400);}return p;}
+const nt=p=>p.addStyleTag({content:'#toast{display:none!important}'}),sh=async(p,n)=>{await nt(p);await p.waitForTimeout(250);await p.screenshot({path:OUT+'/'+n+'.png'});console.log('shot',n);},to=(p,s)=>p.evaluate(x=>document.querySelector(x).scrollIntoView(),s);
+await Promise.all([
+ (async()=>{const p=await open();await p.click('#onbDemo');await p.waitForTimeout(500);await p.click('nav [data-v="exp"]');await p.waitForTimeout(150);await p.evaluate(()=>scrollTo(0,420));await sh(p,'44_demo_bar_always');await p.click('#demoEnd');await p.waitForTimeout(150);await p.locator('#m3Btns button').first().click();await p.waitForTimeout(250);await p.fill('#wzName','見本工業');await sh(p,'45_name_only');await p.click('#wzNext');await p.waitForTimeout(250);await p.evaluate(()=>document.getElementById('a2hsLater').click());await sh(p,'46_next_two');})(),
+ (async()=>{const p=await open(st());await sh(p,'47_today_onetap');await p.click('#qk1');await p.waitForTimeout(300);await sh(p,'48_today_done');})(),
+ (async()=>{const p=await open(st({invoices:[inv('i1','2026-12-20',99000),inv('i2','2026-12-25',154000)],wdays:[W('r1','2026-11-10','s1','w1',4,15000)]}),'2026-12-31T08:00:00');await to(p,'#homeBox');await sh(p,'49_three_waits_stages');})(),
+ (async()=>{const p=await open(st({bkAt:'2026-11-20',bkOk:undefined}));await p.click('#setBtn');await p.click('#expBtn');await p.waitForTimeout(300);await to(p,'#bkFlow');await sh(p,'50_backup_send');await p.click('#bkSend');await p.waitForTimeout(400);await sh(p,'51_backup_arrived');await p.click('#bkOkY');await p.waitForTimeout(250);await sh(p,'52_backup_done');await p.evaluate(()=>{const d=document.getElementById('moveHow');d.open=true;d.scrollIntoView();});await sh(p,'53_move_phone');})()]);
+console.log('errors',errs.length,errs);await b.close();})();

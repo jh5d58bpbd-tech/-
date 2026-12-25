@@ -7,7 +7,7 @@ function chk(n,c,x){R.push((c?'OK ':'NG ')+n+(c||x===undefined?'':' '+JSON.strin
 const pdfGo=async p=>{await p.click('#pdfBtn');await p.waitForTimeout(120);if(await p.locator('#chkSheet').isVisible())await p.click('#chkGo');};/* v23：送る前の確認が出たら「このまま」 */
 const yen=n=>Math.round(n).toLocaleString('ja-JP')+'円';const num=s=>{s=String(s).trim();const neg=/^[−-]/.test(s);const v=+s.replace(/[^\d]/g,'');return neg?-v:v;};
 const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,acceptDownloads:true});
-await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},state);
+await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')&&!localStorage.getItem('dezura-proto-v1')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},state);
 const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
 let t0=Date.now();await p.goto(U);await p.waitForSelector('#qkBtn');const tOpen=Date.now()-t0;await p.waitForTimeout(300);
 const S=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dezura-proto-v1')));
@@ -16,7 +16,7 @@ chk('C1 件数：出面288・外注384・経費240・請求書38',st.days.length
 chk('C2 1年分のデータでも開くのは2秒以内（'+tOpen+'ms）',tOpen<2000);
 // ---- 記録の画面：未入金・遅れ ----
 chk('H1 未入金の合計（税込）が手計算と一致 '+yen(H.homeUnpaid),(await p.textContent('#hmUnpaidA'))===yen(H.homeUnpaid),await p.textContent('#hmUnpaidA'));
-chk('H2 入金予定日を過ぎた請求書の件数 '+H.late+'件',(await p.textContent('#hmLateN')).startsWith(H.late+'件'),await p.textContent('#hmLateN'));
+chk('H2 入金予定日を過ぎた請求書の件数 '+H.late+'件',new RegExp('(うち'+H.late+'件 |全部で'+H.late+'件|すぎ[^件]*まで$)').test(await p.textContent('#hmUnpaidS'))&&(await p.textContent('#hmUnpaidS')).includes('⚠ 予定日を'),await p.textContent('#hmUnpaidS'));
 // ---- 出面のタップ数（1年分のデータのまま） ----
 chk('Q1 前回と同じで1タップ記録のボタン',await p.locator('#qk1').isVisible());
 t0=Date.now();await p.click('#qk1');await p.waitForSelector('#toast.on');const tRec=Date.now()-t0;st=await S();

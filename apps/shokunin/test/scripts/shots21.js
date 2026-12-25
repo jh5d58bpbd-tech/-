@@ -6,8 +6,8 @@ const sh=async(n,full)=>{await p.waitForTimeout(250);await p.screenshot({path:OU
 const top=async sel=>{await p.evaluate(s=>{const e=document.querySelector(s);const y=e.getBoundingClientRect().top+scrollY-84;scrollTo(0,y);},sel);};
 await p.goto(U);await p.waitForTimeout(300);
 await sh('14_setup_wizard');
-await p.fill('#wzName','山田足場（山田 太郎）');await p.click('#wzNext');await p.fill('#wzCName','株式会社サンプル建設');await p.fill('#wzCUnit','20000');await p.click('#wzNext');await p.fill('#wzWName','田中 一郎');await p.fill('#wzWDaily','15000');await sh('14b_setup_worker');
-await p.click('#wzLater');await p.click('#setBtn');await p.click('#setMore summary');await p.click('#demoBtn');await p.waitForTimeout(200);if(await p.locator('#mYes').isVisible())await p.click('#mYes');await p.waitForTimeout(300);
+await p.fill('#wzName','山田足場（山田 太郎）');await p.click('#wzNext');await p.waitForTimeout(150);await p.click('#onbWiz');await p.fill('#wzCName','株式会社サンプル建設');await p.fill('#wzCUnit','20000');await p.click('#wzNext');await p.fill('#wzSite','A邸 外部足場');await p.click('#wzNext');await p.waitForTimeout(150);await p.click('#wzLater');await p.waitForTimeout(150);
+await p.click('#setBtn');await p.click('#setMore summary');await p.click('#demoBtn');await p.waitForTimeout(200);if(await p.locator('#mYes').isVisible())await p.click('#mYes');await p.waitForTimeout(300);
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dezura-proto-v1'));delete s.demo;s.a2hsOff=new Date().toISOString().slice(0,10);
   const t=new Date(),ds=[];for(let i=1;i<=3;i++){const d=new Date(t);d.setDate(d.getDate()-i);ds.push(d.toISOString().slice(0,10));}
   const today=t.toISOString().slice(0,10);s.days=s.days.filter(d=>d.date!==today&&(ds.indexOf(d.date)<0||d.date===ds[2]));s.wdays=s.wdays.filter(d=>d.date!==today&&ds.indexOf(d.date)<0);localStorage.setItem('dezura-proto-v1',JSON.stringify(s));});

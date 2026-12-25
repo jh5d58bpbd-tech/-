@@ -4,7 +4,7 @@
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 @page{size:A4;margin:0}
-:root{--accent:#c2410c;--accent-dk:#9a3412;--soft:#fff1e8;--ink:#1a1a1a;--sub:#555;--line:#e2e2e2;--warn:#d92d20}
+:root{--accent:#c2410c;--accent-dk:#9a3412;--soft:#fff1e8;--ink:#1a1a1a;--sub:#555;--line:#e2e2e2;--warn:#c0261b}
 *{box-sizing:border-box}
 html,body{margin:0;background:#fff;color:var(--ink);font-family:'M PLUS Rounded 1c',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{width:210mm;height:297mm;padding:13mm 14mm 11mm;position:relative;overflow:hidden;page-break-after:always;display:flex;flex-direction:column}
@@ -68,13 +68,13 @@ footer{margin-top:auto;padding-top:3mm;border-top:1px solid var(--line);display:
       </div>
     </div>
     <div class="step">
-      <img class="shot" src="img/g2_wizard.png" alt="">
+      <img class="shot" src="img/g2_wizard.png" alt="" style="height:50mm;object-fit:cover;object-position:top">
       <div class="tx">
         <h2><span class="num">2</span>はじめの設定</h2>
         <ul>
-          <li>入れるのは<b>4つだけ</b>：屋号・名前／いちばん多い元請（単価・締め日）／外注さん（いなければ空のまま）／最初の現場</li>
-          <li>振込先・住所などは、あとで右上の「設定」から</li>
-          <li>先に触ってみたいときは「お試しデータで見てみる」。慣れたら、上の帯の「<b>自分のデータで始める</b>」を押すと、お試しは消えて、まっさらから始まります（混ざりません）</li>
+          <li>最初は<b>屋号・名前だけ</b>。続けて、案内のとおり元請（単価）と現場を1つずつ</li>
+          <li>外注さん・振込先・住所は<b>任意</b>。どれも、あとで「設定」から変えられます</li>
+          <li>「お試しデータで見てみる」で先に触れます。上の「<b>自分のデータで始める</b>」を押すと、お試しは消えて、まっさらから始まります</li>
         </ul>
       </div>
     </div>
@@ -83,9 +83,9 @@ footer{margin-top:auto;padding-top:3mm;border-top:1px solid var(--line);display:
       <div class="tx">
         <h2><span class="num">3</span>毎日：今日の出面</h2>
         <ul>
-          <li>昨日と同じなら「<b>昨日と同じで、すぐ記録（1タップ）</b>」。ボタンに出ている中身がそのまま今日に入ります</li>
-          <li>ちがう日は「今日の出面を記録」→「この内容で記録する」（2タップ）</li>
-          <li>現場・人工・外注さんが違う日は、その場でタップして変えます</li>
+          <li>昨日と同じなら「<b>昨日と同じで記録（1タップ）</b>」。上が「<b>済み ✓</b>」になれば終わり</li>
+          <li>ちがう日は「ちがうところを直して記録」→「この内容で記録する」（2タップ）</li>
+          <li>その下に「<b>未請求・入金待ち・外注支払い待ち</b>」の金額と期限</li>
         </ul>
       </div>
     </div>
@@ -132,7 +132,7 @@ footer{margin-top:auto;padding-top:3mm;border-top:1px solid var(--line);display:
       <div class="tx">
         <h2><span class="num">7</span>バックアップ</h2>
         <ul>
-          <li>月に1回は、設定 →「<b>バックアップを取って、自分あてに送る</b>」→ LINE の Keep か自分のメールへ</li>
+          <li>月に1回は、設定 →「<b>バックアップを取って、自分あてに送る</b>」→ <b>自分のメール</b>（または LINE の Keepメモ）へ → 届いたのを見て「<b>届いていた</b>」</li>
           <li>ファイルには元請・金額が全部入っています。<b>人には送らず</b>、自分だけが見られる場所に保管してください</li>
           <li>機種変更のときは、<b>同じURL</b>を開いて「バックアップのファイルから戻す」</li>
         </ul>

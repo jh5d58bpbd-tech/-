@@ -5,11 +5,12 @@ const SP=process.argv[2];let U=process.argv[3]||'file:///home/user/-/apps/shokun
 const URL0=U,HO='https://dezura-sample.netlify.app';if(U.startsWith('file://'))U=HO+'/index.html';
 const viaHttps=async c=>{if(!URL0.startsWith('file://'))return;const pt=require('path'),dir=pt.dirname(decodeURIComponent(URL0.slice(7))),f0=pt.basename(URL0);await c.route(HO+'/**',rt=>{let n=new URL(rt.request().url()).pathname.slice(1);if(!n||n==='index.html')n=f0;const f=pt.join(dir,n);if(!fs.existsSync(f))return rt.fulfill({status:404,body:''});
   rt.fulfill({status:200,body:fs.readFileSync(f),headers:{'content-type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.png':'image/png'}[pt.extname(f)]||'application/octet-stream'}});});};
-const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});const errs=[];let ok=0,ng=0;
+const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});const errs=[];const recGo=async p=>{await p.evaluate(()=>document.getElementById('recForm').scrollIntoView());await p.waitForTimeout(80);await p.click('#recBtn');};
+let ok=0,ng=0;
 function chk(n,c,x){if(c){ok++;console.log('OK ',n);}else{ng++;console.log('NG ',n,x===undefined?'':JSON.stringify(x).slice(0,400));}}
 const K='dezura-proto-v1';
 async function open(state,dev){const c=await b.newContext({...(dev||devices['iPhone 13']),deviceScaleFactor:1,serviceWorkers:'block'});await viaHttps(c);
-  if(state)await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},JSON.stringify(state));
+  if(state)await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')&&!localStorage.getItem('dezura-proto-v1')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},JSON.stringify(state));
   const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForTimeout(350);return [c,p];}
 const vis=(p,s)=>p.locator(s).first().isVisible();const txt=async(p,s)=>(await p.locator(s).first().textContent())||'';
 const S=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('dezura-proto-v1')||'null'));
@@ -81,7 +82,7 @@ chk('B13 お試しデータでは出さない',!(await vis(p,'#bkRem')));await c
 s0=base();s0.bkAt=TODAY;s0.bkN=99;s0.days=[day('t1',TODAY)];s0.wdays=[wday('tw1',TODAY)];
 [c,p]=await open(s0);
 chk('D1 記録する前に一言（自分）',await vis(p,'#dupNote')&&(await txt(p,'#dupNote')).includes('もう記録があります（1人工）'),await txt(p,'#dupNote'));
-await p.click('#recBtn');await p.waitForTimeout(150);st=await S(p);
+await recGo(p);await p.waitForTimeout(150);st=await S(p);
 chk('D2 (v23) 記録する前に「追加する／上書きする／やめる」を聞く',await vis(p,'#m3')&&st.days.length===1&&(await txt(p,'#m3Btns')).includes('追加する')&&(await txt(p,'#m3Btns')).includes('上書きする')&&(await txt(p,'#m3Btns')).includes('やめる'),await txt(p,'#m3'));
 await p.locator('#m3Btns button',{hasText:'追加する'}).click();await p.waitForTimeout(150);st=await S(p);
 chk('D3 (v23) 「追加する」で2件・取り消せる',st.days.length===2&&(await txt(p,'#toast')).includes('記録しました')&&await vis(p,'#undoBtn'));
@@ -91,7 +92,7 @@ await p.click('#siteChips [data-s="s2"]');await p.waitForTimeout(100);chk('D6 �
 await p.click('#siteChips [data-s="s1"]');await p.click('#whoW');await p.waitForTimeout(100);
 await p.click('#wChips [data-w="w1"]');await p.waitForTimeout(100);
 chk('D7 外注さん：同じ人・同じ日・同じ現場で一言',await vis(p,'#dupNote')&&(await txt(p,'#dupNote')).includes('田中さん'));
-await p.click('#recBtn');await p.waitForTimeout(150);
+await recGo(p);await p.waitForTimeout(150);
 chk('D8a (v23) 外注さんも記録する前に聞く',await vis(p,'#m3')&&(await txt(p,'#m3Msg')).includes('田中'));
 await p.locator('#m3Btns button',{hasText:'追加する'}).click();await p.waitForTimeout(150);st=await S(p);
 chk('D8 外注さんも「追加する」で2件',st.wdays.length===2&&(await txt(p,'#toast')).includes('記録しました'));
@@ -188,16 +189,16 @@ await c.close();
 
 // ===== Z はじめの設定（外注さんの手順） =====
 [c,p]=await open();
-chk('Z1 4つの手順',(await txt(p,'#wizN')).trim()==='1 / 4');
-await p.fill('#wzName','テスト工業');await p.click('#wzNext');await p.fill('#wzCName','テスト建設');await p.fill('#wzCUnit','20000');await p.click('#wzNext');
-chk('Z2 3つ目：外注さん（日当）',await vis(p,'#wzW')&&(await txt(p,'#wzW')).includes('日当'));
+chk('Z1 はじめは屋号・名前だけ',(await txt(p,'#wizN')).trim()==='これだけ');
+await p.fill('#wzName','テスト工業');await p.click('#wzNext');await p.waitForTimeout(100);await p.click('#onbWiz');await p.fill('#wzCName','テスト建設');await p.fill('#wzCUnit','20000');await p.click('#wzNext');await p.fill('#wzSite','A邸');await p.click('#wzNext');await p.waitForTimeout(150);st=await S(p);
+chk('Z4 現場まで入れたら、その場で保存（外注さんは任意なので最後）',st.clients.length===1&&st.sites.length===1&&st.workers.length===0);
+chk('Z2 最後：外注さん（日当・任意）',await vis(p,'#wzW')&&(await txt(p,'#wzW')).includes('日当'));
 await p.fill('#wzWDaily','15000');await p.click('#wzNext');chk('Z3 名前なしで日当だけは進まない',await vis(p,'#wzW')&&(await txt(p,'#toast')).includes('名前'));
-await p.fill('#wzWName','田中 一郎');await p.click('#wzNext');chk('Z4 4つ目：最初の現場',await vis(p,'#wz3'));
-await p.fill('#wzSite','A邸');await p.click('#wzNext');await p.waitForTimeout(150);st=await S(p);
+await p.fill('#wzWName','田中 一郎');await p.click('#wzNext');await p.waitForTimeout(150);st=await S(p);
 chk('Z5 外注さんも登録される',st.workers.length===1&&st.workers[0].name==='田中 一郎'&&st.workers[0].daily===15000&&st.sites.length===1&&st.sites[0].done==='');
 await c.close();
-[c,p]=await open();await p.fill('#wzName','テスト');await p.click('#wzNext');await p.fill('#wzCName','A');await p.fill('#wzCUnit','1');await p.click('#wzNext');await p.click('#wzNext');await p.fill('#wzSite','X');await p.click('#wzNext');await p.waitForTimeout(150);st=await S(p);
-chk('Z6 外注さんがいなければ空のまま進める',st.workers.length===0&&st.sites.length===1);await c.close();
+[c,p]=await open();await p.fill('#wzName','テスト');await p.click('#wzNext');await p.waitForTimeout(100);await p.click('#onbWiz');await p.fill('#wzCName','A');await p.fill('#wzCUnit','1');await p.click('#wzNext');await p.fill('#wzSite','X');await p.click('#wzNext');await p.waitForTimeout(100);await p.click('#wzNext');await p.waitForTimeout(150);st=await S(p);
+chk('Z6 外注さんがいなければ空のまま終わる',!(await vis(p,'#wizSheet'))&&st.workers.length===0&&st.sites.length===1);await c.close();
 
 // ===== T 設定（普段はシンプル） =====
 s0=base();s0.bkAt=TODAY;s0.bkN=99;[c,p]=await open(s0);await p.click('#setBtn');await p.waitForTimeout(150);
@@ -235,7 +236,7 @@ await c.close();
 
 // ===== O 前の版のデータ =====
 const old=base();delete old.a2hsOff;old.days=[day('o1',ad(-1))];old.sites.forEach(s=>{delete s.done;delete s.voices;});
-[c,p]=await open(old);await p.click('#recBtn');await p.waitForTimeout(150);st=await S(p);
+[c,p]=await open(old);await recGo(p);await p.waitForTimeout(150);st=await S(p);
 chk('O1 前の版のデータを開ける・足りない項目を補う',Array.isArray(st.offs)&&st.sites.every(s=>s.done===''&&Array.isArray(s.voices))&&st.days.length===2);
 for(const v of ['sum','inv','exp']){await p.click('nav [data-v="'+v+'"]');await p.waitForTimeout(150);}
 chk('O2 どの画面もはみ出さない',(await over(p))<=0);

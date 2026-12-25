@@ -7,7 +7,7 @@ const s0={me:{name:'テスト工業',reg:'',addr:'',tel:'',bank:''},clients:[{id
   sites:[{id:'s1',name:'A邸',clientId:'c1',addr:'',person:'',tel:'',memo:'',photos:[],used:3},{id:'s2',name:'B邸',clientId:'c1',addr:'',person:'',tel:'',memo:'',photos:[],used:2}],
   days:[{id:'y1',date:Y1,siteId:'s1',ninku:1,unit:20000,ot:0,otUnit:0}],invoices:[],expenses:[],workers:[{id:'w1',name:'田中',daily:15000,tel:'',memo:'',otRate:0,card:''}],
   wdays:[{id:'yw',date:Y1,siteId:'s1',workerId:'w1',amount:1,ot:0,daily:15000,otRate:0}],wpays:[],wclose:31,estimates:[],dueOv:{},wpay:'m1end',issueDays:5,tpls:[],fs:'l',wiz:1,a2hsOff:TODAY,bkAt:TODAY,bkN:99,v23:1};
-async function open(){const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1});await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},JSON.stringify(s0));
+async function open(){const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1});await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')&&!localStorage.getItem('dezura-proto-v1')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},JSON.stringify(s0));
   const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForTimeout(300);let taps=0;const tap=async(sel,o)=>{await p.click(sel,o);taps++;await p.waitForTimeout(150);};return {c,p,tap,n:()=>taps};}
 const S=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('dezura-proto-v1')));
 // A 昨日と同じ（自分＋外注さん）

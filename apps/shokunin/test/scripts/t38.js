@@ -2,6 +2,7 @@
 // 使い方：node t38.js 作業フォルダ [URL]   作業フォルダ/index.v26.html に v26 を置くと、v26 のデータの確認もする（git show ba9441a:apps/shokunin/pwa/index.html）
 const {chromium,devices}=require('playwright');const fs=require('fs'),path=require('path'),os=require('os'),zlib=require('zlib');
 const SP=process.argv[2]||os.tmpdir(),ROOT='/home/user/-/apps/shokunin/pwa',U=process.argv[3]||'file://'+ROOT+'/index.html',O='https://dezura-sample.netlify.app';
+const VER=fs.readFileSync(ROOT+'/sw.js','utf8').match(/VERSION = "(v\d+)"/)[1];
 let ok=0,ng=0;const errs=[],LOG=[];
 const chk=(n,c,x)=>{if(c)ok++;else ng++;LOG.push((c?'OK  ':'NG  ')+n+(c||x===undefined?'':' '+JSON.stringify(x).slice(0,400)));};
 const yen=n=>n.toLocaleString('ja-JP')+'円';
@@ -88,7 +89,7 @@ async()=>{const [c,p]=await open({at:AT,state:base({days:[D('d1','2026-12-23','s
   chk('C4 「できなかった」で、8つとも代わりのやり方が出る',await p.locator('.phc-alt').count()===8);let j=await T(p,'#phcJudge');chk('C5 最優先ができていない：「まだ渡さないでください」',j.includes('まだ渡さないで')&&j.includes('電波なし')&&j.includes('バックアップ'),j);
   for(const k of ['off','pdf','bk'])await p.click(`[data-phc="${k}"][data-v="ok"]`);await p.waitForTimeout(100);j=await T(p,'#phcJudge');chk('C6 最優先の3つができた：「渡して大丈夫」＋できていないものは一言そえる',j.includes('渡して大丈夫')&&j.includes('声のメモ')&&j.includes('一言そえて'),j);
   await p.click('[data-phc="off"][data-v="un"]');await p.waitForTimeout(100);j=await T(p,'#phcJudge');chk('C7 「分からない」は「できた」に数えない',!j.includes('渡して大丈夫')&&j.includes('あと 1つ'),j);
-  await p.click('#phcCopy');await p.waitForTimeout(100);const cl=await p.evaluate(()=>window.__clip);chk('C8 コピーした結果に版と判定が入る',cl.includes('v27')&&cl.includes('あと 1つ'),cl);
+  await p.click('#phcCopy');await p.waitForTimeout(100);const cl=await p.evaluate(()=>window.__clip);chk('C8 コピーした結果に版と判定が入る',cl.includes(VER)&&cl.includes('あと 1つ'),cl);
   chk('C9 横にはみ出さない',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await c.close();},
 // ===== Q QRの画面 =====
 async()=>{let [c,p]=await open({https:true,url:O+'/'});await p.click('#onbDemo');await p.waitForTimeout(400);await p.click('#setBtn');await p.click('#qrBtn');await p.waitForTimeout(250);
@@ -100,7 +101,7 @@ async()=>{let [c,p]=await open({https:true,url:O+'/'});await p.click('#onbDemo')
   [c,p]=await open({});await p.click('#onbDemo');await p.waitForTimeout(400);await p.click('#setBtn');await p.click('#qrBtn');await p.waitForTimeout(200);chk('Q6 URLがまだないときは、注意といっしょにURLを聞く（確かめ方はまだ出さない）',await p.locator('#qrWarn').isVisible()&&!(await p.locator('#qrChk').isVisible())&&await p.locator('#qrIn').isVisible());await c.close();},
 // ===== B バックアップ =====
 async()=>{let [c,p]=await open({at:AT,state:base({days:[D('d1','2026-12-23','s1',1,20000)],bkAt:'2026-12-20',bkVia:'send'})});await p.click('#setBtn');let t=await T(p,'#bkLast');
-  chk('B1 前の版のバックアップ日（時刻なし）は、日付だけ出す',t.includes('4日間バックアップしていません（前回：12/20（日）・自分あてに送った）'),t);
+  chk('B1 前の版のバックアップ日（時刻なし）は、日付だけ出す',t.includes('4日間バックアップしていません（前回：12/20（日）・自分あてに送った・届いたかは未確認）'),t);
   await p.click('#expBtn');await p.waitForTimeout(400);await p.click('#bkSend');await p.waitForTimeout(400);t=await T(p,'#bkLast');chk('B2 送ると、日時と次の目安が出る',t.includes('12/24（木） 20:05・自分あてに送った')&&t.includes('次は 1/23'),t);
   await p.click('#bkMove');await p.waitForTimeout(200);const m=await T(p,'#moveHow');chk('B3 「スマホを変えるときの手順」が開く（同じURL・人に送らない）',await p.evaluate(()=>document.getElementById('moveHow').open)&&m.includes('今までと同じURL')&&m.includes('人には送らないで'),m);
   const bk=await p.evaluate(async()=>await window.__shared[0].files[0].text());await c.close();
@@ -117,6 +118,6 @@ async()=>{const old=path.join(SP,'index.v26.html');if(!fs.existsSync(old)){LOG.p
   const [c,p]=await open({url:'file://'+old,at:AT});await p.click('#onbDemo');await p.waitForTimeout(500);const a=await S(p);await p.waitForTimeout(500);await p.goto(U);await p.waitForTimeout(500);await p.click('#setBtn');await p.click('#fsL');await p.waitForTimeout(500);const z=await S(p);
   chk('V1 v26 のデータがそのまま開ける（件数が全部同じ）',['days','wdays','invoices','expenses','wpays','estimates','clients','sites','workers'].every(k=>(a[k]||[]).length===(z[k]||[]).length));
   chk('V2 出面・外注・請求書・経費の中身が1文字も変わらない',['days','wdays','invoices','expenses'].every(k=>JSON.stringify(a[k])===JSON.stringify(z[k])));
-  chk('V3 版の表示が v27（sw.js と同じ）',(await T(p,'#verTxt'))==='v27'&&fs.readFileSync(ROOT+'/sw.js','utf8').includes('VERSION = "v27"'));await c.close();}];
+  chk('V3 版の表示が sw.js と同じ（'+VER+'）',(await T(p,'#verTxt'))===VER);await c.close();}];
 let k=0;await Promise.all([0,1,2,3].map(async()=>{while(k<secs.length){const f=secs[k++];try{await f();}catch(e){ng++;LOG.push('NG  止まった '+e.message.slice(0,300));}}}));
 chk('E1 画面のエラーなし',errs.length===0,errs);LOG.sort((a,b)=>a.slice(4).localeCompare(b.slice(4),'ja',{numeric:true}));console.log(LOG.join('\n'));console.log(ok+' OK / '+ng+' NG');await b.close();})();
