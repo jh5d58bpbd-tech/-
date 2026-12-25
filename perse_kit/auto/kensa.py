@@ -74,10 +74,11 @@ def run(S, case, case_dir, out, partial=False):
         add(f"| {name} | {a * 1000:,.0f} | {b * 1000:,.0f} | {'一致' if ok else '違う'} |")
         if not ok:
             ng.append(f'寸法 {name}：表 {a * 1000:.0f}／3D {b * 1000:.0f}')
-    for o in case['開口']:
+    for o in case['開口'] + [o for r in case.get('造作', []) for o in r.get('開口', [])]:
         if o['種類'] != '窓' and o['幅'] < 0.6:
             ng.append(f"{o['壁']}の{o['種類']}の幅 {o['幅'] * 1000:.0f}mm は通りにくい")
-    add(f"\n開口 {len(case['開口'])}か所（入口 {sum(o['種類'] == '入口' for o in case['開口'])}、窓 {sum(o['種類'] == '窓' for o in case['開口'])}）は表から作成。位置の確認は平面図で行う。")
+    ops = case['開口'] + [o for r in case.get('造作', []) for o in r.get('開口', [])]
+    add(f"\n開口 {len(ops)}か所（入口 {sum(o['種類'] == '入口' for o in ops)}、窓 {sum(o['種類'] == '窓' for o in ops)}）は表から作成。位置の確認は平面図で行う。")
     # 通れる幅と高さ
     add('\n## 通れる幅（入口からその場所まで、いちばん狭い所。椅子は置いた位置のまま。mm）\n\n| 場所 | 幅 | 目安 |\n|---|---|---|')
     for name, w in tsuro.widths(S).items():
