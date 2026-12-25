@@ -1,0 +1,36 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>内装パースのご依頼前チェック</title>
+<style>body{margin:auto;max-width:560px;padding:14px;background:#faf8f4;color:#2a2520;font:16px/1.7 sans-serif}h1{font-size:21px}
+.i{border:1px solid #e3d9c8;border-radius:14px;padding:10px 12px;margin:10px 0;background:#fff}.i.ok{border-color:#7d9a6b;background:#f4f8f0}
+.h{display:flex;gap:10px;align-items:center;font-weight:bold}input[type=checkbox]{width:26px;height:26px;flex:none}small{color:#7a6d5d;display:block;margin:4px 0 6px}
+input[type=text],input[type=date],textarea{width:100%;font-size:16px;padding:10px;border:1px solid #c9bfae;border-radius:8px;box-sizing:border-box}
+button{width:100%;padding:14px;font-size:17px;border:0;border-radius:26px;background:#2a2520;color:#fff;margin:8px 0}#st{position:sticky;top:0;background:#2a2520;color:#fff;border-radius:10px;padding:8px 12px}</style>
+<h1>ご依頼の前に、この6つをご用意ください</h1>
+<p>全部そろってから描き始めます。写真や図面は、このあと送る文章と<b>一緒にメッセージで</b>お送りください（この画面からは送信されません）。お名前・店名は書かないでください。</p>
+<div id="st"></div>
+<div id="list"></div>
+<button id="make">送る文章を作ってコピー</button><div id="m"></div><textarea id="o" rows="10" readonly></textarea>
+<p><small>修正は2回まで料金に含みます。3回目からは1回 2,000円です（税込・税別：未定）。法令（内装制限・保健所・消防）の判断は含みません。</small></p>
+<script>
+const ITEMS = [['図面か現調図','寸法が分かるもの。手書きでも可。写真で大丈夫です','check'],['現場の写真','部屋の四隅から1枚ずつ、天井が入るように','check'],
+ ['希望の雰囲気の写真','好きな店の画像などを1〜3枚','check'],['仕上げの品番かサンプル','品番が分からなければ「おまかせ」','text','おまかせ'],['席数と使い方','例：18席、夜の食事が中心','text',''],['納期','いつまでに必要ですか','date']];
+const list = document.getElementById('list'), KEY = 'uketsuke';
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+list.innerHTML = ITEMS.map((it, i) => `<div class="i" id="b${i}"><div class="h">${it[2] === 'check' ? `<input type="checkbox" id="v${i}">` : ''}<label for="v${i}">${i + 1}．${it[0]}</label></div><small>${it[1]}</small>${it[2] !== 'check' ? `<input type="${it[2]}" id="v${i}" placeholder="${it[3] || ''}">` : '<small>用意できたら、上の四角にチェック</small>'}</div>`).join('');
+const val = i => { const e = document.getElementById('v' + i); return e.type === 'checkbox' ? (e.checked ? '送ります' : '') : e.value.trim(); };
+function update() {
+  const miss = ITEMS.filter((it, i) => { const ok = !!val(i); document.getElementById('b' + i).classList.toggle('ok', ok); return !ok; }).map(it => it[0]);
+  document.getElementById('st').textContent = miss.length ? `あと ${miss.length} つ：${miss.join('、')}` : '6つそろいました';
+  try { localStorage.setItem(KEY, JSON.stringify(ITEMS.map((_, i) => val(i)))); } catch (e) {}
+  return miss;
+}
+ITEMS.forEach((it, i) => { const e = document.getElementById('v' + i); if (saved[i]) { if (e.type === 'checkbox') e.checked = true; else e.value = saved[i]; } e.addEventListener('input', update); e.addEventListener('change', update); });
+document.getElementById('make').onclick = () => {
+  const miss = update(), o = document.getElementById('o'), m = document.getElementById('m');
+  o.value = '【内装パースの依頼】\n' + ITEMS.map((it, i) => `${it[0]}：${val(i) || '（まだです）'}`).join('\n') + (miss.length ? `\n※ ${miss.join('、')} は後で送ります` : '\n※ 図面と写真をこのあと添付します');
+  o.select();
+  const done = () => m.textContent = miss.length ? 'コピーしました（足りないものが届くまで描き始めません）' : 'コピーしました。メッセージに貼り付けて、図面と写真を添付してください';
+  (navigator.clipboard ? navigator.clipboard.writeText(o.value) : Promise.reject()).then(done).catch(() => { document.execCommand('copy'); done(); });
+};
+update();
+</script></html>

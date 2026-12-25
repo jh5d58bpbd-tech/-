@@ -3,6 +3,16 @@
 パース本体（perse_handoff）と見積りツールは別の場所にあり、`PERSE_HOME`・`QUOTE_HOME` で指定する。本体のファイルは書き換えない。
 必要なもの：Python 3.13、bpy 5.3、opencv-python-headless、numpy、pillow、openpyxl、IPAゴシック。
 
+## 平日の夜の流れ（まずこれ）
+受付 → 図面の写真から下書き表 → 寸法だけ確認 → 粗い画でOK → 本番 → 一言で修正 → お客様用と公開用に分けて納品。
+手順とお客様へ送る文章は **[依頼の流れ.md](依頼の流れ.md)**。
+| 画面（スマホで開く） | 使う人 | 内容 |
+|---|---|---|
+| `auto/受付フォーム.html` | お客様 | 最初に出してもらう6つのチェックと、送る文章 |
+| `cases/名前/寸法確認.html` | 本人 | 下書きの寸法の確認（案件ごとに自動で出る） |
+| `auto/範囲指定.html` | 本人・お客様 | 写真の床・壁をなぞって、その場で4案を見て保存 |
+| `auto/作業タイマー.html` | 本人 | 人の作業時間と、時給に直した金額 |
+
 ## 新しい案件の始め方（表から作る。コードは直さない）
 
 ```
@@ -11,7 +21,7 @@ python3 anken.py check cases/案件名   # 表の間違い、足りない資料�
 python3 anken.py all cases/案件名 --draft   # 粗い画で確認（約5分）
 python3 anken.py all cases/案件名           # 本番（4コアで約1時間）
 python3 anken.py stills cases/案件名 --only=カウンター席,半個室   # 面を選んで描く（1面だけ・直した面だけ。1面の昼夜で約7分）
-python3 package.py 架空F             # 持ち出し用 zip（架空の案件だけ）
+python3 package.py                   # 持ち出し用 zip（道具と説明だけ。案件のデータは入れない）
 ```
 案件名にお客様名は使わない。1段階だけなら `stills` `zumen` `walk` `teian` `kensa`。
 

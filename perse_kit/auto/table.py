@@ -109,6 +109,10 @@ def read(path):
     if errs:
         return None, errs
 
+    unread = [f"要確認：{name} {r['_行']}行目の「{k}」" for name, rs in raw.items() for r in rs for k, v in r.items() if k != '_行' and '要確認' in str(v)]
+    if unread:                                                     # 読めない寸法は推測せず、ここで止める
+        return None, unread
+
     basic = {r['項目']: r.get('値') for r in raw['基本']}
     for k in ('題名', '幅', '奥行', '天井高'):
         if basic.get(k) in (None, ''):

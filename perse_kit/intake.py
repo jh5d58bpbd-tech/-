@@ -79,8 +79,8 @@ def check(d):
     sys.path.insert(0, str(KIT / 'lib'))
     from finishes import Library
     lib = Library()
-    unknown = [f"{r.get('メーカー', '')} {r['品番']}" for r in rows if r.get('品番') and not lib.find(r['品番'], r.get('メーカー') or None)]
-    public = due.get('公開可否') or '不可（未回答）'
+    unknown = [f"{r.get('メーカー', '')} {r['品番']}" for r in rows if r.get('品番') and r['品番'] != 'おまかせ' and not lib.find(r['品番'], r.get('メーカー') or None)]
+    public = due.get('公開可否（可／不可）') or '不可（未回答）'
     md = [f'# 受付まとめ（{d.name}・{date.today().isoformat()}）', '',
           f"**{'着手できません：図面がありません' if stop else '着手できます'}**", '',
           f"- 納期：{due.get('納期（年-月-日）') or '未定'}　面数：{due.get('面数') or '未定'}　昼夜：{due.get('昼夜2パターン（要／不要）') or '未定'}　公開：{public}", '',

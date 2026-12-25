@@ -110,7 +110,7 @@ def worker(mode, out, W, H, spp, only):
         print('描画', v, mode, meta[v]['秒'], '秒', flush=True)
 
 
-def render(case_dir, out, draft=False, only=()):
+def render(case_dir, out, draft=False, only=(), modes=('night', 'day')):
     """-> {画角: {昼: 秒, 夜: 秒}}。昼夜でカメラが違えば止める。"""
     from daynight import finish
     from paths import perse_home
@@ -118,7 +118,7 @@ def render(case_dir, out, draft=False, only=()):
     out = Path(out).resolve(); work = out / '_work'; work.mkdir(parents=True, exist_ok=True)
     W, H, spp = (480, 300, 16) if draft else (1440, 900, 40)
     meta, times = {}, {}
-    for mode in ('night', 'day'):
+    for mode in modes:
         env = dict(os.environ, ANKEN_TABLE=str(Path(case_dir).resolve() / '表.xlsx'), ANKEN_MODE=mode)
         with open(work / f'{mode}.log', 'w') as log:
             r = subprocess.run([sys.executable, str(HERE / 'render.py'), '--worker', mode, str(work), str(W), str(H), str(spp), ','.join(only)],
@@ -126,13 +126,15 @@ def render(case_dir, out, draft=False, only=()):
         if r.returncode:
             raise SystemExit(f'{mode} の描画に失敗：\n' + '\n'.join((work / f'{mode}.log').read_text().splitlines()[-12:]))
         meta[mode] = json.loads((work / f'_meta_{mode}.json').read_text(encoding='utf-8'))
-    if not meta['day']:
+    first = meta[modes[0]]
+    if not first:
         raise SystemExit('指定した面がありません：' + ','.join(only))
-    for v in meta['day']:
-        if meta['day'][v]['camera'] != meta['night'][v]['camera']:
+    for v in first:
+        if any(meta[m][v]['camera'] != first[v]['camera'] for m in modes):
             raise SystemExit(f'昼と夜の角度が違います：{v}')
         outside = v.startswith('00_')
-        for mode, jp in (('day', '昼'), ('night', '夜')):
+        for mode in modes:
+            jp = {'day': '昼', 'night': '夜'}[mode]
             ev = {'day': 0.62, 'night': 0.55 if outside else 0.45}[mode]
             _, m = finish(work / f'{v}_{mode}.npy', out / f'{v}_{jp}.jpg', ev)
             times.setdefault(v, {})[jp] = meta[mode][v]['秒']

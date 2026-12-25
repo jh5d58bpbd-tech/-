@@ -8,6 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 KIT = HERE.parent
 sys.path[:0] = [str(HERE), str(KIT / 'lib'), str(KIT)]
+import flow  # noqa: E402
 import kinshi  # noqa: E402
 import table  # noqa: E402
 from teian import CSS, E, fig, price_page, sec, table as html_table  # noqa: E402  (perse_kit/teian.py)
@@ -43,6 +44,8 @@ def build(S, case, shots, names, plan_png, out, public, ws):
     cost = ('<p>工事費は、次の考え方で出します。この資料には金額を入れていません。</p><ol><li>数量：図面から拾い、現地で実測して直します</li><li>単価：品番が決まった項目から入れます。未定の項目は「別途」と書きます</li>'
             '<li>分けて書くもの：解体・廃材、電気、給排水・ガス・換気、厨房機器、家具、看板、申請まわり</li><li>変わる条件：下地の傷み、法令上の指摘（内装制限・保健所・消防）、品番の変更</li></ol>')
     nxt = ('<ol><li>寸法と天井高（現地で実測）</li><li>床・壁・天井の品番（サンプルで確認）</li><li>照明とコンセントの位置</li><li>看板の内容、窓の高さ</li><li>ご予算と工期の希望</li></ol>'
+           f'<h3>修正について</h3><p>{E(flow.RULE)}</p>'
+           '<h3>法令について</h3><p>内装制限・保健所・消防などの法令に合うかは、この資料では判断していません。着工の前に確認が必要です。</p>'
            '<h3>パースと3Dの役割</h3><p>色や質感、光の雰囲気は<b>静止画パース</b>でご確認ください。<b>移動3D</b>は、広さ、通路、席の位置などの空間を確かめるためのもので、質感は静止画より簡略です。</p>')
     contact = '' if public else f'<p>{E(brand["名称"])}<br>{E(brand["連絡先"])}</p>'
     body = (cover + sec('IMAGE', '完成イメージ', hero) + sec('PLAN', '間取りと席数', plan) + sec('DAY &amp; NIGHT', '昼と夜', night)

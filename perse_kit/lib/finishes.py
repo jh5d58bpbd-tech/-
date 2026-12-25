@@ -1,5 +1,6 @@
 """仕上げ材ライブラリ（finishes/library.json ＋ finishes/images/）."""
 import json
+import re
 import unicodedata
 
 import cv2
@@ -41,6 +42,14 @@ class Library:
         self.generic = json.loads(g.read_text(encoding='utf-8')) if g.exists() else []
 
     def find(self, code, maker=None):
+        m = re.match(r'^(自-.+?)(濃|淡)([1-3])$', str(code))         # 自作の見本色だけ：同じ柄で1段ずつ濃く／淡く
+        if m:
+            base = self.find(m.group(1), maker)
+            if not base:
+                return None
+            n = int(m.group(3))
+            rgb = [round(c * 0.62 ** n) if m.group(2) == '濃' else min(248, round(c * 1.32 ** n + 8 * n)) for c in base['色RGB']]
+            return {**base, '品番': str(code), '色RGB': rgb, 'シリーズ': f"{base['シリーズ']}（{n}段{'濃い' if m.group(2) == '濃' else '淡い'}色）"}
         for f in self.items + self.generic:
             if norm(f['品番']) == norm(code) and (maker is None or norm(f['メーカー']) == norm(maker)):
                 return f

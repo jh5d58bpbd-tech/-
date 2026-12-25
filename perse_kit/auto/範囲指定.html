@@ -17,7 +17,10 @@ input[type=number],input[type=text]{width:7em;font-size:16px;padding:8px;border-
 <span id="size" hidden>床の実寸 幅<input id="fw" type="number" value="1800">mm　奥行<input id="fd" type="number" value="2000">mm</span></div>
 <div id="msg">写真を選んでください。写真はこの端末の中だけで扱い、どこにも送りません。</div>
 <div id="wrap"><canvas id="cv"></canvas></div>
-<div class="bar"><button id="save">③ 設定を保存</button><button id="copy">文字でコピー</button></div>
+<div class="bar" id="see"><button id="go">③ 差し替えた結果を見る</button></div>
+<div id="res" hidden><div class="bar" id="plans"></div><div style="max-width:1100px;margin:0 auto"><canvas id="out2"></canvas></div>
+<div class="bar"><button id="dl">この画像を保存</button><span style="color:#b9ae9e;font-size:13px">柄は見本です（品番は未定）。差し替え1案 3,980円／4案 12,000円。修正は2回まで込み、3回目から2,000円（税込・税別は未定）</span></div></div>
+<div class="bar"><button id="save">設定を保存（任意）</button><button id="copy">文字でコピー</button></div>
 <div class="bar"><textarea id="out" readonly placeholder="保存すると、ここに設定が出ます"></textarea></div>
 <script>
 const LAYERS = [['床','#e0483c'],['壁（左）','#3fb25a'],['壁（奥）','#c253c9'],['壁（右）','#e8902a'],['除外（家具など）','#222'],['床の四隅','#3aa0ff']];
@@ -82,5 +85,85 @@ function emit(then) { try { const s = JSON.stringify(build(), null, 1); $('out')
 $('save').onclick = () => emit(s => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], {type:'application/json'})); a.download = '写真_' + ($('name').value || '差し替え') + '.json'; a.click(); $('msg').textContent = '保存しました。写真と同じ場所に置いて photo.py を実行します。'; });
 $('copy').onclick = () => emit(s => { $('out').select(); (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => $('msg').textContent = 'コピーしました').catch(() => { document.execCommand('copy'); $('msg').textContent = 'コピーしました'; }); });
 select(0);
+// ---- その場の合成（photo.py と同じ考え方：範囲の明るさ・影を残して、色と柄だけ替える）
+const COLORS = {'1':[[150,147,142],[214,207,197]], '2':[[228,222,212],[238,234,226]], '3':[[140,138,134],[236,234,230]], '4':[[190,150,108],[240,234,222]]};
+const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+const enc = v => v <= 0.0031308 ? v * 12.92 * 255 : (1.055 * Math.pow(Math.min(v, 1), 1 / 2.4) - 0.055) * 255;
+const hash = (i, j) => { const x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); };
+const vnoise = (x, y, c) => { x /= c; y /= c; const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+  return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b; };
+function homography(src, dst) {                        // src（写真の点）→ dst（床の mm）
+  const A = [];
+  src.forEach(([x, y], k) => { const [u, v] = dst[k]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]); });
+  for (let c = 0; c < 8; c++) { let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]];
+    if (Math.abs(A[c][c]) < 1e-9) throw '床の四隅が一直線になっています。打ち直してください';
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 9; k++) A[r][k] -= f * A[c][k]; } }
+  return A.map((r, i) => r[8] / r[i]);
+}
+function boxBlur(a, w, h, r) {
+  const t = new Float32Array(w * h), o = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x <= r; x++) s += a[y * w + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) { t[y * w + x] = s; s += a[y * w + Math.min(w - 1, x + r + 1)] - a[y * w + Math.max(0, x - r)]; } }
+  for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += t[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) { o[y * w + x] = s / ((2 * r + 1) * (2 * r + 1)); s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
+  return o;
+}
+function soft(L, m, w, h, sigma) {                     // 範囲の中だけで明るさをぼかす
+  const r = Math.max(1, Math.round(sigma));
+  let a = new Float32Array(w * h), b = Float32Array.from(m);
+  for (let i = 0; i < w * h; i++) a[i] = L[i] * m[i];
+  for (let k = 0; k < 3; k++) { a = boxBlur(a, w, h, r); b = boxBlur(b, w, h, r); }
+  return a.map((v, i) => v / Math.max(b[i], 1e-4));
+}
+let cache = null;
+function prepare() {
+  const k = Math.min(1, 1400 / cv.width), w = Math.round(cv.width * k), h = Math.round(cv.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', {willReadFrequently:true});
+  x.drawImage(img, 0, 0, w, h); const src = x.getImageData(0, 0, w, h);
+  const mask = polys => { x.clearRect(0, 0, w, h); x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+    const fill = (list, col) => { x.fillStyle = col; list.forEach(p => { x.beginPath(); p.forEach((q, i) => i ? x.lineTo(q[0] * k, q[1] * k) : x.moveTo(q[0] * k, q[1] * k)); x.closePath(); x.fill(); }); };
+    fill(polys, '#fff'); fill(data[4], '#000'); const d = x.getImageData(0, 0, w, h).data; const m = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) m[i] = d[i * 4] > 127 ? 1 : 0; return m; };
+  const L = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) L[i] = 0.2126 * lin(src.data[i * 4]) + 0.7152 * lin(src.data[i * 4 + 1]) + 0.0722 * lin(src.data[i * 4 + 2]);
+  const floor = mask(data[0]), walls = [1, 2, 3].map(i => mask(data[i])).filter(m => m.some(v => v));
+  const s = w / 1600, b14 = soft(L, floor, w, h, 14 * s), b3 = soft(L, floor, w, h, 3 * s);
+  const fl = Float32Array.from(floor, (v, i) => v ? b14[i] / 0.62 * (1 + 0.25 * (b3[i] / Math.max(b14[i], 1e-4) - 1)) : 0);
+  const wl = walls.map(m => { const b = soft(L, m, w, h, 5 * s); return Float32Array.from(b, (v, i) => (v + 0.25 * (L[i] - v)) / 0.74); });
+  const j = build(), H = homography(j.床.遠近.写真の点.map(([px, py]) => [px * k, py * k]), j.床.遠近.実寸mm);
+  return {w, h, src, floor, fl, walls, wl, H, k};
+}
+function tone(kind, X, Y) {                            // 床の 1点（mm）の明るさの倍率と、色の置き換え
+  if (kind === '大判') { const v = Math.min(((X % 450) + 450) % 450, 450 - ((X % 450) + 450) % 450, ((Y % 450) + 450) % 450, 450 - ((Y % 450) + 450) % 450); return (0.95 + 0.1 * vnoise(X, Y, 160)) * (0.6 + 0.4 * Math.min(1, Math.max(0, (v - 1) / 6))); }
+  if (kind === 'モルタル') return 0.82 + 0.26 * (0.65 * vnoise(X, Y, 600) + 0.35 * vnoise(X, Y, 150)) + 0.08 * vnoise(X, Y, 32);
+  if (kind === 'オーク') { const col = Math.floor(X / 150), y = Y + hash(col, 7) * 1200, row = Math.floor(y / 1200), gap = Math.min(((X % 150) + 150) % 150, 150 - ((X % 150) + 150) % 150, ((y % 1200) + 1200) % 1200, 1200 - ((y % 1200) + 1200) % 1200);
+    return (0.84 + 0.3 * hash(col, row)) * (0.86 + 0.25 * vnoise(X * 8, Y, 96)) * (0.65 + 0.35 * Math.min(1, Math.max(0, (gap - 0.5) / 5))); }
+  return 0.95 + 0.1 * vnoise(X, Y, 160);
+}
+const CHIPS = [[170,166,160],[200,192,180],[112,108,104],[250,248,244],[176,128,104]].map(c => c.map(lin));
+function compose(n) {
+  const {w, h, src, floor, fl, walls, wl, H} = cache, out = new ImageData(new Uint8ClampedArray(src.data), w, h), d = out.data;
+  const kind = {'1':'大判', '2':'テラゾー', '3':'モルタル', '4':'オーク'}[n], fc = COLORS[n][0].map(lin), wc = COLORS[n][1].map(lin);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; let col = null;
+    if (floor[i]) {
+      const z = H[6] * x + H[7] * y + 1, X = (H[0] * x + H[1] * y + H[2]) / z, Y = (H[3] * x + H[4] * y + H[5]) / z;
+      let base = fc, t = tone(kind, X, Y);
+      if (kind === 'テラゾー') { const c = 26, ci = Math.floor(X / c), cj = Math.floor(Y / c), r = hash(ci, cj);
+        if (r > 0.55 && Math.hypot(X - (ci + hash(cj, ci)) * c, Y - (cj + hash(ci + 9, cj)) * c) < 3 + 9 * hash(cj, ci + 3)) { base = CHIPS[Math.floor(hash(ci + 5, cj + 5) * 5)]; t = 1; } }
+      col = base.map(v => v * t * fl[i]);
+    } else for (let k = 0; k < walls.length; k++) if (walls[k][i]) { const t = (0.96 + 0.06 * vnoise(x, y, 220)) * wl[k][i]; col = wc.map(v => v * t); break; }
+    if (col) { d[i * 4] = enc(col[0]); d[i * 4 + 1] = enc(col[1]); d[i * 4 + 2] = enc(col[2]); }
+  }
+  return out;
+}
+const out2 = $('out2');
+function show(n) {
+  out2.width = cache.w; out2.height = cache.h; out2.getContext('2d').putImageData(n === '0' ? cache.src : compose(n), 0, 0);
+  [...$('plans').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n));
+}
+$('plans').innerHTML = [['0','元の写真'],['1','案1 グレー大判'],['2','案2 テラゾー'],['3','案3 モルタル'],['4','案4 オーク']].map(([n, t]) => `<button data-n="${n}">${t}</button>`).join('');
+$('plans').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.n); };
+$('go').onclick = () => { try { build(); $('msg').textContent = '作っています…'; setTimeout(() => { try { cache = prepare(); $('res').hidden = false; show('1'); $('msg').textContent = '下に結果を出しました。案を切り替えて比べられます。'; $('res').scrollIntoView(); } catch (e) { $('msg').textContent = String(e); } }, 30); } catch (e) { $('msg').textContent = String(e); $('msg').scrollIntoView({block:'center'}); } };
+$('dl').onclick = () => out2.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = ($('name').value || '差し替え') + '.jpg'; a.click(); }, 'image/jpeg', 0.92);
 </script>
 </html>

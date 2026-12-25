@@ -5,6 +5,13 @@
     python3 anken.py check cases/案件名     表の間違い、足りない資料、仮定を 受付まとめ.md に出す
     python3 anken.py all cases/案件名       静止画 → 図面 → 3D → 提案書 → 点検（--draft で粗く早く）
     python3 anken.py stills|zumen|walk|teian|kensa cases/案件名      1段階だけ
+
+平日の夜の流れ（依頼の流れ.md）
+    python3 anken.py shitagaki cases/案件名 下書き.json   図面を読んだ下書きから 表.xlsx と 寸法確認.html を作る
+    python3 anken.py kotae cases/案件名 回答.txt          寸法確認の回答を表に入れる
+    python3 anken.py draft|ok|honban cases/案件名         粗い画で確認 → OK → 本番
+    python3 anken.py shusei cases/案件名 "床をもっと暗く"   直した面だけ描き直す（3回目からは --有料OK）
+    python3 anken.py nouhin cases/案件名                 お客様用と公開用に分けて納品
 出力は out/案件名/。作業時間は out/案件名/作業時間.json。
 """
 import json
@@ -154,6 +161,19 @@ def kensa(case_dir, draft):
 
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
+    if a[:1] and a[0] in ('shitagaki', 'kotae', 'draft', 'ok', 'honban', 'shusei', 'nouhin'):
+        import flow
+        need = {'shitagaki': 3, 'kotae': 3}.get(a[0], 2)
+        if a[0] == 'shusei' and len(a) == 2 and any(x.startswith('--記録=') for x in sys.argv):
+            a.append('')
+        elif a[0] == 'shusei':
+            need = 3
+        if len(a) != need:
+            sys.exit(__doc__)
+        if a[0] in ('shitagaki', 'kotae'):
+            import yomitori
+            return getattr(yomitori, a[0])(a[1], a[2])
+        return getattr(flow, a[0])(*a[1:])
     if len(a) != 2 or a[0] not in ('new', 'check', 'all', 'stills', 'zumen', 'walk', 'teian', 'kensa'):
         sys.exit(__doc__)
     cmd, target = a

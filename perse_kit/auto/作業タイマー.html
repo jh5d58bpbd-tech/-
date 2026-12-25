@@ -1,0 +1,32 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>作業タイマー（人の時間）</title>
+<style>body{margin:auto;max-width:520px;padding:14px;background:#1b1815;color:#f1ebe1;font:16px/1.7 sans-serif}button,select,input{font-size:17px;padding:12px;border-radius:12px;border:1px solid #5a5046;background:#2c2721;color:#f1ebe1}
+.k{display:grid;grid-template-columns:1fr 1fr;gap:8px}.k button[aria-pressed=true]{background:#c8955a;color:#1b1815;font-weight:bold}#now{font-size:40px;text-align:center;margin:8px 0}
+table{width:100%;border-collapse:collapse}td{border-bottom:1px solid #3a332b;padding:6px 0}td+td{text-align:right}textarea{width:100%;height:90px;background:#111;color:#cfc6b8}</style>
+<h2>人の作業時間を測る</h2>
+<p>案件の呼び名 <input id="job" value="案件1" size="8">　商品 <select id="price"><option value="9800">1面 9,800円</option><option value="12800">1面＋昼夜 12,800円</option><option value="32000">4面 32,000円</option><option value="44000">4面＋昼夜 44,000円</option><option value="3980">差し替え1案 3,980円</option><option value="12000">差し替え4案 12,000円</option></select></p>
+<p>始める時にボタンを押し、終わったらもう一度押します（機械が描いている待ち時間は測らない）。</p>
+<div class="k" id="k"></div><div id="now">0:00</div><table id="t"></table>
+<button id="copy">記録をコピー</button> <button id="reset">この案件を消す</button><textarea id="o" readonly></textarea>
+<script>
+const KINDS = ['受付・資料確認', '表・寸法確認', '画の確認', 'お客様とのやり取り', '修正の指示', '納品'];
+const $ = id => document.getElementById(id); let st = {}; try { st = JSON.parse(localStorage.getItem('timer') || '{}'); } catch (e) {}
+const job = () => st[$('job').value] || (st[$('job').value] = {log:[], run:null, price:+$('price').value});
+const save = () => { try { localStorage.setItem('timer', JSON.stringify(st)); } catch (e) {} };
+const hm = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function view() {
+  const j = job(), sum = {}; j.log.forEach(([k, a, b]) => sum[k] = (sum[k] || 0) + (b - a) / 1000);
+  if (j.run) sum[j.run[0]] = (sum[j.run[0]] || 0) + (Date.now() - j.run[1]) / 1000;
+  const total = Object.values(sum).reduce((a, b) => a + b, 0), price = +$('price').value;
+  $('now').textContent = j.run ? hm((Date.now() - j.run[1]) / 1000) : '停止中';
+  $('t').innerHTML = KINDS.map(k => `<tr><td>${k}</td><td>${hm(sum[k] || 0)}</td></tr>`).join('') + `<tr><td><b>合計</b></td><td><b>${hm(total)}</b></td></tr><tr><td>時給に直すと（経費・税を引く前）</td><td>${total >= 600 ? Math.round(price / (total / 3600)).toLocaleString() + '円' : '10分以上たつと出ます'}</td></tr>`;
+  [...$('k').children].forEach(b => b.setAttribute('aria-pressed', !!j.run && j.run[0] === b.textContent));
+}
+$('k').innerHTML = KINDS.map(k => `<button>${k}</button>`).join('');
+$('k').onclick = e => { const b = e.target.closest('button'); if (!b) return; const j = job(), was = j.run && j.run[0]; if (j.run) j.log.push([j.run[0], j.run[1], Date.now()]); j.run = was === b.textContent ? null : [b.textContent, Date.now()]; save(); view(); };
+$('price').onchange = () => { job().price = +$('price').value; save(); view(); };
+$('job').onchange = () => { $('price').value = job().price; view(); };
+$('copy').onclick = () => { const j = job(); const rows = j.log.map(([k, a, b]) => `${new Date(a).toLocaleString('ja-JP')},${k},${Math.round((b - a) / 1000)}秒`); $('o').value = `案件:${$('job').value} 料金:${$('price').value}\n` + rows.join('\n'); $('o').select(); document.execCommand('copy'); };
+$('reset').onclick = () => { if (confirm('この案件の記録を消します')) { delete st[$('job').value]; save(); view(); } };
+$('price').value = job().price; view(); setInterval(view, 1000);
+</script></html>
