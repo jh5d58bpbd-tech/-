@@ -20,7 +20,7 @@ export class Hud {
   goal(t: string, s: string) { const k = t + s; if (k === this.last) return; this.last = k; $('#goal b').textContent = t; $('#goal span').textContent = s; const g = $('#goal'); g.classList.remove('new'); void g.offsetWidth; g.classList.add('new') }
   note(t: string, ms = 900) { const n = $('#note'); n.textContent = t; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(this.noteT); this.noteT = window.setTimeout(() => n.classList.remove('on'), ms) }
   tip(t: string) { const e = $('#tip'); if (e.textContent !== t) e.textContent = t; e.classList.toggle('on', !!t) }
-  shout(a: string, b: string) { const e = $('#shout'); e.innerHTML = `<b>${a}</b><i>${b}</i>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on') }
+  shout(a: string, b: string) { $('#area').classList.remove('on'); const e = $('#shout'); e.innerHTML = `<b>${a}</b><i>${b}</i>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on') }
   area(n: string, r: string) { const e = $('#area'); e.innerHTML = `<b>${n}</b><i>${r}</i>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on') }
   result(time: number, hurt: number) { const m = Math.floor(time / 60), s = Math.floor(time % 60); $('#rTime').textContent = `${m}分${String(s).padStart(2, '0')}秒`; $('#rHurt').textContent = hurt ? `${hurt}` : 'なし'; $('#rRank').textContent = hurt < 30 ? '神' : hurt < 90 ? '雅' : '舞' }
 }
