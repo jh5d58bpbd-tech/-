@@ -930,6 +930,38 @@ details.fold[open]>summary{margin-bottom:10px;border-color:var(--ink)}
 .qnone .koi{height:80px;margin:4px auto 4px;display:block}
 .qnone{text-align:center}
 .inv-demo{margin:0 0 6px;padding:4px 8px;border:1.5px solid #c0392b;border-radius:6px;color:#c0392b;font-weight:800;font-size:.95em;text-align:center}
+/* v26：人に教える（QRコード）・感想・版の表示・現場メモを片手で */
+.qrfull{position:fixed;inset:0;z-index:40;background:#fff;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+.qr-in{max-width:460px;margin:0 auto;text-align:center}
+.qr-t{font-size:26px;font-weight:900;margin:4px 0 2px;letter-spacing:.04em}
+.qr-s{font-size:16px;font-weight:700;margin:0 0 10px;color:var(--ink)}
+.qrbox{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:8px;width:min(84vw,360px);margin:0 auto}
+.qrbox svg{display:block;width:100%;height:auto}
+.qr-url{font-size:15px;font-weight:700;overflow-wrap:anywhere;margin:10px 0 4px}
+.qr-pts{text-align:left;margin:14px 0 6px;padding:0;list-style:none;display:grid;gap:8px}
+.qr-pts li{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.5;font-weight:600}
+.qr-ask{text-align:left;background:var(--soft);border:2px solid var(--accent);border-radius:14px;padding:12px;margin:8px 0}
+.qr-in .btn{margin-top:10px}
+.fb-c{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fb-c button{min-height:48px;border-radius:12px;border:2px solid var(--line2,#d2d2d2);background:#fff;font:inherit;font-size:14px;font-weight:800;color:var(--ink);padding:2px;white-space:nowrap}
+.fb-c button[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);color:var(--accent-dk)}
+#v-set textarea{width:100%;min-height:64px;font:inherit;font-size:16px;border:2px solid var(--line2,#d2d2d2);border-radius:12px;padding:10px;resize:vertical}
+.verbox{margin:22px 4px 8px;text-align:center;color:var(--sub);font-size:14px}
+.verbox b{color:var(--ink);font-size:16px}
+.verbox details{text-align:left;margin-top:8px;background:#fff;border-radius:14px;padding:4px 12px}
+.verbox summary{font-weight:800;color:var(--ink);cursor:pointer;display:flex;align-items:center}
+.verbox ul{margin:6px 0 10px;padding-left:18px;font-size:14px;line-height:1.6;color:var(--ink)}
+.verbox li{margin-bottom:6px}
+#memoBody .btn,#memoBody .btn.small{min-height:56px;font-size:16px}
+#memoBody .ptags .chip{min-height:52px;font-size:15px}
+#memoBody .vrow2 .btn{min-height:52px;padding:0 16px}
+#memoBody .vrow2 .x{min-width:52px;min-height:52px}
+.macts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.macts .btn{margin:0;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:0 6px;white-space:nowrap}
+.macts .btn.wide{grid-column:1/-1}
+#memoSheet .mbox{padding-bottom:0}
+#memoClose{position:sticky;bottom:0;margin:12px -2px 0;min-height:56px;font-size:17px;background:#fff;box-shadow:0 -10px 14px #fff}
+.cd.late .r{font-weight:900}
 </style>
 </head>
 <body>
@@ -1209,6 +1241,12 @@ details.fold[open]>summary{margin-bottom:10px;border-color:var(--ink)}
 
 <!-- 設定 -->
 <section id="v-set">
+  <h2>人に教える</h2>
+  <div class="card">
+    <button class="btn" id="qrBtn" type="button">QRコードを出す</button>
+    <p class="note" style="margin:8px 0 0">相手のスマホのカメラでかざすと、このアプリのページが開きます。相手の記録は相手のスマホの中だけで、こちらには見えません。</p>
+  </div>
+
   <h2>文字の大きさ</h2>
   <div class="card">
     <div class="seg who" id="fsSeg" style="margin:0"><button id="fsN" data-fs="n" type="button">標準</button><button id="fsL" data-fs="l" type="button">大きめ</button></div>
@@ -1331,6 +1369,20 @@ details.fold[open]>summary{margin-bottom:10px;border-color:var(--ink)}
     <p class="note" id="offChk"></p>
     <p class="note" id="phUse"></p>
   </div>
+  <details class="more setmore" id="fbBox"><summary>感想を書いて送る（4つ・1分）<small class="fsum" id="fbS"></small></summary>
+  <div class="card">
+    <p class="note" style="margin-top:0">「使いやすいか」ではなく、<b>止まったところ</b>を教えてください。分かるところだけで大丈夫です。書いたものはこのスマホの中に残り、「コピーする」で LINE に貼って送れます。</p>
+    <label for="fb1">1. 最初に迷ったところ（どの画面で、何をしようとして）</label><textarea id="fb1" rows="2" data-fb="a1"></textarea>
+    <label for="fb2">2. 記録で面倒だったところ</label><textarea id="fb2" rows="2" data-fb="a2"></textarea>
+    <label for="fb3">3. 請求書で不安だったところ（金額・宛名・送り方など）</label><textarea id="fb3" rows="2" data-fb="a3"></textarea>
+    <label id="fbCL">4. このまま続けられそうですか</label>
+    <div class="fb-c" id="fbCont" role="group" aria-labelledby="fbCL"><button type="button" data-fc="yes">続けられそう</button><button type="button" data-fc="maybe">分からない</button><button type="button" data-fc="no">むずかしい</button></div>
+    <label for="fb4">そう思った理由（ひとことで）</label><textarea id="fb4" rows="2" data-fb="a4"></textarea>
+    <label for="fb5">ほかに、ひとこと <i class="op">任意</i></label><textarea id="fb5" rows="2" data-fb="a5"></textarea>
+    <button class="btn" id="fbCopy" type="button">感想をコピーする（LINE に貼って送る）</button>
+    <p class="note" id="fbNote" style="margin:6px 0 0"></p>
+  </div>
+  </details>
   <details class="more setmore" id="phChk"><summary>本物のスマホでの確認（8つ・5分）<small class="fsum" id="phcS"></small></summary>
   <div class="card">
     <p class="note" style="margin-top:0">パソコンのテストでは確かめられないことです。1つずつ試して「できた／できなかった／分からない」を押してください。結果はこのスマホの中にだけ残ります。<b>できなかったものは、その画面のスクリーンショットといっしょに、作った人に知らせてください。</b></p>
@@ -1368,6 +1420,10 @@ details.fold[open]>summary{margin-bottom:10px;border-color:var(--ink)}
     <button class="btn ghost" id="resetBtn" style="color:var(--warn)">すべてのデータを消す</button>
   </div>
   </details>
+  <div class="verbox" id="verBox"><p style="margin:0">出面と請求　<b id="verTxt">v26</b>（2026年12月25日）</p>
+    <p class="note" style="margin:2px 0 0">困ったときに知らせるのは、この版の数字です。</p>
+    <details id="verHist"><summary>更新のきろく</summary><ul id="verList"></ul></details>
+  </div>
 </section>
 </main>
 
@@ -1437,6 +1493,26 @@ details.fold[open]>summary{margin-bottom:10px;border-color:var(--ink)}
 </div></div>
 <datalist id="unitList"><option value="式"><option value="人工"><option value="日"><option value="m"><option value="㎡"><option value="枚"><option value="本"><option value="箇所"><option value="時間"><option value="台"></datalist>
 <div class="modal" id="pieSheet" hidden><div class="mbox" id="pieBox" role="dialog" aria-modal="true" aria-label="現場の円グラフ" tabindex="-1"><div id="pieBody"></div><button class="btn ghost" id="pieClose">閉じる</button></div></div>
+<div class="qrfull" id="qrSheet" hidden role="dialog" aria-modal="true" aria-labelledby="qrT"><div class="qr-in">
+  <p class="qr-t" id="qrT">出面と請求</p>
+  <p class="qr-s">スマホのカメラをかざすと開きます</p>
+  <div class="qrbox" id="qrBox"></div>
+  <p class="qr-url" id="qrUrl"></p>
+  <div class="qr-ask" id="qrAsk" hidden>
+    <p class="note" id="qrAskN" style="margin:0 0 6px">このページのURLからはQRコードを作れません。公開したURL（https://〇〇.netlify.app/）を入れてください。</p>
+    <label for="qrIn" style="margin-top:0">公開したURL</label><input id="qrIn" type="url" inputmode="url" autocomplete="off" placeholder="https://〇〇.netlify.app/">
+    <button class="btn" id="qrMk" type="button">このURLでQRコードを作る</button>
+  </div>
+  <ul class="qr-pts">
+    <li>出面を1〜2タップで記録。締めたら請求書ができて、PDFで LINE・メールに送れます</li>
+    <li>データはこのスマホの中だけ。ログインなし・どこにも送りません</li>
+    <li>最初は「お試しデータで見てみる」で触れます</li>
+  </ul>
+  <button class="btn ghost" id="qrCopy" type="button">URLをコピーする（LINE で送る用）</button>
+  <button class="btn ghost" id="qrPdf" type="button">1枚案内をPDFにする（印刷・LINE 用）</button>
+  <button class="link" id="qrEdit" type="button">URLを入れ直す</button>
+  <button class="btn" id="qrClose" type="button">閉じる</button>
+</div></div>
 <div class="modal" id="memoSheet" hidden><div class="mbox"><div id="memoBody"></div><button class="btn ghost" id="memoClose">閉じる</button></div></div>
 <div class="modal viewer" id="phView" hidden><div class="vbox"><img id="phImg" alt="写真"><p id="phCap"></p><div class="vrow"><button class="btn ghost" id="phRe">差し替える</button><button class="btn ghost" id="phDel" style="color:var(--warn)">写真を消す</button></div><button class="btn" id="phClose" style="margin:0">閉じる</button></div></div>
 <input type="file" id="phFile" accept="image/*" style="display:none">
@@ -1535,6 +1611,11 @@ function fix(d){var leg=!(d&&d.v23),o=Object.assign(blank(),d);["clients","sites
   o.demo=o.demo===1?1:0;o.demoMix=o.demo&&o.demoMix===1?1:0;
   o.wpays.forEach(function(p){if(!p.id)p.id=uid();if(["振込","現金","その他"].indexOf(p.how)<0)p.how="";});
   if(!Array.isArray(o.hist))o.hist=[];o.hist=o.hist.filter(function(h){return h&&typeof h.m==="string";}).slice(-300);
+  /* v26：感想の下書き・人に教えるURL */
+  var fb={};if(o.fb&&typeof o.fb==="object"&&!Array.isArray(o.fb))["a1","a2","a3","a4","a5"].forEach(function(k){if(typeof o.fb[k]==="string"&&o.fb[k])fb[k]=o.fb[k].slice(0,2000);});
+  if(o.fb&&["yes","maybe","no"].indexOf(o.fb.cont)>=0)fb.cont=o.fb.cont;o.fb=fb;
+  if(typeof o.fbAt!=="string")delete o.fbAt;
+  if(typeof o.myUrl!=="string"||!/^https?:\/\/[^\s\/]+\.[^\s]+$/.test(o.myUrl)||o.myUrl.length>300)delete o.myUrl;
   /* 文字の大きさ（v18）：前のデータは「大きめ」で始める */
   if(o.fs!=="n")o.fs="l";
   return o;}
@@ -1830,6 +1911,9 @@ function nextClose(close){var t=parse(today()),y=t.getFullYear(),m=t.getMonth(),
 function cdRows(){var out=[];
   /* 入金予定日の前日・当日（すぎた分は上の「入金予定日を過ぎた請求書」に出る） */
   unpaidInv().forEach(function(i){if(!i.due)return;var n=dLeft(i.due);if(n===0||n===1)out.push({p:n?5:3,k:n?"明日が入金予定日":"今日が入金予定日",w:invWho(i)+"　"+yen(invRest(i)),n:n,go:"inv",id:i.id});});
+  /* v26：入金予定日をすぎた請求書（いちばん遅れているもの。2件以上なら件数も） */
+  var lt=unpaidInv().filter(function(i){return i.due&&dLeft(i.due)<0;}).sort(function(a,b){return a.due<b.due?-1:1;});
+  if(lt.length){var l0=lt[0];out.push({p:1,k:"入金予定日をすぎています"+(lt.length>1?"（ほか"+(lt.length-1)+"件）":""),w:invWho(l0)+"　"+yen(invRest(l0)),n:dLeft(l0.due),go:"late",id:l0.id});}
   /* 外注の支払日：まだ払っていない締めで一番近い支払日 */
   if(hasW()){var wb=null;wGroups().forEach(function(x){if(wPaid(x.workerId,x.key))return;var dd=dueDate(x.key,S.wpay);if(!wb||dd<wb.dd)wb={dd:dd,key:x.key};});
     if(wb){var amt=wGroups().filter(function(x){return x.key===wb.key&&!wPaid(x.workerId,x.key);}).reduce(function(t,x){return t+wPayAmt(x.rs);},0),wn=dLeft(wb.dd);
@@ -1837,7 +1921,7 @@ function cdRows(){var out=[];
   /* 請求書を出す期限：まだ請求済みにしていない締め（終わった締め・今の締め）で一番近いもの */
   var best=null;allPeriods().forEach(function(p){var st=status(p.clientId,p.key)[0];if(st!=="todo"&&st!=="run")return;var c=client(p.clientId),dl=addDays(periodRange(p.key,c.close).to,S.issueDays);
     if(!best||dl<best.dl)best={dl:dl,p:p,c:c};});
-  if(best){var bn=dLeft(best.dl);out.push({p:bn<0?2:bn<=1?4:9,k:bn<0?"請求書を出す期限をすぎています":"請求書を出す期限",w:jp(best.dl)+"　"+best.c.name+"（"+(+best.p.key.slice(5,7))+"月締め）",n:bn,go:"issue",id:best.p.clientId+"|"+best.p.key});}
+  if(best){var bn=dLeft(best.dl);out.push({p:bn<0?2:bn<=1?4:9,k:bn<0?"請求書を出す期限をすぎています":bn===0?"今日が請求書を出す期限":bn===1?"明日が請求書を出す期限":"請求書を出す期限",w:jp(best.dl)+"　"+best.c.name+"（"+(+best.p.key.slice(5,7))+"月締め）",n:bn,go:"issue",id:best.p.clientId+"|"+best.p.key});}
   /* 締め日：元請ごとに次の締め日。一番近い日（同じ日の元請はまとめる） */
   var by={};S.clients.forEach(function(c){var d=nextClose(c.close);(by[d]=by[d]||[]).push(c);});
   Object.keys(by).sort().slice(0,1).forEach(function(d){var n=dLeft(d);out.push({p:n===0?6:n===1?7:10,k:n===0?"今日は締め日":n===1?"明日は締め日":"締め日",w:jp(d)+"　"+by[d].map(function(c){return c.name;}).join("・"),n:n,go:"close",id:by[d][0].id});});
@@ -1959,6 +2043,7 @@ function qkRec(over){if(!qk)return;var s=site(qk.site),date=today(),c=client(s.c
 $("hmUnpaid").onclick=goSumList;$("hmLate").onclick=goSumList;
 $("hmCd").addEventListener("click",function(e){var b=e.target.closest("[data-cd]");if(!b)return;var g=b.dataset.cd,id=b.dataset.id;
   if(g==="more"){hmAll=!hmAll;renderHome();return;}
+  if(g==="late"){goSumList(true);return;}
   if(g==="inv"){var iv=S.invoices.find(function(x){return x.id===id;});if(!iv)return;if(iv.kind==="free")openDoc(iv.id);else{invMode="per";invSel={clientId:iv.clientId,key:iv.key};show("inv");}return;}
   if(g==="wpay"){wpSel=id;wpUn=true;show("sum");foldTo("wpTitle");return;}
   if(g==="issue"){var p=id.split("|");invMode="per";invSel={clientId:p[0],key:p[1]};show("inv");return;}
@@ -2211,6 +2296,7 @@ function viewSite(s,i){var p=(s.photos||[])[i];if(!p)return;
     undoToast("写真を1枚消しました",function(){s.photos.splice(Math.min(at,s.photos.length),0,p);if(!$("memoSheet").hidden&&memoSid===s.id)showMemo(s);});}});}
 $("memoBody").addEventListener("click",function(e){var s=site(memoSid);if(!s)return;
   var pl=e.target.closest("[data-pl]");if(pl){pLabel=pl.dataset.pl;showMemo(s);return;}
+  var cp=e.target.closest("[data-cp]");if(cp){var ct=cp.dataset.cp==="addr"?s.addr:s.memo;copyTxt(ct||"",cp.dataset.cp==="addr"?"住所をコピーしました":"メモをコピーしました");return;}
   if(!Array.isArray(s.photos))s.photos=[];
   if(e.target.closest("[data-addsp]")){pickPhoto(true,function(ids){var lb=pLabel,d=today();if(!Array.isArray(s.photos))s.photos=[];ids.forEach(function(id){s.photos.push({id:id,label:lb,date:d});});save();
       if(!$("memoSheet").hidden&&memoSid===s.id)showMemo(s);if(curV==="set")renderSet();
@@ -2221,10 +2307,10 @@ $("memoBody").addEventListener("click",function(e){var s=site(memoSid);if(!s)ret
   voiceClick(e,s);});
 function showMemo(s){if(!s)return;memoSid=s.id;var c=client(s.clientId),h='<p>'+esc(s.name)+'</p><div class="note">'+esc(c?c.name:"")+'</div><dl class="memo">';
   var any=false;
-  if(s.addr){any=true;h+='<dt>住所</dt><dd>'+esc(s.addr)+'<br><a href="'+esc(mapUrl(s.addr))+'" target="_blank" rel="noopener" id="mapLink">地図で開く</a></dd>';}
+  if(s.addr){any=true;h+='<dt>住所</dt><dd>'+esc(s.addr)+'<div class="macts"><a class="btn ghost" href="'+esc(mapUrl(s.addr))+'" target="_blank" rel="noopener" id="mapLink">地図で開く</a><button class="btn ghost" type="button" data-cp="addr">住所をコピー</button></div></dd>';}
   if(s.person){any=true;h+='<dt>元請の担当者</dt><dd>'+esc(s.person)+'</dd>';}
-  if(s.tel){any=true;h+='<dt>担当者の電話</dt><dd><a href="tel:'+esc(s.tel.replace(/[^\d+]/g,""))+'" id="telLink">'+esc(s.tel)+'（タップで電話）</a></dd>';}
-  if(s.memo){any=true;h+='<dt>メモ</dt><dd>'+esc(s.memo)+'</dd>';}
+  if(s.tel){any=true;h+='<dt>担当者の電話</dt><dd><div class="macts"><a class="btn ghost wide" href="tel:'+esc(s.tel.replace(/[^\d+]/g,""))+'" id="telLink">電話する（'+esc(s.tel)+'）</a></div></dd>';}
+  if(s.memo){any=true;h+='<dt>メモ</dt><dd>'+esc(s.memo)+'<div class="macts"><button class="btn ghost wide" type="button" data-cp="memo">メモをコピー</button></div></dd>';}
   h+='</dl>';
   if(!any)h+='<p class="note">まだ現場メモがありません。「設定」の現場の「編集」から、住所・担当者・電話・メモを入れられます。</p>';
   h+=sitePhotosHtml(s)+voiceHtml(s);
@@ -2993,7 +3079,7 @@ $("invPeriod").addEventListener("change",function(){invSel.key=this.value;render
 
 /* ---------- 設定 ---------- */
 var CLOSE={31:"末日",15:"15日",20:"20日",25:"25日"}, PAY={m1end:"翌月末",m1d10:"翌月10日",m1d15:"翌月15日",m2end:"翌々月末"};
-function renderSet(){renderPhc();
+function renderSet(){renderPhc();renderFb();
   $("fsN").classList.toggle("on",S.fs==="n");$("fsL").classList.toggle("on",S.fs!=="n");
   $("fsN").setAttribute("aria-pressed",S.fs==="n");$("fsL").setAttribute("aria-pressed",S.fs!=="n");
   ["name","reg","addr","tel","bank"].forEach(function(k){$("me"+k[0].toUpperCase()+k.slice(1)).value=S.me[k]||"";});
@@ -3901,7 +3987,7 @@ function bkNeed(){if(!S.wiz||S.demo)return null;var n=recCount();if(n<3)return n
   var ago=-dLeft(S.bkAt),add=n-(+S.bkN||0);return (ago>=14&&add>0)||(ago>=7&&add>=30)||ago>=30?{first:false,ago:ago,add:add}:null;}
 function renderBkRem(){var el=$("bkRem");if(!el)return;var k=bkNeed();el.hidden=!k||curV!=="rec";
   var via=S.bkVia==="send"?"・自分あてに送った":S.bkVia==="save"?"・このスマホに保存":S.bkVia==="copy"?"・文字でコピー":"";
-  if($("bkLast"))$("bkLast").textContent=S.bkAt?(dLeft(S.bkAt)<0?(-dLeft(S.bkAt))+"日間バックアップしていません（前回："+jp(S.bkAt)+via+"）":"今日バックアップしました（"+jp(S.bkAt)+via+"）"):"バックアップは、まだ一度も取っていません";
+  if($("bkLast"))$("bkLast").textContent=S.bkAt?(dLeft(S.bkAt)<0?(-dLeft(S.bkAt))+"日間バックアップしていません（前回："+jp(S.bkAt)+via+"）":"今日バックアップしました（"+jp(S.bkAt)+via+"）")+"。次は "+jp(addDays(S.bkAt,30))+" ごろ（月に1回）":"バックアップは、まだ一度も取っていません";
   if(!k)return;if(!$("bkKoi").innerHTML)$("bkKoi").innerHTML=koiImg("worried","bk-koi");
   $("bkRemT").textContent=k.first?"バックアップを取りましょう":"バックアップを取り直しましょう";
   $("bkRemN").textContent=k.first?"記録はこのスマホの中だけにあります。なくしたり壊れたりすると戻せません。":
@@ -3970,14 +4056,161 @@ function renderPhc(){var el=$("phcList");if(!el)return;var r=S.phc||{};
   el.innerHTML=PHC.map(function(x,i){return '<div class="phc-i"><h3><span class="n">'+(i+1)+'</span>'+x[1]+'</h3><p class="note">'+x[2]+'</p><div class="phc-b" role="group" aria-label="'+x[1]+'の結果">'+
     ["ok","ng","un"].map(function(v){return '<button type="button" class="'+v+'" data-phc="'+x[0]+'" data-v="'+v+'" aria-pressed="'+(r[x[0]]===v)+'">'+PHV[v]+'</button>';}).join("")+'</div></div>';}).join("");
   var c={ok:0,ng:0,un:0};PHC.forEach(function(x){if(r[x[0]])c[r[x[0]]]++;});var rest=PHC.length-c.ok-c.ng-c.un;
-  $("phcSum").textContent="できた "+c.ok+"・できなかった "+c.ng+"・分からない "+c.un+"・まだ "+rest;
+  $("phcSum").textContent="できた "+c.ok+"・できなかった "+c.ng+"・分からない "+c.un+"・まだ "+rest+
+    (rest?"":c.ng||c.un?"。できなかった・分からないものを、作った人に知らせてください（下のボタンでコピー）":"。8つとも できました");
   $("phcS").textContent=rest===PHC.length?"":"できた "+c.ok+"／"+PHC.length+(c.ng?"・⚠ できなかった "+c.ng:"");}
 $("phcList").addEventListener("click",function(e){var b=e.target.closest("[data-phc]");if(!b)return;if(!S.phc||typeof S.phc!=="object")S.phc={};
   var k=b.dataset.phc,v=b.dataset.v;if(S.phc[k]===v)delete S.phc[k];else S.phc[k]=v;save();renderPhc();});
 function devName(){var u=navigator.userAgent||"",m;if((m=u.match(/iPhone OS (\d+)_(\d+)/)))return "iPhone（iOS "+m[1]+"."+m[2]+"）";if((m=u.match(/Android (\d+(\.\d+)?)/)))return "Android "+m[1];return "そのほか";}
-$("phcCopy").onclick=function(){var r=S.phc||{},t="出面と請求　スマホでの確認\n機種："+devName()+"\n"+(window.matchMedia&&matchMedia("(display-mode: standalone)").matches?"ホーム画面のアプリで確認\n":"ブラウザで確認\n")+
+$("phcCopy").onclick=function(){var r=S.phc||{},t="出面と請求　スマホでの確認（"+APPV+"）\n機種："+devName()+"\n"+(window.matchMedia&&matchMedia("(display-mode: standalone)").matches?"ホーム画面のアプリで確認\n":"ブラウザで確認\n")+
     PHC.map(function(x,i){return (i+1)+". "+x[1]+"："+(r[x[0]]?PHV[r[x[0]]]:"まだ");}).join("\n");
   try{navigator.clipboard.writeText(t).then(function(){toast("コピーしました。LINE に貼り付けて送れます");},function(){toast("自動でコピーできませんでした");});}catch(e){toast("自動でコピーできませんでした");}};
+/* QRコード（外のライブラリ・サーバーなし）。誤り訂正 M・バイトモード・型番 1〜20。返り値は true/false の2次元配列（[y][x]） */
+var qrMake=(function(){
+  var EXP=[],LOG=[],x=1,i;for(i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11D;}for(i=255;i<512;i++)EXP[i]=EXP[i-255];
+  function mul(a,b){return a&&b?EXP[LOG[a]+LOG[b]]:0;}
+  var ECC=[0,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26],NB=[0,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16];
+  function raw(v){var r=(16*v+128)*v+64;if(v>=2){var n=Math.floor(v/7)+2;r-=(25*n-10)*n-55;if(v>=7)r-=36;}return r;}
+  function dataCap(v){return Math.floor(raw(v)/8)-ECC[v]*NB[v];}
+  function rsDiv(d){var r=[],j,root=1;for(j=0;j<d-1;j++)r.push(0);r.push(1);
+    for(var k=0;k<d;k++){for(j=0;j<r.length;j++){r[j]=mul(r[j],root);if(j+1<r.length)r[j]^=r[j+1];}root=mul(root,2);}return r;}
+  function rsRem(data,dv){var r=dv.map(function(){return 0;});data.forEach(function(b){var f=b^r.shift();r.push(0);dv.forEach(function(c,j){r[j]^=mul(c,f);});});return r;}
+  function utf8(s){var o=[];s=unescape(encodeURIComponent(s));for(var j=0;j<s.length;j++)o.push(s.charCodeAt(j));return o;}
+  function alignPos(v,size){if(v===1)return [];var n=Math.floor(v/7)+2,step=Math.ceil((v*4+4)/(n*2-2))*2,r=[6];for(var p=size-7;r.length<n;p-=step)r.splice(1,0,p);return r;}
+  return function(text){
+    var bytes=utf8(text),v,cb;
+    for(v=1;v<=20;v++){cb=v<10?8:16;if(4+cb+bytes.length*8<=dataCap(v)*8)break;}
+    if(v>20)throw new Error("too long");
+    /* ビット列 */
+    var bits=[];function put(val,len){for(var j=len-1;j>=0;j--)bits.push((val>>>j)&1);}
+    put(4,4);put(bytes.length,cb);bytes.forEach(function(b){put(b,8);});
+    var capBits=dataCap(v)*8;put(0,Math.min(4,capBits-bits.length));put(0,(8-bits.length%8)%8);
+    for(var pad=0xEC;bits.length<capBits;pad^=0xEC^0x11)put(pad,8);
+    var data=[];for(i=0;i<bits.length;i+=8){var b=0;for(var j=0;j<8;j++)b=(b<<1)|bits[i+j];data.push(b);}
+    /* 誤り訂正をつけて、ブロックを交互に並べる */
+    var nb=NB[v],el=ECC[v],rc=Math.floor(raw(v)/8),ns=nb-rc%nb,sl=Math.floor(rc/nb),dv=rsDiv(el),blocks=[],k=0;
+    for(i=0;i<nb;i++){var dat=data.slice(k,k+sl-el+(i<ns?0:1));k+=dat.length;var ec=rsRem(dat,dv);if(i<ns)dat.push(0);blocks.push(dat.concat(ec));}
+    var cw=[];for(i=0;i<blocks[0].length;i++)blocks.forEach(function(bl,j){if(i!==sl-el||j>=ns)cw.push(bl[i]);});
+    /* 模様 */
+    var size=v*4+17,M=[],F=[];for(i=0;i<size;i++){M.push(new Array(size).fill(false));F.push(new Array(size).fill(false));}
+    function sf(x,y,d){M[y][x]=d;F[y][x]=true;}
+    for(i=0;i<size;i++){sf(6,i,i%2===0);sf(i,6,i%2===0);}
+    function finder(cx,cy){for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){var d=Math.max(Math.abs(dx),Math.abs(dy)),xx=cx+dx,yy=cy+dy;if(xx>=0&&xx<size&&yy>=0&&yy<size)sf(xx,yy,d!==2&&d!==4);}}
+    finder(3,3);finder(size-4,3);finder(3,size-4);
+    var ap=alignPos(v,size),na=ap.length;
+    for(i=0;i<na;i++)for(var j2=0;j2<na;j2++){if((i===0&&j2===0)||(i===0&&j2===na-1)||(i===na-1&&j2===0))continue;
+      for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)sf(ap[i]+dx,ap[j2]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);}
+    function fmt(mask){var d=(0<<3)|mask,r=d;for(var j=0;j<10;j++)r=(r<<1)^((r>>>9)*0x537);var b=((d<<10)|r)^0x5412;
+      function g(n){return ((b>>>n)&1)!==0;}
+      for(j=0;j<=5;j++)sf(8,j,g(j));sf(8,7,g(6));sf(8,8,g(7));sf(7,8,g(8));for(j=9;j<15;j++)sf(14-j,8,g(j));
+      for(j=0;j<8;j++)sf(size-1-j,8,g(j));for(j=8;j<15;j++)sf(8,size-15+j,g(j));sf(8,size-8,true);}
+    fmt(0);
+    if(v>=7){var r=v;for(i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);var vb=(v<<12)|r;
+      for(i=0;i<18;i++){var bt=((vb>>>i)&1)!==0,a=size-11+i%3,c=Math.floor(i/3);sf(a,c,bt);sf(c,a,bt);}}
+    /* データを置く */
+    var bi=0,tot=cw.length*8;
+    for(var right=size-1;right>=1;right-=2){if(right===6)right=5;
+      for(var vert=0;vert<size;vert++)for(var jj=0;jj<2;jj++){var xx=right-jj,up=((right+1)&2)===0,yy=up?size-1-vert:vert;
+        if(!F[yy][xx]&&bi<tot){M[yy][xx]=((cw[bi>>>3]>>>(7-(bi&7)))&1)!==0;bi++;}}}
+    /* 8つのマスクを試して、いちばん読みやすいものにする */
+    function mk(m,x,y){switch(m){case 0:return (x+y)%2===0;case 1:return y%2===0;case 2:return x%3===0;case 3:return (x+y)%3===0;
+      case 4:return (Math.floor(x/3)+Math.floor(y/2))%2===0;case 5:return x*y%2+x*y%3===0;case 6:return (x*y%2+x*y%3)%2===0;default:return ((x+y)%2+x*y%3)%2===0;}}
+    function apply(m){for(var y=0;y<size;y++)for(var x=0;x<size;x++)if(!F[y][x]&&mk(m,x,y))M[y][x]=!M[y][x];}
+    function score(){var s=0,x,y,run,dark=0;
+      function line(get){var p=0,run=1,prev=get(0);for(var t=1;t<size;t++){var c=get(t);if(c===prev){run++;if(run===5)p+=3;else if(run>5)p++;}else{run=1;prev=c;}}return p;}
+      for(y=0;y<size;y++){s+=line(function(t){return M[y][t];});s+=line(function(t){return M[t][y];});}
+      for(y=0;y<size-1;y++)for(x=0;x<size-1;x++){var c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])s+=3;}
+      var P1=[true,false,true,true,true,false,true,false,false,false,false],P2=P1.slice().reverse();
+      function at(arr,get,t){for(var q=0;q<11;q++)if(get(t+q)!==arr[q])return false;return true;}
+      for(y=0;y<size;y++)for(x=0;x+11<=size;x++){var gr=function(t){return M[y][t];},gc=function(t){return M[t][y];};
+        if(at(P1,gr,x)||at(P2,gr,x))s+=40;if(at(P1,gc,x)||at(P2,gc,x))s+=40;}
+      for(y=0;y<size;y++)for(x=0;x<size;x++)if(M[y][x])dark++;
+      s+=Math.floor(Math.abs(dark*20-size*size*10)/(size*size))*10;return s;}
+    var best=0,bs=1e9;
+    for(var m=0;m<8;m++){apply(m);fmt(m);var sc=score();if(sc<bs){bs=sc;best=m;}apply(m);}
+    apply(best);fmt(best);
+    return M;};
+})();
+/* SVG にする（まわりに4マスの余白） */
+function qrSvg(text,px){var M=qrMake(text),n=M.length,q=4,W=n+q*2,d="";
+  for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(M[y][x])d+="M"+(x+q)+" "+(y+q)+"h1v1h-1z";
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+W+'" width="'+(px||W*4)+'" height="'+(px||W*4)+'" shape-rendering="crispEdges" role="img" aria-label="QRコード"><rect width="'+W+'" height="'+W+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';}
+/* v26：版の数字と更新のきろく（sw.js の VERSION と同じにする） */
+var APPV="v26",VHIST=[
+  ["v26","12月25日","人に教えるQRコードと1枚案内のPDF・感想を書いて送る・版の表示・入金予定日をすぎたお知らせ・現場メモのボタンを大きく"],
+  ["v25","12月24日","お試しデータと自分のデータを分ける・バックアップを自分あてに送る・本物のスマホでの確認・最初の1週間のカレンダーの案内"],
+  ["v24","12月24日","お試しデータの入金の直し"],
+  ["v23","12月24日","同じ記録は記録する前に聞く・送る前の確認・請求済みの請求書は中身を固定・一部入金と値引き・操作の履歴・税理士さんに渡すデータ"],
+  ["v22まで","12月","出面・請求書・見積書・外注さんの支払い・経費とレシート写真・年間集計・電波なしで開く"]];
+$("verTxt").textContent=APPV;
+$("verList").innerHTML=VHIST.map(function(v){return '<li><b>'+v[0]+'</b>（'+v[1]+'）　'+esc(v[2])+'</li>';}).join("");
+/* v26：人に教える。今開いているURLからQRコードを作る（外のサーバーは使わない）。テスト用の画面などでは公開したURLを入れてもらう */
+function locUrl(){var l=location;if(!/^https?:$/.test(l.protocol))return "";var h=l.hostname;
+  if(!h||/^(localhost|127\.|\[?::1)/.test(h)||/claudeusercontent|claude\.ai|anthropic/.test(h))return "";
+  return l.origin+l.pathname.replace(/index\.html$/,"");}
+function shareUrl(){return S.myUrl||locUrl();}
+function okUrl(u){return /^https?:\/\/[^\s\/]+\.[^\s]+$/.test(u)&&u.length<=300;}
+function renderQr(ask){var u=shareUrl();ask=ask||!u;
+  $("qrAsk").hidden=!ask;$("qrIn").value=u||"";$("qrAskN").textContent=u?"渡すURLを入れ直せます。配ったあとはURLを変えないでください（変えると、相手の記録が見えなくなります）。":"このページのURLからはQRコードを作れません。公開したURL（https://〇〇.netlify.app/）を入れてください。";
+  $("qrBox").hidden=!u;$("qrBox").innerHTML=u?qrSvg(u):"";$("qrUrl").textContent=u||"";
+  $("qrCopy").hidden=$("qrPdf").hidden=$("qrEdit").hidden=!u;}
+$("qrBtn").onclick=function(){renderQr(false);$("qrSheet").hidden=false;$("qrSheet").scrollTop=0;};
+$("qrClose").onclick=function(){$("qrSheet").hidden=true;};
+$("qrEdit").onclick=function(){renderQr(true);$("qrIn").focus();};
+$("qrMk").onclick=function(){var u=$("qrIn").value.trim();if(u&&!/^https?:\/\//.test(u))u="https://"+u;
+  if(!okUrl(u)){toast("https:// から始まるURLを入れてください");return;}
+  if(u===locUrl())delete S.myUrl;else S.myUrl=u;save();renderQr(false);toast("QRコードを作りました");};
+$("qrCopy").onclick=function(){var u=shareUrl();if(u)copyTxt("出面と請求（スマホで出面と請求書）\n"+u+"\n最初は「お試しデータで見てみる」で触れます。データはそのスマホの中だけです。","URLをコピーしました。LINE に貼り付けて送れます");};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("qrSheet").hidden)$("qrSheet").hidden=true;});
+/* 1枚案内（A4）を絵で描いて PDF にする */
+function hoWrap(g,t,x,y,w,lh){var line="",out=[];for(var i=0;i<t.length;i++){var c=t[i];if(g.measureText(line+c).width>w&&line&&"。、）」』".indexOf(c)<0){out.push(line);line=c;}else line+=c;}if(line)out.push(line);
+  out.forEach(function(l,j){g.fillText(l,x,y+j*lh);});return y+out.length*lh;}
+function hoCanvas(u,koi){var k=2,W=PDF_W,H=PDF_H,cv=document.createElement("canvas");cv.width=W*k;cv.height=H*k;var g=cv.getContext("2d");g.scale(k,k);
+  var F=getComputedStyle(document.body).fontFamily||"sans-serif",ink="#1a1a1a",ac="#c2410c";
+  g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle=ac;g.fillRect(0,0,W,10);
+  g.fillStyle=ink;g.textBaseline="alphabetic";g.font="900 54px "+F;g.fillText("出面と請求",40,90);
+  g.font="800 24px "+F;g.fillText("出面と請求書を、スマホで",42,128);g.font="600 18px "+F;g.fillStyle="#555";g.fillText("外注さんを使う一人親方・小さい会社向け",42,156);
+  if(koi){try{g.drawImage(koi,W-160,24,120,120);}catch(e){}}
+  var M=qrMake(u),n=M.length+8,qs=Math.floor(280/n)*n||n,cell=qs/n,qx=(W-qs)/2,qy=184;
+  g.fillStyle="#fff";g.fillRect(qx,qy,qs,qs);g.fillStyle="#000";
+  for(var y=0;y<M.length;y++)for(var x=0;x<M.length;x++)if(M[y][x])g.fillRect(qx+(x+4)*cell,qy+(y+4)*cell,cell+0.02,cell+0.02);
+  g.strokeStyle=ink;g.lineWidth=3;g.strokeRect(qx-6,qy-6,qs+12,qs+12);
+  g.textAlign="center";g.fillStyle=ink;g.font="800 22px "+F;g.fillText("スマホのカメラをかざすと開きます",W/2,qy+qs+42);
+  g.font="700 17px "+F;g.fillStyle="#444";g.fillText(u,W/2,qy+qs+68);g.textAlign="left";
+  var pts=[["できること","出面を1〜2タップで記録。締めたら請求書ができて、PDFで LINE・メールに送れます。外注さんへの支払い・現場ごとの利益・確定申告の準備も。"],
+    ["データはこのスマホの中だけ","ログインなし。どこにも送りません（作った人にも見えません）。そのかわり、月に1回「バックアップを取って、自分あてに送る」。"],
+    ["最初はお試しデータで","「お試しデータで見てみる」で触れます。慣れたら「自分のデータで始める」で、まっさらから始まります。"]];
+  var yy=qy+qs+118;pts.forEach(function(p,i){g.fillStyle=ac;g.beginPath();g.arc(58,yy-8,17,0,Math.PI*2);g.fill();g.fillStyle="#fff";g.font="900 19px "+F;g.textAlign="center";g.fillText(String(i+1),58,yy-1);g.textAlign="left";
+    g.fillStyle=ink;g.font="800 21px "+F;g.fillText(p[0],90,yy);g.font="500 17px "+F;g.fillStyle="#333";yy=hoWrap(g,p[1],90,yy+28,W-130,26)+24;});
+  yy=Math.min(yy,H-150);g.fillStyle="#f4f4f4";g.fillRect(40,yy,W-80,96);g.fillStyle=ink;g.font="800 18px "+F;g.fillText("ホーム画面に追加して使ってください",58,yy+30);
+  g.font="500 16px "+F;g.fillStyle="#333";g.fillText("iPhone：Safari で開く → 共有ボタン → 「ホーム画面に追加」",58,yy+57);g.fillText("Android：Chrome で開く → メニュー → 「ホーム画面に追加」",58,yy+82);
+  g.font="500 14px "+F;g.fillStyle="#666";g.fillText("お試し版 "+APPV+"・いまはお金はかかりません。感想は「設定」→「感想を書いて送る」から。",40,H-24);
+  return cv;}
+function hoPdf(cv){var url=cv.toDataURL("image/jpeg",0.92),bin=atob(url.slice(url.indexOf(",")+1)),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+  return new Blob([pdfBuild([{jpg:a,w:cv.width,h:cv.height,ch:PDF_H}])],{type:"application/pdf"});}
+function hoMake(u,cb){var im=new Image(),done=false;function go(koi){if(done)return;done=true;var b;try{b=hoPdf(hoCanvas(u,koi));}catch(e){try{b=hoPdf(hoCanvas(u,null));}catch(e2){b=null;}}cb(b);}
+  im.onload=function(){go(im);};im.onerror=function(){go(null);};setTimeout(function(){go(null);},1500);im.src="assets/koitaro-joy.png";}
+$("qrPdf").onclick=function(){var u=shareUrl();if(!u)return;hoMake(u,function(blob){if(!blob){toast("PDFを作れませんでした");return;}
+  var fn="dezura_annai.pdf",file=null;try{file=new File([blob],fn,{type:"application/pdf"});}catch(e){}
+  var can=false;try{can=!!(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}));}catch(e){}
+  if(can){navigator.share({files:[file],title:"出面と請求　1枚案内"}).catch(function(e){if(e&&e.name==="AbortError")return;dlBlob(blob,fn);});return;}
+  dlBlob(blob,fn);});};
+/* v26：感想を書いて送る（このスマホの中に下書きを残し、コピーして LINE に貼る） */
+var FBC={yes:"続けられそう",maybe:"分からない",no:"むずかしい"},fbT=null;
+function renderFb(){var f=S.fb||{};document.querySelectorAll("[data-fb]").forEach(function(t){if(document.activeElement!==t)t.value=f[t.dataset.fb]||"";});
+  document.querySelectorAll("#fbCont [data-fc]").forEach(function(b){b.setAttribute("aria-pressed",f.cont===b.dataset.fc);});
+  var n=["a1","a2","a3","a4","a5"].filter(function(k){return f[k];}).length+(f.cont?1:0);
+  $("fbS").textContent=S.fbAt?"コピー済み "+jp(S.fbAt):n?"書きかけ":"";
+  $("fbNote").textContent=S.fbAt?jp(S.fbAt)+"にコピーしました。直したら、もう一度コピーして送ってください。":"";}
+document.querySelectorAll("[data-fb]").forEach(function(t){t.addEventListener("input",function(){if(!S.fb||typeof S.fb!=="object")S.fb={};var v=t.value.slice(0,2000);if(v)S.fb[t.dataset.fb]=v;else delete S.fb[t.dataset.fb];
+  clearTimeout(fbT);fbT=setTimeout(function(){save();},500);});t.addEventListener("blur",function(){clearTimeout(fbT);save();renderFb();});});
+$("fbCont").addEventListener("click",function(e){var b=e.target.closest("[data-fc]");if(!b)return;if(!S.fb||typeof S.fb!=="object")S.fb={};
+  if(S.fb.cont===b.dataset.fc)delete S.fb.cont;else S.fb.cont=b.dataset.fc;save();renderFb();});
+function fbText(){var f=S.fb||{},o=function(k){return (f[k]||"").trim()||"（なし）";};
+  return "出面と請求　感想（"+APPV+"・"+devName()+"）\n1. 最初に迷ったところ："+o("a1")+"\n2. 記録で面倒だったところ："+o("a2")+"\n3. 請求書で不安だったところ："+o("a3")+
+    "\n4. 続けられそうか："+(f.cont?FBC[f.cont]:"（なし）")+"（理由："+o("a4")+"）\n5. ひとこと："+o("a5");}
+$("fbCopy").onclick=function(){clearTimeout(fbT);var t=fbText();
+  try{navigator.clipboard.writeText(t).then(function(){S.fbAt=today();save();renderFb();toast("感想をコピーしました。LINE に貼り付けて送ってください");},function(){toast("自動でコピーできませんでした。長押ししてコピーしてください");});}catch(e){toast("自動でコピーできませんでした");}};
 /* v25：最初の1週間は、記録の画面で「カレンダーに入れる」を案内する（閉じているあいだはお知らせできないため） */
 function firstRec(){var ds=[].concat(S.days.map(function(x){return x.date;}),S.wdays.map(function(x){return x.date;})).filter(function(x){return typeof x==="string";}).sort();return ds[0]||null;}
 function calTipNeed(){if(!S.wiz||S.demo||S.calAt||curV!=="rec")return false;if(S.calOff&&dLeft(addDays(S.calOff,3))>0)return false;
