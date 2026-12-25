@@ -42,6 +42,7 @@ function clean(d) {
     c: Array.isArray(d.c) ? d.c.slice(-3).filter(m => Array.isArray(m) && Number.isSafeInteger(m[0]) && m[0] > 0 && tag(m[1]) && typeof m[2] === 'string' && /^[\w-]{16}\.[\w-]{22,680}$/.test(m[2])).map(m => m.slice(0, 3)) : []};
   // お店チェックイン：友達ごとの暗号（店の番号と終わる時刻）。長さはいつも同じで、ここでは読めない
   if (k && Array.isArray(d.q)) { const q = d.q.slice(0, 6).filter(m => Array.isArray(m) && Number.isSafeInteger(m[0]) && m[0] > 0 && tag(m[1]) && typeof m[2] === 'string' && /^[\w-]{16}\.[\w-]{86}$/.test(m[2])).map(m => m.slice(0, 3)); if (q.length) more.q = q; }
+  if (Array.isArray(d.m) && int(d.m[0], 3) && d.m[0] && int(d.m[1], 65536) && int(d.m[2], 5) && int(d.m[3], 1e10)) more.m = d.m.slice(0, 4); // 灯りの輪：相手の種類・相手の番号・色・時刻（番号だけ）
   if (Array.isArray(d.w) && int(d.w[0], 4) && d.w[0] && int(d.w[1], 6)) more.w = [d.w[0], d.w[1], ...d.w.slice(2, 5).filter(v => int(v, 20))]; // 仕事の声かけ：状態・エリア・できる仕事（番号だけ）
   if (Array.isArray(d.u) && int(d.u[0], 3) && d.u[0] && int(d.u[1], 65536) && int(d.u[2], 65536) && int(d.u[3], 1e9)) more.u = d.u.slice(0, 4); // 二人遊び：遊びの番号、マスの並びか回数、点
   if (Array.isArray(d.e)) { const e = d.e.slice(0, 5).filter(v => int(v, 200)); if (e.length) more.e = e; } // 参加するイベントの番号

@@ -32,6 +32,9 @@ for n, c, f in (('jib0', 'male_casualsuit03', 'shirt'), ('jib1', 'male_casualsui
 for n, h in (('kam0', 'short04'), ('kam1', 'long01'), ('kam2', 'rehmanpolanski_hair_bun_brown')): WHO[n] = dict(WHO['jib0'], hair=h, only='hair')
 for n, h in (('bou1', 'knit'), ('bou2', 'cap2'), ('meg', 'glasses'), ('mimi', 'over')): WHO[n] = dict(WHO['jib0'], hair=None, props=[h], only='props')
 WHO['gal'] = dict(k=dict(g=.05, years=22, height=.55, weight=.42, detail=FEM, expr=SM, **A), skin='young_asian_female', hair='ponytail01', brow='eyebrow011', clothes=['female_casualsuit01', 'shoes05'], fix='tee', props=['bag'], col=['#e9bd9a', '#6b4326', '#c96f8f', '#7f9ab8'])
+# ルミエの庭の店の人：床まであるドレス。肩や胸もとは、出しすぎない形をえらぶ
+WHO['mai'] = dict(k=dict(g=.05, years=29, height=.60, weight=.41, detail=FEM, expr=SM, **A), skin='young_asian_female', hair='rehmanpolanski_hair_bun_brown', brow='eyebrow011', clothes=['dress_maxi01', 'shoes03'], fix='one', col=['#e9bd9a', '#2b1a14', '#123c30', '#123c30'])
+WHO['yun'] = dict(k=dict(g=.05, years=31, height=.62, weight=.41, detail=FEM, expr=SM, **A), skin='young_asian_female', hair='long01', brow='eyebrow011', clothes=['toigo_halter_dress_with_fluted_skirt', 'shoes03'], fix='one', col=['#e9bd9a', '#2b1a14', '#4a1a2c', '#4a1a2c'])
 WHO['oba'] = dict(k=dict(g=.08, years=64, height=.48, weight=.60, detail=FEM, expr=SM, **A), skin='old_asian_female', hair='toigo_curled_under_bob', brow='eyebrow011', clothes=['female_elegantsuit01', 'shoes03'], fix='blouse', props=['bag'], col=['#e2b48e', '#77706a', '#8a5a6a', '#2a2c36'])
 SZ = dict(head=384, hand=96, limb=96, clothes=352, shoes=112, hair=256, eyes=80, brow=72)
 def tri_uv(uv, F, n): return [[(float(u) * n, float(v) * n) for u, v in uv[f]] for f in F]
