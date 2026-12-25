@@ -1,9 +1,11 @@
-import { Vector3 } from 'three'
+import { Color, Vector3 } from 'three'
+import type { Mind } from './minds'
 import { Rig } from '../actors/rig'
 import { YASHA, sample } from '../actors/poses'
 import type { Clip } from '../actors/poses'
 import { yasha } from '../actors/bodies'
 import { SIGIL, Trail } from '../fx/effects'
+import { Sculpt } from '../world/sculpt'
 import type { Game } from './game'
 import type { Mover } from './physics'
 import { turn } from './player'
@@ -12,19 +14,20 @@ type State = 'idle' | 'chase' | 'circle' | 'attack' | 'hurt' | 'stun' | 'die' | 
 /** 技の表。増やすときはここへ足す */
 type Move = { clip: Clip; hit: [number, number]; warn: number; reach: number; cone: number; dmg: number; lunge: number }
 const MOVES: Move[] = [{ clip: YASHA.sweep, hit: [0.75, 0.9], warn: 0.26, reach: 3.3, cone: 1.25, dmg: 14, lunge: 5 }, { clip: YASHA.smash, hit: [0.93, 1.04], warn: 0.36, reach: 3.7, cone: 0.5, dmg: 22, lunge: 7 }]
-let shared: ReturnType<typeof yasha> | null = null
+let shared: ReturnType<typeof yasha> | null = null, sharedLow: ReturnType<typeof yasha> | null = null
+const low = () => { Sculpt.lo = true; const g = yasha(); Sculpt.lo = false; return g }
 
 export class Enemy {
-  rig = new Rig((shared ??= yasha()), { scale: 1.22 }); pos = new Vector3(); yaw = 0; hp = 104; max = 104; state: State = 'idle'; t = 0; seen = 0; m: Mover; private trail: Trail; private home: Vector3; private clock = Math.random() * 9; private mv = MOVES[0]; private hit = false; private warned = false; private glow = 0; private side = Math.random() < 0.5 ? 1 : -1; private cool = 0; private vy = 0; private kx = 0; private kz = 0; private stunLen = 1.6; private poise = 0; private a = new Vector3(); private pivot = new Vector3(); private b = new Vector3(); private stopWarn: (() => void) | null = null
-  constructor(private g: Game, at: Vector3, public arena: boolean) { this.home = at.clone(); g.scene.add(this.rig.mesh); this.trail = new Trail(g.scene, true); this.m = g.ph.mover(at, 0.42, 0.6); this.reset() }
-  reset() { this.pos.copy(this.home); this.m.body.setTranslation({ x: this.home.x, y: this.home.y + 1.02, z: this.home.z }, true); this.m.col.setEnabled(true); this.hp = this.max; this.set('idle'); this.yaw = 0; this.seen = 0; this.rig.mesh.visible = true; this.rig.mesh.material.uniforms.uDis.value = 0; this.cool = 0; this.poise = 0; this.angry = this.armor = false; this.stopWarn?.() }
+  rig = new Rig((shared ??= yasha()), { scale: 1.22, tint: new Color() }); pos = new Vector3(); view = new Vector3(); private was = new Vector3(); private yaw0 = 0; yaw = 0; hp = 104; max = 104; state: State = 'idle'; t = 0; seen = 0; m: Mover; private trail: Trail; private home: Vector3; private clock = Math.random() * 9; private mv = MOVES[0]; private hit = false; private warned = false; private glow = 0; private side = Math.random() < 0.5 ? 1 : -1; private cool = 0; private vy = 0; private kx = 0; private kz = 0; private stunLen = 1.6; private poise = 0; private a = new Vector3(); private pivot = new Vector3(); private b = new Vector3(); private stopWarn: (() => void) | null = null
+  constructor(private g: Game, at: Vector3, public arena: boolean, public mind: Mind) { sharedLow ??= low(); this.home = at.clone(); (this.rig.mesh.material.uniforms.uTint.value as Color).set(mind.tint); this.max = mind.hp; g.scene.add(this.rig.mesh); this.trail = new Trail(g.scene, true); this.m = g.ph.mover(at, 0.42, 0.6); this.reset() }
+  reset() { this.pos.copy(this.home); this.was.copy(this.home); this.view.copy(this.home); this.yaw0 = 0; this.m.body.setTranslation({ x: this.home.x, y: this.home.y + 1.02, z: this.home.z }, true); this.m.col.setEnabled(true); this.hp = this.max; this.set('idle'); this.yaw = 0; this.seen = 0; this.rig.mesh.visible = true; this.rig.mesh.material.uniforms.uDis.value = 0; this.cool = 0; this.poise = 0; this.angry = this.armor = false; this.stopWarn?.() }
   private set(s: State) { this.state = s; this.t = 0 }
   get alive() { return this.state !== 'die' && this.state !== 'gone' }
   get fighting() { return this.alive && this.state !== 'idle' }
   wake() { if (this.state === 'idle') { this.set('chase'); this.cool = 0.5 + Math.random() * 0.8; this.g.fx.sigil(SIGIL.hit, new Vector3(this.pos.x, this.pos.y + 2.2, this.pos.z), 0.9, 0.6); this.g.snd.play('warn') } }
   step(dt: number) {
     if (this.state === 'gone') return
-    const g = this.g, P = g.player; this.t += dt; this.clock += dt; this.cool -= dt; this.poise = Math.max(0, this.poise - dt * 0.5); const dx = P.pos.x - this.pos.x, dz = P.pos.z - this.pos.z, d = Math.hypot(dx, dz), face = Math.atan2(dx, dz); let vx = 0, vz = 0, pose, rate = 9; const fwd = (v: number, a = this.yaw) => { vx += Math.sin(a) * v; vz += Math.cos(a) * v }, look = (k: number) => { this.yaw = turn(this.yaw, face, 1 - Math.exp(-k * dt)) }
+    const g = this.g, P = g.player; this.yaw0 = this.yaw; if (this.state === 'idle' && Math.hypot(P.pos.x - this.pos.x, P.pos.z - this.pos.z) > 34) { this.clock += dt; return } this.t += dt; this.clock += dt; this.cool -= dt; this.poise = Math.max(0, this.poise - dt * 0.5); const dx = P.pos.x - this.pos.x, dz = P.pos.z - this.pos.z, d = Math.hypot(dx, dz), face = Math.atan2(dx, dz); let vx = 0, vz = 0, pose, rate = 9; const fwd = (v: number, a = this.yaw) => { vx += Math.sin(a) * v; vz += Math.cos(a) * v }, look = (k: number) => { this.yaw = turn(this.yaw, face, 1 - Math.exp(-k * dt)) }
     if (this.state === 'idle') {
       pose = YASHA.idle(this.clock); const a = Math.abs(turn(0, face - this.yaw, 1)); if (g.playing && P.alive && Math.abs(P.pos.y - this.pos.y) < 3.5 && (d < 5 || (d < 13.5 && a < 1.5)) && this.sees()) { this.seen += dt; look(4); if (this.seen > 0.3) this.wake() } else this.seen = 0
     } else if (this.state === 'chase') {
@@ -39,7 +42,7 @@ export class Enemy {
       if (this.state === 'attack' && this.t > m.clip.len) { this.cool = 0.9 + Math.random() * 1.1; this.set('chase') }
     } else if (this.state === 'hurt') { pose = sample(YASHA.hurt, this.t); rate = 28; if (this.t > (this.angry ? 0.2 : 0.42)) { if (this.angry) this.strike(true); else this.set('chase') }
     } else if (this.state === 'stun') { pose = YASHA.stun(this.clock); rate = 14; if (this.t > this.stunLen) this.set('chase')
-    } else { pose = sample(YASHA.die, this.t); const u = this.rig.mesh.material.uniforms; u.uDis.value = Math.min(1.05, Math.max(0, this.t - 0.25) * 0.95); if (Math.random() < 0.5) g.fx.burst(this.pos.x, this.pos.y + 1 + this.t, this.pos.z, 2, 1, [[1.6, 0.9, 0.3], [1.3, 0.2, 1]], { g: -4, life: 1 }); if (this.t > 1.4) { this.set('gone'); this.rig.mesh.visible = false } }
+    } else { pose = sample(YASHA.die, this.t); const u = this.rig.mesh.material.uniforms; u.uDis.value = Math.min(1.05, Math.max(0, this.t - 0.25) * 0.95); if (Math.random() < 0.6) g.fx.burst(this.pos.x, this.pos.y + 0.6 + this.t, this.pos.z, 1, 1.1, [[1.5, 0.5, 0.75], [1.5, 0.8, 0.5]], { kind: 1, size: 0.24, g: -1.6, life: 1.8 }); if (this.t > 1.4) { this.set('gone'); this.rig.mesh.visible = false } }
     this.kx *= Math.exp(-7 * dt); this.kz *= Math.exp(-7 * dt); this.vy = Math.max(-20, this.vy - 24 * dt); if (g.ph.move(this.m, (vx + this.kx) * dt, this.vy * dt, (vz + this.kz) * dt, this.state === 'die')) this.vy = -1; this.rig.pose(pose, rate, dt)
   }
   /** 連撃を受け続けると、ひるまずに押し返してくる（armor）。弾けば崩せる */
@@ -54,5 +57,11 @@ export class Enemy {
     if (this.state === 'stun') { if (heavy) this.t = Math.max(this.t, this.stunLen - 0.5) } else if (this.armor && this.state === 'attack') return
     else if (heavy || this.state !== 'attack' || (this.t < 0.32 && this.poise > 0.8)) { if (this.poise > 1.5) this.angry = true; this.stopWarn?.(); this.set('hurt'); this.cool = 0.1 + Math.random() * 0.4 }
   }
-  sync(dt: number) { if (this.state === 'gone') return; const p = this.m.body.translation(); this.pos.set(p.x, p.y - 1.02, p.z); this.rig.root.position.copy(this.pos); this.rig.root.rotation.y = this.yaw; const near = Math.hypot(this.pos.x - this.g.player.pos.x, this.pos.z - this.g.player.pos.z) < 60; this.rig.mesh.visible = near; if (!near) return; this.rig.sync(); this.glow = Math.max(0, this.glow - dt * 6); const u = this.rig.mesh.material.uniforms; u.uHit.value = this.glow; u.uWind.value.set(-Math.sin(this.yaw) * (this.state === 'chase' ? 0.3 : 0.06), 0.05, -Math.cos(this.yaw) * (this.state === 'chase' ? 0.3 : 0.06)); this.rig.point('blade', 0, 0, 0.95, this.a); this.rig.point('blade', 0, 0.22, 1.74, this.b); this.trail.update(this.a, this.b, this.state === 'attack' && this.t > this.mv.hit[0] - 0.06 && this.t < this.mv.hit[1] + 0.08, dt, this.pivot.set(this.pos.x, this.pos.y + 1.6, this.pos.z)) }
+  settle() { if (this.state === 'gone') return; const p = this.m.body.translation(); this.was.copy(this.pos); this.pos.set(p.x, p.y - 1.02, p.z) }
+  sync(dt: number, k = 1) {
+    if (this.state === 'gone') return; this.view.lerpVectors(this.was, this.pos, k); const v = this.view, d = Math.hypot(v.x - this.g.player.pos.x, v.z - this.g.player.pos.z), m = this.rig.mesh, seen = d < 62 && this.g.sees(v); m.visible = seen
+    this.glow = Math.max(0, this.glow - dt * 6); if (!seen) { this.trail.mesh.visible = false; return }
+    m.geometry = d > 24 ? sharedLow! : shared!; this.rig.root.position.copy(v); this.rig.root.rotation.y = turn(this.yaw0, this.yaw, k); this.rig.sync(k); const u = m.material.uniforms, w = this.state === 'chase' ? 0.3 : 0.06; u.uHit.value = this.glow; u.uWind.value.set(-Math.sin(this.yaw) * w, 0.05, -Math.cos(this.yaw) * w); if (d > 24) return
+    this.rig.point('blade', 0, 0, 0.95, this.a); this.rig.point('blade', 0, 0.22, 1.74, this.b); this.trail.update(this.a, this.b, this.state === 'attack' && this.t > this.mv.hit[0] - 0.06 && this.t < this.mv.hit[1] + 0.08, dt, this.pivot.set(v.x, v.y + 1.6, v.z))
+  }
 }

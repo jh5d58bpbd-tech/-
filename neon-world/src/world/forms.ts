@@ -67,7 +67,7 @@ export const torii = () => {
   const go = (w: number, h: number, d: number) => {
     const t = w * 0.045
     for (const s of [-1, 1]) {
-      k.tube([[s * w * 0.56, 0, 0], [s * w * 0.535, h * 0.45, 0], [s * w * 0.5, h, 0]], (v) => t * (1 - v * 0.14), 10, { c: [0.13, 0.03, 0.2], e: [0.3, 0.35, 0], k: 2 })
+      k.tube([[s * w * 0.56, 0, 0], [s * w * 0.535, h * 0.45, 0], [s * w * 0.5, h, 0]], (v) => t * (1 - v * 0.14), 10, { c: [0.34, 0.045, 0.06], e: [0, 0.14, 0.12], k: 12 })
       k.move(s * w * 0.56, 0, 0, () => { k.tube(circle(t * 1.4, 14, h * 0.1), 0.035, 4, { c: INK, e: [0, 0, 1.3], k: 10 }); k.lathe([[t * 1.9, -0.4], [t * 1.9, h * 0.03], [t * 1.35, h * 0.055], [t * 1.35, h * 0.1]], 10, { c: [0.06, 0.045, 0.12] }) })
       if (d < 1) { k.tube(circle(t * 1.12, 12, 0).map(([x, , z]) => [x + s * w * 0.541, h * 0.36, z]), 0.05, 4, { c: PLUM, e: [0, 0.2, 1.9] }); k.tube(circle(t * 1.1, 12, 0).map(([x, , z]) => [x + s * w * 0.532, h * 0.55, z]), 0.05, 4, { c: PLUM, e: [0, 1.8, 0.2] }) }
     }
@@ -76,9 +76,9 @@ export const torii = () => {
       k.grid([r(0, -dp), r(th, -dp * 1.25), r(th * 1.22, 0), r(th, dp * 1.25), r(0, dp)], { flat: true, ...o }, 14, 2); k.grid([r(0, dp), r(0, -dp)], { flat: true, ...bottom })
       for (const u of [-1, 1]) k.grid([[at(u, 0, -dp), at(u, 0, dp)], [at(u, th, -dp * 1.25), at(u, th, dp * 1.25)]], { c: INK, e: [0, 0.5, 1.4] })
     }
-    beam(w * 0.72, h * 1.045, h * 0.075, w * 0.055, h * 0.1, { c: [0.1, 0.035, 0.2], e: [0.5, 0.12, 0.12], k: 2 }, { c: INK, e: [0.1, 1.8, 0.1] })
-    beam(w * 0.66, h * 0.985, h * 0.055, w * 0.04, h * 0.075, { c: [0.16, 0.03, 0.2] }, { c: INK })
-    beam(w * 0.6, h * 0.77, h * 0.055, w * 0.03, 0, { c: [0.14, 0.03, 0.2], e: [0.1, 0.4, 0], k: 2 }, { c: INK, e: [0.1, 0, 1.6] })
+    beam(w * 0.72, h * 1.045, h * 0.075, w * 0.055, h * 0.1, { c: [0.07, 0.04, 0.13], e: [0.1, 0.12, 0.1], k: 12 }, { c: INK, e: [0, 1.5, 0.5], k: 10 })
+    beam(w * 0.66, h * 0.985, h * 0.055, w * 0.04, h * 0.075, { c: [0.36, 0.05, 0.065] }, { c: INK })
+    beam(w * 0.6, h * 0.77, h * 0.055, w * 0.03, 0, { c: [0.34, 0.045, 0.06], e: [0, 0.14, 0.1], k: 12 }, { c: INK, e: [0, 0.4, 1.5], k: 10 })
     if (d < 1) {
       k.move(0, h * 0.83, 0, () => { k.block(w * 0.085, h * 0.15, w * 0.03, 0, { c: INK, e: [0, 1.2, 0.2] }, 1, 1, 0.05); k.at(T(0, h * 0.075, w * 0.017, 1), () => k.grid([[new Vector3(-w * 0.032, -h * 0.06, 0), new Vector3(w * 0.032, -h * 0.06, 0)], [new Vector3(-w * 0.032, h * 0.06, 0), new Vector3(w * 0.032, h * 0.06, 0)]], { c: INK, e: [0, 0.4, 1.3], k: 5 })) })
       // 注連縄と紙垂
@@ -134,7 +134,6 @@ export const ringForm = () => {
   return k.build()
 }
 export type Kind = 'pagoda' | 'megalith' | 'spiral' | 'stupa' | 'coral' | 'coral2' | 'lotus' | 'jelly' | 'sign' | 'stone' | 'torii'
-export const forms = (): Record<Kind, BufferGeometry> => ({ pagoda: pagoda(), megalith: megalith(), spiral: spiral(), stupa: stupa(), coral: coral(77), coral2: coral(4242), lotus: lotus(5), jelly: jelly(), sign: sign(), stone: stone(), torii: torii() })
 
 const P3 = (x: number, y: number, z: number) => new Vector3(x, y, z)
 /** 石灯籠。火袋だけが電子の灯 */
@@ -184,3 +183,13 @@ export const orbit = (R: number, n: number, gold: boolean) => {
   const k = new Sculpt(), ring = (r: number, z: number) => circle(r, 96).map(([x, , y]) => [x, y, z] as [number, number, number]); k.tube(ring(R, 0), 0.22, 5, { c: PLUM, e: gold ? [0, 0.2, 1.4] : [0.1, 0, 1.5], k: gold ? 10 : 0 }); k.tube(ring(R * 0.955, 0.4), 0.08, 4, { c: PLUM, e: [0, 1.4, 0.1] })
   for (let i = 0; i < n; i++) k.at(new Matrix4().makeRotationZ((i / n) * Math.PI * 2), () => k.move(0, R + 0.4, 0, () => { if (i % 3) k.block(0.24, 1.1, 0.24, 0, { c: INK, e: [0.2, 0.7, 0.4] }, 1, 1, 0.05); else { k.petal(3.4, 0.8, 0.4, 0.2, { c: PLUM, e: gold ? [0, 0.5, 0.9] : [0.4, 0.2, 0.9], k: 4 }); k.move(0, 3.9, 0, () => k.lathe([[0.01, -0.5], [0.3, 0], [0.01, 0.5]], 6, { c: GOLDC, e: [0, 0, 1.6], k: 10 })) } })); return k.build()
 }
+
+/** 遠くを歩く人影。形と灯りだけ。近づくと光にほどける */
+const folk = (umbrella: boolean) => {
+  const k = new Sculpt(), c: [number, number, number] = [0.05, 0.035, 0.12]
+  k.lathe([[0.02, 0], [0.27, 0.02], [0.23, 0.45], [0.17, 0.95], [0.21, 1.25], [0.07, 1.4]], 7, { c, w: 0.02 }); k.lathe([[0.02, 1.38], [0.1, 1.45], [0.115, 1.55], [0.08, 1.66], [0.01, 1.69]], 7, { c, w: 0.02 })
+  if (umbrella) { k.tube([[0.12, 1.0, 0.05], [0.1, 1.98, 0.02]], 0.012, 3, { c, w: 0.02 }); k.lathe([[0.74, 1.72], [0.44, 1.88], [0.02, 2.0]], 9, { c: [0.2, 0.05, 0.12], e: [0.05, 0.3, 0.1], w: 0.02 }) }
+  k.tube([[0.18, 1.0, 0.1], [0.36, 0.92, 0.22]], 0.014, 3, { c, w: 0.02 }); k.lathe([[0.03, 0.52], [0.1, 0.56], [0.12, 0.68], [0.1, 0.8], [0.03, 0.84]].map(([a, b]) => [a, b] as [number, number]), 7, { c, e: [0, 0.2, 2.6], k: 10, w: 0.03 }); return k.build()
+}
+/** 名前から形を作る。読み込みを分けられるよう、呼ばれるまで作らない */
+export const MAKE: Record<string, () => BufferGeometry> = { pagoda, megalith, spiral, stupa, coral: () => coral(77), coral2: () => coral(4242), lotus: () => lotus(5), jelly, sign, stone, torii, lantern, fence, ward, bridge, temple, folk: () => folk(false), folk2: () => folk(true) }

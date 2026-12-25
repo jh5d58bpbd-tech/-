@@ -4,11 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0a0424" />
-    <meta name="description" content="西暦2099年、神域零区。刀で祟りを鎮める3Dアクション。" />
+    <meta name="description" content="西暦2099年、神域零区。人の思いをほどいて見送る3Dアクション。" />
     <link rel="icon" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>NEON KAGURA 神域零区</title>
-    <meta name="claude:search" content="NEON KAGURAは、ネオンの神社を舞台にした3Dアクションゲーム。和装と未来の鎧をまとう剣士を操り、斬る・かわす・弾く・神楽の技で夜叉の面をかぶった敵を鎮める。紫とシアンと金の電子曼荼羅、鳥居、濡れた石畳の街を歩く。サイバーパンク、サイケデリック、和風の三人称剣戟アクション。スマホとPCで遊べる。" />
+    <meta name="claude:search" content="NEON KAGURAは、ネオンの神社を舞台にした3Dアクションゲーム。大きな月の下、剣の巫女となって、焦りやさみしさが固まった怨霊を、斬る・守る・躱す・神楽の技でほどいて見送る。藍と水色と桃色と橙の灯り、鳥居、濡れた石畳の街を歩く。サイバーパンク、サイケデリック、和風の三人称剣戟アクション。スマホとPCで遊べる。" />
   </head>
   <body data-s="load">
     <canvas id="view"></canvas>
@@ -17,14 +17,14 @@
       <div id="life"><div id="ki" aria-hidden="true"></div><div id="hp" role="meter" aria-label="体力" aria-valuemin="0" aria-valuemax="100"></div></div>
       <div id="goal"><b></b><span></span></div>
       <button id="bPause" aria-label="一時停止"><i></i><i></i></button>
-      <div id="note"></div><div id="tip"></div><div id="area"></div><div id="shout"></div>
+      <div id="note"></div><div id="way" aria-hidden="true"><svg viewBox="-20 -20 40 40"><path d="M0 -15L10 9L0 3L-10 9Z"/></svg></div><div id="memory" aria-live="polite"></div><div id="tip"></div><div id="area"></div><div id="shout"></div>
       <div id="pad"><div id="stick"><i></i></div>
         <button id="bSpecial">神楽</button><button id="bGuard">守</button><button id="bDodge">躱</button><button id="bAttack">斬</button></div>
     </div>
     <section id="load"><p>神域をひらいています</p></section>
     <section id="title">
       <h1><span>NEON</span><span>KAGURA</span></h1>
-      <p class="sub">西暦2099年　神域零区</p>
+      <p class="sub">西暦2099年　神域零区<br />言えなかった思いを、ほどきにいく</p>
       <div class="menu"><button id="go" class="main">始める</button><button id="goMute">音なしで始める</button></div>
       <dl class="how pc"><dt>WASD</dt><dd>歩く</dd><dt>マウス</dt><dd>見まわす</dd><dt>左クリック</dt><dd>斬る</dd><dt>右クリック</dt><dd>防ぐ</dd><dt>Space</dt><dd>かわす</dd><dt>E</dt><dd>神楽</dd></dl>
       <dl class="how sp"><dt>左をなぞる</dt><dd>歩く</dd><dt>右をなぞる</dt><dd>見まわす</dd><dt>斬・躱・守</dt><dd>右下のボタン</dd></dl>
@@ -34,12 +34,12 @@
       <label><span>音</span><input id="oSound" type="checkbox" checked /></label>
       <label><span>光とゆれを穏やかに</span><input id="oCalm" type="checkbox" /></label>
       <label><span>視点の速さ</span><input id="oSens" type="range" min="0.4" max="2" step="0.1" value="1" /></label>
-      <label><span>画質</span><select id="oQual"><option value="auto">自動</option><option value="0">最高</option><option value="1">高い</option><option value="2">軽い</option><option value="3">最も軽い</option></select></label>
+      <label><span>画質</span><select id="oQual"><option value="auto">自動</option><option value="0">最高</option><option value="1">高い</option><option value="3">軽い</option><option value="5">最も軽い</option></select></label>
       <p id="fps"></p>
       <button id="resume" class="main">戻る</button><button class="retry">はじめから</button><button class="home">題字へ戻る</button>
     </section>
-    <section id="over" class="panel"><h2>舞、途絶える</h2><p>灯はまだ消えていない。</p><button class="retry main">もう一度舞う</button><button class="home">題字へ戻る</button></section>
-    <section id="clear" class="panel"><h2>神域零区　鎮</h2><p id="rRank"></p><dl><dt>舞の時間</dt><dd id="rTime"></dd><dt>受けた傷</dt><dd id="rHurt"></dd></dl><button class="retry main">もう一度舞う</button><button class="home">題字へ戻る</button></section>
+    <section id="over" class="panel"><h2>夢が、途切れた</h2><p>灯はまだ消えていない。</p><button class="retry main">もう一度舞う</button><button class="home">題字へ戻る</button></section>
+    <section id="clear" class="panel"><h2>八つの思いを見送った</h2><p id="rRank"></p><dl><dt>舞の時間</dt><dd id="rTime"></dd><dt>受けた痛み</dt><dd id="rHurt"></dd></dl><button class="retry main">もう一度舞う</button><button class="home">題字へ戻る</button></section>
     <section id="fail" class="panel"><h2>開けませんでした</h2><p></p></section>
     <script type="module" src="/src/main.ts"></script>
   </body>

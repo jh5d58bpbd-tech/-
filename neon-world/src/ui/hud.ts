@@ -7,7 +7,7 @@ const petal = (n: number, r0: number, r1: number, w: number) => Array.from({ len
 
 /** 画面の表示。体力は十枚の護符、神楽は八枚の花弁で見せる */
 export class Hud {
-  private hp = $('#hp'); private ki = $('#ki'); private foes: HTMLElement[] = []; private v = new Vector3(); private last = ''; private noteT = 0; private kiN = -1; private hpN = -1
+  private hp = $('#hp'); private ki = $('#ki'); private foes: HTMLElement[] = []; private v = new Vector3(); private last = ''; private noteT = 0; private gauge: HTMLElement[][] = []; private kiN = -1; private hpN = -1
   constructor() { this.hp.innerHTML = Array.from({ length: 10 }, () => '<i><b></b></i>').join(''); const k = `<svg viewBox="-50 -50 100 100"><g>${petal(8, 14, 44, 11)}</g><circle r="8"/></svg>`; this.ki.innerHTML = k; $('#bSpecial').insertAdjacentHTML('afterbegin', k) }
   screen(n: string) { document.body.dataset.s = n }
   stats(hp: number, ki: number) {
@@ -15,8 +15,12 @@ export class Hud {
     const n = Math.floor((ki / 100) * 8 + 1e-6); if (n !== this.kiN) { document.querySelectorAll('#ki,#bSpecial').forEach((s) => { s.querySelectorAll('path').forEach((p, i) => p.classList.toggle('on', i < n)); s.classList.toggle('full', n >= 8) }); this.kiN = n }
   }
   bars(list: Enemy[], cam: Camera, w: number, h: number) {
-    list.forEach((e, i) => { const d = (this.foes[i] ??= (() => { const q = document.createElement('div'); q.className = 'foe'; q.innerHTML = '<span>夜叉面</span><i><u></u><b></b></i>'; $('#foes').append(q); return q })()); this.v.set(e.pos.x, e.pos.y + 2.75, e.pos.z).project(cam); const on = e.fighting && this.v.z < 1 && Math.abs(this.v.x) < 1.05 && Math.abs(this.v.y) < 1.1; d.style.display = on ? '' : 'none'; if (!on) return; d.style.transform = `translate(${((this.v.x + 1) / 2) * w}px,${((1 - this.v.y) / 2) * h}px) translate(-50%,-100%)`; const k = Math.max(0, e.hp / e.max); d.querySelector<HTMLElement>('b')!.style.transform = d.querySelector<HTMLElement>('u')!.style.transform = `scaleX(${k})`; d.classList.toggle('stun', e.state === 'stun') })
+    list.forEach((e, i) => { const d = (this.foes[i] ??= (() => { const q = document.createElement('div'); q.className = 'foe'; q.innerHTML = '<span></span><i><u></u><b></b></i>'; q.querySelector('span')!.textContent = e.mind.name; $('#foes').append(q); this.gauge.push([q.querySelector('b')!, q.querySelector('u')!]); return q })()); this.v.set(e.pos.x, e.pos.y + 2.75, e.pos.z).project(cam); const on = e.fighting && this.v.z < 1 && Math.abs(this.v.x) < 1.05 && Math.abs(this.v.y) < 1.1; d.style.display = on ? '' : 'none'; if (!on) return; d.style.transform = `translate(${((this.v.x + 1) / 2) * w}px,${((1 - this.v.y) / 2) * h}px) translate(-50%,-100%)`; const k = Math.max(0, e.hp / e.max); this.gauge[i][0].style.transform = this.gauge[i][1].style.transform = `scaleX(${k})`; d.classList.toggle('stun', e.state === 'stun') })
   }
+  /** 行き先の向き。null で隠す */
+  arrow(a: number | null) { const e = $('#way'); e.classList.toggle('on', a !== null); if (a !== null) e.style.transform = `rotate(${Math.round((Math.PI - a) * 57.3)}deg)` }
+  /** ほどけた思いが残す、ひと言 */
+  memory(n: string, l: string, wait = 0) { const e = $('#memory'); e.style.animationDelay = `${wait}s`; e.innerHTML = `<i>${n}</i><b>${l}</b>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on') }
   goal(t: string, s: string) { const k = t + s; if (k === this.last) return; this.last = k; $('#goal b').textContent = t; $('#goal span').textContent = s; const g = $('#goal'); g.classList.remove('new'); void g.offsetWidth; g.classList.add('new') }
   note(t: string, ms = 900) { const n = $('#note'); n.textContent = t; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(this.noteT); this.noteT = window.setTimeout(() => n.classList.remove('on'), ms) }
   tip(t: string) { const e = $('#tip'); if (e.textContent !== t) e.textContent = t; e.classList.toggle('on', !!t) }

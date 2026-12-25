@@ -12,7 +12,7 @@ export class Sound {
   private tone(f: number, t: number, len: number, g: number, o: { type?: OscillatorType; to?: number; wet?: number; bus?: AudioNode; cut?: number; at?: number } = {}) { const c = this.c; if (!c) return; const s = c.createOscillator(), a = c.createGain(), l = c.createBiquadFilter(); s.type = o.type ?? 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + len); l.type = 'lowpass'; l.frequency.value = o.cut ?? 9000; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + (o.at ?? 0.004)); a.gain.exponentialRampToValueAtTime(0.0004, t + len); s.connect(l).connect(a); a.connect(o.bus ?? this.out); if (o.wet) { const w = c.createGain(); w.gain.value = o.wet; a.connect(w).connect(this.verb) } s.start(t); s.stop(t + len + 0.05) }
   private noise(t: number, len: number, g: number, f: number, to: number, q = 1, bus?: AudioNode, wet = 0) { const c = this.c; if (!c) return; const s = c.createBufferSource(), a = c.createGain(), b = c.createBiquadFilter(); s.buffer = this.nz; s.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + len); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + len * 0.12); a.gain.exponentialRampToValueAtTime(0.0004, t + len); s.connect(b).connect(a); a.connect(bus ?? this.out); if (wet) { const w = c.createGain(); w.gain.value = wet; a.connect(w).connect(this.verb) } s.start(t, Math.random() * 0.5); s.stop(t + len + 0.05) }
   /** 効果音 */
-  play(n: 'swing' | 'hit' | 'heavy' | 'guard' | 'just' | 'dodge' | 'warn' | 'hurt' | 'die' | 'charge' | 'special' | 'clear' | 'over' | 'ui' | 'seal', p = 1) {
+  play(n: 'swing' | 'hit' | 'heavy' | 'guard' | 'just' | 'dodge' | 'warn' | 'hurt' | 'die' | 'charge' | 'special' | 'clear' | 'over' | 'ui' | 'seal' | 'memory', p = 1) {
     if (!this.c || !this.on) return; const t = this.c.currentTime + 0.003
     if (n === 'swing') { this.noise(t, 0.2, 0.34, 900 * p, 4200 * p, 1.6); this.tone(1900 * p, t + 0.02, 0.22, 0.03, { type: 'triangle', to: 2600 * p, wet: 0.5 }) }
     if (n === 'hit' || n === 'heavy') { const h = n === 'heavy' ? 1.5 : 1; this.tone(190 / h, t, 0.2 * h, 0.75, { to: 45 }); this.noise(t, 0.13 * h, 0.7, 3200, 500, 0.8); for (const f of [1244, 1865, 2793]) this.tone(f * p, t, 0.32, 0.055, { type: 'triangle', wet: 0.7 }) }
@@ -26,6 +26,8 @@ export class Sound {
     if (n === 'seal') [587, 880, 1175].forEach((f, i) => this.tone(f, t + i * 0.09, 1.4, 0.12, { wet: 1 }))
     if (n === 'clear') [294, 440, 587, 659, 880, 1175, 1760].forEach((f, i) => this.tone(f, t + i * 0.16, 2.6, 0.12, { type: 'triangle', wet: 1 }))
     if (n === 'over') [294, 277, 220, 147].forEach((f, i) => this.tone(f, t + i * 0.32, 1.8, 0.16, { type: 'triangle', wet: 0.9 }))
+    // 見送りの調べ。夕方に遠くで鳴る、小さな鐘のように
+    if (n === 'memory') [[0, 587], [0.34, 698], [0.68, 784], [1.2, 880], [1.72, 784], [2.06, 587], [2.6, 440]].forEach(([d, f]) => { this.tone(f, t + 0.25 + d, 2.2, 0.12, { wet: 1, at: 0.008 }); this.tone(f * 2.76, t + 0.25 + d, 0.7, 0.02, { wet: 0.8 }) })
     if (n === 'ui') { this.tone(1175, t, 0.12, 0.1, { type: 'triangle' }); this.tone(1760, t + 0.05, 0.3, 0.07, { type: 'triangle', wet: 0.6 }) }
   }
   /** 曲。戦いが近いほど太鼓が増える（都節音階） */

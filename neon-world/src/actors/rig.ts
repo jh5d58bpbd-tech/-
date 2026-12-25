@@ -1,5 +1,5 @@
 import { Matrix4, Mesh, Object3D, Vector3 } from 'three'
-import type { BufferGeometry, ShaderMaterial } from 'three'
+import type { BufferGeometry, Color, ShaderMaterial } from 'three'
 import { BONES, neon } from '../world/material'
 
 /** 骨の番号。造形（Sculpt の b）と動き（poses）の両方がこの番号を使う */
@@ -14,22 +14,23 @@ export type Pose = Partial<Record<BoneName, V>> & { y?: number; z?: number }
 /** 骨組みと見た目。造形を差し替えるときは geometry だけ替えればよい */
 export class Rig {
   root = new Object3D(); bones: Object3D[] = []; mesh: Mesh<BufferGeometry, ShaderMaterial>
-  private inv: Matrix4[] = []; private cur = new Float32Array(BONES * 3); private goal = new Float32Array(BONES * 3); private off = [0, 0, 0, 0]
-  constructor(geo: BufferGeometry, public_: { scale?: number; glow?: number } = {}) {
+  private inv: Matrix4[] = []; private cur = new Float32Array(BONES * 3); private old = new Float32Array(BONES * 3); private off = [0, 0]; private was = [0, 0]
+  constructor(geo: BufferGeometry, public_: { scale?: number; glow?: number; tint?: Color } = {}) {
     NAMES.forEach((n, i) => {
       const o = new Object3D(), par = PARENT[n], b = BIND[n], q = par ? BIND[par] : [0, 0, 0]
       o.position.set(b[0] - q[0], b[1] - q[1], b[2] - q[2]); o.rotation.order = 'YXZ'; (par ? this.bones[B[par]] : this.root).add(o); this.bones[i] = o; this.inv[i] = new Matrix4().makeTranslation(-b[0], -b[1], -b[2])
     })
     this.root.scale.setScalar(public_.scale ?? 1)
-    this.mesh = new Mesh(geo, neon({ hero: true, glow: public_.glow })); this.mesh.frustumCulled = false
+    this.mesh = new Mesh(geo, neon({ hero: true, glow: public_.glow, tint: public_.tint })); this.mesh.frustumCulled = false; this.mesh.layers.enable(1)
   }
   pose(p: Pose, rate: number, dt: number) {
     const k = 1 - Math.exp(-rate * dt), D = Math.PI / 180
-    NAMES.forEach((n, i) => { const v = p[n]; for (let a = 0; a < 3; a++) { this.goal[i * 3 + a] = (v ? v[a] : 0) * D; this.cur[i * 3 + a] += (this.goal[i * 3 + a] - this.cur[i * 3 + a]) * k } this.bones[i].rotation.set(this.cur[i * 3], this.cur[i * 3 + 1], this.cur[i * 3 + 2]) })
+    NAMES.forEach((n, i) => { const v = p[n]; for (let a = 0; a < 3; a++) { const j = i * 3 + a; this.old[j] = this.cur[j]; this.cur[j] += ((v ? v[a] : 0) * D - this.cur[j]) * k } })
+    this.was[0] = this.off[0]; this.was[1] = this.off[1]
     this.off[0] += ((p.y ?? 0) - this.off[0]) * k; this.off[1] += ((p.z ?? 0) - this.off[1]) * k
-    this.bones[0].position.set(0, BIND.hips[1] + this.off[0], this.off[1])
   }
-  sync() { this.root.updateMatrixWorld(true); const u = this.mesh.material.uniforms.uBones.value as Matrix4[]; this.bones.forEach((b, i) => u[i].multiplyMatrices(b.matrixWorld, this.inv[i])) }
+  /** 計算は毎秒60回。画面に出すときは、前後の姿勢のあいだを k でつなぐ */
+  sync(k = 1) { const c = this.cur, o = this.old, m = (i: number) => o[i] + (c[i] - o[i]) * k; for (let i = 0; i < BONES; i++) this.bones[i].rotation.set(m(i * 3), m(i * 3 + 1), m(i * 3 + 2)); this.bones[0].position.set(0, BIND.hips[1] + this.was[0] + (this.off[0] - this.was[0]) * k, this.was[1] + (this.off[1] - this.was[1]) * k); this.root.updateMatrixWorld(true); const u = this.mesh.material.uniforms.uBones.value as Matrix4[]; this.bones.forEach((b, i) => u[i].multiplyMatrices(b.matrixWorld, this.inv[i])) }
   /** 骨から見た点を世界の位置で返す */
   point(n: BoneName, x: number, y: number, z: number, out: Vector3) { return out.set(x, y, z).applyMatrix4(this.bones[B[n]].matrixWorld) }
 }

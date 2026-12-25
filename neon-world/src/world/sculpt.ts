@@ -7,6 +7,8 @@ const v3 = (a: V3) => new Vector3(...a)
 
 /** 形をつくる道具。すべての造形はここから生まれる */
 export class Sculpt {
+  /** 真のあいだは、同じ形を粗い目で作る（遠景と映り込み用） */
+  static lo = false
   private pos: number[] = []; private nor: number[] = []; private col: number[] = []; private emi: number[] = []
   private uv: number[] = []; private sway: number[] = []; private bone: number[] = []; private idx: number[] = []; private m = new Matrix4()
 
@@ -24,6 +26,11 @@ export class Sculpt {
   }
   /** 点の格子を面にする。rows[v][u] */
   grid(rows: Vector3[][], o: Paint = {}, su = 1, sv = 1) {
+    const H0 = rows.length - 1, W0 = rows[0].length - 1; let ui = rows[0].map((_, i) => i), vi = rows.map((_, i) => i)
+    if (Sculpt.lo) {
+      const lo = new Vector3(1e9, 1e9, 1e9), hi = lo.clone().negate(); for (const r of rows) for (const p of r) { lo.min(p); hi.max(p) } if (lo.distanceTo(hi) < 0.42) return this
+      const thin = (n: number, a: number[], m: number) => { const k = Math.max(1, Math.round(n / m)); return a.filter((i) => i % k === 0 || i === n).filter((i, j, q) => i === n || j === q.length - 1 || n - i >= k * 0.5) }; ui = thin(W0, ui, W0 > 11 ? 8 : 5); vi = thin(H0, vi, H0 > 14 ? 9 : 4); rows = vi.map((v) => ui.map((u) => rows[v][u]))
+    }
     const R = rows.map((r) => r.map((p) => p.clone().applyMatrix4(this.m))), h = R.length, w = R[0].length
     const a = new Vector3(), b = new Vector3()
     const nrm = (p: Vector3, q: Vector3, r: Vector3, s: Vector3) => { a.subVectors(r, p); b.subVectors(s, q); return new Vector3().crossVectors(a, b) }
@@ -32,7 +39,7 @@ export class Sculpt {
         const q = [R[v][u], R[v][u + 1], R[v + 1][u + 1], R[v + 1][u]], n = nrm(q[0], q[1], q[2], q[3])
         if (n.lengthSq() < 1e-12) continue
         n.normalize(); const t = [[u, v], [u + 1, v], [u + 1, v + 1], [u, v + 1]]
-        const i = q.map((p, j) => this.vert(p, n, (t[j][0] / (w - 1)) * su, (t[j][1] / (h - 1)) * sv, su, sv, o)); this.idx.push(i[0], i[1], i[2], i[0], i[2], i[3])
+        const i = q.map((p, j) => this.vert(p, n, (ui[t[j][0]] / W0) * su, (vi[t[j][1]] / H0) * sv, su, sv, o)); this.idx.push(i[0], i[1], i[2], i[0], i[2], i[3])
       }
       return this
     }
@@ -40,7 +47,7 @@ export class Sculpt {
     for (let v = 0; v < h - 1; v++) for (let u = 0; u < w - 1; u++) { const n = nrm(R[v][u], R[v][u + 1], R[v + 1][u + 1], R[v + 1][u]); ns[v][u].add(n); ns[v][u + 1].add(n); ns[v + 1][u].add(n); ns[v + 1][u + 1].add(n) }
     for (let v = 0; v < h; v++) if (R[v][0].distanceToSquared(R[v][w - 1]) < 1e-8) { ns[v][0].add(ns[v][w - 1]); ns[v][w - 1].copy(ns[v][0]) }
     const base = this.pos.length / 3
-    for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) this.vert(R[v][u], ns[v][u].lengthSq() ? ns[v][u].normalize() : new Vector3(0, 1, 0), (u / (w - 1)) * su, (v / (h - 1)) * sv, su, sv, o)
+    for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) this.vert(R[v][u], ns[v][u].lengthSq() ? ns[v][u].normalize() : new Vector3(0, 1, 0), (ui[u] / W0) * su, (vi[v] / H0) * sv, su, sv, o)
     for (let v = 0; v < h - 1; v++) for (let u = 0; u < w - 1; u++) { const i = base + v * w + u; this.idx.push(i, i + 1, i + w + 1, i, i + w + 1, i + w) }
     return this
   }
@@ -51,11 +58,12 @@ export class Sculpt {
   /** 角を落とした柱。段ごとの [幅, 奥行, 高さ, ひねり] */
   column(p: [number, number, number, number?][], cut: number, o: Paint = {}, su = 1, sv = 1) {
     return this.grid(p.map(([w, d, y, t = 0]) => {
-      const x = w / 2, z = d / 2, c = Math.min(cut, x * 0.6, z * 0.6), q: [number, number][] = [[x - c, -z], [x, -z + c], [x, z - c], [x - c, z], [-x + c, z], [-x, z - c], [-x, -z + c], [-x + c, -z], [x - c, -z]]
+      const x = w / 2, z = d / 2, c = Math.min(cut, x * 0.6, z * 0.6), q: [number, number][] = Sculpt.lo ? [[x, -z], [x, z], [-x, z], [-x, -z], [x, -z]] : [[x - c, -z], [x, -z + c], [x, z - c], [x - c, z], [-x + c, z], [-x, z - c], [-x, -z + c], [-x + c, -z], [x - c, -z]]
       return q.map(([a, b]) => new Vector3(a * Math.cos(t) - b * Math.sin(t), y, a * Math.sin(t) + b * Math.cos(t)))
     }), { flat: true, ...o }, su, sv)
   }
   block(w: number, h: number, d: number, y: number, o: Paint = {}, su = 1, sv = 1, cut = 0.12) {
+    if (Sculpt.lo) return Math.max(w, h, d) < 0.42 ? this : this.column([[w, d, y], [w, d, y + h], [0.001, 0.001, y + h]], 0, o, su, sv)
     const c = Math.min(cut, h * 0.3, w * 0.2, d * 0.2)
     this.column([[w - 2 * c, d - 2 * c, y], [w, d, y + c]], c, { ...o, e: undefined, k: 0 })
     this.column([[w, d, y + c], [w, d, y + h - c]], c, o, su, sv)
@@ -64,6 +72,7 @@ export class Sculpt {
   }
   /** 線に沿った管 */
   tube(pts: V3[], r: number | ((t: number) => number), n: number, o: Paint = {}) {
+    if (Sculpt.lo) n = 3
     const P = pts.map(v3), T = P.map((_, i) => new Vector3().subVectors(P[Math.min(P.length - 1, i + 1)], P[Math.max(0, i - 1)]).normalize())
     let side = Math.abs(T[0].y) > 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)
     const rows = P.map((p, i) => {

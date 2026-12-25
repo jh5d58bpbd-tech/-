@@ -1,5 +1,5 @@
 import { Color } from 'three'
 import { U } from './material'
-/** 神域零区の光。紫・マゼンタ・シアンを柱に、金は「神のもの」、虹は「刃と術」だけに使う */
-const TONE = { uFogA: '#07042a', uFogB: '#8f2ad6', uLow: '#2a0c58', uHigh: '#2c2fa8', uKey: '#ffc3e4', uA: '#7a30ff', uB: '#ff2499', uC: '#22e2ff', uG: '#ffab3d' }
+/** 月夜の神域。深い藍を地に、水色・桃色・橙だけを灯す。影は紫 */
+const TONE = { uFogA: '#060a2e', uFogB: '#3a48c8', uLow: '#170c46', uHigh: '#1f3f9e', uKey: '#ffd9c4', uA: '#4a4cff', uB: '#ff5590', uC: '#4fd4ff', uG: '#ff9238' }
 export const applyTone = () => { for (const [k, v] of Object.entries(TONE)) (U[k].value as Color).set(v) }
