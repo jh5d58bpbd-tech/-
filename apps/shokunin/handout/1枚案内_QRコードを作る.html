@@ -24,13 +24,16 @@ body{margin:0;background:#eee;color:#1a1a1a;font-family:-apple-system,"Hiragino 
 .qr .ph{font-size:12pt;color:#777;text-align:center;line-height:1.6}
 .cap{text-align:center;font-size:14pt;font-weight:800;margin:4mm 0 0}
 .url{text-align:center;font-size:11pt;color:#444;margin:1mm 0 0;word-break:break-all;font-weight:700}
-ol{list-style:none;padding:0;margin:8mm 0 0}
-ol li{display:grid;grid-template-columns:10mm 1fr;gap:3mm;margin-bottom:5mm}
-ol .n{width:9mm;height:9mm;border-radius:50%;background:#c2410c;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:12pt}
-ol b{display:block;font-size:13pt;margin-bottom:1mm}
-ol span{font-size:11pt;line-height:1.6;color:#333}
+.sheet ol{list-style:none;padding:0;margin:8mm 0 0}
+.sheet ol li{display:grid;grid-template-columns:10mm 1fr;gap:3mm;margin-bottom:5mm}
+.sheet ol .n{width:9mm;height:9mm;border-radius:50%;background:#c2410c;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:12pt}
+.sheet ol b{display:block;font-size:13pt;margin-bottom:1mm}
+.sheet ol span{font-size:11pt;line-height:1.6;color:#333}
 .home{background:#f4f4f4;padding:4mm 5mm;margin-top:4mm;font-size:10.5pt;line-height:1.7}
 .home b{font-size:11.5pt}
+.mihon{display:none;border:3px dashed #d92d20;color:#d92d20;font-weight:900;font-size:12pt;line-height:1.5;text-align:center;padding:2mm;margin:0;width:38mm;position:absolute;left:12mm;top:82mm;transform:rotate(-6deg);background:#fff}
+.sheet.sample .mihon{display:block}
+.chk{margin:8px 0;padding:10px 14px 10px 32px;background:#fff;border:1px solid #ccc;border-radius:10px;font-size:14px;line-height:1.7}
 .foot{position:absolute;left:12mm;right:12mm;bottom:8mm;font-size:9pt;color:#666}
 @media print{body{background:#fff}.tool{display:none}.sheet{margin:0;box-shadow:none;width:auto;min-height:auto;padding:0 0 0}.bar{margin:0 0 8mm}.koi{right:0;top:6mm}.foot{position:static;margin-top:8mm}}
 </style></head><body>
@@ -41,6 +44,14 @@ ol span{font-size:11pt;line-height:1.6;color:#333}
   <div class="row"><input id="u" type="url" placeholder="https://〇〇.netlify.app/" autocomplete="off"><button id="mk" type="button">QRコードを作る</button><button id="pr" class="g" type="button">印刷する</button></div>
   <p class="warn">⚠ 配ったあとに URL を変えないでください。変えると、もらった人のスマホで記録が見えなくなります。</p>
   <p id="msg" style="font-weight:700"></p>
+  <p><b>印刷する前に：別のスマホで確かめる</b></p>
+  <ol class="chk" style="list-style:decimal;margin-top:4px">
+    <li>下の案内のURLが、公開したURLと同じか見る（1文字でもちがうと開きません）</li>
+    <li>家族など <b>別のスマホ</b> のカメラを、画面のQRコードにかざす → URLを押す → アプリが開くか見る</li>
+    <li>「お試しデータで見てみる」を押して、画面が出るか見る</li>
+    <li>1枚だけ印刷して、紙のQRコードも同じようにかざす。開けたら人数分を印刷する</li>
+  </ol>
+  <p>いっしょに入っている <b>1枚案内_見本.png</b> のURLとQRコードは <b>架空</b> です（開きません）。渡すのは、ここで本物のURLから作ったものだけにしてください。</p>
 </div>
 <div class="sheet" id="sheet">
   <div class="bar"></div>
@@ -48,6 +59,7 @@ ol span{font-size:11pt;line-height:1.6;color:#333}
   <p class="t1">出面と請求</p>
   <p class="t2">出面と請求書を、スマホで</p>
   <p class="t3">外注さんを使う一人親方・小さい会社向け</p>
+  <p class="mihon">見本<br>URLは架空です<br>渡さないで<br>ください</p>
   <div class="qr" id="qr"><p class="ph">ここにQRコード<br>（上にURLを入れると出ます）</p></div>
   <p class="cap">スマホのカメラをかざすと開きます</p>
   <p class="url" id="ut">https://〇〇.netlify.app/</p>
@@ -136,7 +148,9 @@ const $=i=>document.getElementById(i);
 function ok(u){return /^https?:\/\/[^\s\/]+\.[^\s]+$/.test(u)&&u.length<=300;}
 function mk(){let u=$("u").value.trim();if(u&&!/^https?:\/\//.test(u))u="https://"+u;
   if(!ok(u)){$("msg").textContent="https:// から始まるURLを入れてください";return;}
-  $("qr").innerHTML=qrSvg(u);$("ut").textContent=u;$("msg").textContent="QRコードを入れました。スマホのカメラで画面のQRを読み取って、開けるか確かめてから印刷してください。";
+  if(/^https?:\/\/([^\/]*\.)?claude\.ai\//.test(u+"/")){$("msg").textContent="これはテスト用のURLです。公開した https://〇〇.netlify.app/ を入れてください";return;}
+  const smp=/^https?:\/\/dezura-sample\.netlify\.app(\/|$)/.test(u);$("sheet").classList.toggle("sample",smp);
+  $("qr").innerHTML=qrSvg(u);$("ut").textContent=u;$("msg").textContent=smp?"見本のURL（架空）です。公開したURLを入れ直してください。":"QRコードを入れました。下の「別のスマホで確かめる」を済ませてから印刷してください。";
   try{localStorage.setItem("dezura-annai-url",u);}catch(e){}}
 $("mk").onclick=mk;$("u").addEventListener("keydown",e=>{if(e.key==="Enter")mk();});
 $("pr").onclick=()=>window.print();
