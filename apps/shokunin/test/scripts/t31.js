@@ -1,6 +1,10 @@
 // v23 確定申告の準備：CSV 5つ・税理士さん用zip・レシートの写真の一覧・源泉徴収
 const {chromium,devices}=require('playwright');const fs=require('fs');const {execFileSync}=require('child_process');(async()=>{
-const SP=process.argv[2]||require('os').tmpdir(),U=process.argv[3]||'file:///home/user/-/apps/shokunin/pwa/index.html';
+const SP=process.argv[2]||require('os').tmpdir();let U=process.argv[3]||'file:///home/user/-/apps/shokunin/pwa/index.html';
+// file:// だと、保存した直後の開き直しで古い中身が読まれることがある（ブラウザの都合）。本番と同じ https の形で開く（通信はせず、手元のファイルを返す）
+const URL0=U,HO='https://dezura-sample.netlify.app';if(U.startsWith('file://'))U=HO+'/index.html';
+const viaHttps=async c=>{if(!URL0.startsWith('file://'))return;const pt=require('path'),dir=pt.dirname(decodeURIComponent(URL0.slice(7))),f0=pt.basename(URL0);await c.route(HO+'/**',rt=>{let n=new URL(rt.request().url()).pathname.slice(1);if(!n||n==='index.html')n=f0;const f=pt.join(dir,n);if(!fs.existsSync(f))return rt.fulfill({status:404,body:''});
+  rt.fulfill({status:200,body:fs.readFileSync(f),headers:{'content-type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.png':'image/png'}[pt.extname(f)]||'application/octet-stream'}});});};
 const b=await chromium.launch();const errs=[];let ok=0,ng=0;
 function chk(n,c,x){if(c){ok++;console.log('OK ',n);}else{ng++;console.log('NG ',n,x===undefined?'':JSON.stringify(x).slice(0,600));}}
 const pd=n=>String(n).padStart(2,'0');const T0=new Date();const Y=String(T0.getFullYear());
@@ -15,7 +19,7 @@ const s0={me:{name:'テスト工業',reg:'T1234567890123',addr:'〇〇市',tel:'
             {id:'e3',date:Y+'-03-02',cat:'ガソリン',amount:5000,memo:'',siteId:'',shop:'',pay:'カード',photo:''},{id:'ez',date:(+Y-1)+'-12-01',cat:'材料',amount:999,memo:'',siteId:'',shop:'',pay:'',photo:''}],
   workers:[{id:'w1',name:'田中',daily:15000,tel:'',memo:'',otRate:0,card:''}],wdays:[{id:'x1',date:Y+'-01-10',siteId:'s1',workerId:'w1',amount:1,ot:0,daily:15000,otRate:0}],
   wpays:[{id:'wp1',workerId:'w1',key:Y+'-01',paid:Y+'-02-28',amount:16500,how:'振込'}],wclose:31,estimates:[],dueOv:{},wpay:'m1end',issueDays:5,tpls:[],fs:'l',wiz:1,a2hsOff:Y+'-01-01',bkAt:Y+'-12-31',bkN:99,v23:1};
-const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,acceptDownloads:true});
+const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,acceptDownloads:true,serviceWorkers:'block'});await viaHttps(c);
 await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},JSON.stringify(s0));
 const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForTimeout(300);
 // レシートの写真（架空の小さい画像）を端末の中に入れる

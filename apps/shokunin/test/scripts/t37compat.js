@@ -1,5 +1,5 @@
 // 使い方：node t37compat.js 作業フォルダ（作業フォルダ/old25/index.html に v25 を置く：git show 84ae10a:apps/shokunin/pwa/index.html）
-// v25 で使ったデータ（自分のデータ・記録・バックアップ日・確認表）を v26 で開く
+// v25 で使ったデータ（記録・バックアップ日・確認表）を今の版で開く
 const {chromium,devices}=require('playwright');(async()=>{const SP=process.argv[2];const b=await chromium.launch();const errs=[];let ok=0,ng=0;
 const chk=(n,c,x)=>{if(c){ok++;console.log('OK ',n);}else{ng++;console.log('NG ',n,JSON.stringify(x));}};
 const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,serviceWorkers:'block'});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
@@ -8,7 +8,7 @@ await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dezura-proto-v1')
 const before=await p.evaluate(()=>localStorage.getItem('dezura-proto-v1'));const B=JSON.parse(before);
 await p.goto('file:///home/user/-/apps/shokunin/pwa/index.html');await p.waitForTimeout(700);
 const ver=await p.evaluate(()=>document.getElementById('verTxt')&&document.getElementById('verTxt').textContent);
-chk('C1 v26 の画面が開く（版 v26）',ver==='v26',ver);
+const now=(require('fs').readFileSync('/home/user/-/apps/shokunin/pwa/sw.js','utf8').match(/VERSION = "(v\d+)"/)||[])[1];chk('C1 今の版の画面が開く（'+now+'）',ver===now,ver);
 const S=await p.evaluate(()=>JSON.parse(localStorage.getItem('dezura-proto-v1')));
 const keys=['days','wdays','invoices','expenses','wpays','estimates','clients','sites','workers'];
 chk('C2 記録の件数がすべて同じ（'+keys.join('・')+'）',keys.every(k=>(S[k]||[]).length===(B[k]||[]).length),keys.map(k=>[k,(B[k]||[]).length,(S[k]||[]).length]));

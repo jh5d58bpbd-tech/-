@@ -1,10 +1,14 @@
 // v21 直すと効く3つ＋完全体化（年・バックアップのお知らせ・二重記録・外注チップ・1タップ・抜け・現場の状態・声のメモ・はじめの設定・設定・復元の取り消し）
 const {chromium,devices}=require('playwright');const fs=require('fs');(async()=>{
-const SP=process.argv[2],U=process.argv[3]||'file:///home/user/-/apps/shokunin/pwa/index.html';
+const SP=process.argv[2];let U=process.argv[3]||'file:///home/user/-/apps/shokunin/pwa/index.html';
+// file:// だと、保存した直後の開き直しで古い中身が読まれることがある（ブラウザの都合）。本番と同じ https の形で開く（通信はせず、手元のファイルを返す）
+const URL0=U,HO='https://dezura-sample.netlify.app';if(U.startsWith('file://'))U=HO+'/index.html';
+const viaHttps=async c=>{if(!URL0.startsWith('file://'))return;const pt=require('path'),dir=pt.dirname(decodeURIComponent(URL0.slice(7))),f0=pt.basename(URL0);await c.route(HO+'/**',rt=>{let n=new URL(rt.request().url()).pathname.slice(1);if(!n||n==='index.html')n=f0;const f=pt.join(dir,n);if(!fs.existsSync(f))return rt.fulfill({status:404,body:''});
+  rt.fulfill({status:200,body:fs.readFileSync(f),headers:{'content-type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.png':'image/png'}[pt.extname(f)]||'application/octet-stream'}});});};
 const b=await chromium.launch({args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});const errs=[];let ok=0,ng=0;
 function chk(n,c,x){if(c){ok++;console.log('OK ',n);}else{ng++;console.log('NG ',n,x===undefined?'':JSON.stringify(x).slice(0,400));}}
 const K='dezura-proto-v1';
-async function open(state,dev){const c=await b.newContext({...(dev||devices['iPhone 13']),deviceScaleFactor:1});
+async function open(state,dev){const c=await b.newContext({...(dev||devices['iPhone 13']),deviceScaleFactor:1,serviceWorkers:'block'});await viaHttps(c);
   if(state)await c.addInitScript(s=>{if(!sessionStorage.getItem('__init')){localStorage.setItem('dezura-proto-v1',s);sessionStorage.setItem('__init','1');}},JSON.stringify(state));
   const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForTimeout(350);return [c,p];}
 const vis=(p,s)=>p.locator(s).first().isVisible();const txt=async(p,s)=>(await p.locator(s).first().textContent())||'';

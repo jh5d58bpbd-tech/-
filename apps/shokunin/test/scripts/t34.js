@@ -1,11 +1,15 @@
 // v25 究極形態：お試しデータ→自分のデータ・混ざらない・バックアップを自分あてに送る・スマホでの確認表・最初の1週間のカレンダー案内・録音できないとき・さがして0件・最後の行まで見える
 // 使い方：node t34.js [作業フォルダ] [アプリのURL]
 const {chromium,devices}=require('playwright');(async()=>{
-const U=process.argv[3]||'file:///home/user/-/apps/shokunin/pwa/index.html';
+const fs=require('fs');let U=process.argv[3]||'file:///home/user/-/apps/shokunin/pwa/index.html';
+// file:// だと、保存した直後の開き直しで古い中身が読まれることがある（ブラウザの都合）。本番と同じ https の形で開く（通信はせず、手元のファイルを返す）
+const URL0=U,HO='https://dezura-sample.netlify.app';if(U.startsWith('file://'))U=HO+'/index.html';
+const viaHttps=async c=>{if(!URL0.startsWith('file://'))return;const pt=require('path'),dir=pt.dirname(decodeURIComponent(URL0.slice(7))),f0=pt.basename(URL0);await c.route(HO+'/**',rt=>{let n=new URL(rt.request().url()).pathname.slice(1);if(!n||n==='index.html')n=f0;const f=pt.join(dir,n);if(!fs.existsSync(f))return rt.fulfill({status:404,body:''});
+  rt.fulfill({status:200,body:fs.readFileSync(f),headers:{'content-type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.png':'image/png'}[pt.extname(f)]||'application/octet-stream'}});});};
 const b=await chromium.launch();const errs=[];let ok=0,ng=0;
 function chk(n,c,x){if(c){ok++;console.log('OK ',n);}else{ng++;console.log('NG ',n,x===undefined?'':JSON.stringify(x).slice(0,500));}}
 const NOSHARE=()=>{try{delete Navigator.prototype.share;delete Navigator.prototype.canShare;}catch(e){}navigator.share=undefined;navigator.canShare=undefined;};
-async function open(state,opt){opt=opt||{};const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,acceptDownloads:true});
+async function open(state,opt){opt=opt||{};const c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1,acceptDownloads:true,serviceWorkers:'block'});await viaHttps(c);
   await c.addInitScript(opt.init||NOSHARE);
   if(state)await c.addInitScript(a=>{if(!sessionStorage.getItem('__init')){localStorage.setItem('dezura-proto-v1',a.s);if(a.prev)localStorage.setItem('dezura-proto-v1-prev',a.prev);sessionStorage.setItem('__init','1');}},{s:JSON.stringify(state),prev:opt.prev?JSON.stringify(opt.prev):null});
   const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto(U);await p.waitForTimeout(350);return [c,p];}
@@ -129,7 +133,7 @@ await c.close();
  await p.click('[data-phc="off"][data-v="ok"]');await p.waitForTimeout(100);st=await S(p);
  chk('P9 もう一度押すと消せる',!('off' in st.phc));
  await p.click('#phcCopy');await p.waitForTimeout(150);const clip=await p.evaluate(()=>window.__clip||'');
- chk('P10 結果をコピー（LINE で知らせる用）',clip.includes('スマホでの確認')&&clip.includes('機種：')&&clip.includes('1. 電波なしで開く：まだ')&&clip.includes('2. 請求書のPDFを LINE で送る：できなかった')&&clip.includes('7. 晴れた外での見やすさ：できた'),clip);
+ chk('P10 結果をコピー（LINE で知らせる用）',clip.includes('スマホでの確認')&&clip.includes('機種：')&&clip.includes('1. 電波なしで開く：まだ')&&clip.includes('2. 請求書のPDFを LINE で送る：できなかった')&&clip.includes('8. 晴れた外での見やすさ：できた'),clip);
  chk('P11 コピーに元請・金額・名前は入らない',!/テスト建設|テスト工業|円/.test(clip));
  await p.reload();await p.waitForTimeout(350);st=await S(p);
  chk('P12 開き直しても残る',st.phc.pdf==='ng'&&st.phc.voice==='un');
