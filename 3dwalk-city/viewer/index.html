@@ -155,7 +155,7 @@ body.night #view::after{content:"";position:absolute;inset:0;pointer-events:none
 .panel,.seg{border-radius:12px;border-color:var(--line)}
 .seg button[aria-pressed=true]{background:rgba(244,237,225,.15);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(244,237,225,.42)}
 #rooms{background:linear-gradient(rgba(9,11,17,.30),rgba(9,11,17,.80));border-top-color:transparent}
-#rooms button{background:rgba(9,11,17,.55)}
+#rooms button{background:rgba(9,11,17,.55)}#rooms #open-bar{background:#ffb94a;color:#0d0f1a;border-color:transparent;font-weight:700}#d-bar{border-top:4px solid #ffb94a}#ba-l{margin:6px 0 10px}#ba-l div{display:grid;grid-template-columns:1fr auto auto;gap:0 8px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}#ba-l b,#ba-l small{grid-column:1}#ba-l small{color:var(--dim);font-size:13px}#ba-l button{grid-row:1/3;min-height:46px;padding:0 13px;border-radius:12px;border:1px solid var(--line);font-size:14px;font-weight:700}#ba-l .hot{grid-column:2;background:#ffb94a;color:#0d0f1a;border-color:transparent}#ba-l .wk{grid-column:3}#ba-more{margin-bottom:10px}
 #open-nav,#open-ev,#open-walk,#open-play{background:rgba(9,11,17,.78)!important;color:var(--ink)!important;border:1px solid var(--line)!important;font-weight:700}
 #open-nav::before,#open-ev::before,#open-walk::before,#open-play::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:#9fe8d2;box-shadow:0 0 8px currentColor}#open-ev::before{background:#ffb03a}#open-walk::before{background:#ff7fb4}#open-play::before{background:#b9a2ff}
 #open-walk[aria-pressed=true]{border-color:#ff7fb4!important}
@@ -297,6 +297,7 @@ body.night #view::after{content:"";position:absolute;inset:0;pointer-events:none
 <div id="chat" aria-hidden="true"></div>
 <div id="nav" class="panel" role="status" hidden><div id="n-top"><svg id="n-arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 20 12 16 4 20Z"/></svg><div><b id="n-do"></b><span id="n-to"></span></div></div><div id="n-btn"><button id="n-auto" aria-pressed="false">自動で歩く</button><button id="n-shop" hidden>お店を見る</button><button id="n-end">終わる</button></div></div>
 <div id="sheet" class="panel" role="group" hidden><button id="sh-x" aria-label="会話を閉じる">×</button><p id="sh-who"></p><p id="sh-say" aria-live="polite"></p><div id="sh-opt"></div></div>
+<dialog id="d-bar" aria-labelledby="ba-h"><h2 id="ba-h">飲み屋へ行く</h2><p>中に入れるのは、この4軒。どれも薬研堀通りにあるよ。</p><div id="ba-l"></div><button class="row" id="ba-more">ほかの飲み屋をさがす</button><p class="small">店はすべて架空です。18歳以上の自己申告のあとに入れます。お酒の注文や料金はありません。</p><button class="main" data-close>街に戻る</button></dialog>
 <dialog id="d-nav" aria-labelledby="g-h"><h2 id="g-h">どこへ行く？</h2><div class="opt" id="g-kind" role="group" aria-label="種類"></div><label for="g-q">名前や業種で探す</label><input id="g-q" maxlength="20" autocomplete="off"><div id="g-list"></div><p class="small">道は地図データから出しています。実際に歩くときは、信号と横断歩道を守り、画面は立ち止まって見てください。</p><button class="main" data-close>街に戻る</button></dialog>
 <div id="tip" hidden></div>
 <div id="near" aria-hidden="true"></div><div id="tapfx" aria-hidden="true"></div>

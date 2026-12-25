@@ -17,7 +17,7 @@ const say = t => { $('te-msg').textContent = t; };
 function start() { const m = blocked(); if (m) return say(m); $('d-test').close(); self.NAV.end(); self.TALK?.close?.(); G.begin(); W.place({x: -146, z: -15.4, yaw: 104}); G.hello();
   T = {was: performance.now(), t: 0, walk: 0, hit: {}, tap: {}, run: [], other: {}, idle: 0, idleMax: 0, ask: null, asked: false, ms: [], lv: Q.level}; last = [W.P.x, W.P.z]; seen = new Set(); $('testbar').hidden = false; }
 let seen = new Set(); const GOALS = {'d-shop': '店のカード', 'd-friends': '合流の入口', 'd-walk': '合流の入口'}, SKIP = new Set(['d-hello', 'd-test', 'd-ask', 'd-result', 'd-bld']);
-const LABEL = {'d-set': '設定', 'd-ev': 'イベント', 'd-play': 'あそび', 'd-nav': 'ナビ', 'd-live': 'ライブ', 'd-sky': '時間と天気', 'd-av': '姿', 'd-rep': '通報', 'd-apply': '掲載', 'd-ck': 'チェックイン', 'd-game': 'お店の遊び'};
+const LABEL = {'d-set': '設定', 'd-ev': 'イベント', 'd-play': 'あそび', 'd-nav': 'ナビ', 'd-bar': '飲み屋', 'd-live': 'ライブ', 'd-sky': '時間と天気', 'd-av': '姿', 'd-rep': '通報', 'd-apply': '掲載', 'd-ck': 'チェックイン', 'd-game': 'お店の遊び'};
 const mark = k => { if (!(k in T.hit)) T.hit[k] = Math.round(T.t); }, all = () => ['歩いた', '店のカード', '合流の入口'].every(k => k in T.hit);
 let touched = 0; addEventListener('pointerdown', () => { touched = performance.now(); if (T) T.idle = 0; }, true);
 function watch(dt, now) { if (!T) return; const open = document.querySelector('dialog[open]'); if (open?.id === 'd-ask' || document.hidden) return; T.t += dt; if (dt > 0 && dt < .5) { T.ms.push(dt * 1000); if (T.ms.length > 12000) T.ms.splice(0, 4000); }
