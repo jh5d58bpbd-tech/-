@@ -1,7 +1,9 @@
 """表と成果物を突き合わせる点検。何も直さず、一覧にする。"""
 import json
+import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 import cv2
@@ -12,12 +14,22 @@ KIT = HERE.parent
 sys.path[:0] = [str(HERE), str(KIT / 'lib')]
 import kinshi  # noqa: E402
 import table  # noqa: E402
+import tsuro  # noqa: E402
+import zosaku  # noqa: E402
 from daynight import LIMITS, measure  # noqa: E402
 
 PATTERNS = {'公開しない案件（洗面）': '洗面所', '会社名らしい語': '株式会社', '有限会社などの語': '有限会社'}
 
 
-def run(S, case, case_dir, out):
+def _seats_wanted(case_dir):
+    f = Path(case_dir) / '04_要望メモ.md'
+    if f.exists():
+        m = re.search(r'席数の希望：\s*(\d+)', unicodedata.normalize('NFKC', f.read_text(encoding='utf-8')))
+        if m:
+            return int(m.group(1))
+
+
+def run(S, case, case_dir, out, partial=False):
     ng, L = [], []
     add = L.append
     # 席数：表とモデル
@@ -66,6 +78,42 @@ def run(S, case, case_dir, out):
         if o['種類'] != '窓' and o['幅'] < 0.6:
             ng.append(f"{o['壁']}の{o['種類']}の幅 {o['幅'] * 1000:.0f}mm は通りにくい")
     add(f"\n開口 {len(case['開口'])}か所（入口 {sum(o['種類'] == '入口' for o in case['開口'])}、窓 {sum(o['種類'] == '窓' for o in case['開口'])}）は表から作成。位置の確認は平面図で行う。")
+    # 通れる幅と高さ
+    add('\n## 通れる幅（入口からその場所まで、いちばん狭い所。椅子は置いた位置のまま。mm）\n\n| 場所 | 幅 | 目安 |\n|---|---|---|')
+    for name, w in tsuro.widths(S).items():
+        kind = next(z['種類'] for z in case['区画'] if z['名前'] == name)
+        if kind in ('厨房', '倉庫', '水まわり'):
+            continue
+        bad = w < 0.6
+        add(f"| {name} | {f'{w * 1000:,.0f}' if w else '200未満'} | {'狭い（600未満）' if bad else '600以上'} |")
+        if bad:
+            ng.append(f"通れる幅が狭い：{name}まで {f'{w * 1000:,.0f}mm' if w else '200mm未満'}（椅子を引くとさらに狭くなる。表と現場を確認）")
+    add('\n## 高さと造作\n')
+    for c in case['カウンター']:
+        ok = 0.7 <= c['高さ'] <= 1.15
+        add(f"- {c['名前'] or 'カウンター'}の高さ {c['高さ'] * 1000:,.0f}：{'700〜1,150の範囲' if ok else '範囲の外'}")
+        if not ok:
+            ng.append(f"カウンターの高さ {c['高さ'] * 1000:,.0f}mm は一般的な範囲（700〜1,150）の外")
+    for r in case['造作']:
+        add(f"- {zosaku.note(r)}")
+        if r['種類'] in ('梁', '下がり天井') and case['天井高'] - r['下がり'] < 2.1:
+            ng.append(f"{r['種類']}の下が {(case['天井高'] - r['下がり']) * 1000:,.0f}mm（2,100未満）")
+    for n, x, z in S.SEATS:
+        for r in case['造作']:
+            if r['種類'] in ('斜め壁', '曲面壁', '柱型', '欠き'):
+                poly = np.array(zosaku.outline(r), np.float32)
+                if cv2.pointPolygonTest(poly, (float(x), float(z)), True) > -0.18:
+                    ng.append(f"席が{r['種類']}に食い込みます：{n}（x {x * 1000:.0f}, z {z * 1000:.0f}）")
+    add('\n## 入口の位置（図面と目で照合する）\n')
+    for o in case['開口']:
+        if o['種類'] == '入口':
+            x1, z1, x2, z2 = case['壁の線'][o['壁']]
+            add(f"- {o['壁']}の壁、{'西' if z1 == z2 else '北'}の端から {o['始点'] * 1000:,.0f}、幅 {o['幅'] * 1000:,.0f}")
+    want_seats = _seats_wanted(case_dir)
+    total = len(S.SEATS)
+    add(f"\n## 席数の希望との照合\n\n- 要望メモ：{want_seats if want_seats is not None else '数字の記入なし'}　図の席数：{total}")
+    if want_seats is not None and want_seats != total:
+        ng.append(f'席数が要望と違います：要望 {want_seats}／図 {total}')
     # 3Dで行けるか
     walk = out / '3D' / '歩行.json'
     add('\n## 移動3D\n')
@@ -75,8 +123,9 @@ def run(S, case, case_dir, out):
         add(f"- 入口から歩いて行けない区画：{'、'.join(u) or 'なし'}")
         ng += [f'3Dで行けない：{n}' + ('（従業員の通り道が狭くないか、表を確認）' if n in staff else '') for n in u]
     else:
-        add('- 未作成')
-        ng.append('移動3Dがありません')
+        add('- 作らない依頼（面の指定あり）' if partial else '- 未作成')
+        if not partial:
+            ng.append('移動3Dがありません')
     # 禁止語
     ws = kinshi.words(case_dir)
     files = [p for p in out.rglob('*') if p.is_file() and not {'_work', 'bake', 'srv', '試し'} & set(p.relative_to(out).parts) and p.name != '点検結果.md' and p.suffix != '.py']

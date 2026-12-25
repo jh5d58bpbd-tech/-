@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""持ち出し用の zip を作る。道具と説明とスクリーンショットだけを入れる。案件のデータ（cases/、out/案件名/）は入れない。
+"""持ち出し用の zip を作る。道具と説明とスクリーンショットだけを入れる。メーカーのカタログ画像は入れない。案件のデータ（cases/、out/案件名/）は入れない。
 
     python3 package.py        → out/納品一式.zip
 """
@@ -13,7 +13,7 @@ sys.path.insert(0, str(KIT / 'lib'))
 OUT = KIT / 'out' / '納品一式.zip'
 CODE = ['anken.py', 'auto', 'daynight.py', 'finish.py', 'intake.py', 'package.py', 'photo.py', 'presets.py', 'proposal.py', 'teian.py',
         'lib/finishes.py', 'lib/kinshi.py', 'lib/paths.py', 'lib/register_catalog.py', 'lib/texture.py', 'lib/web.js',
-        'finishes', 'vendor', 'README.md', 'HANDOFF.md', '作業時間と料金.md', '依頼の流れ.md', '通しテスト結果.md', 'out/スクリーンショット']
+        'mihon.py', 'finishes/generic.json', 'finishes/library.json', 'finishes/presets.json', 'vendor', '設計メモ_家具を動かす.md', 'out/見本帳', 'README.md', 'HANDOFF.md', '作業時間と料金.md', '依頼の流れ.md', '通しテスト結果.md', 'out/スクリーンショット']
 SECRET = re.compile(rb'((?<![A-Za-z0-9+/])sk-[A-Za-z0-9]{20,}|(?<![A-Za-z0-9+/])AIza[0-9A-Za-z_-]{30,}|(?<![A-Za-z0-9+/])ghp_[A-Za-z0-9]{30,}|BEGIN [A-Z ]*PRIVATE KEY|@(privaterelay|gmail|icloud)\.)')
 REAL = re.compile(r'案件D|洗面')
 

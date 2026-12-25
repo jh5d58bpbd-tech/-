@@ -10,7 +10,7 @@ names = {v: k for k, v in S.NAMES.items()}
 lo, hi, mat, group = [], [], [], []
 for p in S.PRIMS:
     if p[1] in ('box', 'rbx'):
-        c, h, m = np.array(p[2]), np.array(p[3]), p[5]
+        c, h, m = np.array(p[2]), S.half_world(p), p[5]
     elif p[1] == 'cyl':
         a, b = np.array(p[2]), np.array(p[3]); c, h, m = (a + b) / 2, np.abs(a - b) / 2 + p[4], p[5]
     else:

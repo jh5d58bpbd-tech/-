@@ -6,6 +6,13 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
+try:
+    import zosaku
+except ImportError:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import zosaku
+
 ZONE_KINDS = ['客席', '個室', '半個室', '掘りごたつ', '座敷', 'トイレ', '厨房', '水まわり', '倉庫', '通路']
 OPEN_KINDS = ['入口', '扉', '引戸', '窓', '開口']
 BASIS = ['図面', '現調', '要望', '仮定']
@@ -13,7 +20,7 @@ DIRS = ['北', '南', '東', '西']
 AXES = ['東西', '南北']
 TABLE_KINDS = ['テーブル', '掘りごたつ', '座卓']
 FIX_KINDS = ['便器', '手洗い', 'シンク', 'コンロ', '冷蔵庫', '棚', 'レジ']
-DECOR_KINDS = ['掛け軸', '器棚', '植栽']
+DECOR_KINDS = ['掛け軸', '器棚', '植栽', '額']
 MOODS = ['和風', '落ち着いた店舗', '明るい住宅', '高級感']
 PARTS = ['床', '壁', '天井', '建具', 'カウンター', '腰']
 
@@ -28,10 +35,13 @@ SHEETS = {
     '仕上げ': ['区画', '部位', '品番', 'メーカー', '根拠'],
     '画角': ['名前', '区画', 'カメラx', 'カメラz', '見るx', '見るz', '画角'],
     '小物': ['種類', 'x', 'z', '背にする壁', '根拠'],
+    '造作': ['種類', 'x1', 'z1', 'x2', 'z2', '厚み', '下がり', '膨らみ', '根拠'],
 }
+OPTIONAL = {'造作'}                       # 前の版の表には無い
 CHOICES = {('区画', '種類'): ZONE_KINDS, ('開口', '種類'): OPEN_KINDS, ('カウンター', '向き'): AXES, ('カウンター', '客側'): DIRS,
            ('席', '種類'): TABLE_KINDS, ('席', '長手'): AXES, ('設備', '種類'): FIX_KINDS, ('設備', '背にする壁'): DIRS,
-           ('小物', '種類'): DECOR_KINDS, ('小物', '背にする壁'): DIRS, ('仕上げ', '部位'): PARTS}
+           ('小物', '種類'): DECOR_KINDS, ('小物', '背にする壁'): DIRS, ('仕上げ', '部位'): PARTS, ('造作', '種類'): zosaku.KINDS}
+NEW_LOOK = ['画づくり', 2, '']        # 新しい案件は版2の画づくり（飾りの追加、トイレの画角）。無い表は版1のまま
 BASIC_KEYS = ['題名', '公開用の題名', '幅', '奥行', '天井高', '雰囲気', 'ひとこと', '外観', '看板']
 
 
@@ -72,7 +82,9 @@ HELP = """単位はすべて mm。平面図の左上（北西）の角が原点�
 席：x,z はテーブルの中心。長手はテーブルの長い方向。掘りごたつは床の高さ350前後の区画に置く。
 設備・小物：x,z は中心。背にする壁は、背中を付ける方角。小物が空欄なら自動で控えめに置く。
 仕上げ：区画に「全体」と書くと全部に当たる。品番が空欄なら雰囲気の見本（自-…）を当てる。未登録の品番は「要サンプル」で止まる。
-画角：空欄なら自動で決める。"""
+画角：空欄なら自動で決める。
+造作：斜め壁・曲面壁・梁は x1,z1→x2,z2 の線と厚み（梁は幅）。梁と下がり天井は「下がり」。曲面壁の膨らみは進む向きの右がプラス。
+柱型・下がり天井・欠き（L字の角を落とす）は x1,z1 と x2,z2 が対角の角。斜め壁と曲面壁には開口を付けられない。"""
 
 
 def num(v, sheet, row, key, errs, default=None):
@@ -94,6 +106,8 @@ def read(path):
     raw, errs = {}, []
     for name, head in SHEETS.items():
         if name not in wb.sheetnames:
+            if name in OPTIONAL:
+                raw[name] = []; continue
             errs.append(f'シート「{name}」がありません'); raw[name] = []; continue
         it = wb[name].iter_rows(values_only=True)
         got = [str(h) if h is not None else '' for h in next(it, [])]
@@ -152,8 +166,10 @@ def read(path):
     c['仕上げ'] = rows('仕上げ', [], None, ['部位'])
     c['画角'] = rows('画角', ['カメラx', 'カメラz', '見るx', '見るz', '画角'], {'画角': 88})
     c['小物'] = rows('小物', ['x', 'z'], None, ['種類', '背にする壁'])
+    c['造作'] = rows('造作', ['x1', 'z1', 'x2', 'z2', '厚み', '下がり', '膨らみ'], {'厚み': 100, '下がり': 0, '膨らみ': 0}, ['種類'])
     if errs:
         return None, errs
+    errs += [f"造作 {r['_行']}行目（{r['種類']}）：{m}" for r in c['造作'] for m in [zosaku.check(r, W, D, H)] if m]
 
     names = [z['名前'] for z in c['区画']]
     if not names:
@@ -167,7 +183,7 @@ def read(path):
     walls = {'北': (0, 0, W, 0), '南': (0, D, W, D), '西': (0, 0, 0, D), '東': (W, 0, W, D)}
     for w in c['壁']:
         if abs(w['x1'] - w['x2']) > 0.001 and abs(w['z1'] - w['z2']) > 0.001:
-            errs.append(f"壁「{w['名前']}」：斜めの壁は扱えません（x か z をそろえる）")
+            errs.append(f"壁「{w['名前']}」：斜めの壁は「造作」シートの 斜め壁 に書く")
         if w['名前'] in walls:
             errs.append(f"壁「{w['名前']}」：名前が重複（北南西東は外周用）")
         walls[w['名前']] = (min(w['x1'], w['x2']), min(w['z1'], w['z2']), max(w['x1'], w['x2']), max(w['z1'], w['z2']))
@@ -225,6 +241,7 @@ def assumptions(c):
         for r in c[key]:
             if weak(r):
                 out.append(f"{label}「{r.get('名前') or r.get('種類')}」の位置と大きさは仮定")
+    out += [f"{r['種類']}の位置と大きさは仮定（{zosaku.note(r)}）" for r in c.get('造作', []) if weak(r)]
     out += ['照明とコンセントの位置は仮定（提案用の自動配置）', '小物（掛け軸・器・植栽）は見せ方の提案で、工事には含まない']
     return out
 

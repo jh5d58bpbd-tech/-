@@ -12,6 +12,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / 'lib')]
 import table  # noqa: E402
+import zosaku  # noqa: E402
 from finishes import Library  # noqa: E402
 
 CASE, _errs = table.read(os.environ['ANKEN_TABLE'])
@@ -21,6 +22,7 @@ MODE = os.environ.get('ANKEN_MODE', 'night')
 NIGHT = MODE == 'night'
 LOWPOLY = bool(os.environ.get('ANKEN_WALK'))       # 3Dの焼き込み用：面を減らす
 W, D, CH = CASE['幅'], CASE['奥行'], CASE['天井高']
+LOOK = int(float(CASE['基本'].get('画づくり') or 1))     # 2：飾りを増やし、トイレは便器が見える画角にする
 T_OUT, T_IN = 0.15, 0.10
 
 
@@ -97,6 +99,12 @@ def cyl(p0, p1, r, m, ns=False):
 
 
 def ell(c, radii, m):
+    if LOWPOLY and LOOK >= 2 and m.startswith('leaf'):       # 葉は向きを散らした薄い板にする
+        a, b = (c[0] * 97 + c[2] * 53) % 6.283, (c[1] * 131 + c[0] * 29) % 1.6 - 0.8
+        ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
+        R = np.array(((ca, 0, -sa), (0, 1, 0), (sa, 0, ca))) @ np.array(((cb, -sb, 0), (sb, cb, 0), (0, 0, 1)))
+        PRIMS.append((GROUP[0], 'box', tuple(c), (radii[0] * 0.95, 0.004, radii[2] * 0.8), R, NAMES[m], _flags(False)))
+        return
     if LOWPOLY:                                  # 葉や石は小さな箱で代用
         h = [r * 0.6 for r in radii]
         return box(c[0] - h[0], c[1] - h[1], c[2] - h[2], c[0] + h[0], c[1] + h[1], c[2] + h[2], m)
@@ -111,6 +119,25 @@ def light(p, I, d=(0, -1, 0), inner=30, outer=70, rad=0.05, col=(1.0, 0.97, 0.93
 
 WARM, DAY = (1.0, 0.80, 0.58), (1.0, 0.95, 0.90)
 TONE = pick(DAY, WARM)
+
+def ceil_at(x, z):
+    """その場所の天井の高さ（下がり天井と梁の下端）。"""
+    h = CH
+    for r in CASE['造作']:
+        if r['種類'] == '下がり天井' and min(r['x1'], r['x2']) <= x <= max(r['x1'], r['x2']) and min(r['z1'], r['z2']) <= z <= max(r['z1'], r['z2']):
+            h = min(h, CH - r['下がり'])
+        elif r['種類'] == '梁':
+            a, b = np.array((r['x1'], r['z1'])), np.array((r['x2'], r['z2'])); v = b - a
+            t = float(np.clip(np.dot((x, z) - a, v) / np.dot(v, v), 0, 1))
+            if np.linalg.norm((x, z) - a - v * t) <= r['厚み'] / 2 + 0.06:
+                h = min(h, CH - r['下がり'])
+    return h
+
+
+def half_world(p):
+    """箱の、向きを考えた外接の半分の大きさ。"""
+    return np.abs(np.asarray(p[4])) @ np.asarray(p[3])
+
 
 # ---------------------------------------------------------------- 仕上げ
 LIB = Library()
@@ -349,6 +376,43 @@ def dress_openings(door):
     setg('shell')
 
 
+def obox(cx, cz, length, depth, d, y0, y1, m):
+    """向きを持った箱。d は長手の向き（x,z）。"""
+    if y1 - y0 < 1e-4:
+        return
+    R = np.array(((d[0], 0, -d[1]), (0, 1, 0), (d[1], 0, d[0])), float)
+    PRIMS.append((GROUP[0], 'box', (cx, (y0 + y1) / 2, cz), (length / 2, (y1 - y0) / 2, depth / 2), R, NAMES[m], _flags(False)))
+
+
+def build_zosaku():
+    ceil = finish_mat('全体', '天井')[0]
+    wall = finish_mat('全体', '壁')[0]
+    for i, r in enumerate(CASE['造作']):
+        setg(f'zosaku{i}')
+        k = r['種類']; y0, y1 = zosaku.yspan(r, CH)
+        if k in zosaku.LINE:
+            for cx, cz, n, d in zosaku.segments(r):
+                if k == '梁':
+                    obox(cx, cz, n + 0.004, r['厚み'], d, y0, y1, 'wood')
+                    continue
+                q = zone_at(cx, cz)
+                m = finish_mat(q['名前'], '壁')[0] if q else wall
+                obox(cx, cz, n + (0.001 if LOWPOLY else 0.012), r['厚み'], d, 0, CH, m)
+                obox(cx, cz, n + 0.014, r['厚み'] + 0.03, d, floor_at(cx, cz), floor_at(cx, cz) + 0.07, 'wood')
+                obox(cx, cz, n + 0.014, r['厚み'] + 0.034, d, CH - 0.03, CH, 'wood')
+            continue
+        x1, x2 = sorted((r['x1'], r['x2'])); z1, z2 = sorted((r['z1'], r['z2']))
+        if k == '下がり天井':
+            box(x1, y0, z1, x2, CH, z2, ceil)
+            for a, b, c, d in ((x1, z1, x2, z1 + 0.02), (x1, z2 - 0.02, x2, z2), (x1, z1, x1 + 0.02, z2), (x2 - 0.02, z1, x2, z2)):
+                box(a, y0 - 0.012, b, c, y0, d, 'wood')
+        else:                                                       # 柱型、欠き
+            q = zone_at((x1 + x2) / 2, (z1 + z2) / 2)
+            box(x1, 0, z1, x2, CH, z2, finish_mat(q['名前'], '壁')[0] if q else wall)
+            fl = floor_at((x1 + x2) / 2, (z1 + z2) / 2)
+            box(x1 - 0.015, fl, z1 - 0.015, x2 + 0.015, fl + 0.07, z2 + 0.015, 'wood')
+
+
 # ---------------------------------------------------------------- 家具
 SEATS = []               # (場所の名前, x, z)
 
@@ -404,8 +468,9 @@ def sprig(x, y, z, seed=1, s=1.0):
 
 
 def pendant(x, z, y_table, I=None):
-    y = max(min(y_table + 0.85, CH - 0.35), 1.45)
-    cyl((x, y + 0.16, z), (x, CH, z), 0.004, 'black')
+    top = ceil_at(x, z)
+    y = max(min(y_table + 0.85, top - 0.35), 1.45)
+    cyl((x, y + 0.16, z), (x, top, z), 0.004, 'black')
     cyl((x, y, z), (x, y + 0.16, z), 0.085, 'black')
     cyl((x, y - 0.012, z), (x, y, z), 0.05, 'bulb', ns=True)
     light((x, y - 0.03, z), I if I is not None else pick(0.7, 1.1), inner=30, outer=62, rad=0.05, col=TONE)
@@ -526,7 +591,18 @@ def build_fixtures():
         fl = floor_at(r['x'], r['z'])
         P, B, front = local(r['x'], r['z'], r['背にする壁'])
         k = r['種類']
-        if k == '便器':
+        if k == '便器' and LOOK >= 2:
+            B(-0.20, fl + 0.40, -0.34, 0.20, fl + 0.80, -0.17, 'ceramic', 0.045)          # タンク
+            B(-0.215, fl + 0.80, -0.35, 0.215, fl + 0.835, -0.16, 'ceramic', 0.012)       # タンクのふた
+            a, b = P(0.13, -0.255); cyl((a, fl + 0.835, b), (a, fl + 0.855, b), 0.022, 'steel')
+            B(-0.11, fl, -0.20, 0.11, fl + 0.30, 0.10, 'ceramic', 0.05)                   # 足元
+            a, b = P(0, 0.07); c_, d_ = P(0, -0.04)
+            for y0, y1, r_ in ((0.20, 0.30, 0.150), (0.30, 0.39, 0.180), (0.39, 0.425, 0.195)):
+                cyl((a, fl + y0, b), (a, fl + y1, b), r_, 'ceramic'); cyl((c_, fl + y0 + 0.0015, d_), (c_, fl + y1 - 0.0015, d_), r_ * 0.93, 'ceramic')
+            B(-0.19, fl + 0.34, -0.18, 0.19, fl + 0.425, 0.02, 'ceramic', 0.03)
+            B(0.30, fl + 0.68, -0.33, 0.44, fl + 0.74, -0.24, 'wood', 0.01)
+            a, b = P(0.37, -0.27); e_, f_ = P(0.37, -0.20); cyl((a, fl + 0.62, b), (e_, fl + 0.62, f_), 0.055, 'washi')
+        elif k == '便器':
             B(-0.19, fl + 0.35, -0.33, 0.19, fl + 0.78, -0.17, 'ceramic', 0.03)
             B(-0.17, fl, -0.17, 0.17, fl + 0.38, 0.27, 'ceramic', 0.09)
             B(-0.19, fl + 0.38, -0.18, 0.19, fl + 0.43, 0.31, 'ceramic', 0.02)
@@ -577,6 +653,13 @@ def decor(kind, x, z, back, seed=0):
         B(0.09, fl + 1.20, 0.027, 0.13, fl + 1.24, 0.029, 'glaze_kaki')
         a, b = P(0, 0.34)
         light((a, min(fl + 2.45, CH - 0.06), b), pick(0.35, 0.6), d=(-front[0] * 0.45, -1, -front[1] * 0.45), inner=14, outer=32, col=WARM)
+    elif kind == '額':                                           # 色の面だけの自作の抽象画
+        B(-0.27, fl + 1.20, 0.012, 0.27, fl + 1.82, 0.030, 'black')
+        B(-0.245, fl + 1.225, 0.030, 0.245, fl + 1.795, 0.034, 'washi')
+        for u1, y1, u2, y2, m_ in ((-0.17, 1.30, 0.02, 1.55, 'glaze_kaki'), (-0.04, 1.46, 0.17, 1.72, 'glaze_ai'), (0.05, 1.29, 0.17, 1.40, 'glaze_seiji')):
+            B(u1 if seed % 2 == 0 else -u2, fl + y1, 0.034, u2 if seed % 2 == 0 else -u1, fl + y2, 0.036 + 0.001 * (y1 > 1.4), m_)
+        a, b = P(0, 0.32)
+        light((a, min(fl + 2.35, ceil_at(a, b) - 0.06), b), pick(0.25, 0.45), d=(-front[0] * 0.4, -1, -front[1] * 0.4), inner=14, outer=34, col=WARM)
     elif kind == '器棚':
         B(-0.38, fl + 1.20, 0.0, 0.38, fl + 1.235, 0.17, 'wood', 0.005)
         a, b = P(-0.20, 0.09)
@@ -608,14 +691,15 @@ def build_lights():
         for i in range(nx):
             for j in range(nz):
                 px, pz = x + w * (i + 0.5) / nx, z + d_ * (j + 0.5) / nz
-                cyl((px, CH - 0.012, pz), (px, CH - 0.002, pz), 0.045, 'lens', ns=True)
-                light((px, CH - 0.04, pz), k * pick(2.0, 1.15), inner=28, outer=68, rad=0.04, col=TONE)
+                top = ceil_at(px, pz)
+                cyl((px, top - 0.012, pz), (px, top - 0.002, pz), 0.045, 'lens', ns=True)
+                light((px, top - 0.04, pz), k * pick(2.0, 1.15), inner=28, outer=68, rad=0.04, col=TONE)
         if kind not in ('トイレ', '倉庫', '厨房'):                   # 天井際の間接照明（長い辺の片側）
             if w >= d_:
                 box(x + 0.15, CH - 0.05, z + 0.09, x + w - 0.15, CH - 0.035, z + 0.11, 'led', ns=True)
             else:
                 box(x + 0.09, CH - 0.05, z + 0.15, x + 0.11, CH - 0.035, z + d_ - 0.15, 'led', ns=True)
-        light((x + w / 2, CH - 0.25, z + d_ / 2), pick(0.55, 0.16) * min(w * d_ / 4, 2.5), inner=70, outer=89, rad=0.18, col=TONE)
+        light((x + w / 2, ceil_at(x + w / 2, z + d_ / 2) - 0.25, z + d_ / 2), pick(0.55, 0.16) * min(w * d_ / 4, 2.5), inner=70, outer=89, rad=0.18, col=TONE)
     if not NIGHT:
         for name, ops in OPENINGS.items():
             if name not in ('北', '南', '西', '東'):
@@ -722,7 +806,7 @@ def _solids():
         if g in ('facade', 'outside') or (p[1] in ('box', 'rbx') and MATS[p[5]][1] == 2):
             continue
         if p[1] in ('box', 'rbx'):
-            c, h = np.array(p[2]), np.array(p[3]); mi = p[5]
+            c, h = np.array(p[2]), half_world(p); mi = p[5]
         elif p[1] == 'cyl':
             a, b = np.array(p[2]), np.array(p[3]); c, h = (a + b) / 2, np.abs(a - b) / 2 + p[4]; mi = p[5]
         else:
@@ -752,6 +836,10 @@ def inside_solid(solids, p, pad=0.12):
     return bool(np.any(np.all((lo - pad < p) & (hi + pad > p), axis=1)))
 
 
+def toilet_of(q):
+    return next(((f['x'], f['z']) for f in CASE['設備'] if f['種類'] == '便器' and zone_at(f['x'], f['z']) is q), None)
+
+
 def auto_camera(solids, q, extra=()):
     """区画の隅と出入口の外から候補を作り、奥行きと家具の見え方が一番良い所を選ぶ。"""
     x, z, w, d_, fl = q['x'], q['z'], q['幅'], q['奥行'], q['床の高さ']
@@ -778,6 +866,10 @@ def auto_camera(solids, q, extra=()):
                         cands.append(p)
     cands += list(extra)
     targets = [(x + w / 2, z + d_ / 2), (x + w * 0.25, z + d_ * 0.25), (x + w * 0.75, z + d_ * 0.75), (x + w * 0.25, z + d_ * 0.75), (x + w * 0.75, z + d_ * 0.25)]
+    wc = toilet_of(q) if LOOK >= 2 and q['種類'] == 'トイレ' else None
+    if wc:                                                        # 狭いので、隅まで候補にして便器を必ず入れる
+        cands += [(x + w * u, z + d_ * v) for u in (0.12, 0.5, 0.88) for v in (0.12, 0.5, 0.88)]
+        targets += [wc]
     best = None
     for cx, cz in cands:
         eye = np.array([cx, eye_h, cz])
@@ -790,6 +882,10 @@ def auto_camera(solids, q, extra=()):
             dist, kind = cast(solids, eye, yaw, 88)
             score = (np.minimum(dist, 4.5).mean() / 4.5 + 1.6 * min((kind == 1).mean(), 0.35)
                      + 2.0 * min((kind == 2).mean(), 0.10) - 2.2 * (dist < 0.65).mean() - 0.6 * (dist < 1.1).mean())
+            if wc:
+                away = math.hypot(wc[0] - cx, wc[1] - cz)
+                off = abs((math.atan2(wc[0] - cx, -(wc[1] - cz)) - yaw + math.pi) % (2 * math.pi) - math.pi)
+                score += (1.2 if 0.8 <= away <= 2.2 and off < 0.5 else -1.0) + 0.3 * min(away, 1.6)
             if best is None or score > best[0]:
                 best = (score, cx, cz, yaw, eye_h)
     return best
@@ -807,6 +903,10 @@ def place_decor(q, cam, solids):
     """カメラの正面に見える壁へ、区画の種類に合わせて控えめに置く。"""
     plan = {'個室': ['掛け軸', '植栽'], '半個室': ['掛け軸', '器棚'], '掘りごたつ': ['掛け軸', '器棚'], '座敷': ['掛け軸', '植栽'],
             'トイレ': ['器棚'], '客席': ['植栽', '器棚']}.get(q['種類'], [])
+    if LOOK >= 2:                                             # 長い壁が寂しくならないよう、置ける数だけ足す
+        long_ = max(q['幅'], q['奥行'])
+        plan = {'客席': ['植栽', '器棚', '額', '額', '掛け軸', '器棚'][:max(2, int(long_ * 1.2))],
+                'トイレ': ['額', '器棚'], '個室': ['掛け軸', '植栽', '額'], '半個室': ['掛け軸', '器棚', '額']}.get(q['種類'], plan)
     if not plan:
         return
     x, z, w, d_ = q['x'], q['z'], q['幅'], q['奥行']
@@ -834,9 +934,13 @@ def place_decor(q, cam, solids):
     used = []
     for kind in plan:
         for _, px, pz, back in spots:
-            if any(math.hypot(px - a, pz - b) < 0.85 for a, b in used):
+            if any(math.hypot(px - a, pz - b) < (1.1 if LOOK >= 2 else 0.85) for a, b in used):
                 continue
             off = 0.22 if kind == '植栽' else 0.12
+            if LOOK >= 2 and kind != '植栽':                      # 窓の前や、設備・造作と重なる所には掛けない
+                along = (px, pz)
+                if any(math.hypot(along[0] - f['x'], along[1] - f['z']) < 0.6 for f in CASE['設備']):
+                    continue
             fx, fz = {'北': (0, 1), '南': (0, -1), '西': (1, 0), '東': (-1, 0)}[back]
             y = floor_at(px + fx * off, pz + fz * off) + (0.6 if kind == '植栽' else 1.5)
             clash = inside_solid(solids, np.array([px + fx * off, y, pz + fz * off]), 0.16 if kind == '植栽' else 0.04)
@@ -930,7 +1034,8 @@ def build_views():
                 place_decor(q, cam, _solids())
     for i, (name, q, cam, fov) in enumerate(wanted, 1):
         key = f'{i:02d}_{name}'
-        VIEWS[key] = make_view(cam[1], cam[2], cam[3], cam[4], fov)
+        low = -0.26 if LOOK >= 2 and q and q['種類'] == 'トイレ' else -0.12          # トイレは少し見下ろす
+        VIEWS[key] = make_view(cam[1], cam[2], cam[3], cam[4], fov, sy=low)
         VIEW_ZONE[key] = q['名前'] if q else ''
     if str(CASE['基本'].get('外観') or '要') == '要':
         dist = max(W * 0.62, 5.0)
@@ -939,6 +1044,7 @@ def build_views():
 
 
 build_shell()
+build_zosaku()
 build_tables()
 build_counters()
 build_fixtures()

@@ -76,14 +76,20 @@ def draft(case_dir):
     import render
     from anken import load, scene, names_of, log_time
     case_dir, case, out = load(case_dir)
+    faces = [o for a in sys.argv if a.startswith('--面=') for o in a[4:].split(',') if o]     # 例：--面=客席（1面の依頼）
+    if faces:
+        have = [k for k, _ in names_of(scene(case_dir))]
+        unknown = [o for o in faces if not any(o in k for k in have)]
+        if unknown:
+            sys.exit('その名前の面はありません：' + '、'.join(unknown) + '\nある面：' + '、'.join(k.split('_', 1)[1] for k in have))
     t = time.time()
     d = out / '下書き'
     shutil.rmtree(d, ignore_errors=True)
-    render.render(case_dir, d, True, modes=('day',))
+    render.render(case_dir, d, True, tuple(faces), modes=('day',))
     anken('zumen', str(case_dir))
     sheet, text = confirm_sheet(case_dir, case, out, missing)
     log_time(out, '下書き', time.time() - t)
-    st.update({'下書き': digest(case_dir), 'OK': None, '不足を了承': missing})
+    st.update({'下書き': digest(case_dir), 'OK': None, '不足を了承': missing, '面': faces})
     save(case_dir, st)
     print(f'→ {sheet}\n→ {text}\nお客様の返事がOKなら：python3 anken.py ok cases/{case_dir.name}')
 
@@ -110,8 +116,21 @@ def confirm_sheet(case_dir, case, out, missing):
     sheet = out / '下書き' / '確認シート.jpg'
     im.save(sheet, quality=88)
     weak = [a for a in table.assumptions(case) if '小物' not in a and '照明' not in a]
-    text = ('下書きができました。次の3つを教えてください。\n'
-            '1. 部屋の形と席の位置は合っていますか\n2. 雰囲気（色・素材の方向）はこのままでよいですか\n3. 直したい所があれば、番号と一緒にまとめて教えてください\n\n'
+    seats = sum(int(r['席数']) for r in case['席']) + sum(int(r['席数']) for r in case['カウンター'])
+    from finishes import Library
+    lib = Library()
+    colors = []
+    for part in ('床', '壁', 'カウンター'):
+        row = next((r for r in case['仕上げ'] if r['部位'] == part and r.get('品番')), None)
+        code = row['品番'] if row else json.loads((KIT / 'finishes' / 'presets.json').read_text(encoding='utf-8'))[case['雰囲気']][part]
+        if part != 'カウンター' or case['カウンター']:
+            colors.append(f"{part}：{lib.get(str(code))['シリーズ']}")
+    due = _field(case_dir / '06_納期と公開可否.md', '納期（年-月-日）')
+    text = ('下書きができました。次の4つを教えてください。\n'
+            '1. 方向：部屋の形と席の並び、全体の雰囲気はこの方向でよいですか\n'
+            f'2. 席数：{seats}席でよいですか\n'
+            f"3. 仕上げの色：{'、'.join(colors)}。変えたい所はありますか\n"
+            f"4. 納期：{due or '（未記入です。いつまでに必要ですか）'}{' でよいですか' if due else ''}\n\n"
             + ('仮に決めている所（分かれば教えてください）\n' + '\n'.join(f'・{a}' for a in weak) + '\n\n' if weak else '')
             + ('まだ頂いていない資料：' + '、'.join(missing) + '\n\n' if missing else '')
             + '「OK」のお返事をもらってから本番の画を描きます。下書きの段階の直しは、修正の回数に数えません。\n本番をお渡ししたあとの' + RULE + '\n')
@@ -255,7 +274,8 @@ def shusei(case_dir, text):
         notes = change_table(case_dir, parse(text, [z['名前'] for z in case['区画']]))
     after = seen(case_dir)
     case_dir, case, out = load(case_dir)
-    views = [v for v in after if after[v] != before.get(v)]
+    faces = st.get('面') or []
+    views = [v for v in after if after[v] != before.get(v) and (not faces or any(o in v for o in faces))]
     if not views:
         shutil.copy2(backup, case_dir / '表.xlsx')
         sys.exit('直しても、どの画にも見える変化がありません。表は元に戻し、回数にも数えません。')
@@ -285,7 +305,7 @@ def nouhin(case_dir):
     from anken import load, scene, names_of, log_time
     case_dir, case, out = load(case_dir)
     t = time.time()
-    if st.get('3Dが古い'):
+    if st.get('3Dが古い') and not st.get('面'):
         anken('walk', str(case_dir), *(['--draft'] if '--draft' in sys.argv else []))
         st['3Dが古い'] = False; save(case_dir, st)
     anken('teian', str(case_dir))
@@ -294,10 +314,12 @@ def nouhin(case_dir):
     shutil.rmtree(dst, ignore_errors=True)
     mine, pub = dst / 'お客様用', dst / '公開用'
     mine.mkdir(parents=True); pub.mkdir()
-    for src, to in ((out / '提案', mine), (out / '図面' / '図面セット.pdf', mine), (out / '3D' / '3Dと静止画.html', mine), (out / '提案_公開用', pub)):
+    for src, to in ((out / '提案', mine), (out / '図面' / '図面セット.pdf', mine), *([] if st.get('面') else [(out / '3D' / '3Dと静止画.html', mine)]), (out / '提案_公開用', pub)):
         for f in ([src] if src.is_file() else sorted(src.glob('*'))):
             shutil.copy2(f, to / f.name)
     for f in sorted((out / '昼夜').glob('*.jpg')):
+        if st.get('面') and not any(o in f.stem for o in st['面']):
+            continue
         shutil.copy2(f, mine / f.name); shutil.copy2(f, pub / f.name)
     import kinshi
     _, hits = kinshi.scan(sorted(pub.glob('*')), kinshi.words(case_dir))

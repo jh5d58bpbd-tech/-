@@ -15,8 +15,10 @@ import flow  # noqa: E402
 import table  # noqa: E402
 
 # 画面に出す項目。主な寸法（main）は開いて見せ、残りは畳む
-FIELDS = {'区画': (['幅', '奥行'], ['x', 'z', '床の高さ']), '壁': ([], ['x1', 'z1', 'x2', 'z2', '高さ']), '開口': (['幅'], ['始点', '下端', '上端']),
-          'カウンター': (['長さ', '席数'], ['x', 'z', '奥行', '高さ']), '席': (['席数'], ['x', 'z', '幅', '奥行']), '設備': ([], ['x', 'z'])}
+FIELDS = {'区画': (['幅', '奥行'], ['x', 'z', '床の高さ']),        # 通路は細かい値へ
+          '壁': ([], ['x1', 'z1', 'x2', 'z2', '高さ']), '開口': (['幅'], ['始点', '下端', '上端']),
+          'カウンター': (['長さ', '席数'], ['x', 'z', '奥行', '高さ']), '席': ([], ['席数', 'x', 'z', '幅', '奥行']), '設備': ([], ['x', 'z']),
+          '造作': (['下がり', '膨らみ'], ['x1', 'z1', 'x2', 'z2', '厚み'])}
 
 
 def label(sheet, head, row):
@@ -31,6 +33,8 @@ def shitagaki(case_dir, draft_json):
     if (case_dir / '表.xlsx').exists():
         (case_dir / '版').mkdir(exist_ok=True)
         (case_dir / '版' / '表_下書き前.xlsx').write_bytes((case_dir / '表.xlsx').read_bytes())
+    if not any(r and r[0] == '画づくり' for r in data.get('基本', [])):
+        data.setdefault('基本', []).append(table.NEW_LOOK)
     table.write(case_dir / '表.xlsx', data)
     st = flow.state(case_dir); st.update({'寸法確認待ち': True, '下書き': None, 'OK': None}); flow.save(case_dir, st)
     n = form(case_dir)
@@ -41,6 +45,8 @@ def rows_of(case_dir):
     from openpyxl import load_workbook
     wb = load_workbook(case_dir / '表.xlsx')
     for sheet in ['基本'] + list(FIELDS):
+        if sheet not in wb.sheetnames:
+            continue
         ws = wb[sheet]
         head = [c.value for c in ws[1]]
         for n, r in enumerate(ws.iter_rows(min_row=2, values_only=True), 2):
@@ -57,11 +63,24 @@ def form(case_dir):
                 (unread if '要確認' in str(row[1]) else main).append(item)
             continue
         basis = row[head.index('根拠')] if '根拠' in head else ''
-        for group, keys in zip((main, rest), FIELDS[sheet]):
+        major, minor = FIELDS[sheet]
+        if sheet == '開口' and row[head.index('種類')] != '入口':          # 主な値は入口の幅だけ
+            major, minor = [], major + minor
+        if sheet == '区画' and row[head.index('種類')] in ('通路', '倉庫'):
+            major, minor = [], major + minor
+        if sheet == 'カウンター':
+            major = ['長さ']; minor = ['席数', *[k for k in minor if k != '席数']]
+        if sheet == '造作':                                             # 形ごとに要る値だけ出す
+            k = row[head.index('種類')]
+            major = ['下がり'] if k in ('梁', '下がり天井') else ['膨らみ'] if k == '曲面壁' else []
+            minor = ['x1', 'z1', 'x2', 'z2'] + (['厚み'] if k in ('斜め壁', '曲面壁', '梁') else [])
+        for group, keys in zip((main, rest), (major, minor)):
             for k in keys:
                 v = row[head.index(k)]
                 item = (sheet, n, k, f'{label(sheet, head, row)}の{k}', v, basis)
                 (unread if '要確認' in str(v) else group).append(item)
+
+    seats = sum(int(float(row[head.index('席数')] or 0)) for sheet, head, n, row in rows_of(case_dir) if sheet in ('席', 'カウンター') and '要確認' not in str(row[head.index('席数')]))
 
     def block(items):
         out = []
@@ -82,7 +101,7 @@ label{{display:flex;justify-content:space-between;gap:8px;align-items:center;bor
 button{{width:100%;padding:14px;font-size:17px;border:0;border-radius:24px;background:#2a2520;color:#fff;margin:14px 0}}textarea{{width:100%;height:90px}}summary{{padding:10px 0;font-weight:bold}}</style>
 <h1>寸法の確認</h1><p>単位は mm。図面と違う所だけ直して、下のボタンを押してください。図はタップで拡大。</p><div class="p">{pics}</div>
 <h2>① 読めなかった寸法（{len(unread)}）</h2>{block(unread) or '<p>ありません</p>'}
-<h2>② 主な寸法</h2>{block(main)}
+<h2>② 主な寸法</h2><p>席数は全部で <b style="display:inline">{seats}席</b>（違う時は③で直す）</p>{block(main)}
 <details><summary>③ 位置などの細かい値（{len(rest)}）</summary>{block(rest)}</details>
 <label><span>①②を図面と照らして確認した</span><input type="checkbox" id="c" style="width:26px;height:26px"></label>
 <button id="go">回答をコピー</button><div id="m"></div><textarea id="o" readonly></textarea>

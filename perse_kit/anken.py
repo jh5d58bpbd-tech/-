@@ -12,6 +12,8 @@
     python3 anken.py draft|ok|honban cases/案件名         粗い画で確認 → OK → 本番
     python3 anken.py shusei cases/案件名 "床をもっと暗く"   直した面だけ描き直す（3回目からは --有料OK）
     python3 anken.py nouhin cases/案件名                 お客様用と公開用に分けて納品
+1面だけの依頼は draft に --面=客席 を付ける（本番もその面だけ。3Dは作らない）。
+差し替えの画を cases/案件名/差し替え/ に置くと、お客様用の提案書に比較が入る（採用.txt に採用案の名前）。
 出力は out/案件名/。作業時間は out/案件名/作業時間.json。
 """
 import json
@@ -26,7 +28,7 @@ import table  # noqa: E402
 
 SAMPLE = {   # ひな形の中身（記入例。すべて架空の値で、根拠は「仮定」）
     '基本': [['題名', '（例）飲食店 内装のご提案', '仮定'], ['公開用の題名', '飲食店 内装の提案例', '仮定'], ['幅', 6000, '仮定'], ['奥行', 5000, '仮定'], ['天井高', 2500, '仮定'],
-           ['雰囲気', '落ち着いた店舗', '仮定'], ['ひとこと', '', '仮定'], ['外観', '要', '仮定'], ['看板', '', '仮定']],
+           ['雰囲気', '落ち着いた店舗', '仮定'], ['ひとこと', '', '仮定'], ['外観', '要', '仮定'], ['看板', '', '仮定'], table.NEW_LOOK],
     '区画': [['客席', '客席', 0, 0, 6000, 5000, 0, '仮定']],
     '開口': [['南', '入口', 4400, 1000, 0, 2100, '仮定'], ['南', '窓', 800, 2400, 900, 2100, '仮定']],
     '席': [['卓1', 'テーブル', 2000, 2500, 700, 700, 2, '東西', '仮定']],
@@ -49,8 +51,15 @@ def scene(case_dir):
     return gen_scene
 
 
-def names_of(S):
-    keys = sorted(S.VIEWS)
+def wanted(case_dir):
+    """依頼された面（進行.json の「面」）。空なら全部。"""
+    f = case_dir / '進行.json'
+    return json.loads(f.read_text(encoding='utf-8')).get('面') or [] if f.exists() else []
+
+
+def names_of(S, case_dir=None):
+    only = wanted(case_dir) if case_dir else []
+    keys = [k for k in sorted(S.VIEWS) if not only or any(o in k for o in only)]
     return [(k, k.split('_', 1)[1]) for k in keys]
 
 
@@ -105,6 +114,7 @@ def stills(case_dir, draft):
     import render
     t = time.time()
     only = tuple(o for x in sys.argv if x.startswith('--only=') for o in x[7:].split(',') if o)     # 例：--only=カウンター席,半個室
+    only = only or tuple(wanted(case_dir))
     times = render.render(case_dir, out / '昼夜', draft, only)
     if only and (out / '描画時間.json').exists():
         times = {**json.loads((out / '描画時間.json').read_text(encoding='utf-8')), **times}
@@ -124,7 +134,7 @@ def walk(case_dir, draft):
     case_dir, case, out = load(case_dir)
     import walk3d as Wk
     S = scene(case_dir)
-    stills_ = [(f'{t}（{m}）', out / '昼夜' / f'{k}_{m}.jpg') for k, t in names_of(S) for m in '昼夜']
+    stills_ = [(f'{t}（{m}）', out / '昼夜' / f'{k}_{m}.jpg') for k, t in names_of(S, case_dir) for m in '昼夜']
     stills_ = [(t, p) for t, p in stills_ if p.exists()]
     t = time.time()
     Wk.run(case_dir, out / '3D', draft, '--pack' in sys.argv, stills_)
@@ -138,14 +148,14 @@ def teian(case_dir, draft):
     T = importlib.util.module_from_spec(spec); spec.loader.exec_module(T)
     import kinshi
     S = scene(case_dir)
-    names = names_of(S)
+    names = names_of(S, case_dir)
     missing = [f'{k}_{m}.jpg' for k, _ in names for m in '昼夜' if not (out / '昼夜' / f'{k}_{m}.jpg').exists()]
     if missing:
         sys.exit('静止画がありません（先に stills）：' + '、'.join(missing[:4]))
     ws = kinshi.words(case_dir)
     t = time.time()
     plan = next(iter(sorted((out / '図面').glob('01_*.png'))), None)
-    T.build(S, case, out / '昼夜', names, plan, out / '提案', False, ws)
+    T.build(S, case, out / '昼夜', names, plan, out / '提案', False, ws, case_dir)
     T.build(S, case, out / '昼夜', names, plan, out / '提案_公開用', True, ws)
     log_time(out, '提案書', time.time() - t)
 
@@ -154,7 +164,7 @@ def kensa(case_dir, draft):
     case_dir, case, out = load(case_dir)
     import kensa as K
     t = time.time()
-    ng = K.run(scene(case_dir), case, case_dir, out)
+    ng = K.run(scene(case_dir), case, case_dir, out, bool(wanted(case_dir)))
     log_time(out, '点検', time.time() - t)
     return ng
 
@@ -185,7 +195,8 @@ def main():
     if cmd == 'all':
         import subprocess
         t = time.time()
-        for step in ('stills', 'zumen', 'walk', 'teian', 'kensa'):       # 段階ごとに別のプロセスで動かす
+        steps = [s for s in ('stills', 'zumen', 'walk', 'teian', 'kensa') if not (s == 'walk' and wanted(Path(target).resolve()))]
+        for step in steps:                                                  # 段階ごとに別のプロセスで動かす
             r = subprocess.run([sys.executable, __file__, step, target] + (['--draft'] if draft else []))
             if r.returncode and step != 'kensa':
                 sys.exit(f'{step} で止まりました')

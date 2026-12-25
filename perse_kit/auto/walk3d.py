@@ -174,6 +174,18 @@ def pack(case, work, stills, title):
                '#gal figcaption{color:#b9ae9e;font-size:13px}#gx{position:fixed;right:12px;top:10px;padding:10px 16px}</style><button id="pb">静止画を見る</button><div id="gal" hidden><button id="gx">3Dに戻る</button>'
                + figs + '<p style="color:#b9ae9e;text-align:center;font-size:12px">完成イメージです。3Dは広さと配置の確認用で、質感は静止画より簡略です。</p></div>'
                "<script>document.getElementById('pb').onclick=()=>{document.getElementById('gal').hidden=false};document.getElementById('gx').onclick=()=>{document.getElementById('gal').hidden=true}</script>")
+    # 重い端末では自動で粗くする：描く間隔が長い状態が続いたら、画面の細かさを一段ずつ下げる（下限 0.75）
+    page = cut(page, 'renderer.render(scene, cam);', 'renderer.render(scene, cam);\n  lighten(now);')
+    page = cut(page, 'function size() {', """let ltT = 0, ltN = 0, ltSum = 0;
+function lighten(now) {
+  if (ltT) { const d = now - ltT; if (d < 500) { ltSum += d; ltN++; } }
+  ltT = now;
+  if (ltN < 40) return;
+  const r = renderer.getPixelRatio();
+  if (ltSum / ltN > 45 && r > 0.75) { renderer.setPixelRatio(Math.max(0.75, r - 0.25)); renderer.setSize(innerWidth, innerHeight); window.ankenLight = renderer.getPixelRatio(); }
+  ltN = 0; ltSum = 0;
+}
+function size() {""")
     doc = ('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
            '<!-- three.js r149 / MIT License / Copyright 2010-2023 three.js authors -->\n' + page + gallery + '</html>')
     out = work / '3Dと静止画.html'; out.write_text(doc, encoding='utf-8')

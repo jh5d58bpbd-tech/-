@@ -22,7 +22,17 @@ def brand_info():
             '税表示': b.get('税表示') or '（税込・税別：未定）'}
 
 
-def build(S, case, shots, names, plan_png, out, public, ws):
+def swaps(case_dir):
+    """差し替え/ に置いた画像（範囲指定の画面で保存したもの）と、採用.txt に書いた採用案。"""
+    d = Path(case_dir) / '差し替え' if case_dir else None
+    if not d or not d.is_dir():
+        return []
+    pick = (d / '採用.txt').read_text(encoding='utf-8').strip() if (d / '採用.txt').exists() else ''
+    files = sorted(f for f in d.iterdir() if f.suffix.lower() in ('.jpg', '.jpeg', '.png'))
+    return [(f, f.stem, bool(pick) and pick == f.stem) for f in files]
+
+
+def build(S, case, shots, names, plan_png, out, public, ws, case_dir=None):
     """names = [(画角の鍵, 表示名)]。public = 公開用（題名を匿名にし、連絡先を出さず、禁止語を伏せる）。"""
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     brand = brand_info()
@@ -47,10 +57,21 @@ def build(S, case, shots, names, plan_png, out, public, ws):
            f'<h3>修正について</h3><p>{E(flow.RULE)}</p>'
            '<h3>法令について</h3><p>内装制限・保健所・消防などの法令に合うかは、この資料では判断していません。着工の前に確認が必要です。</p>'
            '<h3>パースと3Dの役割</h3><p>色や質感、光の雰囲気は<b>静止画パース</b>でご確認ください。<b>移動3D</b>は、広さ、通路、席の位置などの空間を確かめるためのもので、質感は静止画より簡略です。</p>')
+    extra = ''
+    if not public:                                        # 現況の写真と施工の資料は、公開用には載せない
+        sw = swaps(case_dir)
+        if sw:
+            extra += sec('COMPARE', '差し替えの比較', '<div class="pair">' + ''.join(fig(f, ('◎ 採用：' if a else '') + n, w=760) for f, n, a in sw) + '</div>'
+                         + html_table(['案', '採用'], [[n, '◎' if a else ''] for f, n, a in sw]) + '<p class="note">写真の上で色と柄を置き換えた参考の画です。実物はサンプルで確認してください。</p>')
+        drawings = Path(plan_png).parent if plan_png else None
+        sheets = [(f, t_) for t_ in ('詳細図', '工事順序') for f in sorted(drawings.glob(f'*_{t_}.png'))] if drawings else []
+        if sheets:
+            extra += sec('SITE', '施工の段取り（職人への説明に使う資料）', ''.join(f'<div class="wide">{fig(f, t_, w=1600, q=88)}</div>' for f, t_ in sheets)
+                         + '<p class="note">展開図・仕上げ表・照明コンセント図は、図面セットにあります。現場の条件で入れ替えます。</p>')
     contact = '' if public else f'<p>{E(brand["名称"])}<br>{E(brand["連絡先"])}</p>'
     body = (cover + sec('IMAGE', '完成イメージ', hero) + sec('PLAN', '間取りと席数', plan) + sec('DAY &amp; NIGHT', '昼と夜', night)
             + sec('FINISH', '仕上げ表', sched + '<p class="note">品番が「未定」の項目は、サンプルを見て決めます。</p>') + sec('ASSUMPTIONS', '仮定していること', assume)
-            + sec('ESTIMATE', '概算の考え方', cost) + sec('NEXT', '次に決めること', nxt)
+            + extra + sec('ESTIMATE', '概算の考え方', cost) + sec('NEXT', '次に決めること', nxt)
             + sec('CONTACT', 'ご連絡先', contact + '<p class="note">パースは完成イメージです。色・質感・寸法は実物と異なる場合があります。小物は見せ方の例で、工事には含みません。</p>'))
     head = f'<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)}</title><style>{CSS}</style><body><main>'
     page = head + body + '</main></body></html>'

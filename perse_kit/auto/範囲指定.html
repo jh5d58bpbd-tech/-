@@ -164,6 +164,6 @@ function show(n) {
 $('plans').innerHTML = [['0','元の写真'],['1','案1 グレー大判'],['2','案2 テラゾー'],['3','案3 モルタル'],['4','案4 オーク']].map(([n, t]) => `<button data-n="${n}">${t}</button>`).join('');
 $('plans').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.n); };
 $('go').onclick = () => { try { build(); $('msg').textContent = '作っています…'; setTimeout(() => { try { cache = prepare(); $('res').hidden = false; show('1'); $('msg').textContent = '下に結果を出しました。案を切り替えて比べられます。'; $('res').scrollIntoView(); } catch (e) { $('msg').textContent = String(e); } }, 30); } catch (e) { $('msg').textContent = String(e); $('msg').scrollIntoView({block:'center'}); } };
-$('dl').onclick = () => out2.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = ($('name').value || '差し替え') + '.jpg'; a.click(); }, 'image/jpeg', 0.92);
+$('dl').onclick = () => out2.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = ($('name').value || '差し替え') + '_' + ([...$('plans').children].find(b => b.getAttribute('aria-pressed') === 'true') || {textContent:''}).textContent.replace(/ /g, '') + '.jpg'; a.click(); }, 'image/jpeg', 0.92);
 </script>
 </html>

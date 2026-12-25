@@ -134,6 +134,22 @@ class Plan:
                 x, z, r = geo
                 d.ellipse([self.P(x - r, z - r), self.P(x + r, z + r)], outline=(90, 90, 90), width=2)
 
+    def zosaku(self):
+        """斜め壁・曲面・柱型は塗り、梁と下がり天井は点線。"""
+        S, d = self.S, self.s.d
+        for r in S.CASE['造作']:
+            pts = [self.P(*q) for q in S.zosaku.outline(r)]
+            if r['種類'] in ('梁', '下がり天井'):
+                for a, b in zip(pts, pts[1:] + pts[:1]):
+                    n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 34))
+                    for i in range(n):
+                        d.line([(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n),
+                                (a[0] + (b[0] - a[0]) * (i + 0.55) / n, a[1] + (b[1] - a[1]) * (i + 0.55) / n)], fill=RED, width=3)
+            else:
+                d.polygon(pts, fill=(60, 58, 55))
+            cx = sum(q[0] for q in pts) / len(pts); cy = sum(q[1] for q in pts) / len(pts)
+            self.s.text(cx, cy - 34, S.zosaku.note(r) + weak(r), 28, RED)
+
     def overall_dims(self):
         S, s = self.S, self.s
         a, b = self.P(0, -S.T_OUT), self.P(S.W, -S.T_OUT)
@@ -156,7 +172,7 @@ def plan_sheet(S, project):
     s = Sheet(project, '平面図', '縮尺 合わせ込み（寸法値を正とする）'); p = Plan(S, s)
     for q in S.ZONES:
         p.rect(q['x'], q['z'], q['x'] + q['幅'], q['z'] + q['奥行'], outline=(200, 195, 188), width=2)
-    p.furniture(); p.walls(); p.overall_dims()
+    p.furniture(); p.walls(); p.zosaku(); p.overall_dims()
     for q in S.ZONES:
         cx, cy = p.P(q['x'] + q['幅'] / 2, q['z'] + q['奥行'] / 2)
         t = f"{q['名前']}{weak(q)}"; size = f"{mm(q['幅'])}×{mm(q['奥行'])}" + (f"　床+{mm(q['床の高さ'])}" if q['床の高さ'] else '')
@@ -181,7 +197,7 @@ def color_sheet(S, project):
     for q in S.ZONES:
         _, f, _g = S.finish_mat(q['名前'], '床')
         p.rect(q['x'], q['z'], q['x'] + q['幅'], q['z'] + q['奥行'], fill=rgb(S.srgb(*f['色RGB'])), outline=(120, 120, 120), width=2)
-    p.walls(); p.overall_dims()
+    p.walls(); p.zosaku(); p.overall_dims()
     for q in S.ZONES:
         cx, cy = p.P(q['x'] + q['幅'] / 2, q['z'] + q['奥行'] / 2)
         a = floors[S.finish_mat(q['名前'], '床')[1]['品番']][0]; b = walls[S.finish_mat(q['名前'], '壁')[1]['品番']][0]
@@ -214,7 +230,7 @@ def elevation(S, project, q):
             if pr[0] in ('facade', 'outside', 'lights') or pr[1] == 'ell':
                 continue
             if pr[1] in ('box', 'rbx'):
-                c, h = np.array(pr[2]), np.array(pr[3]); mi = pr[5]
+                c, h = np.array(pr[2]), S.half_world(pr); mi = pr[5]
             else:
                 a, b = np.array(pr[2]), np.array(pr[3]); c, h = (a + b) / 2, np.abs(a - b) / 2 + pr[4]; mi = pr[5]
             u, du = (c[0], h[0]) if axis == 'z' else (c[2], h[2])
@@ -280,7 +296,7 @@ def light_sheet(S, project):
     s = Sheet(project, '照明・コンセント位置図（仮）', '位置は提案用の仮。電気工事の前に確定する'); p = Plan(S, s)
     for q in S.ZONES:
         p.rect(q['x'], q['z'], q['x'] + q['幅'], q['z'] + q['奥行'], outline=(205, 200, 192), width=2)
-    p.furniture(); p.walls(); p.overall_dims()
+    p.furniture(); p.walls(); p.zosaku(); p.overall_dims()
     n_dl = n_pd = 0
     for pr in S.PRIMS:
         if pr[1] == 'cyl' and pr[5] == S.NAMES['lens']:
