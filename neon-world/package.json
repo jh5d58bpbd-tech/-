@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:net": "tsc && vite build --mode net"
   },
   "devDependencies": {
     "@fontsource/reggae-one": "^6.0.0",

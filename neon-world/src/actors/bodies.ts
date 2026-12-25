@@ -4,11 +4,11 @@ import type { Paint } from '../world/sculpt'
 import { B } from './rig'
 
 const INK: [number, number, number] = [0.02, 0.016, 0.05], BONE: [number, number, number] = [0.5, 0.47, 0.6], PLATE: [number, number, number] = [0.05, 0.04, 0.1], GOLD: [number, number, number] = [0.5, 0.3, 0.09], CLOTH: [number, number, number] = [0.2, 0.05, 0.3]
-const T = (x: number, y: number, z: number, ry = 0, rx = 0, rz = 0, s = 1) => new Matrix4().makeTranslation(x, y, z).multiply(new Matrix4().makeRotationY(ry)).multiply(new Matrix4().makeRotationX(rx)).multiply(new Matrix4().makeRotationZ(rz)).multiply(new Matrix4().makeScale(s, s, s))
+export const T = (x: number, y: number, z: number, ry = 0, rx = 0, rz = 0, s = 1) => new Matrix4().makeTranslation(x, y, z).multiply(new Matrix4().makeRotationY(ry)).multiply(new Matrix4().makeRotationX(rx)).multiply(new Matrix4().makeRotationZ(rz)).multiply(new Matrix4().makeScale(s, s, s))
 /** 楕円の輪を積んだ胴 [横, 奥, 高さ, 前後] */
-const oval = (k: Sculpt, p: [number, number, number, number?, number?][], n: number, o: Paint, lobe: (a: number) => number = () => 1) => k.grid(p.map(([w, d, y, z = 0, x = 0]) => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI * 2, l = lobe(a); return new Vector3(x + Math.cos(a) * w * l, y, z + Math.sin(a) * d * l) })), o, 6, 3)
+export const oval = (k: Sculpt, p: [number, number, number, number?, number?][], n: number, o: Paint, lobe: (a: number) => number = () => 1) => k.grid(p.map(([w, d, y, z = 0, x = 0]) => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI * 2, l = lobe(a); return new Vector3(x + Math.cos(a) * w * l, y, z + Math.sin(a) * d * l) })), o, 6, 3)
 /** 湾曲した一枚の鎧板 */
-const plate = (k: Sculpt, w: number, h: number, bend: number, o: Paint, edge: Paint) => {
+export const plate = (k: Sculpt, w: number, h: number, bend: number, o: Paint, edge: Paint) => {
   const r = (y: number, z: number, s = 1) => Array.from({ length: 7 }, (_, i) => { const u = (i / 6) * 2 - 1; return new Vector3(u * w * 0.5 * s, y, z - u * u * bend) })
   k.grid([r(0, 0, 0.94), r(-h * 0.5, 0.012), r(-h, 0.02, 1.03)], o); k.grid([r(-h, 0.02, 1.03), r(-h - 0.012, 0.012, 1.03), r(-h, 0, 1.02)], edge); k.grid([r(0, -0.012, 0.94), r(-h, 0.004, 1.02)], { ...o, e: undefined, k: 0 })
 }

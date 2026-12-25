@@ -17,6 +17,8 @@ export class Physics {
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, p.y + half + r, p.z)), col = this.world.createCollider(RAPIER.ColliderDesc.capsule(half, r).setCollisionGroups(groups(CHAR, STATIC | CHAR | DEBRIS)), body)
     const ctl = this.world.createCharacterController(0.02); ctl.enableAutostep(0.42, 0.15, false); ctl.enableSnapToGround(0.45); ctl.setMaxSlopeClimbAngle(0.9); ctl.setApplyImpulsesToDynamicBodies(true); return { body, col, ctl }
   }
+  /** 地形にだけ触れ、人や敵とは重なれるようにする */
+  phantom(m: Mover) { m.col.setCollisionGroups(groups(8, STATIC)) }
   move(m: Mover, x: number, y: number, z: number, ghost = false) { m.ctl.computeColliderMovement(m.col, { x, y, z }, undefined, groups(CHAR, ghost ? STATIC : STATIC | CHAR)); const d = m.ctl.computedMovement(), p = m.body.translation(); m.body.setNextKinematicTranslation({ x: p.x + d.x, y: p.y + d.y, z: p.z + d.z }); return m.ctl.computedGrounded() }
   /** 視線の途中に壁があるか。あれば距離を返す */
   sweep(from: Vector3, dir: Vector3, len: number, r: number) { const h = this.world.castShape(from, { x: 0, y: 0, z: 0, w: 1 }, dir, new RAPIER.Ball(r), 0, len, true, undefined, groups(CHAR, STATIC)); return h ? h.time_of_impact : len }

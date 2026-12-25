@@ -12,7 +12,7 @@ export class Sound {
   private tone(f: number, t: number, len: number, g: number, o: { type?: OscillatorType; to?: number; wet?: number; bus?: AudioNode; cut?: number; at?: number } = {}) { const c = this.c; if (!c) return; const s = c.createOscillator(), a = c.createGain(), l = c.createBiquadFilter(); s.type = o.type ?? 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + len); l.type = 'lowpass'; l.frequency.value = o.cut ?? 9000; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + (o.at ?? 0.004)); a.gain.exponentialRampToValueAtTime(0.0004, t + len); s.connect(l).connect(a); a.connect(o.bus ?? this.out); if (o.wet) { const w = c.createGain(); w.gain.value = o.wet; a.connect(w).connect(this.verb) } s.start(t); s.stop(t + len + 0.05) }
   private noise(t: number, len: number, g: number, f: number, to: number, q = 1, bus?: AudioNode, wet = 0) { const c = this.c; if (!c) return; const s = c.createBufferSource(), a = c.createGain(), b = c.createBiquadFilter(); s.buffer = this.nz; s.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + len); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + len * 0.12); a.gain.exponentialRampToValueAtTime(0.0004, t + len); s.connect(b).connect(a); a.connect(bus ?? this.out); if (wet) { const w = c.createGain(); w.gain.value = wet; a.connect(w).connect(this.verb) } s.start(t, Math.random() * 0.5); s.stop(t + len + 0.05) }
   /** 効果音 */
-  play(n: 'swing' | 'hit' | 'heavy' | 'guard' | 'just' | 'dodge' | 'warn' | 'hurt' | 'die' | 'charge' | 'special' | 'clear' | 'over' | 'ui' | 'seal' | 'memory', p = 1) {
+  play(n: 'swing' | 'hit' | 'heavy' | 'guard' | 'just' | 'dodge' | 'warn' | 'hurt' | 'die' | 'charge' | 'special' | 'clear' | 'over' | 'ui' | 'seal' | 'memory' | 'howl' | 'pulse' | 'gather' | 'beam', p = 1) {
     if (!this.c || !this.on) return; const t = this.c.currentTime + 0.003
     if (n === 'swing') { this.noise(t, 0.2, 0.34, 900 * p, 4200 * p, 1.6); this.tone(1900 * p, t + 0.02, 0.22, 0.03, { type: 'triangle', to: 2600 * p, wet: 0.5 }) }
     if (n === 'hit' || n === 'heavy') { const h = n === 'heavy' ? 1.5 : 1; this.tone(190 / h, t, 0.2 * h, 0.75, { to: 45 }); this.noise(t, 0.13 * h, 0.7, 3200, 500, 0.8); for (const f of [1244, 1865, 2793]) this.tone(f * p, t, 0.32, 0.055, { type: 'triangle', wet: 0.7 }) }
@@ -28,6 +28,12 @@ export class Sound {
     if (n === 'over') [294, 277, 220, 147].forEach((f, i) => this.tone(f, t + i * 0.32, 1.8, 0.16, { type: 'triangle', wet: 0.9 }))
     // 見送りの調べ。夕方に遠くで鳴る、小さな鐘のように
     if (n === 'memory') [[0, 587], [0.34, 698], [0.68, 784], [1.2, 880], [1.72, 784], [2.06, 587], [2.6, 440]].forEach(([d, f]) => { this.tone(f, t + 0.25 + d, 2.2, 0.12, { wet: 1, at: 0.008 }); this.tone(f * 2.76, t + 0.25 + d, 0.7, 0.02, { wet: 0.8 }) })
+    // 犬の精霊の遠吠え。高く伸びて、やわらかく落ちる
+    if (n === 'howl') for (const [f, g] of [[330, 0.2], [662, 0.09], [993, 0.03]]) { this.tone(f, t, 0.36, g, { type: 'triangle', to: f * 1.62, wet: 0.7, at: 0.05 }); this.tone(f * 1.62, t + 0.3, 1, g, { type: 'triangle', to: f * 1.22, wet: 1, at: 0.05 }) }
+    // 波動。息を吸うように集まり、低く太く放たれる
+    if (n === 'pulse') { this.tone(520 * p, t, 0.26, 0.24, { type: 'triangle', to: 150 * p, wet: 0.5 }); this.noise(t, 0.2, 0.26, 2600 * p, 700, 1.1, undefined, 0.3); this.tone(1560 * p, t, 0.16, 0.05, { to: 2300 * p, wet: 0.7 }) }
+    if (n === 'gather') { this.tone(147, t, 1.1, 0.16, { type: 'triangle', to: 587, at: 0.8, wet: 0.7 }); this.tone(220, t, 1.1, 0.07, { type: 'sawtooth', to: 880, cut: 1800, at: 0.8, wet: 0.7 }); this.noise(t, 1, 0.1, 400, 5200, 2, undefined, 0.4) }
+    if (n === 'beam') { this.tone(82, t, 1.05 * p, 0.7, { type: 'sawtooth', to: 48, cut: 520, wet: 0.3 }); this.noise(t, 0.95 * p, 0.42, 3800, 420, 0.6, undefined, 0.6); [587, 880, 1175].forEach((f, i) => this.tone(f, t + i * 0.03, 1.1 * p, 0.06, { type: 'triangle', to: f * 1.5, wet: 0.9 })) }
     if (n === 'ui') { this.tone(1175, t, 0.12, 0.1, { type: 'triangle' }); this.tone(1760, t + 0.05, 0.3, 0.07, { type: 'triangle', wet: 0.6 }) }
   }
   /** 曲。戦いが近いほど太鼓が増える（都節音階） */

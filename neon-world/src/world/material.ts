@@ -6,7 +6,7 @@ export const U: Record<string, IUniform> = {
   uTime: { value: 0 }, uBeat: { value: 0 }, uFlow: { value: 0 }, uCalm: { value: 0 },
   uFogA: { value: new Color() }, uFogB: { value: new Color() }, uLow: { value: new Color() }, uHigh: { value: new Color() }, uKey: { value: new Color() },
   uA: { value: new Color() }, uB: { value: new Color() }, uC: { value: new Color() }, uG: { value: new Color() }, uMir: { value: 0 }, uSh: { value: null }, uShM: { value: new Matrix4() }, uCap: { value: Array.from({ length: 10 }, () => new Vector4(0, -99, 0, 0)) },
-  uMoonD: { value: new Vector3(0.14, 0.56, -0.82).normalize() }, uFogK: { value: 0.0092 }, uNoi: { value: null }, uFil: { value: null }, uFace: { value: null }, uEnv: { value: null }, uSign: { value: null }, uHero: { value: new Vector3() },
+  uMoonD: { value: new Vector3(0.14, 0.56, -0.82).normalize() }, uFogK: { value: 0.0092 }, uNoi: { value: null }, uFil: { value: null }, uFace: { value: null }, uEnv: { value: null }, uSign: { value: null }, uHero: { value: new Vector3() }, uBeamA: { value: new Vector4() }, uBeamB: { value: new Vector4() },
 }
 
 export const NOISE = /* glsl */ `
@@ -17,10 +17,12 @@ float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n3(p); p=p*2.03+7
 mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }`
 
 export const COMMON = /* glsl */ `
-uniform float uTime,uBeat,uFlow,uCalm,uFogK; uniform vec3 uFogA,uFogB,uLow,uHigh,uKey,uA,uB,uC,uG,uMoonD,uHero; uniform float uMir; uniform sampler2D uSh; uniform mat4 uShM; uniform vec4 uCap[10]; uniform samplerCube uEnv; uniform sampler2D uSign,uNoi,uFil,uFace;
+uniform float uTime,uBeat,uFlow,uCalm,uFogK; uniform vec3 uFogA,uFogB,uLow,uHigh,uKey,uA,uB,uC,uG,uMoonD,uHero; uniform float uMir; uniform vec4 uBeamA,uBeamB; uniform sampler2D uSh; uniform mat4 uShM; uniform vec4 uCap[10]; uniform samplerCube uEnv; uniform sampler2D uSign,uNoi,uFil,uFace;
 // 焼いたむらを引く。n3 や fbm の代わりに使う
 float tn(vec2 p){ return texture2D(uNoi,p/64.).r; } float cloud(vec2 p){ return texture2D(uNoi,p/8.).g; }
 ${NOISE}
+// 波動が床や人を照らす光。筋までの近さで決まる
+vec3 waveLight(vec3 w){ if(uBeamA.w<=0.) return vec3(0.); vec3 b=uBeamB.xyz-uBeamA.xyz,p=w-uBeamA.xyz; float h=clamp(dot(p,b)/max(dot(b,b),1e-3),0.,1.); vec3 d=p-b*h; return mix(uC*1.1,uB+uG*.25,.5+.5*sin(h*9.-uTime*14.))*uBeamA.w/(.35+dot(d,d)*.55); }
 vec3 iris(float t){ return .5+.5*cos(6.28318*(t+vec3(.0,.36,.68))); }
 // 建物の影は最初に一度だけ焼いた影絵を引く
 float shade(vec3 w,float nl){ vec4 q=uShM*vec4(w,1.); vec3 p=q.xyz*.5+.5; if(p.x<0.||p.x>1.||p.y<0.||p.y>1.) return 1.; float z=p.z-.0018-.002*(1.-nl); vec2 g=p.xy*2048.-.5,f=smoothstep(0.,1.,fract(g)),b=(floor(g)+.5)/2048.; float t=1./2048.; return mix(mix(step(z,texture2D(uSh,b).r),step(z,texture2D(uSh,b+vec2(t,0.)).r),f.x),mix(step(z,texture2D(uSh,b+vec2(0.,t)).r),step(z,texture2D(uSh,b+t).r),f.x),f.y); }
@@ -103,7 +105,7 @@ void main(){
   #else
   float back=pow(1.-max(dot(n,v),0.),2.8)*max(dot(-v,uMoonD),0.); c+=mix(uKey,uB,.3)*back*.7;
   #endif
-  float hero=exp(-length(vW-uHero)*.16); c+=base*mix(uC,vec3(1.),.45)*hero*1.1;
+  float hero=exp(-length(vW-uHero)*.16); c+=base*mix(uC,vec3(1.),.45)*hero*1.1; c+=base*waveLight(vW)*.95;
   c+=ec*g*(1.+.3*uBeat)*uGlow;
   #ifdef HERO
   c+=uTint*(.12+.5*fr)*uGlow;

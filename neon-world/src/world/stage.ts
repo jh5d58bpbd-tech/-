@@ -6,7 +6,7 @@ import { MAKE, orbit } from './forms'
 import { Crowd } from './crowd'
 import type { Item } from './crowd'
 import { Sculpt } from './sculpt'
-import { faceTexture, filigreeTexture, noiseTexture } from './bakes'
+import { filigreeTexture, noiseTexture } from './bakes'
 import { stone, water } from './ground'
 import type { Physics } from '../game/physics'
 
@@ -30,7 +30,7 @@ export class Stage {
   
   group = new Group(); floor = stone(); mist: InstancedMesh; rings: Mesh[] = []; beacon: Mesh; barrier: Mesh
   constructor(scene: Scene, ph: Physics, r3: WebGLRenderer) {
-    U.uSign.value = signTexture(); U.uNoi.value = noiseTexture(); U.uFil.value = filigreeTexture(r3); U.uFace.value = faceTexture()
+    U.uSign.value = signTexture(); U.uNoi.value = noiseTexture(); U.uFil.value = filigreeTexture(r3)
     let seed = 7731; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, r = (a: number, b: number) => a + R() * (b - a)
     const L = this.L
     const add = (k: string, x: number, y: number, z: number, s = 1, ry = 0, o: { sx?: number; rz?: number; hit?: boolean; hue?: number } = {}) => {

@@ -4,7 +4,7 @@ import { turn } from './player'
 
 /** 三人称カメラ。人物の後ろを柔らかく追い、壁の手前で止まる */
 export class Follow {
-  cam = new PerspectiveCamera(58, 1, 0.1, 520); yaw = 0; pitch = 0.1; dist = 5; private at = new Vector3(); private trauma = 0; private d = 5; private idle = 9; private t = 0; private look = new Vector3(); private dir = new Vector3(); private side = new Vector3()
+  cam = new PerspectiveCamera(58, 1, 0.1, 520); yaw = 0; pitch = 0.1; dist = 5; private at = new Vector3(); private trauma = 0; private d = 5; private idle = 9; private off = 0.32; private t = 0; private look = new Vector3(); private dir = new Vector3(); private side = new Vector3()
   shake(k: number) { this.trauma = Math.min(1, this.trauma + k) }
   snap(p: Vector3) { this.at.copy(p); this.yaw = 0; this.pitch = 0.1 }
   update(g: Game, dt: number) {
@@ -18,10 +18,10 @@ export class Follow {
     this.at.x += (P.view.x - this.at.x) * (1 - Math.exp(-13 * dt)); this.at.z += (P.view.z - this.at.z) * (1 - Math.exp(-13 * dt)); this.at.y += (P.view.y - this.at.y) * (1 - Math.exp(-9 * dt)); this.dist += (want - this.dist) * (1 - Math.exp(-4 * dt))
     const cp = Math.cos(this.pitch); this.dir.set(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp); this.look.set(this.at.x, this.at.y + 1.5, this.at.z); if (this.look.distanceTo(P.pos) > 4) { this.at.copy(P.pos); this.look.set(P.pos.x, P.pos.y + 1.5, P.pos.z) }
     // 肩越しのずらしも、壁に当たらない分だけ
-    const sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw); this.side.set(sx, 0, sz); const sh = port ? 0 : Math.max(0, g.ph.sweep(this.look, this.side, 0.32, 0.24) - 0.02); this.look.x += sx * sh; this.look.z += sz * sh
+    const sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw); this.side.set(sx, 0, sz); this.off += ((P.state === 'beam' ? (port ? 0.75 : 1.25) * P.power : port ? 0 : 0.32) - this.off) * (1 - Math.exp(-6 * dt)); const sh = this.off < 0.02 ? 0 : Math.max(0, g.ph.sweep(this.look, this.side, this.off, 0.24) - 0.02); this.look.x += sx * sh; this.look.z += sz * sh
     const free = Math.max(0.35, g.ph.sweep(this.look, this.dir, this.dist, 0.24) - 0.02); this.d = free < this.d ? free : this.d + (free - this.d) * (1 - Math.exp(-3.5 * dt)); this.cam.position.copy(this.look).addScaledVector(this.dir, this.d); if (this.cam.position.y < 0.22) this.cam.position.y = 0.22
     this.trauma = Math.max(0, this.trauma - dt * 1.7); const q = this.trauma * this.trauma * (g.calm ? 0.35 : 1), n = (k: number) => Math.sin(this.t * 47 * k + k * 9) * Math.sin(this.t * 31 * k)
     this.cam.position.x += n(1) * q * 0.2; this.cam.position.y += n(1.3) * q * 0.2; this.look.y += port ? 0.42 : 0.24; this.cam.lookAt(this.look); this.cam.rotateZ(n(0.8) * q * 0.035)
-    const f = (port ? 66 : 58) + (P.state === 'dodge' ? 5 : 0) + (c ? 5 : 0); this.cam.fov += (f - this.cam.fov) * (1 - Math.exp(-7 * dt)); this.cam.updateProjectionMatrix()
+    const f = (port ? 66 : 58) + (P.state === 'dodge' ? 5 : P.state === 'charge' ? -5 * P.power : P.state === 'beam' ? 7 * P.power : 0) + (c ? 5 : 0); this.cam.fov += (f - this.cam.fov) * (1 - Math.exp(-7 * dt)); this.cam.updateProjectionMatrix()
   }
 }

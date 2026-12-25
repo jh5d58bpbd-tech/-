@@ -7,15 +7,16 @@ export const B = { hips: 0, spine: 1, head: 2, armL: 3, foreL: 4, handL: 5, armR
 export type BoneName = keyof typeof B
 export const NAMES = Object.keys(B) as BoneName[]
 type V = [number, number, number]
-export const BIND: Record<BoneName, V> = { hips: [0, 0.95, 0], spine: [0, 1.12, 0], head: [0, 1.5, 0], armL: [0.2, 1.41, 0], foreL: [0.23, 1.14, 0], handL: [0.24, 0.89, 0], armR: [-0.2, 1.41, 0], foreR: [-0.23, 1.14, 0], handR: [-0.24, 0.89, 0], legL: [0.1, 0.92, 0], shinL: [0.11, 0.5, 0], footL: [0.11, 0.1, 0], legR: [-0.1, 0.92, 0], shinR: [-0.11, 0.5, 0], footR: [-0.11, 0.1, 0], blade: [-0.24, 0.87, 0.03], skirt: [0, 1, -0.08], hair: [0, 1.68, -0.1], saya: [0.15, 0.98, 0] }
+const HUMAN: Record<BoneName, V> = { hips: [0, 0.95, 0], spine: [0, 1.12, 0], head: [0, 1.5, 0], armL: [0.2, 1.41, 0], foreL: [0.23, 1.14, 0], handL: [0.24, 0.89, 0], armR: [-0.2, 1.41, 0], foreR: [-0.23, 1.14, 0], handR: [-0.24, 0.89, 0], legL: [0.1, 0.92, 0], shinL: [0.11, 0.5, 0], footL: [0.11, 0.1, 0], legR: [-0.1, 0.92, 0], shinR: [-0.11, 0.5, 0], footR: [-0.11, 0.1, 0], blade: [-0.24, 0.87, 0.03], skirt: [0, 1, -0.08], hair: [0, 1.68, -0.1], saya: [0.15, 0.98, 0] }
 const PARENT: Record<BoneName, BoneName | null> = { hips: null, spine: 'hips', head: 'spine', armL: 'spine', foreL: 'armL', handL: 'foreL', armR: 'spine', foreR: 'armR', handR: 'foreR', legL: 'hips', shinL: 'legL', footL: 'shinL', legR: 'hips', shinR: 'legR', footR: 'shinR', blade: 'handR', skirt: 'hips', hair: 'head', saya: 'hips' }
 
 export type Pose = Partial<Record<BoneName, V>> & { y?: number; z?: number }
 /** 骨組みと見た目。造形を差し替えるときは geometry だけ替えればよい */
 export class Rig {
-  root = new Object3D(); bones: Object3D[] = []; mesh: Mesh<BufferGeometry, ShaderMaterial>
+  private bind: Record<BoneName, V>; root = new Object3D(); bones: Object3D[] = []; mesh: Mesh<BufferGeometry, ShaderMaterial>
   private inv: Matrix4[] = []; private cur = new Float32Array(BONES * 3); private old = new Float32Array(BONES * 3); private off = [0, 0]; private was = [0, 0]
-  constructor(geo: BufferGeometry, public_: { scale?: number; glow?: number; tint?: Color } = {}) {
+  constructor(geo: BufferGeometry, public_: { scale?: number; glow?: number; tint?: Color; bind?: Record<BoneName, V> } = {}) {
+    const BIND = (this.bind = public_.bind ?? HUMAN)
     NAMES.forEach((n, i) => {
       const o = new Object3D(), par = PARENT[n], b = BIND[n], q = par ? BIND[par] : [0, 0, 0]
       o.position.set(b[0] - q[0], b[1] - q[1], b[2] - q[2]); o.rotation.order = 'YXZ'; (par ? this.bones[B[par]] : this.root).add(o); this.bones[i] = o; this.inv[i] = new Matrix4().makeTranslation(-b[0], -b[1], -b[2])
@@ -30,7 +31,7 @@ export class Rig {
     this.off[0] += ((p.y ?? 0) - this.off[0]) * k; this.off[1] += ((p.z ?? 0) - this.off[1]) * k
   }
   /** 計算は毎秒60回。画面に出すときは、前後の姿勢のあいだを k でつなぐ */
-  sync(k = 1) { const c = this.cur, o = this.old, m = (i: number) => o[i] + (c[i] - o[i]) * k; for (let i = 0; i < BONES; i++) this.bones[i].rotation.set(m(i * 3), m(i * 3 + 1), m(i * 3 + 2)); this.bones[0].position.set(0, BIND.hips[1] + this.was[0] + (this.off[0] - this.was[0]) * k, this.was[1] + (this.off[1] - this.was[1]) * k); this.root.updateMatrixWorld(true); const u = this.mesh.material.uniforms.uBones.value as Matrix4[]; this.bones.forEach((b, i) => u[i].multiplyMatrices(b.matrixWorld, this.inv[i])) }
+  sync(k = 1) { const c = this.cur, o = this.old, m = (i: number) => o[i] + (c[i] - o[i]) * k; for (let i = 0; i < BONES; i++) this.bones[i].rotation.set(m(i * 3), m(i * 3 + 1), m(i * 3 + 2)); this.bones[0].position.set(0, this.bind.hips[1] + this.was[0] + (this.off[0] - this.was[0]) * k, this.bind.hips[2] + this.was[1] + (this.off[1] - this.was[1]) * k); this.root.updateMatrixWorld(true); const u = this.mesh.material.uniforms.uBones.value as Matrix4[]; this.bones.forEach((b, i) => u[i].multiplyMatrices(b.matrixWorld, this.inv[i])) }
   /** 骨から見た点を世界の位置で返す */
   point(n: BoneName, x: number, y: number, z: number, out: Vector3) { return out.set(x, y, z).applyMatrix4(this.bones[B[n]].matrixWorld) }
 }

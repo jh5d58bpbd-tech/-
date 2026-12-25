@@ -22,10 +22,13 @@ export const stone = (low = false) => raw({ side: DoubleSide, defines: low ? { M
     vec3 n=N; if(top>.5){ vec2 t=(vec2(h21(vec2(s.z,1.3)),h21(vec2(s.z,7.7)))-.5)*.05; float bev=smoothstep(.1,.02,ed)*.35*smoothstep(.5,.1,w); vec2 dir=s.x<s.y?vec2(fract(g.x/2.4)<.5?-1.:1.,0.):vec2(0.,fract(g.y/1.6)<.5?-1.:1.); n=normalize(vec3(t.x+dir.x*bev+(gr-.5)*.1,1.,t.y+dir.y*bev+(chip-.5)*.08)); }
     float wet=smoothstep(.4,.62,big+.12*(1.-s.z))*top; wet=max(wet,top*smoothstep(23.,20.,length(vW.xz-vec2(0.,-34.)))*.72);
     vec3 al=mix(vec3(.07,.055,.12),vec3(.2,.15,.27),s.z)*(.65+.55*gr); al*=mix(1.,.38,joint)*mix(1.,.5,wet); if(vK>.5) al*=vec3(1.25,.8,1.25);
-    float kd=max(dot(n,uMoonD),0.); if(L<95.) kd*=shade(vW+N*.05,.8); float bd=top>.5&&L<45.?bodies(vW):1.;
+    float kd=max(dot(n,uMoonD),0.); if(L<13.){ float j=h21(gl_FragCoord.xy*.37)*6.28; vec2 o=vec2(cos(j),sin(j))*.085; vec3 w0=vW+N*.05; kd*=(shade(w0+vec3(o.x,0.,o.y),.8)+shade(w0+vec3(-o.y,0.,o.x),.8)+shade(w0-vec3(o.x,0.,o.y),.8))/3.; } else if(L<95.) kd*=shade(vW+N*.05,.8); float bd=top>.5&&L<45.?bodies(vW):1.;
     vec3 c=al*(mix(uLow,uHigh,n.y*.5+.5)*1.*mix(.5,1.,bd)+uKey*kd*2.9*bd);
     vec3 h=normalize(v+uMoonD); c+=uKey*pow(max(dot(n,h),0.),mix(30.,180.,wet))*kd*mix(.12,.8,wet)*bd;
     float fr=mix(.05,1.,pow(1.-max(dot(n,v),0.),4.)); vec3 env; if(uRefOn<.5||abs(vW.y)>.06) env=textureCube(uEnv,reflect(-v,n)).rgb; else { vec2 uv=gl_FragCoord.xy/uRes; vec2 o=(n.xz-N.xz)*vec2(.075,.16)*smoothstep(60.,4.,L); float far_=smoothstep(7.,46.,L); float lod=mix(2.7,.5,wet)+far_*2.6; float bl=mix(.014,.005,wet)+far_*.012; vec3 m=(textureLod(uRef,uv+o+vec2(0.,bl),lod).rgb+textureLod(uRef,uv+o-vec2(0.,bl),lod).rgb)*.5; env=m*mix(1.25,.6,far_); }
+    if(L<60.){ vec3 wl=waveLight(vW); c+=(al*2.4+.05*wet)*wl; }
+    // 灯籠の足もとに落ちる、橙のあかりだまり
+    if(vW.y<.1&&vW.z>-1.&&vW.z<56.&&abs(vW.x)<14.){ float lz=mod(vW.z-52.+3.5,7.)-3.5; vec2 q=vec2(abs(vW.x)-8.4,lz); float gap=smoothstep(3.,6.,abs(vW.z-10.)); c+=(al*3.+.035*wet)*uG*gap*(.92+.08*sin(uTime*3.+floor((vW.z-48.5)/7.)*2.))/(1.+dot(q,q)*.5); }
     c+=env*mix(.05+fr*.3,.26+fr*.75,wet)*mix(1.,.4,joint);
     // 目地の光：中央へ向かって流れる
     float run=pow(.5+.5*sin(length(vW.xz-vec2(0.,-34.))*.32+uTime*1.5),8.); if(top>.5){ vec3 jc=mix(uC,uB,smoothstep(.3,.7,tn(p*.12+uTime*.04))); c+=jc*joint*(path?.03+.6*run:.2*run); }

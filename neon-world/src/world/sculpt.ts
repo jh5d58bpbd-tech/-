@@ -1,7 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Vector3 } from 'three'
 
-/** c:地の色 e:差し色3つの発光量 k:模様番号（+10で三つ目が金色） w:風で揺れる量 b:骨の番号（2本目へは bw(v) でなじませる） */
-export type Paint = { c?: [number, number, number]; e?: [number, number, number]; k?: number; w?: number | ((u: number, v: number) => number); b?: [number, number?]; bw?: (v: number) => number; flat?: boolean; ao?: [number, number] }
+/** c:地の色 c2:先端の色 e:差し色3つの発光量 k:模様番号（+10で三つ目が金色） w:風で揺れる量 b:骨の番号（2本目へは bw(v) でなじませる） */
+export type Paint = { c?: [number, number, number]; c2?: [number, number, number]; e?: [number, number, number]; k?: number; w?: number | ((u: number, v: number) => number); b?: [number, number?]; bw?: (v: number) => number; flat?: boolean; ao?: [number, number] }
 type V3 = [number, number, number]
 const v3 = (a: V3) => new Vector3(...a)
 
@@ -18,8 +18,8 @@ export class Sculpt {
 
   private vert(p: Vector3, n: Vector3, U: number, V: number, su: number, sv: number, o: Paint) {
     const u = U / su, v = V / sv
-    const ao = o.ao ? o.ao[0] + (o.ao[1] - o.ao[0]) * v : 1, c = o.c ?? [0.05, 0.04, 0.09], e = o.e ?? [0, 0, 0]
-    this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); this.col.push(c[0] * ao, c[1] * ao, c[2] * ao)
+    const ao = o.ao ? o.ao[0] + (o.ao[1] - o.ao[0]) * v : 1, c = o.c ?? [0.05, 0.04, 0.09], e = o.e ?? [0, 0, 0], h = o.c2 ?? c, z = (i: number) => (c[i] + (h[i] - c[i]) * v * v) * ao
+    this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); this.col.push(z(0), z(1), z(2))
     this.emi.push(e[0], e[1], e[2], o.k ?? 0); this.uv.push(U, V); this.sway.push(typeof o.w === 'function' ? o.w(u, v) : o.w ?? 0)
     const b = o.b ?? [0]; this.bone.push(b[0], b[1] ?? b[0], b[1] === undefined ? 0 : o.bw ? o.bw(v) : v)
     return this.pos.length / 3 - 1
