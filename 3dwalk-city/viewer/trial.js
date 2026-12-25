@@ -14,7 +14,7 @@ let T = null, last = null, n = 0, tick = 0;
 const device = () => { const u = navigator.userAgent, os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : '不明'; return `${os}・${innerWidth}×${innerHeight}`; };
 const blocked = () => R ? '先に、いまのテストを終えてください。' : blocked0(); const blocked0 = () => F.net ? '先に、友達の部屋（みんなの街）を出てから始めてください。' : self.LINK?.exposed || self.LINK?.on ? '先に、現在地との連動をやめてから始めてください。' : W.room ? '先に、お店の外へ出てから始めてください。' : '';
 const say = t => { $('te-msg').textContent = t; };
-function start() { const m = blocked(); if (m) return say(m); $('d-test').close(); self.NAV.end(); self.TALK?.close?.(); G.begin(); W.place({x: -146, z: -15.4, yaw: 104}); G.hello();
+function start() { const m = blocked(); if (m) return say(m); $('d-test').close(); self.NAV.end(); self.TALK?.close?.(); G.begin(); W.place(W.START); G.hello();
   T = {was: performance.now(), t: 0, walk: 0, hit: {}, tap: {}, run: [], other: {}, idle: 0, idleMax: 0, ask: null, asked: false, ms: [], lv: Q.level}; last = [W.P.x, W.P.z]; seen = new Set(); $('testbar').hidden = false; }
 let seen = new Set(); const GOALS = {'d-shop': '店のカード', 'd-friends': '合流の入口', 'd-walk': '合流の入口'}, SKIP = new Set(['d-hello', 'd-test', 'd-ask', 'd-result', 'd-bld']);
 const LABEL = {'d-set': '設定', 'd-ev': 'イベント', 'd-play': 'あそび', 'd-nav': 'ナビ', 'd-bar': '飲み屋', 'd-live': 'ライブ', 'd-sky': '時間と天気', 'd-av': '姿', 'd-rep': '通報', 'd-apply': '掲載', 'd-ck': 'チェックイン', 'd-game': 'お店の遊び'};

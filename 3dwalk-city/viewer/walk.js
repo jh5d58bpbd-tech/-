@@ -89,8 +89,8 @@ async function start() {
   $('rooms').innerHTML = '<button id="open-bar">飲み屋</button><button id="open-nav">ナビ</button><button id="open-ev">イベント</button><button id="open-walk" aria-pressed="false">みんなの街</button><button id="open-play">あそび</button>' + C.PLACES.map((p, i) => `<button data-i="${i}">${p.name}</button>`).join('');
   $('rooms').onclick = e => { const b = e.target.closest('button'); if (b?.id === 'open-bar') return self.NAV?.bars(); if (b?.id === 'open-nav') return self.NAV?.open(); if (b?.id === 'open-ev') return self.EVENTS?.open(); if (b?.id === 'open-play') return self.PLAY?.menu(); if (b?.id === 'open-walk') return self.MATCH?.open(); if (b) { big(false); self.WALK.onJump?.(); warp(C.PLACES[+b.dataset.i]); } };
   if (document.readyState === 'loading') await new Promise(k => document.addEventListener('DOMContentLoaded', k, {once: true})); // あとの部品がそろう前に動き出すと、止まってしまう
-  place({x: -146, z: -15.4, yaw: 104}); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame); setTimeout(() => self.PEOPLE?.load(), 60);
+  place(self.WALK.START); $('load').hidden = true; $('load').style.display = 'none'; requestAnimationFrame(frame); setTimeout(() => self.PEOPLE?.load(), 60);
 }
 start().catch(e => { $('load').textContent = '読み込めませんでした：' + e.message; console.error(e); });
-self.WALK = {cam, setNight, setLevel, get level() { return level; }, get shops() { return SHOPS; }, get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, tilt: p => { tPitch = p; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
+self.WALK = {START: {x: -4, z: 47, yaw: 35}, cam, setNight, setLevel, get level() { return level; }, get shops() { return SHOPS; }, get night() { return night; }, P, place, warp, big, turn: y => { tYaw = P.yaw + ((y - P.yaw) % 360 + 540) % 360 - 180; }, tilt: p => { tPitch = p; }, get tYaw() { return tYaw; }, get D() { return D; }, get C() { return C; }, renderer, setYaw: (y, p = 4) => { P.yaw = tYaw = y; P.pitch = tPitch = p; }};
 }
