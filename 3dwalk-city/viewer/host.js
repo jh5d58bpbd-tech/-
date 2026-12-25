@@ -36,16 +36,19 @@ const TALK = [
   ['うちの祖母がね、人の話は耳じゃのうて膝で聞け、言いよったんよ。', ['膝で聞くって、どういうこと？', 'ええ言葉じゃね', '耳で聞くもんじゃろ'], ['相手のほうへ膝を向けるんよ。……いま、こっちへ向いとるね。', 'でしょう。今も、店でまもっとるんよ。', 'ふふ。みんな最初はそう言うんよ。']],
   ['川ぞいを歩いて帰るとね、橋ごとに風の匂いが違うんよ。', ['どの橋がいちばん好き？', '夜の川は気持ちええよね', '寒いだけじゃろ'], ['灯りが少ない橋。水の音だけになるけえ、一日が終わった気がするんよ。', '気持ちええよ。明るい道を選んで帰るけどね。', '冬は、ほんまに寒い。首まわりは大事よ。']],
   ['蘭は、水をやりすぎたらいけんのんよ。気にかけて、かまいすぎんのが難しい。', ['ちょうどええのは、どうやって分かるん？', '人と似とるね', '造花なら楽じゃろ'], ['葉をさわるんよ。少し元気がない時だけ、水をあげる。', 'ほうじゃね。ほどほどが、いちばん長もちするんよ。', '造花も上手なのがあるね。でも、咲いた日の朝はうれしいんよ。']]];
-// ---- 帰る時の一言：天気と席を、次に来る日につなげる。[天気, 席の組, 帰る時, 次にその天気で来た時]。端末に残すのは、何番の一言かだけ
+// ---- 帰る時の一言：天気と席を、次に来る日につなげる。[天気, 席の組, 次に来る日と席, 次にその天気で来た時, 春・夏・秋・冬のひとこと]。端末に残すのは、何番の一言かだけ
 const WIN = [2, 1, 0], ARCH = [5, 3, 4], DEEP = [8, 7, 6], MIR = [11, 12, 9], NEXT = [
-  ['after', WIN, '次は雨上がりの日に、窓の席へどうぞ。ぬれた道に、看板の灯りが映るんよ。', '雨上がりに来てくれたんじゃね。約束の、窓の席へどうぞ'],
-  ['rain', WIN, '次は雨の日に、窓の席へどうぞ。通りの傘が、ゆっくり流れていくんよ。', '雨の日に来てくれたんじゃね。約束の、窓の席へどうぞ'],
-  ['sun', MIR, '次は晴れた日に、鏡の席へどうぞ。アーチの灯りが、二つに見えるんよ。', '晴れた日に来てくれたんじゃね。約束の、鏡の席へどうぞ'],
-  ['cloud', ARCH, '次はくもりの日に、アーチの席へどうぞ。壁の花の影を、ゆっくり見せたいんよ。', 'くもりの日に来てくれたんじゃね。約束の、アーチの席へどうぞ'],
-  ['after', DEEP, '次は雨上がりの日に、奥の席へどうぞ。蘭の新しいつぼみを、見てほしいんよ。', '雨上がりに来てくれたんじゃね。約束の、奥の席へどうぞ'],
-  ['sun', ARCH, '次は晴れた日に、アーチの席へどうぞ。今日の話の続きを、聞かせてね。', '晴れた日に来てくれたんじゃね。約束の、アーチの席へどうぞ']];
+  ['after', WIN, '次は雨上がりの日に、窓の席へどうぞ。', '雨上がりに来てくれたんじゃね。約束の、窓の席へどうぞ', ['ぬれた道に、花びらが光るんよ。', '夕立のあとの道に、看板の灯りが映るんよ。', 'ぬれた道に、灯りが長う伸びるんよ。', '冷えた道に、灯りがくっきり映るんよ。']],
+  ['rain', WIN, '次は雨の日に、窓の席へどうぞ。', '雨の日に来てくれたんじゃね。約束の、窓の席へどうぞ', ['春の雨は、傘の色がきれいなんよ。', '通りの傘が、ゆっくり流れていくんよ。', '秋の雨は、音が静かでええんよ。', '冬の雨の日は、部屋の灯りが暖かいけえ。']],
+  ['sun', MIR, '次は晴れた日に、鏡の席へどうぞ。', '晴れた日に来てくれたんじゃね。約束の、鏡の席へどうぞ', ['鏡の中まで、蘭の白が明るいんよ。', 'アーチの灯りが、二つに見えて涼しいんよ。', '空が澄んだ日は、鏡の灯りも澄むんよ。', '寒い日ほど、灯りが二つに光るんよ。']],
+  ['cloud', ARCH, '次はくもりの日に、アーチの席へどうぞ。', 'くもりの日に来てくれたんじゃね。約束の、アーチの席へどうぞ', ['花ぐもりの日は、壁の影がやわらかいんよ。', '日ざしの休みの日は、壁の花が涼しげなんよ。', '壁の花の影を、ゆっくり見せたいんよ。', '雪になりそうな日は、アーチの灯りが暖かいけえ。']],
+  ['after', DEEP, '次は雨上がりの日に、奥の席へどうぞ。', '雨上がりに来てくれたんじゃね。約束の、奥の席へどうぞ', ['蘭の新しいつぼみを、見てほしいんよ。', '雨で涼しゅうなった日は、奥が静かでええんよ。', '虫の声のあとに、奥の静けさが合うんよ。', '冷えた手を、奥の灯りで温めてね。']],
+  ['sun', ARCH, '次は晴れた日に、アーチの席へどうぞ。', '晴れた日に来てくれたんじゃね。約束の、アーチの席へどうぞ', ['よう歩いた日の話を、聞かせてね。', '夏の空の話を、聞かせてね。', '月の話の続きを、聞かせてね。', '寒い中で見つけた景色を、聞かせてね。']]];
+// 季節は広島の今日の月から、時間は街の空と時計から決める。0昼 1夕方 2夜 3深夜
+const PART = ['明るいうちから、ありがとね。', '灯りがともる、ええころじゃね。', 'ええ夜になったね。', '遅うまで、ありがとね。'], jst = () => new Date(Date.now() + 9 * 36e5), season = (m = jst().getUTCMonth()) => Math.floor((m + 10) % 12 / 3), part = (h = jst().getUTCHours(), pick = W.sky?.pick?.[0] || 'now', night = W.night) => pick === 'day' ? 0 : pick === 'dusk' ? 1 : pick === 'night' ? h >= 23 || h < 5 ? 3 : 2 : h >= 23 || h < 5 ? 3 : h >= 16 && h < 19 ? 1 : night ? 2 : h >= 16 ? 1 : 0;
+const farewell = (i, s = season(), p = part()) => PART[p] + NEXT[i][2] + NEXT[i][4][s];
 let said = true, kept = null; const promise = () => { const i = F.mem.get('city-lumie', -1); return NEXT[i] ? i : -1; };
-function bye() { if (said) return; said = true; const s = W.sky?.now?.sky, i0 = self.ROOMS.seat, old = promise(), ok = NEXT.map((_, i) => i).filter(i => i !== old && NEXT[i][0] !== s && !NEXT[i][1].includes(i0 >= 0 ? i0 : sat)), i = ok[Math.floor(Math.random() * ok.length)] ?? 0; F.mem.set('city-lumie', i); smile[0] = 1; if (st === 'home') bow = 1.9; const t = NEXT[i][2]; F.note(`${mate?.n || 'マイ'}「${t}」`, 7500); self.TALK?.speak?.(t, 1.18); }
+function bye() { if (said) return; said = true; const s = W.sky?.now?.sky, i0 = self.ROOMS.seat, old = promise(), ok = NEXT.map((_, i) => i).filter(i => i !== old && NEXT[i][0] !== s && !NEXT[i][1].includes(i0 >= 0 ? i0 : sat)), i = ok[Math.floor(Math.random() * ok.length)] ?? 0; F.mem.set('city-lumie', i); smile[0] = 1; if (st === 'home') bow = 1.9; const t = farewell(i); F.note(`${mate?.n || 'マイ'}「${t}」`, 9000); self.TALK?.speak?.(t, 1.18); }
 let sat = -1;
 const HELLO = {mai: 'ようこそ。今夜は、ゆっくり話そうや。', yuu: 'となり、ええよ。何の話しよったん？', aoi: 'こんばんは。灯りの下、落ち着くじゃろ。', chizuru: 'どうぞ。鏡の向こうにも、もう一軒あるみたいじゃろ。', rei: 'こんばんは。', shiori: 'こんばんは。'};
 let bag = [], n = 0, ups = 0; const say = (t, o) => { self.SHEET.show(`${mate.n}（コンピューター）`, t, o, () => { line = null; talk = 0; document.body.classList.remove('hosting'); self.ROOMS.off(); if (innerWidth < 700 && innerHeight > innerWidth) W.tilt(-4); }); self.TALK?.speak?.(t, 1.18); talk = Math.min(4, 1 + t.length * .07); };
@@ -73,5 +76,5 @@ let was = false; const fr = W.frame; W.frame = (dt, now, cam) => { fr?.(dt, now,
 // 画面の下のボタン
 const sig = () => st + (lead ? 1 : 0) + (line || '') + $('sheet').hidden;
 function bar(b, r) { if (line && !$('sheet').hidden) return null; const i = self.ROOMS.seat; return [b('おもてへ出る', () => { bye(); self.ROOMS.leave(); }), ...(self.MIHON?.on ? [b('材料の名前を消す', self.MIHON.off)] : lead ? [] : i >= 0 ? [b(mate ? '話す' : '話し相手を呼ぶ', () => mate ? open_() : meet(), 'hot')] : [b('席へ案内してもらう', guide, 'hot')]), i >= 0 ? b('席を立つ', self.ROOMS.stand) : b('自分で席を選ぶ', () => F.note('座りたい席を、画面で押してみて')), b('聞き上手', game)]; }
-self.HOST = {CAST, COUNT, HOME, figure, move, bar, sig, guide, meet, talk: open_, game, get st() { return st; }, get mate() { return mate?.n; }, get line() { return line; }, get pos() { return pos; }, get seat() { return seat; }, get L() { return L; }, TALK, NEXT, get kept() { return kept; }};
+self.HOST = {CAST, COUNT, HOME, figure, move, bar, sig, guide, meet, talk: open_, game, get st() { return st; }, get mate() { return mate?.n; }, get line() { return line; }, get pos() { return pos; }, get seat() { return seat; }, get L() { return L; }, TALK, NEXT, farewell, season, part, get kept() { return kept; }};
 }
