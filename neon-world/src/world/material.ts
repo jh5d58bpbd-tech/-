@@ -94,7 +94,8 @@ void main(){
   else if(k>6.5&&k<7.5){ vec4 t=texture2D(uFace,vUv); base=mix(base,t.rgb*t.rgb*.8,t.a); }
   vec3 hemi=mix(uLow,uHigh,n.y*.5+.5); float kd=max(dot(n,uMoonD),0.); if(kd>0.&&dist<90.) kd*=shade(vW+n*.05,kd);
   #ifdef HERO
-  vec3 c=base*(hemi*1.25+uKey*kd*1.9);
+  // 人物は、夜の色かぶりを抑えて、設定画の色を守る
+  hemi=mix(hemi,vec3(dot(hemi,vec3(.36,.4,.24))),.6); vec3 c=base*(hemi*1.45+mix(uKey,vec3(dot(uKey,vec3(.34))),.35)*kd*1.9);
   #else
   vec3 c=base*(hemi*1.2+uKey*kd*3.);
   #endif
@@ -105,7 +106,14 @@ void main(){
   #else
   float back=pow(1.-max(dot(n,v),0.),2.8)*max(dot(-v,uMoonD),0.); c+=mix(uKey,uB,.3)*back*.7;
   #endif
-  float hero=exp(-length(vW-uHero)*.16); c+=base*mix(uC,vec3(1.),.45)*hero*1.1; c+=base*waveLight(vW)*.95;
+  float hero=exp(-length(vW-uHero)*.16);
+  #ifdef HERO
+  c+=base*vec3(1.05,.99,.95)*hero*1.05; vec3 wl=waveLight(vW); c+=base*mix(wl,vec3(dot(wl,vec3(.34))),.5)*.6;
+  // 金属と宝石。まわりの明暗を帯にして映す
+  if(k>7.5&&k<9.5){ vec3 q=reflect(-v,n); float s=smoothstep(.1,.55,q.y)*.9+pow(max(0.,sin(q.x*5.+q.y*7.+q.z*3.)),6.)*.8; if(k<8.5) c=base*(.32+s*2.1)*(.6+hero*.7)+vec3(1.,.86,.6)*pow(s*.58,5.)*.55+env*base*3.; else c=c*.75+base*(pow(max(0.,dot(n,normalize(v+vec3(.3,.8,.2)))),3.)*1.6)+vec3(.9,1.,1.)*pow(max(0.,dot(n,normalize(v+vec3(.3,.8,.2)))),42.)*1.2; }
+  #else
+  c+=base*mix(uC,vec3(1.),.45)*hero*1.1; c+=base*waveLight(vW)*.95;
+  #endif
   c+=ec*g*(1.+.3*uBeat)*uGlow;
   #ifdef HERO
   c+=uTint*(.12+.5*fr)*uGlow;

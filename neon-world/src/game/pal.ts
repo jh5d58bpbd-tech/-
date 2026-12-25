@@ -1,7 +1,9 @@
 import { Quaternion, Vector3 } from 'three'
 import { Rig } from '../actors/rig'
-import { DOG, sample } from '../actors/poses'
-import { DOG_BIND, moku } from '../actors/yuki'
+import { CAT, DOG, sample } from '../actors/poses'
+import { DOG_BIND, cat, catTexture, moku } from '../actors/beasts'
+import { MATES, free, partner } from './cast'
+import type { Mate } from './cast'
 import { SIGIL } from '../fx/effects'
 import type { Enemy } from './enemy'
 import type { Game } from './game'
@@ -11,10 +13,12 @@ import { turn } from './player'
 type RGB3 = [number, number, number]
 const GLOW: RGB3[] = [[0.3, 1.3, 1.7], [0.8, 0.45, 1.8], [1.5, 0.5, 1]]
 type State = 'follow' | 'dash' | 'leap' | 'howl'
-/** 相棒の犬の精霊。隣を歩き、近くの思いへ自分から飛びかかる。呼べば遠吠えで足を止める */
+/** 相棒。隣を歩き、近くの思いへ自分から向かう。犬は遠吠えで足を止め、猫は額の石の灯で力を分ける */
 export class Pal {
-  rig = new Rig(moku(), { scale: 1.12, bind: DOG_BIND }); pos = new Vector3(); view = new Vector3(); yaw = Math.PI; state: State = 'follow'; t = 0; call = 1; bites = 0; private was = new Vector3(); private yaw0 = Math.PI; private m: Mover; private cool = 1; private clock = 0; private phase = 0; private speed = 0; private vy = 0; private target: Enemy | null = null; private done = false; private lost = 0
-  constructor(private g: Game, at: Vector3) { g.scene.add(this.rig.mesh); this.m = g.ph.mover(at, 0.22, 0.05); g.ph.phantom(this.m); this.reset(at) }
+  rig = new Rig(moku(), { scale: 0.62, bind: DOG_BIND }); mate: Mate = MATES[0]; private made: Record<string, Rig> = { moku: this.rig }; private get S() { return this.mate.id === 'cat' ? CAT : DOG } pos = new Vector3(); view = new Vector3(); yaw = Math.PI; state: State = 'follow'; t = 0; call = 1; bites = 0; private was = new Vector3(); private yaw0 = Math.PI; private m: Mover; private cool = 1; private clock = 0; private phase = 0; private speed = 0; private vy = 0; private target: Enemy | null = null; private done = false; private lost = 0
+  constructor(private g: Game, at: Vector3) { g.scene.add(this.rig.mesh); this.m = g.ph.mover(at, 0.22, 0.05); g.ph.phantom(this.m); this.wear(partner()); this.reset(at) }
+  /** 相棒を替える。猫は、はじめて選んだときに形を作る */
+  wear(m: Mate) { this.mate = m; let r = this.made[m.id]; if (!r) { r = this.made[m.id] = new Rig(cat(), { scale: 0.6, bind: DOG_BIND }); r.mesh.material.uniforms.uFace = { value: catTexture() }; this.g.scene.add(r.mesh) } for (const q of Object.values(this.made)) q.mesh.visible = q === r; this.rig = r; r.mesh.material.uniforms.uSil.value = free(m) ? 0 : 1 }
   reset(p: Vector3, yaw = Math.PI) { this.place(p.x - Math.cos(yaw) * 1.05, p.y, p.z + Math.sin(yaw) * 1.05); this.yaw = this.yaw0 = yaw; this.set('follow'); this.call = 1; this.cool = 1; this.speed = 0; this.target = null; this.lost = 0; this.bites = 0 }
   private place(x: number, y: number, z: number) { this.pos.set(x, y, z); this.was.copy(this.pos); this.view.copy(this.pos); this.m.body.setTranslation({ x, y: y + 0.27, z }, true); this.vy = 0 }
   private set(s: State) { this.state = s; this.t = 0 }
@@ -22,12 +26,12 @@ export class Pal {
   follow(e: Enemy) { if (this.state === 'follow' && e.alive) { this.target = e; this.cool = 0 } }
   /** 光になって、隣へ現れる */
   private warp() { const P = this.g.player.pos, a = this.g.player.yaw; this.puff(); this.place(P.x + Math.sin(a) * -0.9, P.y + 0.05, P.z + Math.cos(a) * -0.9); this.puff(); this.lost = 0; this.set('follow') }
-  private puff() { this.g.fx.burst(this.pos.x, this.pos.y + 0.5, this.pos.z, 26, 2.4, GLOW, { life: 0.8, g: -1.5, size: 0.12 }) }
+  private puff() { this.g.fx.burst(this.pos.x, this.pos.y + 0.35, this.pos.z, 26, 2.4, GLOW, { life: 0.8, g: -1.5, size: 0.12 }) }
   howl(delay = 0) { this.set('howl'); this.t = -delay; this.done = false }
   step(dt: number) {
     const g = this.g, P = g.player; this.yaw0 = this.yaw; this.t += dt; this.clock += dt; this.cool -= dt; let vx = 0, vz = 0, pose, rate = 14
-    if (g.state === 'title' || g.state === 'clear') { this.rig.pose(DOG.sit(this.clock), 8, dt); g.ph.move(this.m, 0, -2 * dt, 0, true); return }
-    if (this.call < 1) { this.call = Math.min(1, this.call + dt / 9); if (this.call === 1) this.g.fx.burst(this.pos.x, this.pos.y + 0.8, this.pos.z, 14, 1.6, GLOW, { g: -1, life: 0.7 }) }
+    if (g.state === 'title' || g.state === 'clear') { this.rig.pose(this.S.sit(this.clock), 8, dt); g.ph.move(this.m, 0, -2 * dt, 0, true); return }
+    if (this.call < 1) { this.call = Math.min(1, this.call + dt / (this.mate.id === 'cat' ? 12 : 9)); if (this.call === 1) this.g.fx.burst(this.pos.x, this.pos.y + 0.8, this.pos.z, 14, 1.6, GLOW, { g: -1, life: 0.7 }) }
     if (g.playing && P.alive && this.call >= 1 && this.state !== 'howl' && g.input.take('pal')) { this.call = 0; this.howl() }
     const go = (a: number, v: number, k = 12) => { this.yaw = turn(this.yaw, a, 1 - Math.exp(-k * dt)); vx = Math.sin(this.yaw) * v; vz = Math.cos(this.yaw) * v }
     const e = this.target, ex = e ? e.pos.x - this.pos.x : 0, ez = e ? e.pos.z - this.pos.z : 0, ed = Math.hypot(ex, ez)
@@ -43,11 +47,11 @@ export class Pal {
       if (!this.done && this.t > 0.17) { this.done = true; if (e?.alive && ed < 2.6) this.bite(e, 6) } if (this.t > 0.6) { this.cool = 3 + Math.random() * 0.7; this.speed = 0; this.set('follow') }
     } else {
       this.speed = 0; if (this.t < 0) this.t = Math.min(this.t, 0)
-      if (!this.done && this.t > 0.34) { this.done = true; const at = new Vector3(this.pos.x, this.pos.y + 0.08, this.pos.z); g.snd.play('howl'); g.fx.sigil(SIGIL.mandala, at, 6.6, 1.3, { flat: true }); g.fx.sigil(SIGIL.ring, at, 6.6, 0.7, { flat: true }); g.fx.burst(at.x, at.y + 0.9, at.z, 60, 8, GLOW, { life: 1.1, g: -0.6, size: 0.13 }); g.cam.shake(0.3); for (const o of g.enemies) if (o.alive && Math.hypot(o.pos.x - at.x, o.pos.z - at.z) < 6.6 && Math.abs(o.pos.y - at.y) < 2.5) { this.bite(o, 6); o.stun(1.8) } }
+      if (!this.done && this.t > 0.34) { this.done = true; const at = new Vector3(this.pos.x, this.pos.y + 0.08, this.pos.z), kin = this.mate.id === 'cat'; g.snd.play(kin ? 'listen' : 'howl'); if (kin) { P.heal(14); P.gain(12); g.fx.sigil(SIGIL.spiral, new Vector3(P.pos.x, P.pos.y + 0.09, P.pos.z), 2.4, 1.2, { flat: true }); g.fx.burst(P.pos.x, P.pos.y + 0.5, P.pos.z, 26, 1.8, [[0.3, 1.6, 1.4], [1.6, 0.9, 0.3]], { ring: 0.8, life: 1.3, g: -2, size: 0.13 }) } g.fx.sigil(SIGIL.mandala, at, 6.6, 1.3, { flat: true }); g.fx.sigil(SIGIL.ring, at, 6.6, 0.7, { flat: true }); g.fx.burst(at.x, at.y + 0.9, at.z, 60, 8, GLOW, { life: 1.1, g: -0.6, size: 0.13 }); g.cam.shake(0.3); for (const o of g.enemies) if (o.alive && Math.hypot(o.pos.x - at.x, o.pos.z - at.z) < 6.6 && Math.abs(o.pos.y - at.y) < 2.5) { this.bite(o, kin ? 3 : 6); o.stun(kin ? 0.7 : 1.8) } }
       if (this.t > 1.05) { this.cool = 0.6; this.set('follow') }
     }
     this.phase += this.speed * dt * 1.9
-    if (this.state === 'leap') { pose = sample(DOG.leap, this.t); rate = 34 } else if (this.state === 'howl') { pose = DOG.howl(Math.max(0, this.t)); rate = 16 } else if (this.speed > 0.8) { pose = DOG.run(this.phase, Math.min(1, this.speed / 5.5)); rate = 26 } else pose = DOG.stand(this.clock)
+    if (this.state === 'leap') { pose = sample(this.S.leap, this.t); rate = 34 } else if (this.state === 'howl') { pose = this.S.howl(Math.max(0, this.t)); rate = 16 } else if (this.speed > 0.8) { pose = this.S.run(this.phase, Math.min(1, this.speed / 5.5)); rate = 26 } else pose = this.S.stand(this.clock)
     this.vy = Math.max(-20, this.vy - 24 * dt); if (g.ph.move(this.m, vx * dt, this.vy * dt, vz * dt, true)) this.vy = -1; this.rig.pose(pose, rate, dt)
     if (this.speed > 3 && Math.random() < 0.35) g.fx.burst(this.pos.x, this.pos.y + 0.12, this.pos.z, 1, 0.4, GLOW, { life: 0.7, g: -0.5, size: 0.1 })
   }

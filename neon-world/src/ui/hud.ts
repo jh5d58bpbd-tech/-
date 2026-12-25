@@ -29,6 +29,7 @@ export class Hud {
   tip(t: string) { const e = $('#tip'); if (e.textContent !== t) e.textContent = t; e.classList.toggle('on', !!t) }
   shout(a: string, b: string) { $('#area').classList.remove('on'); const e = $('#shout'); e.innerHTML = `<b>${a}</b><i>${b}</i>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on') }
   area(n: string, r: string) { const e = $('#area'); e.innerHTML = `<b>${n}</b><i>${r}</i>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on') }
+  greet(a: string, b: string) { $('#meet h2').textContent = a; $('#meet p').textContent = b }
   met(t: string) { $('#rNew').textContent = t }
   result(time: number, hurt: number) { const m = Math.floor(time / 60), s = Math.floor(time % 60); $('#rTime').textContent = `${m}分${String(s).padStart(2, '0')}秒`; $('#rHurt').textContent = hurt ? `${hurt}` : 'なし'; $('#rRank').textContent = hurt < 30 ? '神' : hurt < 90 ? '雅' : '舞' }
 }
