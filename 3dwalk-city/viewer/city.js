@@ -26,7 +26,7 @@ vec3 fin(vec3 c, vec3 p){ float d = distance(p, eye); float f = 1. - exp(-pow(d 
   if (night > .5) { c = mix(c, c * c * (3. - 2. * c), .42); float l = dot(c, vec3(.3,.59,.11)); c = max(vec3(0.), mix(vec3(l), c, 1.10)); c += vec3(-.004,.002,.012) * (1. - smoothstep(0., .35, l)); } // 夜は、影を深く、灯りの色を濃く
   return c; }
 vec3 mt(sampler2D m, vec2 q, float d, float far){ return mix(texture2D(m, q).rgb, vec3(.5), smoothstep(far * .3, far, d)); } // 質感。遠くは省く
-vec3 spill(vec2 q){ vec3 g = texture2D(glow, (q - gr.xy) / gr.z).rgb; g = g * g * (.55 + 2.3 * g); float m = max(g.r, max(g.g, g.b)); return m > .7 ? g * (.7 + .45 * (1. - exp((.7 - m) / .6))) / m : g; } // 灯りの下だけを明るく、離れると早く暗く
+vec3 spill(vec2 q){ vec3 g = texture2D(glow, (q - gr.xy) / gr.z).rgb; g = g * g * (.55 + 2.3 * g); float m = max(g.r, max(g.g, g.b)); return m > .7 ? g * (.7 + .22 * (1. - exp((.7 - m) / .6))) / m : g; } // 灯りの下だけを明るく、離れると早く暗く
 uniform float mir, lite;
 float gsh(vec3 p, vec3 n){ return mix(texture2D(shade, (p.xz + n.xz * .4 - gr.xy) / gr.z).r, 1., smoothstep(3., 14., p.y)); } // 小物や人にかかる建物の影
 `;
