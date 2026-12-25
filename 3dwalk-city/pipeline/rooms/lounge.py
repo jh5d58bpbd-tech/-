@@ -3,14 +3,15 @@ import math, random
 from kit import Room, TAU
 W, D, H = 8.6, 12.0, 3.25
 MATS = dict(
-    floor=dict(t='marble', c='#0d0e10', s=1.9, g=.93, f=1), joint=dict(t='brush', c='#c79a4c', g=.7, m=1, s=.5, f=1),
-    green=dict(t='marble', c='#123527', s=1.7, g=.9), black=dict(t='marble', c='#0d0e10', s=1.2, g=.9), dark=dict(t='plaster', c='#1c211e', s=2, g=.12), ceil=dict(t='walnut', c='#2c1d14', s=1.4, g=.35),
+    floor=dict(t='marble', c='#1b1c1f', s=2.3, g=.93, f=1), joint=dict(t='brush', c='#c79a4c', g=.7, m=1, s=.5, f=1),
+    green=dict(t='marble', c='#123527', s=1.7, g=.9), black=dict(t='marble', c='#141518', s=1.2, g=.9), dark=dict(t='plaster', c='#1c211e', s=2, g=.12), ceil=dict(t='walnut', c='#2c1d14', s=1.4, g=.35),
     velvet=dict(t='leather', c='#0c4a34', s=.45, g=.20), velvet2=dict(t='leather', c='#093a29', s=.45, g=.16), cush=dict(t='leather', c='#1a3a2c', s=.3, g=.2), gold=dict(t='leather', c='#8a6a34', s=.3, g=.3), drape=dict(t='leather', c='#0a3324', s=.6, g=.12),
     brass=dict(t='brush', c='#d3a553', s=.4, g=.80, m=1), wood=dict(t='walnut', c='#4a2c1a', s=1.1, g=.55), steel=dict(t='brush', c='#b9bbbe', s=.4, g=.8, m=1), ink=dict(c='#0c0c0e', g=.6),
     mirror=dict(c='#b9a98c', g=1.07, m=1, skip=1), smoke=dict(c='#2a3230', g=1.0, m=1), glass=dict(c='#8fa79c', g=.95), amber=dict(c='#8a430f', g=.95), rum=dict(c='#4f2008', g=.95), leafb=dict(c='#1f4a34', g=.95), clear=dict(c='#b9b6a2', g=.95),
-    white=dict(c='#f1ebdf', g=.25), petal=dict(c='#fbf5ec', g=.2), lip=dict(c='#d9a63a', g=.2), leaf=dict(c='#2f5a30', g=.45), leaf2=dict(c='#1f4426', g=.4), stem=dict(c='#4a5a2c', g=.2), nuts=dict(c='#a8672c', g=.4),
+    white=dict(c='#f1ebdf', g=.25), petal=dict(c='#fbf5ec', g=.2, e=.42), lip=dict(c='#d9a63a', g=.2, e=.3), leaf=dict(c='#2f5a30', g=.45, e=.10), leaf2=dict(c='#1f4426', g=.4, e=.10), stem=dict(c='#4a5a2c', g=.2), nuts=dict(c='#a8672c', g=.4),
+    relief=dict(c='#d3a553', g=.8, m=1, e=.34),
     lamp=dict(c='#ffd9a4', e=9), bulb=dict(c='#ffe2bd', e=38), strip=dict(c='#ffc27a', e=15), scene=dict(c='#24406a', e=.7),
-    cove=dict(c='#ffffff', e=46, G=1), shelf=dict(t='marble', c='#ffffff', s=1.6, g=.4, e=2.6, G=2), line=dict(c='#ffffff', e=20, G=3))
+    cove=dict(c='#ffffff', e=46, G=1), shelf=dict(t='plaster', c='#ffffff', s=1.6, g=.3, e=1.7, G=2), line=dict(c='#ffffff', e=20, G=3))
 GY = (1.95, 5.15, 8.35); CX, CY, RO = 9.1, 6.55, 2.55
 def build(cell):
     random.seed(11); r = Room('lounge', MATS, cell); r.k = 6.0; B, C, L = r.box, r.cyl, r.lathe
@@ -79,7 +80,7 @@ def build(cell):
         L(tx + .70, ty + .42, z, [(0, 0), (.05, 0), (.085, .018), (.083, .022), (.05, .008), (0, .008)], 'white', 22)
         for k in range(12): r.ball(tx + .70 + random.uniform(-.045, .045), ty + .42 + random.uniform(-.045, .045), z + .02 + random.uniform(0, .012), .012, 'nuts', 1.3, 1, .8, 6)
         B(tx + .10, ty + .56, z, .21, .28, .018, 'ink', .003, rz=.2); B(tx + .15, ty + .66, z + .0185, .10, .07, .001, 'brass', 0, rz=.2)
-        orchid(r, tx + (.34 if gi != 1 else .80), ty + (.10 if gi != 1 else .74), z, .62, 3, pot='brass')
+        orchid(r, tx + (.34 if gi != 1 else .80), ty + (.10 if gi != 1 else .74), z, .84, 5, pot='brass')
         # 天井からの、泡の灯り
         cx, cy = tx + tw / 2, ty + td / 2
         C(cx, cy, H - .03, .13, .03, 'brass', 24)
@@ -179,9 +180,9 @@ def orchid(r, x, y, z, s, n, pot='ink'):
 def tree(r, o, u, h):
     """石の壁に、真鍮の線でかいた木"""
     def go(p, a, l, w, d):
-        q = (p[0] + u[0] * math.cos(a) * l, p[1] + u[1] * math.cos(a) * l, p[2] + math.sin(a) * l); r.rod(p, q, w, 'brass', 5)
+        q = (p[0] + u[0] * math.cos(a) * l, p[1] + u[1] * math.cos(a) * l, p[2] + math.sin(a) * l); r.rod(p, q, w, 'relief', 5)
         if d == 0:
-            for k in range(3): b = a + (k - 1) * .8; r.ball(q[0] + u[0] * math.cos(b) * .03, q[1] + u[1] * math.cos(b) * .03, q[2] + math.sin(b) * .03, .018, 'brass', .35 if u[1] else 1.2, .35 if u[0] else 1.2, .8, 6)
+            for k in range(3): b = a + (k - 1) * .8; r.ball(q[0] + u[0] * math.cos(b) * .03, q[1] + u[1] * math.cos(b) * .03, q[2] + math.sin(b) * .03, .018, 'relief', .35 if u[1] else 1.2, .35 if u[0] else 1.2, .8, 6)
             return
         for k in (-1, 1): go(q, a + k * random.uniform(.22, .52), l * random.uniform(.68, .86), w * .72, d - 1)
     go(o, math.pi / 2 - .12, h * .25, .0075, 4)

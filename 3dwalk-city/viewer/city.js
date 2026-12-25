@@ -182,7 +182,7 @@ void main(){
 }`;
 const SIGN_F = GLSL + `varying vec3 P, N; varying vec2 U; uniform sampler2D atlas;
 void main(){ vec4 t = texture2D(atlas, U); vec3 a = pow(t.rgb, vec3(2.2)), c;
-  if (night < .5) c = a * (vec3(.46,.51,.60) * (1. + .5 * cloud) + vec3(1.05,.95,.78) * sunl(N) * gsh(P, N)) + a * 2. * dim; else { float l = dot(a, vec3(.3,.59,.11)); c = a * mix(1.15, .78, smoothstep(.35, .8, l)) + a * a * 1.7; } // 夜は看板をいちばん明るく。白い板は、まぶしくなりすぎないようにする
+  if (night < .5) c = a * (vec3(.46,.51,.60) * (1. + .5 * cloud) + vec3(1.05,.95,.78) * sunl(N) * gsh(P, N)) + a * 2. * dim; else { float l = dot(a, vec3(.3,.59,.11)); c = a * mix(1.15, .78, smoothstep(.35, .8, l)) + a * a * mix(1.35, .55, smoothstep(.35, .75, l)); } // 夜は看板をいちばん明るく。白い板は、まぶしくなりすぎないようにする
   gl_FragColor = vec4(fin(c, P), 1.); }`;
 const PROP_V = `attribute vec3 color; attribute float lum; varying vec3 P, N, C; varying float E;
 void main(){ P = position; N = normal; C = color; E = lum; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
@@ -205,7 +205,7 @@ const INK = [['#f0d9ae', '#25100a'], ['#b3181c', '#fff0d8'], ['#0b1028', '#8fd4f
 const luma = h => { const n = parseInt(h.slice(1).length < 6 ? h.slice(1).replace(/./g, '$&$&') : h.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; }, glowOf = (a, b) => luma(a) < .16 ? b : a; // 光って見える色（暗い板なら、字の色）
 // 壁の写真が無い東側の色。動画の流川・薬研堀通りから拾った割合（ベージュ・白灰・灰・茶・赤れんが・墨）
 const STREETC = [[.40,.36,.29,.30], [.40,.36,.29,.62], [.52,.51,.48,.20], [.52,.51,.48,.30], [.25,.25,.245,.62], [.25,.25,.245,.20], [.20,.15,.115,.50], [.37,.16,.095,.50], [.055,.057,.063,.80], [.46,.37,.30,.24]];
-const FACE = ['"Dela Gothic One"', '"Yuji Boku"', '"Zen Old Mincho"'];
+const FACE = ['"Dela Gothic One"', '"Yuji Boku"', '"Zen Old Mincho"'], face = (i, t) => FACE[i === 1 && /R/.test(t) ? 2 : i]; // 筆文字のRはAに見える
 const TALL = ['焼鳥', 'お好み焼', '小料理', '炉端焼', 'スナック', '立呑み', '鉄板焼', '海鮮', 'おでん', 'ワイン', '珈琲', '酒場', '牡蠣', '麺', '鮨', 'カラオケ'];
 const WIDE = ['大衆酒場', 'BAR', '焼鳥', '小料理', 'スナック', '鮨', 'COCKTAIL', '炭火焼', 'おばんざい', 'WINE', '喫茶', '麺処', '居酒屋', 'MUSIC', '酒と肴', '串揚げ', 'DINING', '餃子', '個室', '日本酒', 'CLUB', '牡蠣', '鍋', 'COFFEE', '立呑み', 'DARTS', '鉄板焼', '寿司', 'LOUNGE', 'ビール', '焼肉', '定食'];
 const LONG = ['大衆酒場', 'お好み焼', '焼鳥と日本酒', '喫茶室', '炭火焼肉', '海鮮市場', '酒と肴', 'CRAFT BEER', '麺処', '小料理', '串揚げ酒場', '鉄板焼', 'WINE & DINING', '餃子酒場', 'おでん', 'COFFEE STAND'];
@@ -220,7 +220,7 @@ function atlas() {
     const gl = g.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, Math.max(w, h) * .6); gl.addColorStop(0, 'rgba(255,255,255,.20)'); gl.addColorStop(1, 'rgba(0,0,0,.28)');
     g.fillStyle = gl; g.fillRect(x + 2, y + 2, w - 4, h - 4);
     if (i % 3 === 0) { g.strokeStyle = ink[1]; g.lineWidth = 3; g.strokeRect(x + 11, y + 11, w - 22, h - 22); }
-    g.fillStyle = ink[1]; const f = FACE[i % 3]; glowText(g, ink, vert ? 26 : 16);
+    g.fillStyle = ink[1]; const f = face(i % 3, txt + ''); glowText(g, ink, vert ? 26 : 16);
     if (vert) { const s = Math.min(w * .74, h * .86 / txt.length); g.font = `${s}px ${f},serif`; [...txt].forEach((ch, k) => { const cy = y + h / 2 + (k - (txt.length - 1) / 2) * s * 1.06; if (ch === 'ー') { g.save(); g.translate(x + w / 2, cy); g.rotate(Math.PI / 2); g.scale(1, -1); g.fillText(ch, 0, 0); g.restore(); } else g.fillText(ch, x + w / 2, cy); }); }
     else { let s = h * .62; g.font = `${s}px ${f},serif`; s *= Math.min(1, (w - 34) / g.measureText(txt).width); g.font = `${s}px ${f},serif`; g.fillText(txt, x + w / 2, y + h / 2 + s * .04); }
     glowEnd(g); list.push({u: [x + 3, y + 3, x + w - 3, y + h - 3].map(v => v / 2048), c: ink[0], g: glowOf(...ink), a: w / h});
@@ -239,7 +239,7 @@ function shopAtlas(list) {
   const [c, g] = canvas(2048), M = new Map(); let a = 0, b = 0;
   g.fillStyle = '#17171a'; g.fillRect(0, 0, 2048, 2048); g.textAlign = 'center'; g.textBaseline = 'middle';
   const get = (t, b0, f0, v) => { const [bg, fg] = SW(t, b0, f0); const key = [t, bg, fg, v].join('|'); if (M.has(key)) return M.get(key); const w = v ? 86 : 290, h = v ? 480 : 72, x = v ? 32 + b * 87 : a % 7 * 292, y = v ? 1567 : Math.floor(a / 7) * 73; if (v ? ++b > 23 : ++a > 147) { console.error('看板の置き場が足りない', t); return null; }
-    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h); { const q = g.createLinearGradient(x, y, x, y + h); q.addColorStop(0, 'rgba(0,0,0,.22)'); q.addColorStop(.5, 'rgba(255,255,255,.10)'); q.addColorStop(1, 'rgba(0,0,0,.30)'); g.fillStyle = q; g.fillRect(x, y, w, h); } g.fillStyle = fg; glowText(g, [bg, fg], v ? 16 : 11); const f = FACE[Math.floor(hash(t.length * 3.3 + t.charCodeAt(0)) * 3)], T_ = [...t];
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = bg; g.fillRect(x, y, w, h); { const q = g.createLinearGradient(x, y, x, y + h); q.addColorStop(0, 'rgba(0,0,0,.22)'); q.addColorStop(.5, 'rgba(255,255,255,.10)'); q.addColorStop(1, 'rgba(0,0,0,.30)'); g.fillStyle = q; g.fillRect(x, y, w, h); } g.fillStyle = fg; glowText(g, [bg, fg], v ? 16 : 11); const f = face(Math.floor(hash(t.length * 3.3 + t.charCodeAt(0)) * 3), t), T_ = [...t];
     if (v) { const s = Math.min(w * .78, h * .88 / T_.length); T_.forEach((ch, k) => { const cy = y + h / 2 + (k - (T_.length - 1) / 2) * s * 1.05; g.font = `${s}px ${f},serif`; if (ch === 'ー') { g.save(); g.translate(x + w / 2, cy); g.rotate(Math.PI / 2); g.scale(1, -1); g.fillText(ch, 0, 0); g.restore(); } else g.fillText(ch, x + w / 2, cy, w * .92); }); }
     else { let s = h * .66; g.font = `${s}px ${f},serif`; s *= Math.min(1, (w - 26) / g.measureText(t).width); g.font = `${s}px ${f},serif`; g.fillText(t, x + w / 2, y + h / 2 + s * .04); }
     glowEnd(g); g.restore(); const r = {u: [x + 1, y + 1, x + w - 1, y + h - 1].map(q => q / 2048), c: bg, g: glowOf(bg, fg), a: w / h}; M.set(key, r); return r; };
@@ -393,7 +393,7 @@ function buildCity(D, renderer, img, SH = {shops: [], paint: []}) {
     if (s.F) { bx(mx + nx * .1, 3.4, mz + nz * .1, L, .8, .2, an, s.F.c, luma(s.F.c) < .16 ? 0 : .16); const w = Math.min(L - .3, 3.1), n = L > 11 ? 2 : 1; for (let i = 0; i < n; i++) { const [px, pz] = P_(L * (i + .5) / n, .215); face(px, 3.4, pz, nx, nz, w, w / s.F.a, s.F.u); } }
     if (s.F) { const w = s.f[0]; bx(mx + nx * .14, 3.83, mz + nz * .14, L, .06, .3, an, '#2b2a2c', 0); bx(mx + nx * .14, 2.98, mz + nz * .14, L, .05, .3, an, '#2b2a2c', 0); // 看板の縁
       if (si % 3 !== 1) for (let i = 0, n = Math.max(1, Math.min(4, Math.round(L / 2.4))); i < n; i++) { const [px, pz] = P_(L * (i + .5) / n, 0); bx(px, 4.02, pz, .035, .035, .62, an, '#1d1d1f', 0, 0, .36); bx(px, 3.98, pz, .16, .09, .17, an, '#1d1d1f', 0, 0, .66); bx(px, 3.93, pz, .12, .02, .13, an, '#fff0d4', 1.5, 0, .66); } } // 首の曲がった灯り
-    if (s.k !== 5 && s.k !== 6 && si % 5 < 2 && !(D_ && Math.abs(td - .6) < 1.6)) { const [px, pz] = P_(.6, .62), l = byInk[(si * 5) % 8], S_ = l[si % l.length]; if (!blocked(px, pz)) { bx(px, .62, pz, .5, 1.12, .24, an, '#d9d6cc', .12); GG = G; face(px + nx * .125, .86, pz + nz * .125, nx, nz, .46, .23, S_.u); GG = G2; bx(px, .5, pz, .4, .36, .25, an, '#f6efe0', .3); bx(px, .05, pz, .54, .08, .3, an, '#2b2a2c', 0); pool(...P_(.6, 1.1), 2.4, '#ffe2b8', .3); } } // 置き看板
+    if (s.k !== 5 && s.k !== 6 && s.id !== 'FL254' && si % 5 < 2 && !(D_ && Math.abs(td - .6) < 1.6)) { const [px, pz] = P_(.6, .62), l = byInk[(si * 5) % 8], S_ = l[si % l.length]; if (!blocked(px, pz)) { bx(px, .62, pz, .5, 1.12, .24, an, '#d9d6cc', .12); GG = G; face(px + nx * .125, .86, pz + nz * .125, nx, nz, .46, .23, S_.u); GG = G2; bx(px, .5, pz, .4, .36, .25, an, '#f6efe0', .3); bx(px, .05, pz, .54, .08, .3, an, '#2b2a2c', 0); pool(...P_(.6, 1.1), 2.4, '#ffe2b8', .3); } } // 置き看板
     if (D_ && s.k !== 5) { const t = td - [1, 1.6, 1.1, 1.05, 1.05, 1.9, 1][s.k] / 2 - .34; if (t > .2) { const [px, pz] = P_(t, .11); bx(px, 1.35, pz, .36, .52, .05, an, '#3a2a18', 0); bx(px, 1.35, pz, .30, .45, .07, an, '#f3ead6', .45); for (let j = 0; j < 4; j++) bx(px, 1.49 - j * .09, pz, .2, .018, .08, an, '#6b5a48', 0); bx(px, 1.66, pz, .3, .04, .13, an, '#1d1d1f', 0, 0, .04); } } // お品書き（文字は入れない）
     if (s.T) { const e = .5, h = s.t[0].length < 3 ? 2.2 : 3.6, [px, pz] = P_(e, .75); board(px, 4.2 + h / 2, pz, dx, dz, h / 5, h, .2, s.T.u); pool(px, pz, 8, s.T.g, .34); halo.push(px, 4.2 + h / 2, pz, s.T.g, 4); }
     if (s.cl) bx(mx + nx * .12, 3.9 + (s.cl[1] - 3.9) / 2, mz + nz * .12, L, s.cl[1] - 3.9, .2, an, s.cl[0], 0);
