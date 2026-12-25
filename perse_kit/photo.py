@@ -68,7 +68,11 @@ def pattern(kind, color, h, w, mm):
 class Photo:
     def __init__(self, job):
         self.job = job
-        im = cv2.imread(str(perse_home() / job['写真']))
+        local = Path(job.get('_dir', '.')) / job['写真']                 # 設定ファイルの隣の写真を先に探す
+        path = local if local.exists() else perse_home() / job['写真']
+        im = cv2.imread(str(path))
+        if im is None:
+            raise SystemExit(f'写真が読めません：{job["写真"]}（設定ファイルと同じ場所に置いてください）')
         self.im8 = im; self.H, self.W = im.shape[:2]; self.s = self.W / job['座標の基準幅']
         self.img = lin(im); self.L = self.img @ LUMA
         self.floor = self.mask(job['床'])
@@ -151,6 +155,7 @@ def adopt(job, out, k):
 def main():
     a = sys.argv[1:]
     job = json.loads(Path(a[0]).read_text(encoding='utf-8'))
+    job['_dir'] = str(Path(a[0]).resolve().parent)
     code = a[a.index('--床') + 1] if '--床' in a else None
     finish_ = Library().get(code) if code else None                 # 未登録ならここで止まる
     p = Photo(job); out = KIT / 'out' / job['名前']; out.mkdir(parents=True, exist_ok=True)
@@ -158,7 +163,8 @@ def main():
         return adopt(job, out, a[a.index('--採用') + 1])
     if '--確認' in a:
         ov = p.im8.copy()
-        for m, c in ((p.floor, (0, 0, 255)), (p.walls['左'], (0, 255, 0)), (p.walls['奥'], (255, 0, 255)), (p.walls['右'], (255, 128, 0))):
+        colors = [(0, 255, 0), (255, 0, 255), (255, 128, 0), (0, 200, 255)]
+        for m, c in [(p.floor, (0, 0, 255))] + [(m, colors[i % 4]) for i, m in enumerate(p.walls.values())]:
             ov[m > 0] = (ov[m > 0] * 0.45 + np.array(c) * 0.55).astype(np.uint8)
         cv2.imwrite(str(out / '範囲の確認.jpg'), cv2.resize(ov, None, fx=0.5, fy=0.5)); print(out / '範囲の確認.jpg'); return
     keys = list(job['案']) if a[1] == 'all' else [a[1]]

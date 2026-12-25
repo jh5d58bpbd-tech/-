@@ -14,7 +14,7 @@ const { pathToFileURL } = require('url');
       const errs = [], net = []; p.on('pageerror', e => errs.push(e.message)); p.on('request', r => /^https?:/.test(r.url()) && net.push(r.url()));
       const t0 = Date.now(); await p.goto(pathToFileURL(f).href);
       let ready = null;
-      if (await p.$('#load')) { await p.waitForFunction(() => document.getElementById('load').hidden, null, { timeout: 90000 }).catch(() => {}); ready = (Date.now() - t0) / 1000; }
+      if (await p.$('#load')) { await p.waitForFunction(() => document.getElementById('load').hidden, null, { timeout: 90000 }).catch(() => {}); ready = (Date.now() - t0) / 1000; if (!(await p.evaluate(() => document.getElementById('load').hidden))) { errs.push('3Dが開けない：' + await p.textContent('#load')); ready = null; } }
       await p.waitForTimeout(800);
       const r = await p.evaluate(() => ({
         wide: document.documentElement.scrollWidth > innerWidth + 1,

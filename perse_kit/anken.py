@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""新しい案件を、表の数値だけから出す（コードは直さない）。
+
+    python3 anken.py new 案件名            cases/案件名/ に表.xlsx と受け取り用の入れ物を作る（名前にお客様名は使わない）
+    python3 anken.py check cases/案件名     表の間違い、足りない資料、仮定を 受付まとめ.md に出す
+    python3 anken.py all cases/案件名       静止画 → 図面 → 3D → 提案書 → 点検（--draft で粗く早く）
+    python3 anken.py stills|zumen|walk|teian|kensa cases/案件名      1段階だけ
+出力は out/案件名/。作業時間は out/案件名/作業時間.json。
+"""
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+KIT = Path(__file__).resolve().parent
+sys.path[:0] = [str(KIT / 'auto'), str(KIT / 'lib'), str(KIT)]
+import table  # noqa: E402
+
+SAMPLE = {   # ひな形の中身（記入例。すべて架空の値で、根拠は「仮定」）
+    '基本': [['題名', '（例）飲食店 内装のご提案', '仮定'], ['公開用の題名', '飲食店 内装の提案例', '仮定'], ['幅', 6000, '仮定'], ['奥行', 5000, '仮定'], ['天井高', 2500, '仮定'],
+           ['雰囲気', '落ち着いた店舗', '仮定'], ['ひとこと', '', '仮定'], ['外観', '要', '仮定'], ['看板', '', '仮定']],
+    '区画': [['客席', '客席', 0, 0, 6000, 5000, 0, '仮定']],
+    '開口': [['南', '入口', 4400, 1000, 0, 2100, '仮定'], ['南', '窓', 800, 2400, 900, 2100, '仮定']],
+    '席': [['卓1', 'テーブル', 2000, 2500, 700, 700, 2, '東西', '仮定']],
+}
+
+
+def load(case_dir):
+    case_dir = Path(case_dir).resolve()
+    if not (case_dir / '表.xlsx').exists():
+        sys.exit(f'表がありません：{case_dir / "表.xlsx"}')
+    case, errs = table.read(case_dir / '表.xlsx')
+    if errs:
+        sys.exit('表に直す所があります：\n  ' + '\n  '.join(errs))
+    return case_dir, case, KIT / 'out' / case_dir.name
+
+
+def scene(case_dir):
+    os.environ.update(ANKEN_TABLE=str(case_dir / '表.xlsx'), ANKEN_MODE='night')
+    import gen_scene
+    return gen_scene
+
+
+def names_of(S):
+    keys = sorted(S.VIEWS)
+    return [(k, k.split('_', 1)[1]) for k in keys]
+
+
+def log_time(out, step, sec):
+    out.mkdir(parents=True, exist_ok=True)
+    f = out / '作業時間.json'
+    d = json.loads(f.read_text(encoding='utf-8')) if f.exists() else {}
+    d[step] = round(sec, 1)
+    f.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding='utf-8')
+
+
+def new(name):
+    import intake
+    intake.new(name)
+    d = KIT / 'cases' / name
+    if not (d / '表.xlsx').exists():
+        table.write(d / '表.xlsx', SAMPLE)
+    if not (d / '禁止語.txt').exists():
+        (d / '禁止語.txt').write_text('# お客様名、店名、会社名、住所を1行に1つ。このファイルは成果物にも公開の場所にも入れない\n', encoding='utf-8')
+    print('→', d / '表.xlsx', '（記入例が入っています。全部書き換えてください）')
+
+
+def check(case_dir):
+    import intake
+    import kinshi
+    d = Path(case_dir).resolve()
+    stop = intake.check(d)
+    md = (d / '受付まとめ.md').read_text(encoding='utf-8')
+    case, errs = table.read(d / '表.xlsx') if (d / '表.xlsx').exists() else (None, ['表.xlsx がありません'])
+    md += '\n## 表（表.xlsx）\n\n' + ('\n'.join(f'- 直す所：{e}' for e in errs) if errs else '- 組み立てられます') + '\n'
+    if case:
+        md += '\n## 表の中で仮定にしている項目\n\n' + '\n'.join(f'- {x}' for x in table.assumptions(case)) + '\n'
+    md += f"\n## 禁止語\n\n- {len(kinshi.words(d))} 語" + ('' if kinshi.words(d) else '　← お客様名・店名・住所を 禁止語.txt に書いてください') + '\n'
+    (d / '受付まとめ.md').write_text(md, encoding='utf-8')
+    print(md.split('## 表（表.xlsx）')[1])
+    return 1 if errs or stop else 0
+
+
+def stills(case_dir, draft):
+    case_dir, case, out = load(case_dir)
+    import render
+    t = time.time()
+    times = render.render(case_dir, out / '昼夜', draft)
+    log_time(out, '静止画', time.time() - t)
+    (out / '描画時間.json').write_text(json.dumps(times, ensure_ascii=False, indent=1), encoding='utf-8')
+
+
+def zumen(case_dir, draft):
+    case_dir, case, out = load(case_dir)
+    import zu as Z
+    t = time.time()
+    Z.run(scene(case_dir), case_dir.name, out / '図面')
+    log_time(out, '図面', time.time() - t)
+
+
+def walk(case_dir, draft):
+    case_dir, case, out = load(case_dir)
+    import walk3d as Wk
+    S = scene(case_dir)
+    stills_ = [(f'{t}（{m}）', out / '昼夜' / f'{k}_{m}.jpg') for k, t in names_of(S) for m in '昼夜']
+    stills_ = [(t, p) for t, p in stills_ if p.exists()]
+    t = time.time()
+    Wk.run(case_dir, out / '3D', draft, '--pack' in sys.argv, stills_)
+    log_time(out, '3D', time.time() - t)
+
+
+def teian(case_dir, draft):
+    case_dir, case, out = load(case_dir)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('teiansho', KIT / 'auto' / 'teiansho.py')
+    T = importlib.util.module_from_spec(spec); spec.loader.exec_module(T)
+    import kinshi
+    S = scene(case_dir)
+    names = names_of(S)
+    missing = [f'{k}_{m}.jpg' for k, _ in names for m in '昼夜' if not (out / '昼夜' / f'{k}_{m}.jpg').exists()]
+    if missing:
+        sys.exit('静止画がありません（先に stills）：' + '、'.join(missing[:4]))
+    ws = kinshi.words(case_dir)
+    t = time.time()
+    plan = next(iter(sorted((out / '図面').glob('01_*.png'))), None)
+    T.build(S, case, out / '昼夜', names, plan, out / '提案', False, ws)
+    T.build(S, case, out / '昼夜', names, plan, out / '提案_公開用', True, ws)
+    log_time(out, '提案書', time.time() - t)
+
+
+def kensa(case_dir, draft):
+    case_dir, case, out = load(case_dir)
+    import kensa as K
+    t = time.time()
+    ng = K.run(scene(case_dir), case, case_dir, out)
+    log_time(out, '点検', time.time() - t)
+    return ng
+
+
+def main():
+    a = [x for x in sys.argv[1:] if not x.startswith('--')]
+    if len(a) != 2 or a[0] not in ('new', 'check', 'all', 'stills', 'zumen', 'walk', 'teian', 'kensa'):
+        sys.exit(__doc__)
+    cmd, target = a
+    draft = '--draft' in sys.argv
+    if cmd == 'new':
+        return new(target)
+    if cmd == 'check':
+        sys.exit(check(target))
+    if cmd == 'all':
+        import subprocess
+        t = time.time()
+        for step in ('stills', 'zumen', 'walk', 'teian', 'kensa'):       # 段階ごとに別のプロセスで動かす
+            r = subprocess.run([sys.executable, __file__, step, target] + (['--draft'] if draft else []))
+            if r.returncode and step != 'kensa':
+                sys.exit(f'{step} で止まりました')
+        _, _, out = load(target)
+        log_time(out, '合計', time.time() - t)
+        return
+    ng = {'stills': stills, 'zumen': zumen, 'walk': walk, 'teian': teian, 'kensa': kensa}[cmd](target, draft)
+    if ng:
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()

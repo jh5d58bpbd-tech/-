@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>床と壁の範囲指定</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1b1815;color:#f1ebe1;font:15px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif}
+header,.bar{padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,label.btn{font:600 14px sans-serif;color:#f1ebe1;background:#2c2721;border:1px solid #5a5046;border-radius:20px;padding:10px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#c8955a;color:#1b1815;border-color:#c8955a}
+#wrap{position:relative;width:100%;max-width:1100px;margin:0 auto;touch-action:none}canvas{display:block;width:100%}
+input[type=number],input[type=text]{width:7em;font-size:16px;padding:8px;border-radius:8px;border:1px solid #5a5046;background:#2c2721;color:#f1ebe1}
+#msg{padding:6px 12px;color:#e8c59a}textarea{width:100%;height:110px;background:#111;color:#cfc6b8;border:1px solid #5a5046}
+</style>
+<header><label class="btn">① 写真を選ぶ<input id="file" type="file" accept="image/*" hidden></label>
+<label>案件の呼び名 <input id="name" type="text" value="差し替え"></label></header>
+<div class="bar" id="layers"></div>
+<div class="bar"><button id="undo">1つ戻す</button><button id="clear">この範囲を消す</button>
+<span id="size" hidden>床の実寸 幅<input id="fw" type="number" value="1800">mm　奥行<input id="fd" type="number" value="2000">mm</span></div>
+<div id="msg">写真を選んでください。写真はこの端末の中だけで扱い、どこにも送りません。</div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<div class="bar"><button id="save">③ 設定を保存</button><button id="copy">文字でコピー</button></div>
+<div class="bar"><textarea id="out" readonly placeholder="保存すると、ここに設定が出ます"></textarea></div>
+<script>
+const LAYERS = [['床','#e0483c'],['壁（左）','#3fb25a'],['壁（奥）','#c253c9'],['壁（右）','#e8902a'],['除外（家具など）','#222'],['床の四隅','#3aa0ff']];
+const KEY = {'壁（左）':'左','壁（奥）':'奥','壁（右）':'右'};
+const data = LAYERS.map(() => []);                   // 各層：多角形の一覧（四隅は点の一覧）
+let cur = 0, img = null, fname = '', live = null, down = null;
+const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d');
+$('layers').innerHTML = LAYERS.map((l, i) => `<button data-i="${i}">② ${l[0]}</button>`).join('');
+const HINT = i => i === 5 ? '床の四角を、奥の左 → 奥の右 → 手前の左 → 手前の右 の順に4回タップします。下に実寸を入れます。' : '指でふちをなぞって囲みます。タップで点を打ち、最初の点をもう一度タップしても閉じられます。';
+function select(i) { cur = i; live = null; [...$('layers').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('size').hidden = i !== 5; if (img) $('msg').textContent = HINT(i); draw(); }
+$('layers').onclick = e => { const b = e.target.closest('button'); if (b) select(+b.dataset.i); };
+$('file').onchange = e => { const f = e.target.files[0]; if (!f) return; fname = f.name; const im = new Image(); im.onload = () => { img = im; cv.width = im.naturalWidth; cv.height = im.naturalHeight; data.forEach(a => a.length = 0); select(0); }; im.src = URL.createObjectURL(f); };
+const pos = e => { const r = cv.getBoundingClientRect(); return [Math.round(Math.max(0, Math.min(cv.width, (e.clientX - r.left) * cv.width / r.width))), Math.round(Math.max(0, Math.min(cv.height, (e.clientY - r.top) * cv.height / r.height)))]; };
+const unit = () => cv.width / cv.getBoundingClientRect().width;
+function simplify(p, eps) {                            // なぞった線を少ない点にする
+  if (p.length < 3) return p;
+  const a = p[0], b = p[p.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
+  let far = 0, at = 0;
+  for (let i = 1; i < p.length - 1; i++) { const d = Math.abs(dy * (p[i][0] - a[0]) - dx * (p[i][1] - a[1])) / n; if (d > far) { far = d; at = i; } }
+  return far > eps ? simplify(p.slice(0, at + 1), eps).slice(0, -1).concat(simplify(p.slice(at), eps)) : [a, b];
+}
+cv.addEventListener('pointerdown', e => { if (!img) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); down = {p:pos(e), trail:[pos(e)], moved:false}; });
+cv.addEventListener('pointermove', e => { if (!down) return; const p = pos(e); if (Math.hypot(p[0] - down.p[0], p[1] - down.p[1]) > 8 * unit()) down.moved = true; down.trail.push(p); draw(); });
+cv.addEventListener('pointerup', e => {
+  if (!down) return; const d = down; down = null;
+  if (cur === 5) { if (data[5].length >= 4) data[5].length = 0; data[5].push(pos(e)); }
+  else if (d.moved) { const half = d.trail.length >> 1; const s = simplify(d.trail.slice(0, half + 1), 3 * unit()).slice(0, -1).concat(simplify(d.trail.slice(half), 3 * unit())); if (s.length > 2) data[cur].push(s); live = null; }
+  else { if (!live) live = []; if (live.length > 2 && Math.hypot(d.p[0] - live[0][0], d.p[1] - live[0][1]) < 24 * unit()) { data[cur].push(live); live = null; } else live.push(d.p); }
+  draw();
+});
+function path(p, close) { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); if (close) g.closePath(); }
+function draw() {
+  if (!img) return;
+  g.drawImage(img, 0, 0);
+  const u = unit();
+  data.forEach((polys, i) => {
+    g.strokeStyle = LAYERS[i][1]; g.fillStyle = LAYERS[i][1]; g.lineWidth = 2.5 * u;
+    if (i === 5) { polys.forEach((q, k) => { g.beginPath(); g.arc(q[0], q[1], 7 * u, 0, 7); g.fill(); g.font = `bold ${16 * u}px sans-serif`; g.fillText(k + 1, q[0] + 10 * u, q[1] - 6 * u); }); return; }
+    polys.forEach(p => { path(p, true); g.globalAlpha = 0.4; g.fill(); g.globalAlpha = 1; g.stroke(); });
+  });
+  g.strokeStyle = '#fff'; g.lineWidth = 2 * u;
+  if (live) { path(live); g.stroke(); live.forEach(q => { g.beginPath(); g.arc(q[0], q[1], 5 * u, 0, 7); g.stroke(); }); }
+  if (down && down.moved && cur !== 5) { path(down.trail); g.stroke(); }
+}
+$('undo').onclick = () => { if (live) { live.pop(); if (!live.length) live = null; } else data[cur].pop(); draw(); };
+$('clear').onclick = () => { live = null; data[cur].length = 0; draw(); };
+function build() {
+  if (!img) throw '写真がありません';
+  if (!data[0].length) throw '床の範囲がありません';
+  if (data[5].length !== 4) throw '「床の四隅」を4点打ってください';
+  const w = +$('fw').value, d = +$('fd').value;
+  if (!(w > 0 && d > 0)) throw '床の実寸を入れてください';
+  const wall = {};
+  ['壁（左）','壁（奥）','壁（右）'].forEach((n, k) => wall[KEY[n]] = {範囲:data[k + 1], 除外:data[4]});
+  const plan = (名前, 柄, 床色, 壁色) => ({名前, 床:{柄, 色:床色}, 壁:{色:壁色}});
+  return {名前:$('name').value || '差し替え', 写真:fname, 座標の基準幅:cv.width,
+    床:{範囲:data[0], 除外:data[4], 遠近:{写真の点:data[5], 実寸mm:[[0,0],[w,0],[0,d],[w,d]]}}, 壁:wall,
+    案:{'1':plan('グレー大判タイル×グレージュ','大判',[150,147,142],[214,207,197]), '2':plan('テラゾー×生成り','テラゾー',[228,222,212],[238,234,226]),
+        '3':plan('モルタル×白','モルタル',[140,138,134],[236,234,230]), '4':plan('明るいオーク×生成り','オーク',[190,150,108],[240,234,222])}};
+}
+function emit(then) { try { const s = JSON.stringify(build(), null, 1); $('out').value = s; then(s); } catch (e) { $('msg').textContent = String(e); } }
+$('save').onclick = () => emit(s => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], {type:'application/json'})); a.download = '写真_' + ($('name').value || '差し替え') + '.json'; a.click(); $('msg').textContent = '保存しました。写真と同じ場所に置いて photo.py を実行します。'; });
+$('copy').onclick = () => emit(s => { $('out').select(); (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => $('msg').textContent = 'コピーしました').catch(() => { document.execCommand('copy'); $('msg').textContent = 'コピーしました'; }); });
+select(0);
+</script>
+</html>
