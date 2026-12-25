@@ -1,0 +1,8 @@
+// 2つの画面：片方が裏側へ入った時、もう片方からどう見えるか。みんなの街では番号を送らない
+(async()=>{const lib=require('./lib'),[A,B]=await Promise.all([lib({port:8126}),lib({port:8127})]);let run=true,bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'○':'×',n,x)};const relay=(async()=>{while(run){const a=await A.ev(()=>FAKE.out),b=await B.ev(()=>FAKE.out);if(a)await B.ev(d=>{FAKE.peers=[{peer:'pa',by:'ua',kind:'viewer',sameTab:false,presence:d}];FAKE.push()},a);if(b)await A.ev(d=>{FAKE.peers=[{peer:'pb',by:'ub',kind:'viewer',sameTab:false,presence:d}];FAKE.push()},b);await A.w(150)}})();
+for(const [q,n,x] of[[A,'あか',-2],[B,'あお',-4]]){await q.p.waitForFunction(()=>window.PEOPLE?.on&&window.URA?.shelf,null,{timeout:30000});await q.ev(([n,x])=>{localStorage.setItem('city-adult','1');FRIENDS.nick=n;LITE.force(3);WALK.sky.set('night','sun');WALK.place({x,z:44,yaw:35});return FRIENDS.enterRoom('wtest','てすと')},[n,x])}await A.w(2500);
+const s=q=>q.ev(()=>({s:FAKE.out?.s??null,on:URA.on,same:[...FRIENDS.others.values()].filter(o=>URA.same(o)).length,keys:Object.keys(FAKE.out||{}).join()}));ok('はじめは番号なし',(await s(A)).s===null);
+await A.ev(()=>URA.enter());await A.w(4000);const a1=await s(A);ok('入ると番号1だけ',a1.s===1,a1.keys);console.log('片方だけ',a1.same,(await s(B)).same);
+await B.ev(()=>URA.enter());await B.w(4500);const a2=await s(A),b2=await s(B);console.log('二人とも',a2.same,b2.same);ok('二人とも裏側だと、互いに見える',a2.same>0&&b2.same>0);
+await A.ev(()=>FRIENDS.enterRoom('walkers-1','みんなの街',true));await A.w(1200);const p=await s(A);ok('みんなの街では、裏側の番号を送らない',p.on&&p.s===null,p.keys);
+run=false;await relay;console.log(bad?'FAIL':'PASS');process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message);process.exit(1)});
