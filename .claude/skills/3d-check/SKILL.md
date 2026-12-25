@@ -19,7 +19,7 @@ description: 3D街歩き（3dwalk-city）を画面で動かして確かめる。
 | 七番線・DJ・二人遊び | `new.js se club` `duo2.js` `duo3.js` `duo4.js` |
 | お店の遊び | `gm.js se 0 4` `gm.js se 4 10` `gm.js se 10 4` |
 | 入口・地図・ナビ | `xt.js` `door.js night phone` `nv.js se` |
-| 初めての流れ・案内 | `s0.js phone` `s0.js se` `gd.js` `mh.js phone` `te.js` `fd.js` |
+| 初めての流れ・案内 | `hj.js phone` `hj.js se walk` `hj.js land` `hj.js phone bench` `ho.js` `s0.js phone` `s0.js se` `gd.js` `mh.js phone` `te.js` `fd.js` |
 | 重さ（見た目を足した時） | `cp.js fest` `cp.js dance` `cp.js lsit`（1つずつ。混ざると数字が狂う） |
 
 結果に「★要確認」が出たら、その `tests/out/` の全文を読む。`door.js` は重いので、ほかと一緒に動かさない。1回だけの失敗は同じものをもう一度動かす。2回とも失敗したら不具合として直す。テストを消したり弱めたりして通さない。
