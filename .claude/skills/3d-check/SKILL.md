@@ -13,7 +13,8 @@ description: 3D街歩き（3dwalk-city）を画面で動かして確かめる。
 | 変えた所 | 動かすもの |
 |---|---|
 | 灯りの輪・札の箱 | `rl.js phone solo` `rl.js se solo` `rl.js land bots` `fu.js phone` `rg3.js trio` `rg3.js rally` `rg2.js` |
-| 妖の裏側 | `ur.js phone look` `ur.js phone game` `ur.js phone friend` `ur.js phone doors` `ur.js se game` `ur.js land look` `uy.js phone` `us.js`（見比べ `uv.js pc start river`、近くの絵 `uc.js phone`、重さ `uw.js phone river` `uw.js phone river still`）。近景は `nc.js pc 千代 祠`、色の輪は `uz.js phone`、行き来の漏れは `ue.js phone` |
+| 妖の裏側 | `ur.js phone look` `ur.js phone game` `ur.js phone friend` `ur.js phone doors` `ur.js se game` `ur.js land look` `uy.js phone` `us.js`（見比べ `uv.js pc start river`、近くの絵 `uc.js phone`、重さ `uw.js phone river` `uw.js phone river still`）。近景は `nc.js pc 千代 祠`、色の輪は `uz.js phone`、行き来の漏れは `ue.js phone`。幻獣は `gk.js pc moon street puddle koi sagi anago dive`、今夜のうろこは `gu.js phone`（se・land も）、段階と揺れの設定は `gs.js phone` |
+| 画面の表示 | `qt.js phone menu`（se・land・pc も）。メニューの中のボタンは、検査では `p.click` か `p.menu()` で開けてから押す |
 | 七色の夜・六人と一枚 | `na.js phone seven` `na.js phone bai` `na.js phone six`（重さは `cp.js street` `cp.js seven`） |
 | 五色の灯り・六人の夜 | `ma.js phone five` `ma.js phone six` `fr.js`（重さは `cp.js five` `cp.js park` `cp.js six`） |
 | ルミエの庭・帰りの一言 | `new.js phone lumie` `lw.js phone` `fw.js` `by.js phone 0 3` `by.js phone 3 6` |
