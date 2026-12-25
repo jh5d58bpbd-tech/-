@@ -15,7 +15,7 @@ const m3=async(p,t)=>{await p.locator('#m3Btns button',{hasText:t}).first().clic
 const undo=async p=>{await p.click('#undoBtn');await p.waitForTimeout(150);};
 const over=p=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
 const PK=TODAY.slice(0,7);
-function base(){return {me:{name:'テスト工業',reg:'',addr:'〇〇市1-2',tel:'',bank:''},
+function base(){return {began:'2020-01-01',me:{name:'テスト工業',reg:'',addr:'〇〇市1-2',tel:'',bank:''},
   clients:[{id:'c1',name:'テスト建設',unit:20000,close:31,pay:'m1end',otUnit:0,reg:''}],
   sites:[{id:'s1',name:'A邸 足場',clientId:'c1',addr:'',person:'',tel:'',memo:'',photos:[],used:3},{id:'s2',name:'B邸 解体',clientId:'c1',addr:'',person:'',tel:'',memo:'',photos:[],used:2}],
   days:[],invoices:[],expenses:[],workers:[{id:'w1',name:'田中',daily:15000,tel:'',memo:'',otRate:0,card:''},{id:'w2',name:'佐藤',daily:14000,tel:'',memo:'',otRate:0,card:''}],

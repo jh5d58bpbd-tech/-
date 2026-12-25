@@ -23,7 +23,7 @@ const endNext=ymd(new Date(T.getFullYear(),T.getMonth()+1,0)); // 今月末（�
 const CK=TD.slice(0,7);
 async function toast(p){return txt(p,'#toast');}
 async function dl(p,sel){const [d]=await Promise.all([p.waitForEvent('download'),p.click(sel)]);return [d.suggestedFilename(),fs.readFileSync(await d.path(),'utf8')];}
-function base(){return {me:{name:"テスト工業",reg:"T1234567890123",addr:"",tel:"",bank:"テスト銀行 本店 普通 1111111"},
+function base(){return {began:'2020-01-01',me:{name:"テスト工業",reg:"T1234567890123",addr:"",tel:"",bank:"テスト銀行 本店 普通 1111111"},
   clients:[{id:"ca",name:"A建設",unit:20000,close:31,pay:"m1end",otUnit:0}],
   sites:[{id:"sa",name:"A邸",clientId:"ca",addr:"",person:"",tel:"",memo:"",photos:[]}],
   days:[{id:"d1",date:PK+"-03",siteId:"sa",ninku:1,unit:20000,ot:0,otUnit:0},{id:"d2",date:PK+"-04",siteId:"sa",ninku:1,unit:20000,ot:0,otUnit:0},{id:"d3",date:PK+"-05",siteId:"sa",ninku:1,unit:20000,ot:0,otUnit:0},

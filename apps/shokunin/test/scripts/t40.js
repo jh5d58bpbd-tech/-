@@ -19,18 +19,18 @@ const T=async(p,s)=>((await p.locator(s).first().textContent())||'').trim(),vis=
 const over=p=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
 const small=(p,s)=>p.evaluate(q=>[...document.querySelectorAll(q)].filter(e=>e.offsetParent&&(e.getBoundingClientRect().height<47.5||e.getBoundingClientRect().width<44)).map(e=>e.textContent.trim().slice(0,20)+' '+Math.round(e.getBoundingClientRect().height)),s);
 const D=(id,date,siteId,ninku,unit,o)=>({id,date,siteId,ninku,unit,...o}),W=(id,date,siteId,workerId,amount,daily,o)=>({id,date,siteId,workerId,amount,daily,...o});
-const base=x=>({me:{name:'見本工業',reg:'T1234567890123',bank:'見本銀行',addr:'見本市1',tel:'000'},wiz:1,wclose:31,issueDays:5,a2hsOff:'2026-12-29',clients:[{id:'c1',name:'見本建設',close:31,pay:'m1end',unit:20000}],sites:[{id:'s1',name:'A邸',clientId:'c1',addr:'見本市2'},{id:'s2',name:'Bビル',clientId:'c1'},{id:'s3',name:'C邸',clientId:'c1'}],workers:[{id:'w1',name:'田中',daily:15000},{id:'w2',name:'佐藤',daily:14000}],days:[],wdays:[],invoices:[],expenses:[],wpays:[],lastBackup:'2026-12-28',...x});
+const base=x=>({began:'2020-01-01',me:{name:'見本工業',reg:'T1234567890123',bank:'見本銀行',addr:'見本市1',tel:'000'},wiz:1,wclose:31,issueDays:5,a2hsOff:'2026-12-29',clients:[{id:'c1',name:'見本建設',close:31,pay:'m1end',unit:20000}],sites:[{id:'s1',name:'A邸',clientId:'c1',addr:'見本市2'},{id:'s2',name:'Bビル',clientId:'c1'},{id:'s3',name:'C邸',clientId:'c1'}],workers:[{id:'w1',name:'田中',daily:15000},{id:'w2',name:'佐藤',daily:14000}],days:[],wdays:[],invoices:[],expenses:[],wpays:[],lastBackup:'2026-12-28',...x});
 const secs=[
 // ===== 1. 最初の1件まで止まらない =====
 async()=>{const [c,p]=await open();await p.fill('#wzName','見本工業');await p.click('#wzNext');await W8(p);await p.click('#onbWiz');await W8(p);
   chk('A1 元請・単価・現場名が1つの画面にそろっている',await vis(p,'#wzCName')&&await vis(p,'#wzCUnit')&&await vis(p,'#wzSite')&&(await p.locator('#wizBox input:visible').count())===3);
-  chk('A2 3つとも「必須」、締め日と外注さんは「任意」でたたんである',(await p.locator('#wz2 .rq:visible,#wz2 .need:visible').count())>=3||((await T(p,'#wz2')).match(/必須/g)||[]).length>=3,await T(p,'#wz2'));
+  chk('A2 元請・単価・締め日・現場が「必須」、外注さんは「任意」でたたんである（v30）',(await p.locator('#wz2 .rq:visible,#wz2 .need:visible').count())===4,await T(p,'#wz2'));
   chk('A3 任意の欄は、開くまで見えない',!(await vis(p,'#wzWName'))&&(await T(p,'#wzOpt summary')).includes('任意'));
   await p.click('#wzNext');await W8(p);chk('A4 何も入れないと進まない（元請から聞く）',await vis(p,'#wz2')&&(await T(p,'#toast')).length>0&&!(await S(p)).clients.length);
   await p.fill('#wzCName','見本建設');await p.fill('#wzSite','A邸');await p.click('#wzNext');await W8(p);chk('A5 単価が空だと進まない（単価なしの記録を作らない）',await vis(p,'#wz2')&&!(await S(p)).clients.length,await T(p,'#toast'));
   await p.fill('#wzCUnit','0');await p.click('#wzNext');await W8(p);chk('A6 単価0円でも進まない',await vis(p,'#wz2')&&!(await S(p)).clients.length);
   await p.fill('#wzCUnit','20000');chk('A7 横にはみ出さない・押せるものは48px以上',await over(p)<=1&&!(await small(p,'#wizBox button,#wizBox input')).length,await small(p,'#wizBox button,#wizBox input'));
-  await p.click('#wzNext');await W8(p,250);let s=await S(p);chk('A8 1回で元請・単価・現場が入る',s.clients.length===1&&s.clients[0].unit===20000&&s.sites.length===1&&s.sites[0].name==='A邸');
+  await p.click('[data-wc="31"]');await p.click('#wzNext');await W8(p,250);let s=await S(p);chk('A8 1回で元請・単価・現場が入る',s.clients.length===1&&s.clients[0].unit===20000&&s.sites.length===1&&s.sites[0].name==='A邸');
   chk('A9 そのまま「今日の出面」の確認が出て、あとは1回押すだけ',await vis(p,'#qkSheet'));await p.click('#qkGo');await W8(p,250);s=await S(p);
   chk('A10 最初の1件が単価つきで入る（1人工・20,000円）',s.days.length===1&&s.days[0].unit===20000&&s.days[0].ninku===1&&s.days[0].date===TD,s.days);await c.close();},
 async()=>{const [c,p]=await open({state:base({clients:[{id:'c1',name:'見本建設',close:31,pay:'m1end',unit:0}],days:[D('d1','2026-12-28','s1',1,0)]})});
@@ -127,7 +127,7 @@ async()=>{let [c,p]=await open({state:base({days:[D('d1','2026-12-28','s1',1,200
   [c,p]=await open();await p.click('#onbDemo');await W8(p,300);await p.click('#trX');await W8(p);chk('F10 お試しのあいだは聞かない（見本の請求済みは数えない）',!(await vis(p,'#contTip')));await c.close();},
 // ===== 9. 公開用フォルダ・版 =====
 async()=>{const L=fs.readdirSync(ROOT).sort();chk('H1 公開フォルダは6つだけ',JSON.stringify(L)===JSON.stringify(['_headers','assets','icons','index.html','manifest.webmanifest','sw.js']),L);const h=fs.readFileSync(HTML,'utf8'),v=(h.match(/APPV="(v\d+)"/)||[])[1];
-  chk('H2 版がそろっている（画面・sw.js ともに v29）',v==='v29'&&fs.readFileSync(ROOT+'/sw.js','utf8').includes('const VERSION = "v29"'),v);chk('H3 外のサービス・音声入力・ログインは入っていない',!/SpeechRecognition|webkitSpeech|https?:\/\/(?!www\.w3\.org)[^"'\s]*\.(js|css)|fetch\(["']https?:/.test(h));},
+  chk('H2 版がそろっている（画面・sw.js ともに v30）',v==='v30'&&fs.readFileSync(ROOT+'/sw.js','utf8').includes('const VERSION = "v30"'),v);chk('H3 外のサービス・音声入力・ログインは入っていない',!/SpeechRecognition|webkitSpeech|https?:\/\/(?!www\.w3\.org)[^"'\s]*\.(js|css)|fetch\(["']https?:/.test(h));},
 // ===== v28 のデータ =====
 async()=>{if(!fs.existsSync(SP+'/v28.html')||PROTO)return;const [c,p]=await open({old:1});await p.click('#onbDemo');await W8(p,500);if(await p.locator('#mYes').isVisible())await p.click('#mYes');await W8(p,200);const a=await S(p);const tx=async()=>{await p.click('nav [data-v="sum"]');await W8(p,200);const y=await T(p,'#dYear');await p.click('nav [data-v="rec"]');await W8(p);return [y,await T(p,'#hmTodoV'),await T(p,'#hmUnpaidV'),await T(p,'#hmWpV')];};
   const m=async()=>{await p.click('nav [data-v="sum"]');await W8(p,200);const y=await T(p,'#dYear');await p.click('nav [data-v="rec"]');await W8(p);return [y].concat(await p.evaluate(()=>['hmTodo','hmUnpaid','hmWp'].map(i=>(document.getElementById(i).textContent.match(/[\d,]+円/g)||[]).sort((x,y)=>parseInt(y.replace(/,/g,''))-parseInt(x.replace(/,/g,'')))[0])));};const v0=await m();

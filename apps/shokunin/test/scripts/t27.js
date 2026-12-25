@@ -190,14 +190,14 @@ await c.close();
 // ===== Z はじめの設定（外注さんの手順） =====
 [c,p]=await open();
 chk('Z1 はじめは屋号・名前だけ',(await txt(p,'#wizN')).trim()==='これだけ');
-await p.fill('#wzName','テスト工業');await p.click('#wzNext');await p.waitForTimeout(100);await p.click('#onbWiz');await p.fill('#wzCName','テスト建設');await p.fill('#wzCUnit','20000');await p.fill('#wzSite','A邸');
+await p.fill('#wzName','テスト工業');await p.click('#wzNext');await p.waitForTimeout(100);await p.click('#onbWiz');await p.fill('#wzCName','テスト建設');await p.fill('#wzCUnit','20000');await p.fill('#wzSite','A邸');await p.click('[data-wc="31"]');
 chk('Z2 外注さん（日当）は「任意」の中',!(await vis(p,'#wzWName'))&&(await txt(p,'#wzOpt')).includes('日当')&&(await txt(p,'#wzOpt summary')).includes('任意'));
 await p.click('#wzOpt summary');await p.fill('#wzWDaily','15000');await p.click('#wzNext');await p.waitForTimeout(100);st=await S(p);chk('Z3 名前なしで日当だけは進まない（まだ保存しない）',await vis(p,'#wz2')&&(await txt(p,'#toast')).includes('名前')&&!st.clients.length);
 await p.fill('#wzWName','田中 一郎');await p.click('#wzNext');await p.waitForTimeout(150);st=await S(p);
 chk('Z4 元請・現場も1回で入る',st.clients.length===1&&st.sites.length===1);
 chk('Z5 外注さんも登録される',st.workers.length===1&&st.workers[0].name==='田中 一郎'&&st.workers[0].daily===15000&&st.sites.length===1&&st.sites[0].done==='');
 await c.close();
-[c,p]=await open();await p.fill('#wzName','テスト');await p.click('#wzNext');await p.waitForTimeout(100);await p.click('#onbWiz');await p.fill('#wzCName','A');await p.fill('#wzCUnit','1');await p.fill('#wzSite','X');await p.click('#wzNext');await p.waitForTimeout(150);st=await S(p);
+[c,p]=await open();await p.fill('#wzName','テスト');await p.click('#wzNext');await p.waitForTimeout(100);await p.click('#onbWiz');await p.fill('#wzCName','A');await p.fill('#wzCUnit','1');await p.fill('#wzSite','X');await p.click('[data-wc="31"]');await p.click('#wzNext');await p.waitForTimeout(150);st=await S(p);
 chk('Z6 外注さんがいなければ空のまま終わる',!(await vis(p,'#wizSheet'))&&st.workers.length===0&&st.sites.length===1);await c.close();
 
 // ===== T 設定（普段はシンプル） =====
