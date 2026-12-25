@@ -1,0 +1,26 @@
+import { Vector3 } from 'three'
+import type { Camera } from 'three'
+import type { Enemy } from '../game/enemy'
+
+const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!
+const petal = (n: number, r0: number, r1: number, w: number) => Array.from({ length: n }, (_, i) => `<path style="transform:rotate(${(i * 360) / n}deg)" d="M0 ${-r0}C${w} ${-(r0 + (r1 - r0) * 0.35)} ${w * 0.9} ${-(r0 + (r1 - r0) * 0.75)} 0 ${-r1}C${-w * 0.9} ${-(r0 + (r1 - r0) * 0.75)} ${-w} ${-(r0 + (r1 - r0) * 0.35)} 0 ${-r0}Z"/>`).join('')
+
+/** 画面の表示。体力は十枚の護符、神楽は八枚の花弁で見せる */
+export class Hud {
+  private hp = $('#hp'); private ki = $('#ki'); private foes: HTMLElement[] = []; private v = new Vector3(); private last = ''; private noteT = 0; private kiN = -1; private hpN = -1
+  constructor() { this.hp.innerHTML = Array.from({ length: 10 }, () => '<i><b></b></i>').join(''); const k = `<svg viewBox="-50 -50 100 100"><g>${petal(8, 14, 44, 11)}</g><circle r="8"/></svg>`; this.ki.innerHTML = k; $('#bSpecial').insertAdjacentHTML('afterbegin', k) }
+  screen(n: string) { document.body.dataset.s = n }
+  stats(hp: number, ki: number) {
+    const h = Math.ceil(hp); if (h !== this.hpN) { this.hp.querySelectorAll<HTMLElement>('b').forEach((e, i) => { e.style.transform = `scaleY(${Math.min(1, Math.max(0, (h - i * 10) / 10))})`; (e.parentElement as HTMLElement).classList.toggle('out', h <= i * 10) }); this.hp.classList.toggle('low', h <= 30); this.hp.setAttribute('aria-valuenow', String(h)); if (h < this.hpN) { this.hp.classList.remove('shake'); void this.hp.offsetWidth; this.hp.classList.add('shake') } this.hpN = h }
+    const n = Math.floor((ki / 100) * 8 + 1e-6); if (n !== this.kiN) { document.querySelectorAll('#ki,#bSpecial').forEach((s) => { s.querySelectorAll('path').forEach((p, i) => p.classList.toggle('on', i < n)); s.classList.toggle('full', n >= 8) }); this.kiN = n }
+  }
+  bars(list: Enemy[], cam: Camera, w: number, h: number) {
+    list.forEach((e, i) => { const d = (this.foes[i] ??= (() => { const q = document.createElement('div'); q.className = 'foe'; q.innerHTML = '<span>夜叉面</span><i><u></u><b></b></i>'; $('#foes').append(q); return q })()); this.v.set(e.pos.x, e.pos.y + 2.75, e.pos.z).project(cam); const on = e.fighting && this.v.z < 1 && Math.abs(this.v.x) < 1.05 && Math.abs(this.v.y) < 1.1; d.style.display = on ? '' : 'none'; if (!on) return; d.style.transform = `translate(${((this.v.x + 1) / 2) * w}px,${((1 - this.v.y) / 2) * h}px) translate(-50%,-100%)`; const k = Math.max(0, e.hp / e.max); d.querySelector<HTMLElement>('b')!.style.transform = d.querySelector<HTMLElement>('u')!.style.transform = `scaleX(${k})`; d.classList.toggle('stun', e.state === 'stun') })
+  }
+  goal(t: string, s: string) { const k = t + s; if (k === this.last) return; this.last = k; $('#goal b').textContent = t; $('#goal span').textContent = s; const g = $('#goal'); g.classList.remove('new'); void g.offsetWidth; g.classList.add('new') }
+  note(t: string, ms = 900) { const n = $('#note'); n.textContent = t; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(this.noteT); this.noteT = window.setTimeout(() => n.classList.remove('on'), ms) }
+  tip(t: string) { const e = $('#tip'); if (e.textContent !== t) e.textContent = t; e.classList.toggle('on', !!t) }
+  shout(a: string, b: string) { const e = $('#shout'); e.innerHTML = `<b>${a}</b><i>${b}</i>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on') }
+  area(n: string, r: string) { const e = $('#area'); e.innerHTML = `<b>${n}</b><i>${r}</i>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on') }
+  result(time: number, hurt: number) { const m = Math.floor(time / 60), s = Math.floor(time % 60); $('#rTime').textContent = `${m}分${String(s).padStart(2, '0')}秒`; $('#rHurt').textContent = hurt ? `${hurt}` : 'なし'; $('#rRank').textContent = hurt < 30 ? '神' : hurt < 90 ? '雅' : '舞' }
+}

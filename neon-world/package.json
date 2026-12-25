@@ -1,0 +1,24 @@
+{
+  "name": "neon-world",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@fontsource/reggae-one": "^6.0.0",
+    "@fontsource/zen-kaku-gothic-new": "^6.0.0",
+    "@types/three": "^0.187.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "postprocessing": "^6.39.6",
+    "three": "0.187.0"
+  }
+}
