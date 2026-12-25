@@ -13,6 +13,7 @@ description: 3D街歩き（3dwalk-city）を画面で動かして確かめる。
 | 変えた所 | 動かすもの |
 |---|---|
 | 灯りの輪・札の箱 | `rl.js phone solo` `rl.js se solo` `rl.js land bots` `fu.js phone` `rg3.js trio` `rg3.js rally` `rg2.js` |
+| 五色の灯り・六人の夜 | `ma.js phone five` `ma.js phone six` `fr.js`（重さは `cp.js five` `cp.js park` `cp.js six`） |
 | ルミエの庭・帰りの一言 | `new.js phone lumie` `lw.js phone` `fw.js` `by.js phone 0 3` `by.js phone 3 6` |
 | 七番線・DJ・二人遊び | `new.js se club` `duo2.js` `duo3.js` `duo4.js` |
 | お店の遊び | `gm.js se 0 4` `gm.js se 4 10` `gm.js se 10 4` |
@@ -20,4 +21,4 @@ description: 3D街歩き（3dwalk-city）を画面で動かして確かめる。
 | 初めての流れ・案内 | `s0.js phone` `s0.js se` `gd.js` `mh.js phone` `te.js` `fd.js` |
 | 重さ（見た目を足した時） | `cp.js fest` `cp.js dance` `cp.js lsit`（1つずつ。混ざると数字が狂う） |
 
-結果に「★要確認」が出たら、その `tests/out/` の全文を読む。1回だけの失敗は同じものをもう一度動かす。2回とも失敗したら不具合として直す。テストを消したり弱めたりして通さない。
+結果に「★要確認」が出たら、その `tests/out/` の全文を読む。`door.js` は重いので、ほかと一緒に動かさない。1回だけの失敗は同じものをもう一度動かす。2回とも失敗したら不具合として直す。テストを消したり弱めたりして通さない。
