@@ -27,7 +27,7 @@ def build(S, case, shots, names, plan_png, out, public, ws):
     brand = brand_info()
     basic = case['基本']
     title = str((basic.get('公開用の題名') or '内装の提案例') if public else basic['題名'])
-    cover_key = next((k for k, t in names if t == '入口から店内'), names[0][0])
+    cover_key = next((k for k, t in names if '外観' not in t and '入口' not in t and 'トイレ' not in t), names[0][0])   # 表紙は客席の面
 
     cover = (f'<section class="cover"><p class="brand">{E(brand["名称"])}　{E(brand["英字"])}</p><h1>{E(title)}</h1><p>{date.today().isoformat()}　ご提案資料</p>'
              + fig(shots / f'{cover_key}_夜.jpg', '完成イメージ') + f'<p>{E(str(basic.get("ひとこと") or ""))}</p></section>')

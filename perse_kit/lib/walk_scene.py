@@ -9,6 +9,8 @@ os.environ['TOUR_MODE'] = 'night'
 from dshop_tour import *          # noqa: E402,F401,F403
 from dshop_tour import VIEWS      # noqa: E402,F401
 from dshop import srgb            # noqa: E402,F401
+import dressing, dshop            # noqa: E402
+dressing.add(dshop)
 os.environ['TOUR_MODE'] = _mode
 
 if _mode == 'day':

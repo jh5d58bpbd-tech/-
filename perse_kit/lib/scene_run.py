@@ -23,6 +23,8 @@ look = cfg.get(MODE, {})
 os.environ.update({k: str(v) for k, v in look.get('環境変数', {}).items()})
 from model import apply as _apply_changes
 _apply_changes()
+import dressing, dshop
+dressing.add(dshop)
 base = importlib.import_module(cfg['シーン'])
 name = look.get('シーン', cfg['シーン'])
 scene = importlib.import_module(name)

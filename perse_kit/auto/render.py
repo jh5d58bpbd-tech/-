@@ -90,7 +90,7 @@ def worker(mode, out, W, H, spp, only):
     env_in = scene.ENV
     draft_mode = W < 1000
     for v in scene.VIEWS:
-        if only and v not in only:
+        if only and not any(o in v for o in only):          # 名前の一部で選べる
             continue
         t0 = time.time()
         scene.ENV = scene.SKY_OUT if v.startswith('00_') else env_in
@@ -126,6 +126,8 @@ def render(case_dir, out, draft=False, only=()):
         if r.returncode:
             raise SystemExit(f'{mode} の描画に失敗：\n' + '\n'.join((work / f'{mode}.log').read_text().splitlines()[-12:]))
         meta[mode] = json.loads((work / f'_meta_{mode}.json').read_text(encoding='utf-8'))
+    if not meta['day']:
+        raise SystemExit('指定した面がありません：' + ','.join(only))
     for v in meta['day']:
         if meta['day'][v]['camera'] != meta['night'][v]['camera']:
             raise SystemExit(f'昼と夜の角度が違います：{v}')

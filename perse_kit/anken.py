@@ -76,6 +76,17 @@ def check(case_dir):
     md += '\n## 表（表.xlsx）\n\n' + ('\n'.join(f'- 直す所：{e}' for e in errs) if errs else '- 組み立てられます') + '\n'
     if case:
         md += '\n## 表の中で仮定にしている項目\n\n' + '\n'.join(f'- {x}' for x in table.assumptions(case)) + '\n'
+    from finishes import Library
+    lib, unknown = Library(), []
+    for r in (case or {}).get('仕上げ', []):
+        if r.get('品番'):
+            try:
+                lib.get(str(r['品番']))
+            except (Exception, SystemExit):
+                unknown.append(f"{r.get('メーカー') or ''} {r['品番']}".strip())
+    if unknown:
+        md += '\n## 要サンプル（表にある未登録の品番。これがあると描けません）\n\n' + '\n'.join(f'- {u}' for u in unknown) + '\n'
+        errs = errs + ['未登録の品番があります']
     md += f"\n## 禁止語\n\n- {len(kinshi.words(d))} 語" + ('' if kinshi.words(d) else '　← お客様名・店名・住所を 禁止語.txt に書いてください') + '\n'
     (d / '受付まとめ.md').write_text(md, encoding='utf-8')
     print(md.split('## 表（表.xlsx）')[1])
@@ -86,7 +97,10 @@ def stills(case_dir, draft):
     case_dir, case, out = load(case_dir)
     import render
     t = time.time()
-    times = render.render(case_dir, out / '昼夜', draft)
+    only = tuple(o for x in sys.argv if x.startswith('--only=') for o in x[7:].split(',') if o)     # 例：--only=カウンター席,半個室
+    times = render.render(case_dir, out / '昼夜', draft, only)
+    if only and (out / '描画時間.json').exists():
+        times = {**json.loads((out / '描画時間.json').read_text(encoding='utf-8')), **times}
     log_time(out, '静止画', time.time() - t)
     (out / '描画時間.json').write_text(json.dumps(times, ensure_ascii=False, indent=1), encoding='utf-8')
 

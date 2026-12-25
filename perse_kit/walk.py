@@ -52,6 +52,12 @@ def bake(job_path, work):
     day = round(26.0 * mid('night') / mid('day') * 1.3, 2)          # 昼は夜より3割明るい見え方にそろえる
     src = (bl / 'rt_export.py').read_text(encoding='utf-8')
     src = re.sub(r"^EXPO = .*$", f"EXPO = {{'night': 26.0, 'day': {day}}}", src, count=1, flags=re.M)
+    old = "o = aces(img * np.array((0.97, 1.0, 1.05), np.float32) * EXPO[mode])"
+    assert old in src, '白飛びの抑えを差し込めません（rt_export の形が変わっています）'
+    src = src.replace(old, "o = aces(_soft(img * np.array((0.97, 1.0, 1.05), np.float32) * EXPO[mode]))", 1)      # 明るい所だけなだらかに抑える
+    soft = ('def _soft(x, t=0.55, k=0.55):\n    L = x.max(-1, keepdims=True)\n    over = np.maximum(L - t, 0)\n'
+            '    return x * np.where(L > t, (t + over / (1 + over / k)) / np.maximum(L, 1e-6), 1.0)\n\n\n')
+    src = src.replace('EXPO = ', soft + 'EXPO = ', 1)
     tmp = work / 'rt_export_tmp.py'; tmp.write_text(src, encoding='utf-8')
     code = (f"import sys,runpy; sys.path.insert(0,{str(perse_home() / 'render')!r}); sys.argv=['x',{str(bk)!r},{str(srv)!r}];"
             f"runpy.run_path({str(tmp)!r}, run_name='__main__')")
