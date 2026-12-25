@@ -7,8 +7,8 @@ import type { Physics } from '../game/physics'
 
 type RGB = [number, number, number]
 const MAX = 900
-/** 紋の種類：0 斬り筋　1 当たりの紋　2 受けの紋　3 地を走る輪　4 術の大曼荼羅　5 敵の予告　6 札の輪 */
-export const SIGIL = { arc: 0, hit: 1, guard: 2, ring: 3, mandala: 4, warn: 5, charm: 6 } as const
+/** 紋の種類：0 斬り筋　1 当たりの紋　2 受けの紋　3 地を走る輪　4 術の大曼荼羅　5 敵の予告　6 札の輪　7 宇宙の渦 */
+export const SIGIL = { arc: 0, hit: 1, guard: 2, ring: 3, mandala: 4, warn: 5, charm: 6, spiral: 7 } as const
 
 export class Effects {
   motes!: (k: number) => void
@@ -37,6 +37,7 @@ export class Effects {
         else if(uK<2.5){ float R=.5+.3*(1.-pow(f,2.)); float k=3.14159/6.; float aa=mod(a,2.*k)-k; float hx=r*cos(aa); vec2 g=vec2(p.x*7.,p.y*7.); float ce=L(abs(fract(g.x+floor(g.y)*.5)-.5)-.42,.09)+L(abs(fract(g.y)-.5)-.42,.09); c=mix(uC,uG,uV)*(L(hx-R,.03)*1.8+L(hx-R*.8,.015)+ce*.35*step(hx,R)*smoothstep(0.,R,hx))*f; }
         else if(uK<3.5){ float R=1.-pow(f,2.4); c=iris(a*.32+uV)*(L(r-R*.96,.05*f+.01)*1.6+L(r-R*.7,.02)*.6)*f; }
         else if(uK<4.5){ float o=smoothstep(0.,.25,uT)*smoothstep(1.,.75,uT); float s=smoothstep(0.,.4,uT); float g=0.; for(int i=0;i<4;i++){ float n=6.+float(i)*4.,an=a+uTime*(i%2==0?.5:-.4); float R=s*(.24+.2*float(i))+.05*s*abs(cos(an*n*.5)); g+=L(r-R,.012)+L(r-s*(.3+.2*float(i)),.006); } float k2=3.14159/3.; for(int i=0;i<2;i++){ float aa=mod(a+uTime*.3+float(i)*k2,2.*k2)-k2; g+=L(r*cos(aa)-s*.46,.009); } g+=L(sin(a*12.-uTime*.6)*r,.012)*step(s*.68,r)*step(r,s*.92); c=(mix(uG,iris(r*.8-uTime*.25+a*.16),.6)*g*1.15+iris(r-uTime*.3)*.03*smoothstep(s,s*.4,r))*o; }
+        else if(uK>6.5){ float o=smoothstep(0.,.14,uT)*smoothstep(1.,.6,uT),s=.25+.75*(1.-pow(1.-min(uT*2.2,1.),3.)); float q=r/s; if(q>1.) discard; float lg=log(q+.05); float w=3.*a+lg*6.5-uTime*(5.+uV*2.); float arm=pow(.5+.5*cos(w),5.),thin=pow(.5+.5*cos(w*2.+1.4),16.); float dst=tn(vec2(a*2.6+lg*3.,lg*5.-uTime*1.4)); vec2 g=floor(p*26./s),h=fract(p*26./s)-.5; float st=step(.9,h21(g+7.))*smoothstep(.26,0.,length(h)); vec3 hue=mix(mix(vec3(.12,1.,1.05),vec3(.5,.22,1.2),smoothstep(.15,.6,q+dst*.2)),vec3(1.35,.42,.3),smoothstep(.55,1.05,q+dst*.35)); c=(hue*(arm*(.35+dst)*.95+thin*.5)+vec3(1.,.9,.8)*st*(.5+.5*sin(uTime*9.+h21(g)*40.))+vec3(1.,.9,.95)*exp(-q*q*60.)*.9)*smoothstep(1.,.72,q)*o; }
         else if(uK>5.5){ float o=smoothstep(0.,.12,uT)*smoothstep(1.,.7,uT),R=.78*(.6+.4*smoothstep(0.,.3,uT)); float g=L(r-R-.13,.01)+L(r-R+.13,.01)+L(r-R*.55,.007); float n=uV>.5?12.:8.,k=3.14159/n; float an=a+uTime*(uV>.5?1.6:.7); float id=floor((an+k)/(2.*k)); float aa=mod(an+k,2.*k)-k; vec2 q=vec2(sin(aa)*r,cos(aa)*r-R); vec2 h=abs(q); float card=step(h.x,.05)*step(h.y,.105); float ink=step(abs(q.x),.008+.022*step(.5,fract(q.y*34.+id*.37)))*step(h.y,.075); c=uG*g*1.1+mix(vec3(1.,.9,.75)*.75,mix(uB,uG,.4)*1.2,ink+step(.04,h.x)+step(.092,h.y))*card; c*=o; }
         else { float o=smoothstep(0.,.15,uT); float half_=uV; float an=abs(atan(p.x,-p.y)); float in_=smoothstep(half_+.02,half_-.02,an); float fill=step(r,uT*1.02); c=mix(uB,uG,uT)*in_*(L(r-.98,.02)*1.4+L(an-half_,.03)*.8+fill*.22+L(r-uT,.03)*1.2)*o*smoothstep(1.,.96,uT); }
         gl_FragColor=vec4(c,1.); }` })); m.visible = false; m.renderOrder = 28; m.userData.noMir = true; scene.add(m); this.sig.push({ m, t: 1, len: 1, follow: null }) }

@@ -37,8 +37,15 @@
       <label><span>視点の速さ</span><input id="oSens" type="range" min="0.4" max="2" step="0.1" value="1" /></label>
       <label><span>画質</span><select id="oQual"><option value="auto">自動</option><option value="0">最高</option><option value="1">高い</option><option value="3">軽い</option><option value="5">最も軽い</option></select></label>
       <p id="fps"></p>
-      <button id="resume" class="main">戻る</button><button class="retry">はじめから</button><button class="home">題字へ戻る</button>
+      <button id="resume" class="main">戻る</button><button class="retry sure">はじめから</button><button class="pick">人物を選ぶ</button><button class="home">題字へ戻る</button>
     </section>
+    <section id="cast" aria-label="人物を選ぶ">
+      <h2>だれと行く</h2>
+      <div id="kList" role="radiogroup" aria-label="人物"></div>
+      <p id="kHint" aria-live="polite"></p>
+      <div class="menu"><button id="kGo" class="main">この人で行く</button><button id="kBack">戻る</button><button id="kWipe" class="plain">記録を消す</button></div>
+    </section>
+    <section id="meet" aria-live="polite"><h2>宇宙のひと</h2><p>星と土の声をきく人が、目をさました</p></section>
     <section id="chat" aria-label="会話"><div class="box">
       <header><h2>灯の輪</h2><span id="cCount"></span><span id="cState" aria-live="polite"></span><button id="cClose">閉じる</button></header>
       <p id="cWhere"></p>
@@ -49,8 +56,8 @@
       <p id="cWarn" class="on" role="status"></p>
       <form id="cForm" class="on"><input id="cText" autocomplete="off" enterkeyhint="send" aria-label="送る文" placeholder="住所や電話番号は書かないでください" /><button id="cSend">送る</button></form>
     </div></section>
-    <section id="over" class="panel"><h2>夢が、途切れた</h2><p>灯はまだ消えていない。</p><button class="retry main">もう一度舞う</button><button class="home">題字へ戻る</button></section>
-    <section id="clear" class="panel"><h2>八つの思いを見送った</h2><p id="rRank"></p><dl><dt>舞の時間</dt><dd id="rTime"></dd><dt>受けた痛み</dt><dd id="rHurt"></dd></dl><button class="retry main">もう一度舞う</button><button class="home">題字へ戻る</button></section>
+    <section id="over" class="panel"><h2>夢が、途切れた</h2><p>灯はまだ消えていない。</p><button class="retry main">もう一度舞う</button><button class="pick">人物を選ぶ</button><button class="home">題字へ戻る</button></section>
+    <section id="clear" class="panel"><h2>八つの思いを見送った</h2><p id="rRank"></p><p id="rNew"></p><dl><dt>舞の時間</dt><dd id="rTime"></dd><dt>受けた痛み</dt><dd id="rHurt"></dd></dl><button class="retry main">もう一度舞う</button><button class="pick">人物を選ぶ</button><button class="home">題字へ戻る</button></section>
     <section id="fail" class="panel"><h2>開けませんでした</h2><p></p></section>
     <script type="module" src="/src/main.ts"></script>
   </body>

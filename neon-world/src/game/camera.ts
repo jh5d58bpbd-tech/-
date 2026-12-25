@@ -9,6 +9,8 @@ export class Follow {
   snap(p: Vector3) { this.at.copy(p); this.yaw = 0; this.pitch = 0.1 }
   update(g: Game, dt: number) {
     const I = g.input, P = g.player, port = innerHeight > innerWidth; this.t += dt; const base = port ? 5.9 : 4.9
+    if (g.meeting) { const p = P.view, t = Math.min(1, g.meeting / 6), a = -0.13 + 0.17 * t, d = (port ? 4.4 : 3.7) - t * 0.5; this.cam.position.set(p.x + Math.sin(a) * d, p.y + 0.5, p.z + Math.cos(a) * d); this.cam.lookAt(p.x, p.y + (port ? 1.7 : 1.55), p.z); this.cam.fov = port ? 62 : 52; this.cam.updateProjectionMatrix(); this.at.copy(P.pos); return }
+    if (g.state === 'title' && g.picking) { const p = P.view, a = Math.sin(this.t * 0.2) * 0.05; this.cam.position.set(p.x + (port ? 0 : -0.5) + a, p.y + 1.15, p.z + (port ? 4.3 : 3.3)); this.cam.lookAt(p.x + (port ? 0 : -0.72), p.y + (port ? 0.52 : 1.02), p.z); this.cam.fov = port ? 50 : 42; this.cam.updateProjectionMatrix(); this.at.copy(P.pos); return }
     if (g.state === 'title') { const a = Math.sin(this.t * 0.13) * 0.07; this.cam.position.set((port ? 0.5 : 0.62) + a * 3, 0.85 + Math.sin(this.t * 0.21) * 0.05, port ? -11.6 : -12.2); this.cam.lookAt((port ? 0.1 : -5.6) + a, port ? 4.2 : 3.5, -30); this.cam.fov = port ? 68 : 50; this.cam.updateProjectionMatrix(); this.at.copy(P.pos); this.yaw = 0; this.pitch = 0.1; return }
     const lx = I.lookX * I.sens, ly = I.lookY * I.sens; I.lookX = I.lookY = 0; if (Math.abs(lx) + Math.abs(ly) > 1e-4) this.idle = 0; else this.idle += dt; this.yaw -= lx; this.pitch = Math.min(0.95, Math.max(-0.32, this.pitch + ly))
     const c = g.cine.now?.cam?.(g.cine.t); let want = base

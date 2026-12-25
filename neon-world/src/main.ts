@@ -1,6 +1,8 @@
 import './ui/style.css'
 import { Game } from './game/game'
 import { Chat } from './ui/chat'
+import { CAST, chosen, free } from './game/cast'
+import { forget, keep, save } from './game/save'
 import { Physics } from './game/physics'
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!
@@ -10,10 +12,15 @@ const boot = async () => {
   const ph = await Physics.create(), g = new Game(ph, $<HTMLCanvasElement>('#view'))
   const debug = new URLSearchParams(location.search).has('debug'); await g.open1(debug)
   const tap = (s: string, f: () => void) => document.querySelectorAll<HTMLElement>(s).forEach((b) => b.addEventListener('click', f))
-  tap('#go', () => g.start(true)); tap('#goMute', () => g.start(false)); tap('.retry', () => g.start(g.snd.on)); tap('#bPause,#resume', () => g.pause()); tap('.home', () => { g.snd.pause(false); g.input.enabled = false; g.home() })
+  let sound = true; tap('#go', () => { sound = true; g.snd.on = true; g.snd.start(); g.snd.play('ui'); g.pick(); list() }); tap('#goMute', () => { sound = false; g.pick(); list() }); tap('#kGo', () => { if (free(at)) { keep({ who: at.id }); g.start(sound) } }); tap('#kBack', () => g.home()); tap('.retry:not(.sure)', () => g.start(g.snd.on)); tap('.pick', () => { g.snd.pause(false); sound = g.snd.on; g.input.enabled = false; g.pick(); list() })
+  // 取り消せない操作は、二度押しで確かめる
+  const sure = (s: string, ask: string, f: () => void) => { const b = $(s), t = b.textContent!; let n = 0; b.addEventListener('click', () => { if (b.textContent === ask) { clearTimeout(n); b.textContent = t; f() } else { b.textContent = ask; n = window.setTimeout(() => { b.textContent = t }, 4000) } }) }
+  sure('.retry.sure', '本当にはじめから？', () => g.start(g.snd.on)); sure('#kWipe', '本当に消す？　もう一度押す', () => { forget(); g.show(chosen()); at = chosen(); list() })
+  // 人物の一覧
+  let at = chosen(); g.onWear = (c) => { $('#bAttack').textContent = c.key }; g.onWear(g.player.cast)
+  const list = () => { at = g.player.cast; const o = $('#kList'); o.textContent = ''; for (const c of CAST) { const ok = free(c), b = document.createElement('button'), n = document.createElement('b'), r = document.createElement('span'); n.textContent = ok ? c.name : '？？？'; r.textContent = ok ? c.role : 'まだ会えない'; b.append(n, r); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(c === at)); b.classList.toggle('lock', !ok); b.addEventListener('click', () => { if (c === at) return; g.snd.play('ui'); g.show(c); list(); ($('#kList').children[CAST.indexOf(c)] as HTMLElement).focus({ preventScroll: true }) }); o.append(b) } const ok = free(at); $('#kHint').textContent = ok ? '' : `${at.lock!.hint}。いちばん進んだとき ${save.best}／8`; ($('#kGo') as HTMLButtonElement).disabled = !ok }; tap('#bPause,#resume', () => g.pause()); tap('.home', () => { g.snd.pause(false); g.input.enabled = false; g.home() })
   g.input.bind($('#bAttack'), 'attack'); g.input.bind($('#bDodge'), 'dodge'); g.input.bind($('#bGuard'), 'guard'); g.input.bind($('#bSpecial'), 'special'); g.input.bind($('#bPal'), 'pal')
   new Chat(g)
-  if (g.player.style === 'sword') $('#bAttack').textContent = '斬'
   const snd = $<HTMLInputElement>('#oSound'), calm = $<HTMLInputElement>('#oCalm'), sens = $<HTMLInputElement>('#oSens'), qual = $<HTMLSelectElement>('#oQual'); calm.checked = g.calm
   snd.addEventListener('change', () => { g.snd.start(); g.snd.mute(!snd.checked) }); calm.addEventListener('change', () => { g.calm = calm.checked }); sens.addEventListener('input', () => { g.input.sens = Number(sens.value) }); qual.addEventListener('change', () => { g.gov.auto = qual.value === 'auto'; if (!g.gov.auto) g.gov.set(Number(qual.value)) }); $('#bPause').addEventListener('click', () => { snd.checked = g.snd.on; $('#fps').textContent = `いま毎秒 ${Math.round(g.gov.fps)} 回　画質 ${g.gov.tier + 1}/6` })
   document.body.classList.toggle('touch', g.input.touch); addEventListener('pointerdown', (e) => document.body.classList.toggle('touch', e.pointerType !== 'mouse'), true)

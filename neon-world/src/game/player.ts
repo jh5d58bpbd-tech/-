@@ -1,9 +1,10 @@
 import { Quaternion, Vector3 } from 'three'
 import { Rig } from '../actors/rig'
-import { SWORD, WAVE, sample } from '../actors/poses'
+import { SPIRAL, SWORD, WAVE, sample } from '../actors/poses'
 import type { Clip } from '../actors/poses'
+import type { Pose } from '../actors/rig'
 import { U } from '../world/material'
-import { chosen } from './cast'
+import { chosen, dress } from './cast'
 import type { Cast } from './cast'
 import { SIGIL, Trail } from '../fx/effects'
 import { AURA, Wave } from '../fx/wave'
@@ -14,18 +15,21 @@ import type { Mover } from './physics'
 type RGB3 = [number, number, number]
 const PETAL: RGB3[] = [[1.5, 0.55, 0.8], [1.4, 0.8, 0.75], [1.5, 0.35, 0.6]], CHARM: RGB3[] = [[1.5, 0.5, 0.25], [1.4, 0.25, 0.45]]
 
-type State = 'move' | 'attack' | 'dodge' | 'guard' | 'hurt' | 'special' | 'dead' | 'charge' | 'beam'
+type State = 'move' | 'attack' | 'dodge' | 'guard' | 'hurt' | 'special' | 'dead' | 'charge' | 'beam' | 'listen'
 const NEXT = [0.27, 0.28, 0.5], HIT: [number, number][] = [[0.1, 0.24], [0.1, 0.24], [0.2, 0.34]], DMG = [12, 13, 24], ROLL = [-0.7, -0.22, -1.45]
 /** 波動。放つ時刻、強さ、届く長さ */
 const SHOT = [0.1, 0.1, 0.22], WDMG = [13, 13, 25], REACH = [8.5, 8.5, 10], FULL = 0.95
+/** 渦。開く時刻、強さ、広さ。一体への強さは控えめで、まとめて届く */
+const OPEN = [0.15, 0.15, 0.32], SDMG = [9, 9, 17], WIDE = [2, 2, 3], SLOW = 1.2
+const STAR: RGB3[] = [[0.3, 1.4, 1.5], [0.8, 0.4, 1.7], [1.6, 0.6, 0.35], [1.5, 0.4, 0.9]], SET = { wave: WAVE, sword: SWORD, spiral: SPIRAL }
 export const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
 
 export class Player {
   cast: Cast; rig: Rig; pos = new Vector3(); view = new Vector3(); private was = new Vector3(); private yaw0 = Math.PI; yaw = Math.PI; hp = 100; max = 100; ki = 0; state: State = 'move'; t = 0; combo = 0; trail: Trail; m: Mover; speed = 0; hurtSum = 0; private vy = 0; private phase = 0; private clock = 0; private done = new Set<Enemy>(); private dir = new Vector3(); private hitGlow = 0; private rested = 9; private blade = new Vector3(); private tip = new Vector3(); private lastHit = 0; combos = 0; wave: Wave; power = 0; private tick = 0; private hand = new Vector3(); private hand2 = new Vector3(); private ray = new Vector3(0, 0, 1)
   get style() { return this.cast.style }
-  constructor(private g: Game, at: Vector3) { this.cast = chosen(); this.rig = new Rig(this.cast.body()); this.wear(this.cast); this.pos.copy(at); g.scene.add(this.rig.mesh); this.trail = new Trail(g.scene, false); this.wave = new Wave(g.scene); this.m = g.ph.mover(at, 0.32, 0.55) }
+  constructor(private g: Game, at: Vector3) { this.cast = chosen(); this.rig = new Rig(dress(this.cast).g); this.wear(this.cast); this.pos.copy(at); g.scene.add(this.rig.mesh); this.trail = new Trail(g.scene, false); this.wave = new Wave(g.scene); this.m = g.ph.mover(at, 0.32, 0.55) }
   /** 人物を着替える。動きと技はそのまま */
-  wear(c: Cast) { if (c !== this.cast) { this.rig.mesh.geometry.dispose(); this.rig.mesh.geometry = c.body() } this.cast = c; this.rig.root.scale.setScalar(c.scale); (U.uFace.value as { dispose(): void } | null)?.dispose(); U.uFace.value = c.face() as never }
+  wear(c: Cast) { const d = dress(c); this.cast = c; this.rig.mesh.geometry = d.g; this.rig.root.scale.setScalar(c.scale); U.uFace.value = d.t; this.wave?.clear() }
   gain(n: number) { if (this.state !== 'special') this.ki = Math.min(100, this.ki + n) }
   reset(at: Vector3) { this.pos.copy(at); this.was.copy(at); this.view.copy(at); this.yaw0 = Math.PI; this.m.body.setTranslation({ x: at.x, y: at.y + 0.87, z: at.z }, true); this.yaw = Math.PI; this.hp = this.max; this.ki = 0; this.set('move'); this.wave.clear(); this.power = 0; this.vy = 0; this.hurtSum = 0; this.combos = 0 }
   private set(s: State) { this.state = s; this.t = 0 }
@@ -34,9 +38,26 @@ export class Player {
   get ghost() { return (this.state === 'dodge' && this.t < 0.34) || this.state === 'special' }
   private aim(range: number) { let b: Enemy | null = null, q = 1e9; const f = this.dir.lengthSq() > 0.01 ? Math.atan2(this.dir.x, this.dir.z) : this.yaw; for (const e of this.g.enemies) { if (!e.alive) continue; const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, d = Math.hypot(dx, dz); if (d > range || Math.abs(e.pos.y - this.pos.y) > 2) continue; const a = Math.abs(turn(0, Math.atan2(dx, dz) - f, 1)), s = d + a * 2.2; if (s < q) { q = s; b = e } } return b }
   private swing() {
-    this.combo = this.state === 'attack' ? (this.combo + 1) % 3 : 0; this.set('attack'); this.done.clear(); const w = this.style === 'wave', e = this.aim(w ? 10 : 6); this.target = e; if (e) this.yaw = Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z); else if (this.dir.lengthSq() > 0.01) this.yaw = Math.atan2(this.dir.x, this.dir.z); if (!w) this.g.snd.play('swing', [1, 1.12, 0.82][this.combo]); this.arced = false
+    this.combo = this.state === 'attack' ? (this.combo + 1) % 3 : 0; this.set('attack'); this.done.clear(); const w = this.style !== 'sword', e = this.aim(w ? 10 : 6); this.target = e; if (e) this.yaw = Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z); else if (this.dir.lengthSq() > 0.01) this.yaw = Math.atan2(this.dir.x, this.dir.z); if (!w) this.g.snd.play('swing', [1, 1.12, 0.82][this.combo]); this.arced = false
   }
   private target: Enemy | null = null; private arced = false
+  /** 相手の足もとに渦を開く。触れた思いの数だけ、少し癒える */
+  private swirl(k: number) {
+    const g = this.g, e = this.target, d = this.point(e), r = WIDE[k]; let l = e?.alive ? Math.min(7.5, Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z)) : 2.4; l = Math.min(l, g.ph.sweep(this.chest(), d, l, 0.2)); const at = new Vector3(this.pos.x + Math.sin(this.yaw) * l, (e?.alive ? e.pos.y : this.pos.y) + 0.08, this.pos.z + Math.cos(this.yaw) * l)
+    g.snd.play('swirl', [1, 1.12, 0.75][k]); g.fx.sigil(SIGIL.spiral, at, r * 1.35, k === 2 ? 1.15 : 0.8, { flat: true }); g.fx.sigil(SIGIL.spiral, new Vector3(at.x, at.y + 1.1, at.z), r * 0.75, 0.6, { q: this.face() }); g.fx.burst(at.x, at.y + 0.3, at.z, k === 2 ? 34 : 18, 3.4, STAR, { ring: r * 0.7, life: 1, g: -2.4, size: 0.12 }); const h = this.chest(0.6); g.fx.burst(h.x, h.y, h.z, 6, 2, STAR, { size: 0.1 })
+    this.mend(this.within(at, r + 0.35, SDMG[k], k === 2) * (k === 2 ? 2.4 : 1.2))
+  }
+  private within(at: Vector3, r: number, dmg: number, heavy: boolean, soft = false) { let n = 0; for (const e of this.g.enemies) if (e.alive && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < r && Math.abs(e.pos.y - at.y) < 2) { this.land(e, dmg, heavy, soft || n > 0, at); if (heavy && !n) this.g.pal.follow(e); n++ } return n }
+  private mend(n: number) { if (n <= 0 || this.hp >= this.max) return; this.heal(n); const p = this.pos; this.g.fx.burst(p.x, p.y + 0.4, p.z, Math.min(16, 4 + n), 1.2, [[0.4, 1.6, 1.3], [1.5, 1.1, 0.5]], { ring: 0.6, life: 1.1, g: -2, size: 0.12 }) }
+  /** まわりの声をまとめて聞く。聞けた数だけ力が戻る */
+  private hear(c: number) { const g = this.g, r = 2.8 + 3.8 * c, at = new Vector3(this.pos.x, this.pos.y + 0.08, this.pos.z), n = this.within(at, r, 7 + 15 * c, c > 0.95); g.snd.play('listen', 1 + c * 0.2); g.fx.sigil(SIGIL.spiral, at, r * 1.2, 1.3, { flat: true }); g.fx.sigil(SIGIL.ring, at, r, 0.7, { flat: true }); g.fx.burst(at.x, at.y + 1, at.z, 24 + 30 * c, 6, STAR, { life: 1, g: -0.8, size: 0.12 }); this.mend(Math.min(18, n * (3 + 5 * c))); if (c > 0.95) for (const e of g.enemies) if (e.alive && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < r) e.stun(1) }
+  private sw = [0, 0, 0, 0]
+  /** 選ぶ場面の立ち姿と、髪をなびかせる合図 */
+  rest(t: number): Pose { const p = this.style === 'sword' ? SWORD.idle(t) : SET[this.style].idle(t); return p }
+  look(y: number) { this.yaw = this.yaw0 = y }
+  stir(k: number) { this.sw[1] += (Math.random() < 0.5 ? -1 : 1) * k * 8; this.sw[3] += k * 6 }
+  /** 編み込みと帯は、体の動きに少し遅れて揺れる */
+  private trail2(p: Pose, dt: number) { const s = this.sw, vy = turn(0, this.yaw - this.yaw0, 1) / dt, sp = this.pos.distanceTo(this.was) / dt, a = Math.max(-34, Math.min(34, -vy * 5)), b = Math.min(30, sp * 3.2); for (const [i, to] of [[0, a], [2, b]]) { s[i + 1] += ((to - s[i]) * 70 - s[i + 1] * 8) * dt; s[i] += s[i + 1] * dt } const h = p.hair ?? [0, 0, 0]; p.hair = [h[0] * 0.6 + s[2] * 0.7, h[1] + s[0], s[0] * 0.35]; p.saya = [s[2] * 1.1 + Math.sin(this.clock * 2.1) * 2.5, 0, -s[0] * 0.5 + Math.sin(this.clock * 1.7) * 2] }
   /** 狙う向き。相手がいれば高さも合わせる */
   private point(e: Enemy | null) { const d = e?.alive ? Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) : 0, p = d > 0.5 ? Math.max(-0.35, Math.min(0.35, Math.atan2(e!.pos.y - this.pos.y, d))) : 0; return this.ray.set(Math.sin(this.yaw) * Math.cos(p), Math.sin(p), Math.cos(this.yaw) * Math.cos(p)) }
   private chest(o = 0.25) { return new Vector3(this.pos.x + Math.sin(this.yaw) * o, this.pos.y + 1.2, this.pos.z + Math.cos(this.yaw) * o) }
@@ -53,11 +74,11 @@ export class Player {
       const canCut = this.state === 'attack' ? this.t > 0.05 : this.state !== 'dodge' && this.state !== 'hurt'
       if (canCut && this.ki >= 100 && I.take('special')) this.special()
       else if (canCut && I.take('dodge')) { this.set('dodge'); if (mag > 0.1) this.yaw = Math.atan2(this.dir.x, this.dir.z); else this.yaw += 0; this.back = mag <= 0.1; g.snd.play('dodge'); g.fx.burst(this.pos.x, this.pos.y + 0.9, this.pos.z, 16, 2.4, PETAL, { kind: 1, size: 0.2, life: 1.1, g: 0.5 }); g.fx.sigil(SIGIL.ring, new Vector3(this.pos.x, this.pos.y + 0.06, this.pos.z), 1.7, 0.4, { flat: true }) }
-      else if (this.state === 'attack' ? this.t > NEXT[this.combo] && I.take('attack') : (!busy || (this.state === 'dodge' && this.t > 0.28)) && I.take('attack')) this.swing()
-      else if (this.state === 'move' && I.held.has('guard')) { this.set('guard'); g.fx.sigil(SIGIL.charm, new Vector3(this.pos.x, this.pos.y + 0.08, this.pos.z), 1.9, 1.1, { flat: true, v: 0, follow: this.view }); const e = this.aim(9); if (e) this.yaw = Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z) }
+      else if (this.state === 'attack' ? this.t > NEXT[this.combo] * (this.style === 'spiral' ? SLOW : 1) && I.take('attack') : (!busy || (this.state === 'dodge' && this.t > 0.28)) && I.take('attack')) this.swing()
+      else if (this.state === 'move' && I.held.has('guard')) { this.set('guard'); if (this.style === 'spiral') { g.snd.play('swirl', 1.5); for (const y of [0.1, 1.5]) g.fx.sigil(SIGIL.ring, new Vector3(this.pos.x, this.pos.y + y, this.pos.z), 1.9, 0.6, { flat: true }); g.fx.sigil(SIGIL.spiral, new Vector3(this.pos.x, this.pos.y + 0.09, this.pos.z), 1.9, 1.2, { flat: true, follow: this.view }) } else g.fx.sigil(SIGIL.charm, new Vector3(this.pos.x, this.pos.y + 0.08, this.pos.z), 1.9, 1.1, { flat: true, v: 0, follow: this.view }); const e = this.aim(9); if (e) this.yaw = Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z) }
       else if (this.state === 'guard' && !I.held.has('guard') && this.t > 0.16) this.set('move')
     }
-    let pose, rate = 14; const wv = this.style === 'wave', S = wv ? WAVE : SWORD
+    let pose, rate = 14; const wv = this.style === 'wave', S = SET[this.style]
     if (this.state !== 'charge') this.wave.hold(0); if (this.state !== 'beam' && this.state !== 'special') this.wave.beam(this.pos, this.ray, 0, 0, 0)
     if (this.state === 'move') {
       const want = mag * this.cast.speed; this.speed += (want - this.speed) * (1 - Math.exp(-(want > this.speed ? 13 : 16) * dt)); if (mag > 0.05) this.yaw = turn(this.yaw, Math.atan2(this.dir.x, this.dir.z), 1 - Math.exp(-15 * dt)); fwd(this.speed); this.phase += this.speed * dt * 1.72; const k = Math.min(1, this.speed / 5); pose = k > 0.12 ? S.run(this.phase, Math.max(0.45, k)) : S.idle(this.clock); rate = 16
@@ -65,6 +86,13 @@ export class Player {
       const k = this.combo, cl = WAVE.push[k]; pose = sample(cl, this.t); rate = 34; this.speed = 0; if (this.t > SHOT[k] && this.t < SHOT[k] + 0.1) fwd(k === 2 ? -2.6 : -1); if (!this.arced && this.t > SHOT[k]) { this.arced = true; this.shoot(k) }
       // 押したままなら、次の波をためる
       if (this.arced && this.t > 0.3 && I.held.has('attack') && g.playing) { this.set('charge'); this.power = 0; g.snd.play('gather'); g.fx.sigil(SIGIL.charm, new Vector3(this.pos.x, this.pos.y + 0.08, this.pos.z), 2.1, 1.6, { flat: true, v: 1, follow: this.view }) } else if (this.t > cl.len) this.set('move')
+    } else if (this.state === 'attack' && this.style === 'spiral') {
+      const k = this.combo, cl = SPIRAL.slash[k]; pose = sample(cl, this.t); rate = 26; this.speed = 0; if (!this.arced && this.t > OPEN[k]) { this.arced = true; this.swirl(k) }
+      if (this.arced && this.t > 0.36 && I.held.has('attack') && g.playing) { this.set('listen'); this.power = 0; g.snd.play('gather', 1); g.fx.sigil(SIGIL.charm, new Vector3(this.pos.x, this.pos.y + 0.08, this.pos.z), 2.4, 1.9, { flat: true, v: 0, follow: this.view }) } else if (this.t > cl.len) this.set('move')
+    } else if (this.state === 'listen') {
+      const was = this.power; this.power = Math.min(1, this.t / 1.15); pose = SPIRAL.listen(this.t, this.power); rate = 14; vx = this.dir.x * 2.3; vz = this.dir.z * 2.3; this.speed = 0
+      if (Math.random() < 0.7) { const a = Math.random() * 6.283, r = 2 + this.power * 3; g.fx.burst(this.pos.x + Math.cos(a) * r, this.pos.y + 0.4 + Math.random(), this.pos.z + Math.sin(a) * r, 1, 3, [STAR[(Math.random() * 4) | 0]], { life: 0.9, g: -0.6, size: 0.12, dir: new Vector3(-Math.cos(a) - Math.sin(a) * 0.6, 0.1, -Math.sin(a) + Math.cos(a) * 0.6) }) } if (was < 1 && this.power === 1) { g.snd.play('seal'); g.cam.shake(0.12) }
+      if (!I.held.has('attack') || this.t > 4) { this.hear(this.power); this.set('move') }
     } else if (this.state === 'charge') {
       const was = this.power; this.power = Math.min(1, this.t / FULL); const e = this.aim(14); this.target = e; if (e) this.yaw = turn(this.yaw, Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z), 1 - Math.exp(-10 * dt)); else if (mag > 0.05) this.yaw = turn(this.yaw, Math.atan2(this.dir.x, this.dir.z), 1 - Math.exp(-6 * dt)); vx = this.dir.x * 2.1; vz = this.dir.z * 2.1; this.speed = 0; pose = WAVE.charge(this.t, this.power); rate = 20; this.wave.hold(0.12 + this.power * 0.88)
       if (Math.random() < 0.8) { const a = Math.random() * 6.283, r = 1.5 + Math.random(), c = this.chest(0.55), x = Math.cos(a) * r, y = Math.sin(a) * r * 0.8; g.fx.burst(c.x + x * Math.cos(this.yaw), c.y + y, c.z - x * Math.sin(this.yaw), 1, 3.6, [AURA[(Math.random() * 4) | 0]], { life: 0.5, g: 0, size: 0.12, dir: new Vector3((-x * Math.cos(this.yaw)) / r, -y / r, (x * Math.sin(this.yaw)) / r) }) }
@@ -86,6 +114,7 @@ export class Player {
     } else if (this.state === 'special') { pose = sample(S.kagura, this.t); rate = 26; if (wv) this.great(); else if (this.t > 0.6 && this.t < 1.1) this.yaw += dt * 25; if (this.t > SWORD.kagura.len) this.set('move')
     } else { pose = sample(S.fall as Clip, this.t); rate = 12 }
     this.vy = Math.max(-20, this.vy - 24 * dt); if (g.ph.move(this.m, vx * dt, this.vy * dt, vz * dt, this.ghost)) this.vy = -1
+    if (this.style === 'spiral') this.trail2(pose, dt)
     this.rig.pose(pose, rate, dt); this.wave.step(dt, g)
   }
   /** 神楽の大波。最初のひと息で灯を結び、そのあと前へ放ち続ける */
@@ -97,22 +126,35 @@ export class Player {
   sync(dt: number, k = 1) {
     this.view.lerpVectors(this.was, this.pos, k); this.rig.root.position.copy(this.view); this.rig.root.rotation.y = turn(this.yaw0, this.yaw, k); this.rig.sync(k); this.hitGlow = Math.max(0, this.hitGlow - dt * 5); const u = this.rig.mesh.material.uniforms; u.uHit.value = this.hitGlow; const w = this.state === 'move' ? this.speed * 0.045 : this.state === 'dodge' ? 0.4 : 0.1; u.uWind.value.set(-Math.sin(this.yaw) * w, 0.02 + w * 0.2, -Math.cos(this.yaw) * w)
     if (this.style === 'wave') { this.rig.point('handR', 0, -0.07, 0.03, this.hand); this.rig.point('handL', 0, -0.07, 0.03, this.hand2); if (this.g.state === 'title') { this.wave.hold(0.42 + Math.sin(this.clock * 2) * 0.03); this.hand.y += 0.13 } else this.hand.lerp(this.hand2, 0.5); this.wave.sync(dt, k, this.hand); return }
+    this.wave.sync(dt, k, this.hand); if (this.style === 'spiral') { this.trail.mesh.visible = false; return }
     this.rig.point('blade', 0, 0, 0.32, this.blade); this.rig.point('blade', 0, 0.08, 1.12, this.tip); const on = (this.state === 'attack' && this.t > HIT[this.combo][0] - 0.03 && this.t < HIT[this.combo][1] + 0.06) || (this.state === 'special' && this.t > 0.55 && this.t < 1.4); this.trail.update(this.blade, this.tip, on, dt, this.pivot.set(this.pos.x, this.pos.y + 1.25, this.pos.z))
   }
   private reach(e: Enemy, r: number, cone: number) { const dx = e.pos.x - this.pos.x, dz = e.pos.z - this.pos.z, d = Math.hypot(dx, dz); return d < r && Math.abs(e.pos.y - this.pos.y) < 1.8 && (d < 0.9 || Math.abs(turn(0, Math.atan2(dx, dz) - this.yaw, 1)) < cone) }
-  land(e: Enemy, dmg: number, heavy: boolean, soft = false) { const n = Math.round(dmg * this.cast.power * (0.94 + Math.random() * 0.12) * (e.state === 'stun' ? 1.5 : 1)); e.hurt(n, heavy, this.pos); if (this.state !== 'special') this.ki = Math.min(100, this.ki + (heavy ? 9 : soft ? 2 : 5)); this.combos++; this.lastHit = 0; const g = this.g; g.snd.play(heavy ? 'heavy' : 'hit', 0.95 + Math.random() * 0.12); if (!soft) g.stop = heavy ? 0.095 : 0.05; g.cam.shake(heavy ? 0.5 : soft ? 0.12 : 0.26); const h = new Vector3(e.pos.x, e.pos.y + 1.45, e.pos.z).lerp(new Vector3(this.pos.x, this.pos.y + 1.4, this.pos.z), Math.min(0.25, 0.6 / Math.max(0.6, Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z)))); g.fx.sigil(SIGIL.hit, h, heavy ? 1.7 : 1.15, heavy ? 0.5 : 0.36); g.fx.burst(h.x, h.y, h.z, heavy ? 46 : 26, heavy ? 8 : 6, [[1.6, 0.2, 0.9], [0.2, 1.3, 1.6], [1.6, 1, 0.3], [0.8, 0.3, 1.8]], { size: 0.1, up: 1 }); g.fx.burst(h.x, h.y, h.z, heavy ? 6 : 3, 4, CHARM, { kind: 2, size: 0.3, life: 1.1, g: 1.4, up: 1.6 }) }
+  land(e: Enemy, dmg: number, heavy: boolean, soft = false, from: Vector3 = this.pos) { const n = Math.round(dmg * this.cast.power * (0.94 + Math.random() * 0.12) * (e.state === 'stun' ? 1.5 : 1)); e.hurt(n, heavy, from); if (this.state !== 'special') this.ki = Math.min(100, this.ki + (heavy ? 9 : soft ? 2 : 5)); this.combos++; this.lastHit = 0; const g = this.g; g.snd.play(heavy ? 'heavy' : 'hit', 0.95 + Math.random() * 0.12); if (!soft) g.stop = heavy ? 0.095 : 0.05; g.cam.shake(heavy ? 0.5 : soft ? 0.12 : 0.26); const h = new Vector3(e.pos.x, e.pos.y + 1.45, e.pos.z).lerp(new Vector3(this.pos.x, this.pos.y + 1.4, this.pos.z), Math.min(0.25, 0.6 / Math.max(0.6, Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z)))); g.fx.sigil(SIGIL.hit, h, heavy ? 1.7 : 1.15, heavy ? 0.5 : 0.36); g.fx.burst(h.x, h.y, h.z, heavy ? 46 : 26, heavy ? 8 : 6, [[1.6, 0.2, 0.9], [0.2, 1.3, 1.6], [1.6, 1, 0.3], [0.8, 0.3, 1.8]], { size: 0.1, up: 1 }); g.fx.burst(h.x, h.y, h.z, heavy ? 6 : 3, 4, CHARM, { kind: 2, size: 0.3, life: 1.1, g: 1.4, up: 1.6 }) }
   /** 敵の刃を受ける。返り値は、どう受けたか */
   struck(dmg: number, from: Enemy): 'miss' | 'just' | 'guard' | 'hit' {
     const g = this.g; if (!this.alive || g.state !== 'play') return 'miss'
     if (this.ghost) { if (this.state === 'dodge' && this.rested > 0.3) { this.rested = 0; this.ki = Math.min(100, this.ki + 14); g.slow = 0.32; g.hud.note('見切り'); g.fx.sigil(SIGIL.ring, new Vector3(this.pos.x, this.pos.y + 0.06, this.pos.z), 2.6, 0.5, { flat: true }) } return 'miss' }
-    const a = Math.atan2(from.pos.x - this.pos.x, from.pos.z - this.pos.z), front = Math.abs(turn(0, a - this.yaw, 1)) < 1.7, at = new Vector3(this.pos.x + Math.sin(a) * 0.7, this.pos.y + 1.3, this.pos.z + Math.cos(a) * 0.7), q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a)
+    const a = Math.atan2(from.pos.x - this.pos.x, from.pos.z - this.pos.z), front = this.style === 'spiral' || Math.abs(turn(0, a - this.yaw, 1)) < 1.7, at = new Vector3(this.pos.x + Math.sin(a) * 0.7, this.pos.y + 1.3, this.pos.z + Math.cos(a) * 0.7), q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a)
     if (this.state === 'guard' && front) { const just = this.t < 0.22; this.rested = 0; this.yaw = a; g.fx.sigil(SIGIL.guard, at, just ? 1.9 : 1.2, just ? 0.7 : 0.35, { q, v: just ? 1 : 0 }); g.fx.sigil(SIGIL.charm, at, just ? 2.3 : 1.3, just ? 0.9 : 0.4, { q, v: just ? 1 : 0 }); if (just) { g.fx.burst(at.x, at.y, at.z, 14, 5, CHARM, { kind: 2, size: 0.34, life: 1.3, g: 1.5, up: 1.4 }); g.fx.shatter(at, 5, 5) } g.fx.burst(at.x, at.y, at.z, just ? 40 : 18, 6, just ? [[1.8, 1.1, 0.3], [1.5, 1.4, 1.2]] : [[0.2, 1.2, 1.5], [0.9, 0.9, 1.4]], { size: 0.08 }); if (just) { this.ki = Math.min(100, this.ki + 22); g.snd.play('just'); g.slow = 0.4; g.stop = 0.1; g.cam.shake(0.4); g.hud.note('弾き'); from.stun(1.9); return 'just' } g.snd.play('guard'); g.cam.shake(0.2); this.take(Math.round(dmg * 0.18)); return 'guard' }
     this.yaw = a; this.set('hurt'); this.hitGlow = 1; g.snd.play('hurt'); g.cam.shake(0.7); g.stop = 0.07; g.glitch = 1; this.combos = 0; g.fx.burst(at.x, at.y, at.z, 26, 5, [[1.6, 0.1, 0.6], [0.7, 0.1, 1.6]]); this.take(dmg); return 'hit'
   }
   private take(n: number) { this.hp = Math.max(0, this.hp - n); this.hurtSum += n; if (this.hp <= 0) { this.set('dead'); this.g.over() } }
   heal(n: number) { this.hp = Math.min(this.max, this.hp + n) }
+  /** 必殺。宇宙の渦を開き、まわりの思いを引きよせて、声を聞く */
+  private galaxy() {
+    const g = this.g; this.ki = 0; this.set('special'); this.done.clear(); g.pal.howl(0.6); g.snd.play('charge'); g.hud.shout('宙', '渦'); const at = new Vector3(this.pos.x, this.pos.y + 0.09, this.pos.z), y0 = g.cam.yaw, up = new Vector3(at.x, at.y + 4.6, at.z)
+    const pull = (d: number, last: boolean) => { let n = 0; for (const e of g.enemies) { const dx = e.pos.x - at.x, dz = e.pos.z - at.z, l = Math.hypot(dx, dz); if (!e.alive || l > 10 || Math.abs(e.pos.y - at.y) > 3) continue; this.land(e, d, last, !last, l > 2.2 && !last ? new Vector3(at.x + dx * 2, e.pos.y, at.z + dz * 2) : at); if (last && e.alive) e.stun(1.8); n++ } this.mend(n ? (last ? 14 : 4) : 0); g.cam.shake(last ? 0.7 : 0.15) }
+    g.fx.sigil(SIGIL.mandala, at, 5, 1.6, { flat: true }); g.fx.sigil(SIGIL.charm, at, 3, 2.2, { flat: true, v: 0 })
+    g.cine.play({ len: 2.6, slow: (t) => (t < 0.6 ? 0.12 : 0.5), cam: (t) => ({ yaw: y0 + (t < 0.6 ? t * 0.5 : 0.3 + (t - 0.6) * 0.5), pitch: t < 0.6 ? 0 : 0.42, dist: t < 0.6 ? 3 : 9, k: t < 0.1 || t > 2.2 ? 5 : 8 }), steps: [
+      [0.05, () => g.fx.burst(at.x, at.y + 0.3, at.z, 50, 3, STAR, { life: 1.2, g: -4, size: 0.11 })],
+      [0.6, () => { g.snd.play('special'); g.fx.sigil(SIGIL.spiral, at, 11, 2, { flat: true }); g.fx.sigil(SIGIL.spiral, up, 5, 1.9, { flat: true }) }],
+      ...[0.75, 1, 1.25, 1.5, 1.75].map((t) => [t, () => { pull(6, false); g.snd.play('swirl', 0.7 + t * 0.3); for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283, r = 3 + Math.random() * 6; g.fx.burst(at.x + Math.cos(a) * r, at.y + 0.5 + Math.random() * 2, at.z + Math.sin(a) * r, 1, 5, [STAR[i % 4]], { life: 1.1, g: -0.8, size: 0.14, dir: new Vector3(-Math.cos(a) * 0.8 - Math.sin(a), 0.1, -Math.sin(a) * 0.8 + Math.cos(a)) }) } }] as [number, () => void]),
+      [2.05, () => { pull(22, true); g.wave(this.pos); g.snd.play('listen'); g.fx.sigil(SIGIL.ring, at, 10, 0.9, { flat: true }); g.fx.burst(at.x, at.y + 1.4, at.z, 90, 10, STAR, { size: 0.14, life: 1.6, g: -0.6 }); g.fx.burst(at.x, at.y + 1.4, at.z, 26, 4, PETAL, { ring: 2.4, kind: 1, size: 0.26, life: 2.6, g: 0.3, up: 1.6 }) }] ] })
+  }
   /** 必殺「神楽・零」 */
   private special() {
+    if (this.style === 'spiral') return this.galaxy()
     const g = this.g; this.ki = 0; this.set('special'); this.done.clear(); g.pal.howl(0.5); g.snd.play('charge'); g.hud.shout('神楽', '零'); const gy = new Vector3(this.pos.x, this.pos.y + 0.09, this.pos.z), wv = this.style === 'wave', at = wv ? this.aim(16) : null; if (wv) { this.target = at; this.tick = 0; if (at) this.yaw = Math.atan2(at.pos.x - this.pos.x, at.pos.z - this.pos.z) } const back = this.yaw + Math.PI, y0 = g.cam.yaw
     const wave = (d: number, r: number, heavy: boolean) => () => { for (const e of g.enemies) if (e.alive && Math.hypot(e.pos.x - this.pos.x, e.pos.z - this.pos.z) < r && Math.abs(e.pos.y - this.pos.y) < 3) this.land(e, d, heavy); g.cam.shake(heavy ? 1 : 0.35) }
     g.fx.sigil(SIGIL.mandala, gy, 8.4, 2.3, { flat: true }); g.fx.sigil(SIGIL.mandala, new Vector3(gy.x, gy.y + 2.6, gy.z), 3.4, 1.5, { flat: true })

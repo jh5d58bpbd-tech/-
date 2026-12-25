@@ -22,7 +22,7 @@ uniform float uTime,uBeat,uFlow,uCalm,uFogK; uniform vec3 uFogA,uFogB,uLow,uHigh
 float tn(vec2 p){ return texture2D(uNoi,p/64.).r; } float cloud(vec2 p){ return texture2D(uNoi,p/8.).g; }
 ${NOISE}
 // 波動が床や人を照らす光。筋までの近さで決まる
-vec3 waveLight(vec3 w){ if(uBeamA.w<=0.) return vec3(0.); vec3 b=uBeamB.xyz-uBeamA.xyz,p=w-uBeamA.xyz; float h=clamp(dot(p,b)/max(dot(b,b),1e-3),0.,1.); vec3 d=p-b*h; return mix(uC*1.1,uB+uG*.25,.5+.5*sin(h*9.-uTime*14.))*uBeamA.w/(.35+dot(d,d)*.55); }
+vec3 waveLight(vec3 w){ if(uBeamA.w<=0.) return vec3(0.); vec3 b=uBeamB.xyz-uBeamA.xyz,p=w-uBeamA.xyz; float h=clamp(dot(p,b)/max(dot(b,b),1e-3),0.,1.); vec3 d=p-b*h; return (uBeamB.w<0.?vec3(1.,.8,.66):mix(uC*1.1,uB+uG*.25,.5+.5*sin(h*9.-uTime*14.)))*uBeamA.w/(.35+dot(d,d)*.55); }
 vec3 iris(float t){ return .5+.5*cos(6.28318*(t+vec3(.0,.36,.68))); }
 // 建物の影は最初に一度だけ焼いた影絵を引く
 float shade(vec3 w,float nl){ vec4 q=uShM*vec4(w,1.); vec3 p=q.xyz*.5+.5; if(p.x<0.||p.x>1.||p.y<0.||p.y>1.) return 1.; float z=p.z-.0018-.002*(1.-nl); vec2 g=p.xy*2048.-.5,f=smoothstep(0.,1.,fract(g)),b=(floor(g)+.5)/2048.; float t=1./2048.; return mix(mix(step(z,texture2D(uSh,b).r),step(z,texture2D(uSh,b+vec2(t,0.)).r),f.x),mix(step(z,texture2D(uSh,b+vec2(0.,t)).r),step(z,texture2D(uSh,b+t).r),f.x),f.y); }
@@ -67,7 +67,7 @@ void main(){
 }`
 
 const FRAG = /* glsl */ `
-varying vec3 vN,vW,vC; varying vec4 vE,vI; varying vec2 vUv; varying float vH; uniform float uGlow,uHit,uDis; uniform vec3 uTint;
+varying vec3 vN,vW,vC; varying vec4 vE,vI; varying vec2 vUv; varying float vH; uniform float uGlow,uHit,uDis,uSil; uniform vec3 uTint;
 ${COMMON}
 void main(){
   if(uMir>.5&&vW.y<.0) discard;
@@ -110,6 +110,7 @@ void main(){
   #ifdef HERO
   c+=uTint*(.12+.5*fr)*uGlow;
   #endif
+  if(uSil>0.) c=mix(c,vec3(.006,.005,.02)+mix(uC,uB,.5+.5*sin(vW.y*5.+uTime))*pow(1.-max(dot(n,v),0.),2.6)*.75,uSil);
   c=mix(c,vec3(1.,.75,.95)*1.6,uHit*(.35+.65*fr));
   if(uDis>0.){ float q=tn(vec2(vW.x+vW.z,vW.y*1.2)*5.); if(q<uDis) discard; c+=mix(uB,uG,q)*smoothstep(.12,.0,q-uDis)*3.; }
   gl_FragColor=vec4(fogged(c,vW),1.);
@@ -135,7 +136,7 @@ export const BONES = 19
 export const neon = (o: { inst?: boolean; hero?: boolean; glow?: number; far?: boolean; folk?: boolean; tint?: Color } = {}) => new ShaderMaterial({
   vertexShader: VERT, fragmentShader: o.far ? FAR : FRAG, side: DoubleSide,
   defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1 } : {}) },
-  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uIn: { value: 1 }, uFolk: { value: o.folk ? 1 : 0 }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
+  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uIn: { value: 1 }, uFolk: { value: o.folk ? 1 : 0 }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
 })
 export const raw = (p: ShaderMaterialParameters) => new ShaderMaterial({ ...p, uniforms: { ...U, ...p.uniforms } })
 export const light = (p: ShaderMaterialParameters) => raw({ transparent: true, depthWrite: false, blending: AdditiveBlending, ...p })
