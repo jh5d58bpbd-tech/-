@@ -29,7 +29,7 @@ const data = LAYERS.map(() => []);                   // 各層：多角形の一
 let cur = 0, img = null, fname = '', live = null, down = null;
 const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d');
 $('layers').innerHTML = LAYERS.map((l, i) => `<button data-i="${i}">② ${l[0]}</button>`).join('');
-const HINT = i => i === 5 ? '床の四角を、奥の左 → 奥の右 → 手前の左 → 手前の右 の順に4回タップします。下に実寸を入れます。' : '指でふちをなぞって囲みます。タップで点を打ち、最初の点をもう一度タップしても閉じられます。';
+const HINT = i => i === 5 ? '床の四角を、奥の左 → 奥の右 → 手前の左 → 手前の右 の順に4回タップします。下に実寸を入れます。' : (i === 4 ? '照明や差し込み口は、四角で囲まず、ふちぎりぎりをなぞります。' : '') + '指でふちをなぞって囲みます。タップで点を打ち、最初の点をもう一度タップしても閉じられます。';
 function select(i) { cur = i; live = null; [...$('layers').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); $('size').hidden = i !== 5; if (img) $('msg').textContent = HINT(i); draw(); }
 $('layers').onclick = e => { const b = e.target.closest('button'); if (b) select(+b.dataset.i); };
 $('file').onchange = e => { const f = e.target.files[0]; if (!f) return; fname = f.name; const im = new Image(); im.onload = () => { img = im; cv.width = im.naturalWidth; cv.height = im.naturalHeight; data.forEach(a => a.length = 0); select(0); }; im.src = URL.createObjectURL(f); };

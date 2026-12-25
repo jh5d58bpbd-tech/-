@@ -12,6 +12,7 @@
     python3 anken.py draft|ok|honban cases/案件名         粗い画で確認 → OK → 本番
     python3 anken.py shusei cases/案件名 "床をもっと暗く"   直した面だけ描き直す（3回目からは --有料OK）
     python3 anken.py nouhin cases/案件名                 お客様用と公開用に分けて納品
+    python3 anken.py jikan cases/案件名 [記録.txt]        人の作業時間を集計し、料金と合うかを出す（記録.txt＝作業タイマーのコピー）
 1面だけの依頼は draft に --面=客席 を付ける（本番もその面だけ。3Dは作らない）。
 差し替えの画を cases/案件名/差し替え/ に置くと、お客様用の提案書に比較が入る（採用.txt に採用案の名前）。
 出力は out/案件名/。作業時間は out/案件名/作業時間.json。
@@ -171,6 +172,15 @@ def kensa(case_dir, draft):
 
 def main():
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
+    if a[:1] == ['jikan'] and len(a) in (2, 3):
+        import jikan
+        d = Path(a[1]).resolve()
+        if not d.is_dir():
+            sys.exit(f'案件がありません：{d}')
+        if len(a) == 3:
+            t = Path(a[2]).read_text(encoding='utf-8') if len(a[2]) < 300 and Path(a[2]).is_file() else a[2]
+            print('読み込んだ記録', jikan.paste(d, t), '件')
+        return jikan.report(d, KIT / 'out' / d.name)
     if a[:1] and a[0] in ('shitagaki', 'kotae', 'draft', 'ok', 'honban', 'shusei', 'nouhin'):
         import flow
         need = {'shitagaki': 3, 'kotae': 3}.get(a[0], 2)

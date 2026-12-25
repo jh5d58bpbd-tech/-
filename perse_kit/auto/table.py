@@ -35,7 +35,7 @@ SHEETS = {
     '仕上げ': ['区画', '部位', '品番', 'メーカー', '根拠'],
     '画角': ['名前', '区画', 'カメラx', 'カメラz', '見るx', '見るz', '画角'],
     '小物': ['種類', 'x', 'z', '背にする壁', '根拠'],
-    '造作': ['種類', 'x1', 'z1', 'x2', 'z2', '厚み', '下がり', '膨らみ', '根拠'],
+    '造作': ['種類', 'x1', 'z1', 'x2', 'z2', '厚み', '下がり', '膨らみ', '根拠', '名前'],
 }
 OPTIONAL = {'造作'}                       # 前の版の表には無い
 CHOICES = {('区画', '種類'): ZONE_KINDS, ('開口', '種類'): OPEN_KINDS, ('カウンター', '向き'): AXES, ('カウンター', '客側'): DIRS,
@@ -84,7 +84,7 @@ HELP = """単位はすべて mm。平面図の左上（北西）の角が原点�
 仕上げ：区画に「全体」と書くと全部に当たる。品番が空欄なら雰囲気の見本（自-…）を当てる。未登録の品番は「要サンプル」で止まる。
 画角：空欄なら自動で決める。
 造作：斜め壁・曲面壁・梁は x1,z1→x2,z2 の線と厚み（梁は幅）。梁と下がり天井は「下がり」。曲面壁の膨らみは進む向きの右がプラス。
-柱型・下がり天井・欠き（L字の角を落とす）は x1,z1 と x2,z2 が対角の角。斜め壁と曲面壁には開口を付けられない。"""
+柱型・下がり天井・欠き（L字の角を落とす）は x1,z1 と x2,z2 が対角の角。斜め壁と曲面壁に名前を付けると、開口シートの「壁」に書ける（始点は壁の始点から。入口は外周だけ、曲面壁に引戸は不可）。"""
 
 
 def num(v, sheet, row, key, errs, default=None):
@@ -118,7 +118,7 @@ def read(path):
                 d['_行'] = n; rows.append(d)
         raw[name] = rows
         for h in head:
-            if h not in got:
+            if h not in got and (name, h) != ('造作', '名前'):          # 名前の列は後から足したもの
                 errs.append(f'{name}：列「{h}」がありません')
     if errs:
         return None, errs
@@ -188,6 +188,21 @@ def read(path):
             errs.append(f"壁「{w['名前']}」：名前が重複（北南西東は外周用）")
         walls[w['名前']] = (min(w['x1'], w['x2']), min(w['z1'], w['z2']), max(w['x1'], w['x2']), max(w['z1'], w['z2']))
     c['壁の線'] = walls
+    named = {}
+    for r in c['造作']:
+        r['開口'] = []; n = r.get('名前')
+        if n and (n in walls or n in named):
+            errs.append(f"造作 {r['_行']}行目：名前「{n}」が重複")
+        elif n:
+            named[n] = r
+    for o in [o for o in c['開口'] if o['壁'] in named]:                  # 斜め壁・曲面壁の開口は、その壁に持たせる
+        r = named[o['壁']]
+        m = zosaku.check_opening(r, o, H)
+        if not m and any(o['始点'] < p['始点'] + p['幅'] - 0.001 and p['始点'] < o['始点'] + o['幅'] - 0.001 for p in r['開口']):
+            m = '別の開口と重なっています'
+        errs += [f"開口 {o['_行']}行目（{o['壁']}）：{m}"] if m else []
+        r['開口'].append(o)
+    c['開口'] = [o for o in c['開口'] if o['壁'] not in named]
     used = {}
     for o in c['開口']:
         if o['壁'] not in walls:
@@ -234,7 +249,7 @@ def assumptions(c):
     for w in c['壁']:
         if weak(w):
             out.append(f"壁「{w['名前']}」の位置は仮定")
-    for o in c['開口']:
+    for o in c['開口'] + [o for r in c.get('造作', []) for o in r['開口']]:
         if weak(o):
             out.append(f"{o['壁']}の壁の{o['種類']}（幅 {o['幅'] * 1000:,.0f}、下端 {o['下端'] * 1000:,.0f}、上端 {o['上端'] * 1000:,.0f}）は仮定")
     for key, label in (('カウンター', 'カウンター'), ('席', '席'), ('設備', '設備')):

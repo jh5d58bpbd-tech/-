@@ -55,6 +55,12 @@ def bake(case, case_dir, work, draft):
     src = cut(src, 'w[(kx < -0.01) | (kx > 12.53) | (kz < -0.01) | (kz > 9.22) | (ky > 2.62) | (ky < -0.01)] = 0.04',
               f'w[(kx < -0.01) | (kx > {W + 0.01}) | (kz < -0.01) | (kz > {D + 0.015}) | (ky > {CH + 0.02}) | (ky < -0.01)] = 0.04')
     src = cut(src, '& (ky > 2.55)', f'& (ky > {CH - 0.05})')
+    src = cut(src, 't0 = time.time()\n', 'import zosaku; zosaku.install(K)\nt0 = time.time()\n')
+    src = cut(src, '    def pack(dens):', '    lead = zosaku.group(cen, loc2, dims, ls, lt, lv, co)\n\n    def pack(dens):')
+    src = cut(src, '''        inner = wh[i] - 2 * pad
+''', '''        a, i = i, lead[i]
+        inner = wh[i] - 2 * pad
+''')
     src = cut(src, "sc = K.build('p02_通路', 64, 32, SPP)", 'sc = K.build(next(v for v in K.kyuke.VIEWS if not v.startswith("00_")), 64, 32, SPP)')
     tmp = work / 'bake_tmp.py'; tmp.write_text(src, encoding='utf-8')
     for mode in ('night', 'day'):
@@ -172,11 +178,17 @@ def pack(case, work, stills, title):
     gallery = ('<style>#pb{position:fixed;left:12px;top:100px;z-index:5;padding:10px 16px;border-radius:20px;border:1px solid rgba(241,235,225,.3);background:rgba(18,16,14,.8);color:#f1ebe1;font:600 14px sans-serif}'
                '#gal{position:fixed;inset:0;z-index:10;background:#12100e;color:#f1ebe1;overflow:auto;padding:56px 12px 24px}#gal figure{max-width:1000px;margin:0 auto 18px}#gal img{width:100%;border-radius:8px}'
                '#gal figcaption{color:#b9ae9e;font-size:13px}#gx{position:fixed;right:12px;top:10px;padding:10px 16px}</style><button id="pb">静止画を見る</button><div id="gal" hidden><button id="gx">3Dに戻る</button>'
-               + figs + '<p style="color:#b9ae9e;text-align:center;font-size:12px">完成イメージです。3Dは広さと配置の確認用で、質感は静止画より簡略です。</p></div>'
-               "<script>document.getElementById('pb').onclick=()=>{document.getElementById('gal').hidden=false};document.getElementById('gx').onclick=()=>{document.getElementById('gal').hidden=true}</script>")
+               + figs + '<p style="color:#b9ae9e;text-align:center;font-size:12px">完成イメージです。3Dは広さと配置の確認用で、質感は静止画より簡略です。</p><p style="text-align:center"><button id="mt">この端末で動きを測る（10秒）</button></p><p id="mr" style="text-align:center;user-select:text;-webkit-user-select:text"></p></div>'
+               "<script>document.getElementById('pb').onclick=()=>{document.getElementById('gal').hidden=false};document.getElementById('gx').onclick=()=>{document.getElementById('gal').hidden=true}</script>"
+               # 実機で開いた時の読み込み秒と、10秒間歩いた時の1秒あたりのコマ数。どこにも送らない
+               "<script>(()=>{const L=document.getElementById('load'),t0=performance.now();let ls=0;const w=setInterval(()=>{if(L.hidden){ls=performance.now()/1000;clearInterval(w)}},50);"
+               "document.getElementById('mt').onclick=()=>{const g=document.getElementById('gal'),r=document.getElementById('mr');g.hidden=true;const ts=[];let a=performance.now();"
+               "const f=n=>{ts.push(n);window.ankenTurn&&window.ankenTurn();if(n-a<10000)requestAnimationFrame(f);else{const d=ts.slice(1).map((v,i)=>v-ts[i]).sort((x,y)=>x-y),avg=1000*d.length/d.reduce((x,y)=>x+y,0),low=1000/d[Math.floor(d.length*.95)];"
+               "r.textContent='読み込み '+ls.toFixed(1)+'秒／動き 平均 '+avg.toFixed(0)+'コマ・遅い時 '+low.toFixed(0)+'コマ（1秒あたり）／画面 '+innerWidth+'×'+innerHeight+'／細かさ '+(window.ankenLight||'標準')+'／'+(avg>=24?'問題なく歩けます':avg>=12?'少しカクつきます':'重いです');g.hidden=false;r.scrollIntoView()}};requestAnimationFrame(f)}})()</script>")
     # 重い端末では自動で粗くする：描く間隔が長い状態が続いたら、画面の細かさを一段ずつ下げる（下限 0.75）
     page = cut(page, 'renderer.render(scene, cam);', 'renderer.render(scene, cam);\n  lighten(now);')
-    page = cut(page, 'function size() {', """let ltT = 0, ltN = 0, ltSum = 0;
+    page = cut(page, 'function size() {', """window.ankenTurn = () => { P.yaw += 0.6; tYaw = P.yaw; };
+let ltT = 0, ltN = 0, ltSum = 0;
 function lighten(now) {
   if (ltT) { const d = now - ltT; if (d < 500) { ltSum += d; ltN++; } }
   ltT = now;

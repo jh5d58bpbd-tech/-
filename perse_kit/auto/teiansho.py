@@ -14,6 +14,10 @@ import table  # noqa: E402
 from teian import CSS, E, fig, price_page, sec, table as html_table  # noqa: E402  (perse_kit/teian.py)
 
 
+FACTS = ('.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:8px 0 20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.facts div{padding:12px 8px}'
+         '.facts dt{font-size:11px;color:var(--sub)}.facts dd{margin:0;font-size:19px}@media(max-width:560px){.facts{grid-template-columns:1fr 1fr}}')
+
+
 def brand_info():
     """送り主の名前と連絡先は jobs/brand.json で差し替える。無ければ空欄の枠。"""
     f = KIT / 'jobs' / 'brand.json'
@@ -38,18 +42,29 @@ def build(S, case, shots, names, plan_png, out, public, ws, case_dir=None):
     brand = brand_info()
     basic = case['基本']
     title = str((basic.get('公開用の題名') or '内装の提案例') if public else basic['題名'])
-    cover_key = next((k for k, t in names if '外観' not in t and '入口' not in t and 'トイレ' not in t), names[0][0])   # 表紙は客席の面
 
+    import tsuro
+    import zu
+    drawings = Path(plan_png).parent if plan_png else None
+    sheet = lambda t_: [f for f in sorted(drawings.glob('*.png')) if t_ in f.stem] if drawings else []
+    wide = lambda fs, t_: ''.join(f'<div class="wide">{fig(f, t_, w=1600, q=88)}</div>' for f in fs)
+    ways = tsuro.narrow(S)
+    tight = min((r['幅'] for r in ways), default=0)
+    facts = [('席', f'{len(S.SEATS)}席'), ('広さ', f'約{S.W * S.D:.1f}㎡'), ('いちばん狭い通路', f'約{tight * 1000:,.0f}mm' if tight else '通れない所あり'), ('仮の寸法・品番', f'{len(table.assumptions(case))}か所')]
     cover = (f'<section class="cover"><p class="brand">{E(brand["名称"])}　{E(brand["英字"])}</p><h1>{E(title)}</h1><p>{date.today().isoformat()}　ご提案資料</p>'
-             + fig(shots / f'{cover_key}_夜.jpg', '完成イメージ') + f'<p>{E(str(basic.get("ひとこと") or ""))}</p></section>')
-    hero = ''.join(f'<div class="wide">{fig(shots / f"{k}_夜.jpg", t)}</div>' for k, t in names)
+             + (f'<div class="wide">{fig(plan_png, "席の並び（平面図）", w=1600, q=88)}</div>' if plan_png and Path(plan_png).exists() else '')
+             + '<dl class="facts">' + ''.join(f'<div><dt>{E(a)}</dt><dd>{E(b)}</dd></div>' for a, b in facts) + f'</dl><p>{E(str(basic.get("ひとこと") or ""))}</p></section>')
     night = ''.join(f'<h3>{E(t)}</h3><div class="pair">{fig(shots / f"{k}_昼.jpg", "昼", w=760)}{fig(shots / f"{k}_夜.jpg", "夜", w=760)}</div>' for k, t in names)
-    plan = f'<div class="wide">{fig(plan_png, "平面図", w=1600, q=88)}</div>' if plan_png and Path(plan_png).exists() else ''
+    plan = ''
     seats = {}
     for n, *_ in S.SEATS:
         seats[n] = seats.get(n, 0) + 1
     plan += html_table(['場所', '席数'], [[n, f'{v}席'] for n, v in seats.items()] + [['合計', f'{len(S.SEATS)}席']], right=(1,))
     sched = html_table(['部屋', '部位', '仕上げ', '品番', '状態'], [list(r) for r in S.SCHEDULE])
+    plan += wide(sheet('席と通路の幅'), '入口から各席・各部屋までの道と、いちばん狭い所')
+    plan += html_table(['行き先', 'いちばん狭い所の幅'], [[r['名前'], f"約{r['幅'] * 1000:,.0f}mm" if r['幅'] else '入口から通れません'] for r in ways], right=(1,))
+    plan += '<p class="note">図面の寸法から計算した目安（±50mm）です。椅子は置いたままの位置で測っています。法令で決まる幅に合うかは、ここでは判断していません。</p>'
+    order = html_table(['順', '職種', 'すること', '始める前に決まっていること'], [[i, *r] for i, r in enumerate(zu.work_steps(S), 1)]) + '<p class="note">現場の条件で入れ替えます。日数は、実測と品番が決まってから出します。</p>'
     assume = '<p>次の項目は図面や現地で確認できていないため、仮に決めて描いています。打合せと実測で差し替えます。</p><ul>' + ''.join(f'<li>{E(x)}</li>' for x in table.assumptions(case)) + '</ul>'
     cost = ('<p>工事費は、次の考え方で出します。この資料には金額を入れていません。</p><ol><li>数量：図面から拾い、現地で実測して直します</li><li>単価：品番が決まった項目から入れます。未定の項目は「別途」と書きます</li>'
             '<li>分けて書くもの：解体・廃材、電気、給排水・ガス・換気、厨房機器、家具、看板、申請まわり</li><li>変わる条件：下地の傷み、法令上の指摘（内装制限・保健所・消防）、品番の変更</li></ol>')
@@ -63,17 +78,15 @@ def build(S, case, shots, names, plan_png, out, public, ws, case_dir=None):
         if sw:
             extra += sec('COMPARE', '差し替えの比較', '<div class="pair">' + ''.join(fig(f, ('◎ 採用：' if a else '') + n, w=760) for f, n, a in sw) + '</div>'
                          + html_table(['案', '採用'], [[n, '◎' if a else ''] for f, n, a in sw]) + '<p class="note">写真の上で色と柄を置き換えた参考の画です。実物はサンプルで確認してください。</p>')
-        drawings = Path(plan_png).parent if plan_png else None
-        sheets = [(f, t_) for t_ in ('詳細図', '工事順序') for f in sorted(drawings.glob(f'*_{t_}.png'))] if drawings else []
-        if sheets:
-            extra += sec('SITE', '施工の段取り（職人への説明に使う資料）', ''.join(f'<div class="wide">{fig(f, t_, w=1600, q=88)}</div>' for f, t_ in sheets)
-                         + '<p class="note">展開図・仕上げ表・照明コンセント図は、図面セットにあります。現場の条件で入れ替えます。</p>')
     contact = '' if public else f'<p>{E(brand["名称"])}<br>{E(brand["連絡先"])}</p>'
-    body = (cover + sec('IMAGE', '完成イメージ', hero) + sec('PLAN', '間取りと席数', plan) + sec('DAY &amp; NIGHT', '昼と夜', night)
-            + sec('FINISH', '仕上げ表', sched + '<p class="note">品番が「未定」の項目は、サンプルを見て決めます。</p>') + sec('ASSUMPTIONS', '仮定していること', assume)
-            + extra + sec('ESTIMATE', '概算の考え方', cost) + sec('NEXT', '次に決めること', nxt)
+    craft = '' if public else sec('DRAWINGS', '職人への説明図面', wide(sheet('仕上げ色分け図'), '仕上げの張り分け') + wide(sheet('斜め壁・曲面壁'), '斜め壁・曲面壁の展開図') + wide(sheet('詳細図'), '詳細図')
+                                  + wide(sheet('照明コンセント'), '照明とコンセント（仮）') + '<p class="note">各部屋の展開図は、図面セットにあります。「仮」の寸法は、実測してから施工します。</p>')
+    body = (cover + sec('SEATS &amp; AISLES', '席の並びと通路の幅', plan) + craft + sec('SCHEDULE', '工事の順序', order)
+            + sec('FINISH', '仕上げ表', sched + '<p class="note">品番が「未定」の項目は、サンプルを見て決めます。</p>')
+            + sec('IMAGE', '雰囲気のイメージ', '<p>色と光の雰囲気を見るための CG です。寸法と納まりは、前のページの図面が正です。</p>' + night)
+            + extra + sec('ASSUMPTIONS', '仮定していること', assume) + sec('ESTIMATE', '概算の考え方', cost) + sec('NEXT', '次に決めること', nxt)
             + sec('CONTACT', 'ご連絡先', contact + '<p class="note">パースは完成イメージです。色・質感・寸法は実物と異なる場合があります。小物は見せ方の例で、工事には含みません。</p>'))
-    head = f'<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)}</title><style>{CSS}</style><body><main>'
+    head = f'<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)}</title><style>{CSS}{FACTS}</style><body><main>'
     page = head + body + '</main></body></html>'
     price = (head.replace(f'<title>{E(title)}</title>', '<title>料金表</title>') + f'<section class="cover"><p class="brand">{E(brand["名称"])}　{E(brand["英字"])}</p><h1>パース制作 料金表</h1></section>'
              + price_page(brand).replace('class="price"', 'class="price" style="break-before:auto"').replace('税込・税別は確認中です。', E(brand['税表示']) + '。') + '</main></body></html>')

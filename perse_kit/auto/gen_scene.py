@@ -67,7 +67,7 @@ mat('lens', (255, 255, 255), emit=pick((1.2, 1.15, 1.05), (1.6, 1.25, 0.85)))
 mat('bulb', (255, 255, 255), emit=pick((0.9, 0.75, 0.55), (1.5, 1.05, 0.55)))
 mat('led', (255, 255, 255), emit=pick((0.12, 0.10, 0.07), (0.55, 0.36, 0.17)))
 mat('candle', (255, 255, 255), emit=pick((0.6, 0.4, 0.2), (2.2, 1.4, 0.6)))
-mat('sky', (255, 255, 255), emit=pick((0.55, 0.64, 0.8), (0.003, 0.006, 0.018)))
+mat('sky', (255, 255, 255), emit=pick((0.55, 0.64, 0.8), (0.0012, 0.0020, 0.0042) if LOOK >= 2 else (0.003, 0.006, 0.018)))
 mat('glow', (255, 255, 255), emit=pick((0.10, 0.08, 0.06), (1.1, 0.72, 0.38)))   # 正面の窓の内側の明かり
 mat('sign', (236, 228, 210), emit=pick((0.25, 0.23, 0.2), (1.4, 1.2, 0.9)))
 mat('road', (78, 78, 80), tex=7)
@@ -384,6 +384,74 @@ def obox(cx, cz, length, depth, d, y0, y1, m):
     PRIMS.append((GROUP[0], 'box', (cx, (y0 + y1) / 2, cz), (length / 2, (y1 - y0) / 2, depth / 2), R, NAMES[m], _flags(False)))
 
 
+def strip(ps, half, y0, y1, m, start=True, ends=(True, True)):
+    """連続した区間を、継ぎ目のない壁にする。start=False は、前の帯と同じ1枚の面として扱う（3Dの継ぎ目を消す）。"""
+    if y1 - y0 < 1e-3:
+        return False
+    for i, s in enumerate(ps):
+        v = s['q'] - s['p']; n = float(np.linalg.norm(v)); d = v / n; c = (s['p'] + s['q']) / 2
+        corners = (s['p'] + s['np'] * half, s['q'] + s['nq'] * half, s['q'] - s['nq'] * half, s['p'] - s['np'] * half)
+        R = zosaku.Prism(((d[0], 0, -d[1]), (0, 1, 0), (d[1], 0, d[0])), corners, (s['np'], s['nq']), (ends[0] and i == 0, ends[1] and i == len(ps) - 1), (s['u0'], s['u1']), start and i == 0)
+        PRIMS.append((GROUP[0], 'box', (c[0], (y0 + y1) / 2, c[1]), (n / 2, (y1 - y0) / 2, half), R, NAMES[m], _flags(False)))
+    return True
+
+
+def runs(ps, key):
+    out = []
+    for s in ps:
+        k = key(s)
+        if out and out[-1][0] == k:
+            out[-1][1].append(s)
+        else:
+            out.append((k, [s]))
+    return out
+
+
+def build_line(r, wall, y0, y1):
+    ps, h = zosaku.parts(r), r['厚み'] / 2
+    if r['種類'] == '梁':
+        return strip(ps, h, y0, y1, 'wood')
+
+    def zone_mat(s):
+        c = (s['p'] + s['q']) / 2; q = zone_at(*c)
+        return (finish_mat(q['名前'], '壁')[0] if q else wall, floor_at(*c))
+    parts_ = runs(ps, lambda s: (*zone_mat(s), r['開口'].index(s['開口']) if s['開口'] else None))
+    first = True
+    for (m, fl, i), run in parts_:                                  # 壁は全長で1枚。ふたは壁の両端だけ（開口の脇は枠が隠す）
+        o = None if i is None else r['開口'][i]
+        for a, b in ([(0, CH)] if o is None else [(0, o['下端']), (o['上端'], CH)]):
+            if strip(run, h, a, b, m, first, (run[0] is ps[0], run[-1] is ps[-1])):
+                first = False
+    for (m, fl, i), run in parts_:
+        o = None if i is None else r['開口'][i]
+        if o is None or o['下端'] > 0.1:
+            strip(run, h + 0.015, fl, fl + 0.07, 'wood')
+        if o is None or o['上端'] < CH - 0.05:
+            strip(run, h + 0.017, CH - 0.03, CH, 'wood')
+    for o in r['開口']:
+        s, e, b, t = o['始点'], o['始点'] + o['幅'], o['下端'], o['上端']
+        inside = [p for p in ps if p['開口'] is o]
+        strip(inside, h + 0.012, t - 0.04, t, 'wood')
+        if b > 0.01:
+            strip(inside, h + 0.02, b, b + 0.035, 'wood')
+        for u in (s + 0.02, e - 0.02):
+            c, d, nv = zosaku.at(r, u); obox(c[0], c[1], 0.04, r['厚み'] + 0.026, d, b, t, 'wood')
+        if o['種類'] == '窓':
+            n = max(2, int((e - s) / 0.11))
+            for k in range(1, n):
+                c, d, nv = zosaku.at(r, s + (e - s) * k / n); obox(c[0], c[1], 0.024, 0.024, d, b, t, 'wood_lt')
+        door = finish_mat('全体', '建具')[0]
+        if o['種類'] == '扉':                                        # 開けた状態：吊元から直角に、右側の部屋へ
+            c, d, nv = zosaku.at(r, s + 0.03); w = o['幅'] - 0.06; m_ = c + nv * (h + w / 2)
+            obox(m_[0], m_[1], w, 0.034, nv, b + 0.02, t - 0.05, door)
+            k = c + nv * (h + w - 0.08); obox(k[0], k[1], 0.03, 0.09, nv, 0.95, 1.05, 'black')
+        if o['種類'] == '引戸':                                      # 斜め壁だけ：壁に沿って引いた状態
+            L = zosaku.length(r); w = o['幅']
+            u = e + w / 2 if L - e >= s else s - w / 2
+            c, d, nv = zosaku.at(r, (s + e) / 2); c = c + d * (u - (s + e) / 2) + nv * (h + 0.03)
+            obox(c[0], c[1], w, 0.03, d, b + 0.02, t - 0.05, door)
+
+
 def build_zosaku():
     ceil = finish_mat('全体', '天井')[0]
     wall = finish_mat('全体', '壁')[0]
@@ -391,15 +459,7 @@ def build_zosaku():
         setg(f'zosaku{i}')
         k = r['種類']; y0, y1 = zosaku.yspan(r, CH)
         if k in zosaku.LINE:
-            for cx, cz, n, d in zosaku.segments(r):
-                if k == '梁':
-                    obox(cx, cz, n + 0.004, r['厚み'], d, y0, y1, 'wood')
-                    continue
-                q = zone_at(cx, cz)
-                m = finish_mat(q['名前'], '壁')[0] if q else wall
-                obox(cx, cz, n + (0.001 if LOWPOLY else 0.012), r['厚み'], d, 0, CH, m)
-                obox(cx, cz, n + 0.014, r['厚み'] + 0.03, d, floor_at(cx, cz), floor_at(cx, cz) + 0.07, 'wood')
-                obox(cx, cz, n + 0.014, r['厚み'] + 0.034, d, CH - 0.03, CH, 'wood')
+            build_line(r, wall, y0, y1)
             continue
         x1, x2 = sorted((r['x1'], r['x2'])); z1, z2 = sorted((r['z1'], r['z2']))
         if k == '下がり天井':

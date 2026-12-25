@@ -24,6 +24,10 @@ def rgb(c):
     return tuple(int(255 * (0.55 * min(max(v, 0), 1) + 0.45)) for v in s)
 
 
+BLUE = (30, 90, 160)
+MARU = '０①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'
+
+
 class Sheet:
     def __init__(self, project, title, scale_note):
         self.im = Image.new('RGB', (PW, PH), 'white'); self.d = ImageDraw.Draw(self.im)
@@ -146,7 +150,25 @@ class Plan:
                         d.line([(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n),
                                 (a[0] + (b[0] - a[0]) * (i + 0.55) / n, a[1] + (b[1] - a[1]) * (i + 0.55) / n)], fill=RED, width=3)
             else:
-                d.polygon(pts, fill=(60, 58, 55))
+                if r['種類'] in S.zosaku.LINE:
+                    for q in S.zosaku.quads(r):
+                        d.polygon([self.P(*v) for v in q], fill=(60, 58, 55))
+                    for o in r['開口']:
+                        c, along, nv = S.zosaku.at(r, o['始点'] + o['幅'] / 2)
+                        if o['種類'] == '窓':
+                            for k in (-r['厚み'] / 2, 0, r['厚み'] / 2):
+                                d.line([self.P(*(c - along * o['幅'] / 2 + nv * k)), self.P(*(c + along * o['幅'] / 2 + nv * k))], fill=INK, width=3)
+                        if o['種類'] == '扉':
+                            a = S.zosaku.at(r, o['始点'])[0]
+                            pts_ = [self.P(*(a + (along * math.cos(t) + nv * math.sin(t)) * o['幅'])) for t in np.linspace(0, math.pi / 2, 20)]
+                            d.line(pts_, fill=DIM, width=2); d.line([self.P(*a), pts_[-1]], fill=INK, width=5)
+                        if o['種類'] == '引戸':
+                            w = o['幅']; e = o['始点'] + w; k = nv * (r['厚み'] / 2 + 0.03)
+                            m = c + along * (w if S.zosaku.length(r) - e >= o['始点'] else -w) + k
+                            d.line([self.P(*(m - along * w / 2)), self.P(*(m + along * w / 2))], fill=INK, width=5)
+                        x_, y_ = self.P(*(c + nv * 0.25)); self.s.text(x_, y_, f"{o['種類']} W{mm(o['幅'])}{weak(o)}", 28, DIM)
+                else:
+                    d.polygon(pts, fill=(60, 58, 55))
             cx = sum(q[0] for q in pts) / len(pts); cy = sum(q[1] for q in pts) / len(pts)
             self.s.text(cx, cy - 34, S.zosaku.note(r) + weak(r), 28, RED)
 
@@ -184,6 +206,62 @@ def plan_sheet(S, project):
         seats[n] = seats.get(n, 0) + 1
     side_list(s, '席数', [(f'{n}：{v}席', INK) for n, v in seats.items()] + [(f'合計：{len(S.SEATS)}席', INK), ('', INK), (f'天井高 {mm(S.CH)}', INK)])
     return s
+
+
+def aisle_sheet(S, project, rows=None):
+    """入口から各部屋・各席までの道と、いちばん狭い所の幅。"""
+    import tsuro
+    rows = rows if rows is not None else tsuro.narrow(S)
+    s = Sheet(project, '席と通路の幅', '図面と表の寸法から計算（椅子は置いたまま。±50 の誤差）'); p = Plan(S, s)
+    for q in S.ZONES:
+        p.rect(q['x'], q['z'], q['x'] + q['幅'], q['z'] + q['奥行'], outline=(210, 205, 198), width=2)
+    for r in rows:
+        if len(r['道']) > 1:
+            s.d.line([p.P(*q) for q in r['道']], fill=(214, 226, 236), width=26, joint='curve')
+    p.furniture(); p.walls(); p.zosaku(); p.overall_dims()
+    lines, marks = [], []
+    for r in rows:
+        if not r['幅']:
+            lines.append((f"{r['名前']}：入口から通れません", RED)); continue
+        i = next((i for i, m in enumerate(marks, 1) if math.dist(m['点'], r['点']) < 0.25), 0)
+        if not i:
+            marks.append(r); i = len(marks)
+        lines.append((f"{r['名前']}：約{mm(r['幅'])}（{MARU[i]}）", RED if r['幅'] < 0.6 else INK))
+    for i, r in enumerate(marks, 1):
+        col = RED if r['幅'] < 0.6 else BLUE
+        a, b = p.P(*r['端'][0]), p.P(*r['端'][1]); s.d.line([a, b], fill=col, width=9)
+        for q in (a, b):
+            s.d.ellipse((q[0] - 11, q[1] - 11, q[0] + 11, q[1] + 11), fill=col)
+        m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); t = f"{MARU[i]} 約{mm(r['幅'])}"; w = F(40).getlength(t) / 2 + 10
+        s.d.rectangle((m[0] - w, m[1] - 78, m[0] + w, m[1] - 22), fill='white', outline=col, width=3); s.text(m[0], m[1] - 50, t, 40, col)
+    side_list(s, 'いちばん狭い所の幅', lines + [('', INK), ('赤は600未満（社内の目安）', RED), ('法令の幅かどうかは判断していない', RED)])
+    return s
+
+
+def zosaku_sheets(S, project):
+    """開口のある斜め壁・曲面壁を、まっすぐに伸ばして描く。"""
+    out = []
+    rows = [r for r in S.CASE['造作'] if r.get('開口')]
+    for n in range(0, len(rows), 2):
+        s = Sheet(project, '斜め壁・曲面壁の展開図', '壁の始点から伸ばした図（曲面壁は中心線の長さ）')
+        for j, r in enumerate(rows[n:n + 2]):
+            L = S.zosaku.length(r); k = min((PW - 700) / L, 640 / S.CH); ox, oy = 420, 300 + j * 980
+            P = lambda x, y: (ox + x * k, oy + (S.CH - y) * k)
+            s.text(ox, oy - 90, f"{r['名前']}（{S.zosaku.note(r)}）{weak(r)}", 44, INK, 'lm')
+            s.d.rectangle((*P(0, S.CH), *P(L, 0)), outline=INK, width=5)
+            s.dim((P(0, 0)[0] - 70, P(0, S.CH)[1]), (P(0, 0)[0] - 70, P(0, 0)[1]), f'CH {mm(S.CH)}')
+            s.dim((P(0, 0)[0], P(0, 0)[1] + 170), (P(L, 0)[0], P(0, 0)[1] + 170), f'全長 {mm(L)}')
+            at = 0.0
+            for o in sorted(r['開口'], key=lambda o: o['始点']):
+                a, b = o['始点'], o['始点'] + o['幅']
+                s.d.rectangle((*P(a, o['上端']), *P(b, o['下端'])), outline=RED, width=5)
+                c = P((a + b) / 2, (o['上端'] + o['下端']) / 2)
+                s.text(c[0], c[1] - 40, f"{o['種類']}{weak(o)}", 38, RED); s.text(c[0], c[1] + 6, f"H{mm(o['上端'] - o['下端'])}", 30, RED); s.text(c[0], c[1] + 46, f"下端{mm(o['下端'])}", 30, RED)
+                y = P(0, 0)[1] + 80
+                s.dim((P(at, 0)[0], y), (P(a, 0)[0], y), mm(a - at)); s.dim((P(a, 0)[0], y), (P(b, 0)[0], y), mm(o['幅'])); at = b
+            y = P(0, 0)[1] + 80; s.dim((P(at, 0)[0], y), (P(L, 0)[0], y), mm(L - at))
+        out.append(s)
+    return out
 
 
 def color_sheet(S, project):
@@ -355,14 +433,38 @@ def detail_sheet(S, project):
     return s
 
 
+def work_steps(S):
+    """この案件の形と設備から組んだ工事の順番。-> [(職種, すること, 始める前に決まっていること)]"""
+    C = S.CASE; kinds = {r['種類'] for r in C['造作']}
+    door = [o for o in C['開口'] + [o for r in C['造作'] for o in r.get('開口', [])] if o['種類'] in ('扉', '引戸', '入口')]
+    shape = '、'.join(k for k in ('斜め壁', '曲面壁', '下がり天井') if k in kinds)
+    raised = [q['名前'] for q in S.ZONES if q['床の高さ'] > 0]
+    wet = any(q['種類'] in ('厨房', 'トイレ') for q in S.ZONES) or C['カウンター']
+    rows = [('現場監督', '実測。図面の寸法、床の傾き' + ('、梁と柱型の位置' if kinds & {'梁', '柱型'} else '') + '、設備の位置を照合', '（仮）と書いた寸法の一覧'),
+            ('解体', '養生、解体、廃材の搬出', '残す物と捨てる物'),
+            ('大工', '墨出し。壁、開口、カウンター、床の高さ' + (f'、{shape}の線' if shape else ''), '実測した寸法'),
+            *([('設備', '給水、排水、ガス、換気の先行配管', '便器、手洗い、流しの位置')] if wet else []),
+            ('電気', '先行配線', '照明とコンセントの位置'),
+            ('大工', '下地。間仕切り壁、天井' + (f'、床を上げる所（{"、".join(raised)}）' if raised else '') + ('、掘りごたつの掘り込み' if any(t['種類'] == '掘りごたつ' for t in C['席']) else ''), '壁の中の補強が要る所（棚、手すり、額）'),
+            *([('大工', '曲面の下地と曲げられるボード張り', '膨らみの寸法、下地の間隔')] if '曲面壁' in kinds else []),
+            ('大工・建具', f'建具枠と窓まわり（出入口 {len(door)} か所）' + ('、カウンターの下地' if C['カウンター'] else ''), '建具の寸法と開く向き'),
+            ('大工', 'ボード張り', '電気と配管の確認が済んでいること'), ('内装', '下地処理、塗装・左官・クロス', '壁と天井の品番'), ('内装', '床仕上げ', '床の品番、張る向き'),
+            ('大工', ('カウンター天板、' if C['カウンター'] else '') + '棚、見切り、巾木', '天板の材料と寸法'), ('電気・設備', '照明器具、コンセント、衛生器具、厨房機器の取り付け', '器具の品番'),
+            ('現場監督', '清掃、手直し、引き渡し前の確認', '手直しの一覧')]
+    return rows
+
+
 def work_sheet(S, project):
-    s = Sheet(project, '工事順序メモ', '現場の条件で入れ替える')
-    steps = ['現地実測（寸法、床の不陸、梁と柱型、設備の位置）と図面の照合', '養生、解体、廃材搬出', '墨出し（壁、開口、カウンター、床の高さ）',
-             '給排水・ガス・電気・換気の先行配管と配線', '下地（間仕切り壁、天井、床の段差）' + ('、掘りごたつの掘り込み' if any(t['種類'] == '掘りごたつ' for t in S.CASE['席']) else ''),
-             '建具枠、窓まわり、カウンター下地', 'ボード張り、下地処理', '塗装・左官・クロス', '床仕上げ', 'カウンター天板、造作棚、見切り、巾木', '照明器具、コンセント、厨房機器、衛生器具', '清掃、手直し、引き渡し確認']
-    for i, t in enumerate(steps, 1):
-        s.text(180, 180 + i * 100, f'{i:>2}. {t}', 46, INK, 'lm')
-    s.text(180, 180 + (len(steps) + 2) * 100, '着工前に確認：内装制限、保健所、消防（この資料では判断していない）', 44, RED, 'lm')
+    s = Sheet(project, '工事順序', '現場の条件で入れ替える')
+    for x, t in ((260, '職種'), (640, 'すること'), (2300, '始める前に決まっていること')):
+        s.text(x, 170, t, 38, DIM, 'lm')
+    for i, (who, what, need) in enumerate(work_steps(S), 1):
+        y = 160 + i * 112
+        s.text(130, y, str(i), 44, INK, 'lm'); s.text(260, y, who, 42, BLUE, 'lm')
+        for j, chunk in enumerate([what[k:k + 38] for k in range(0, len(what), 38)]):
+            s.text(640, y + j * 46 - (22 if len(what) > 38 else 0), chunk, 42, INK, 'lm')
+        s.text(2300, y, need, 38, INK, 'lm'); s.d.line((110, y + 56, PW - 110, y + 56), fill=(220, 215, 208), width=2)
+    s.text(130, PH - 265, '着工前に確認：内装制限、保健所、消防（この資料では判断していない）', 42, RED, 'lm')
     return s
 
 
@@ -370,13 +472,13 @@ def run(S, project, out):
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     for f in out.glob('*.png'):
         f.unlink()
-    sheets = [('01_平面図', plan_sheet(S, project)), ('02_仕上げ色分け図', color_sheet(S, project))]
-    n = 3
+    sheets = [('01_平面図', plan_sheet(S, project)), ('02_席と通路の幅', aisle_sheet(S, project)), ('03_仕上げ色分け図', color_sheet(S, project))]
+    n = 4
     for q in S.ZONES:
         if q['種類'] in ('通路', '倉庫'):
             continue
         sheets.append((f"{n:02d}_展開図_{q['名前']}", elevation(S, project, q))); n += 1
-    for name, s in [('詳細図', detail_sheet(S, project))] + [(f'仕上げ表{i}', x) for i, x in enumerate(schedule_sheets(S, project), 1)] + [('照明コンセント図', light_sheet(S, project)), ('工事順序', work_sheet(S, project))]:
+    for name, s in [(f'斜め壁・曲面壁の展開図{i or ""}', x) for i, x in enumerate(zosaku_sheets(S, project))] + [('詳細図', detail_sheet(S, project))] + [(f'仕上げ表{i}', x) for i, x in enumerate(schedule_sheets(S, project), 1)] + [('照明コンセント図', light_sheet(S, project)), ('工事順序', work_sheet(S, project))]:
         sheets.append((f'{n:02d}_{name}', s)); n += 1
     for name, s in sheets:
         s.im.save(out / f'{name}.png', optimize=True)

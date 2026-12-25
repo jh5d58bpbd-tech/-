@@ -1,7 +1,8 @@
 """図面を読んだ下書きから表を作り、本人が寸法だけ確かめる画面を出す。
 
 読み取りは自動の文字認識ではなく、Claude が図面の写真を見て下書き.json に書く（手順は 依頼の流れ.md）。
-読めない寸法は数を入れず "要確認" と書く。要確認が残る間は、何も描かない。
+読めない寸法は数を入れず "要確認" と書く。同じ寸法を何か所にも使う時は "要確認：トイレの奥行" のように
+同じ名前を付けると、画面での入力は1回で済む。要確認が残る間は、何も描かない。
 """
 import base64
 import html
@@ -82,13 +83,22 @@ def form(case_dir):
 
     seats = sum(int(float(row[head.index('席数')] or 0)) for sheet, head, n, row in rows_of(case_dir) if sheet in ('席', 'カウンター') and '要確認' not in str(row[head.index('席数')]))
 
+    share = {}                                                         # 同じ名前の要確認は、1つの入力欄にまとめる
+    for it in list(unread):
+        name = str(it[4]).partition('：')[2].strip()
+        if name in share:
+            share[name][1].append([it[0], it[1], it[2]]); unread.remove(it)
+        elif name:
+            share[name] = (it, []); unread[unread.index(it)] = (*it[:3], name, *it[4:])
+    more = {(it[0], it[1], it[2]): rest_ for it, rest_ in share.values()}
+
     def block(items):
         out = []
         for sheet, n, k, name, v, basis in items:
             bad = '要確認' in str(v)
             note = '<b>読めませんでした。実測か図面で確認して入力</b>' if bad else ('<i>仮の値</i>' if basis in ('仮定', '', None) else '')
             out.append(f'<label class="{"bad" if bad else ""}"><span>{html.escape(name)} {note}</span>'
-                       f'<input inputmode="decimal" data-s="{sheet}" data-r="{n}" data-k="{k}" data-o="{"" if bad or v is None else v}" value="{"" if bad or v is None else v}" placeholder="{"要確認" if bad else ""}"></label>')
+                       f'<input inputmode="decimal" data-s="{sheet}" data-r="{n}" data-k="{k}" data-m="{html.escape(json.dumps(more.get((sheet, n, k), []), ensure_ascii=False))}" data-o="{"" if bad or v is None else v}" value="{"" if bad or v is None else v}" placeholder="{"要確認" if bad else ""}"></label>')
         return ''.join(out)
     pics = ''
     for f in sorted((case_dir / '01_図面').glob('*')):
@@ -106,13 +116,16 @@ button{{width:100%;padding:14px;font-size:17px;border:0;border-radius:24px;backg
 <label><span>①②を図面と照らして確認した</span><input type="checkbox" id="c" style="width:26px;height:26px"></label>
 <button id="go">回答をコピー</button><div id="m"></div><textarea id="o" readonly></textarea>
 <script>
+/* 触っている間だけ数える（60秒さわらない時間と、画面を閉じている時間は入れない） */
+let sec=0,last=0,hit=Date.now();for(const e of ['pointerdown','keydown','scroll','input'])addEventListener(e,()=>hit=Date.now(),{{passive:true,capture:true}});
+setInterval(()=>{{const n=performance.now();if(last&&!document.hidden&&Date.now()-hit<60000)sec+=Math.min((n-last)/1000,2);last=n}},1000);
 go.onclick=()=>{{const all=[...document.querySelectorAll('input[data-s]')];
 const empty=all.filter(e=>e.placeholder==='要確認'&&!e.value.trim());
 const bad=all.filter(e=>e.value.trim()&&!/^-?[0-9]+(\\.[0-9]+)?$/.test(e.value.trim().replace(/,/g,'')));
 if(empty.length){{m.textContent='読めなかった寸法が '+empty.length+' か所、未入力です';empty[0].scrollIntoView({{block:'center'}});return}}
 if(bad.length){{m.textContent='数字以外が入っています';bad[0].closest('details')&&(bad[0].closest('details').open=true);bad[0].scrollIntoView({{block:'center'}});return}}
 if(!c.checked){{m.textContent='確認のチェックを入れてください';return}}
-o.value=JSON.stringify({{確認:true,直し:all.filter(e=>e.value.trim().replace(/,/g,'')!==e.dataset.o).map(e=>[e.dataset.s,+e.dataset.r,e.dataset.k,+e.value.trim().replace(/,/g,'')])}});
+o.value=JSON.stringify({{確認:true,秒:Math.round(sec),直し:all.filter(e=>e.value.trim().replace(/,/g,'')!==e.dataset.o).flatMap(e=>[[e.dataset.s,+e.dataset.r,e.dataset.k],...JSON.parse(e.dataset.m)].map(t=>[...t,+e.value.trim().replace(/,/g,'')]))}});
 o.select();(navigator.clipboard?navigator.clipboard.writeText(o.value):Promise.reject()).then(()=>m.textContent='コピーしました。Claude に貼り付けてください').catch(()=>{{document.execCommand('copy');m.textContent='下の文字を全部コピーして貼り付けてください'}})}};
 </script>"""
     (case_dir / '寸法確認.html').write_text(page, encoding='utf-8')
@@ -138,5 +151,8 @@ def kotae(case_dir, answer):
     if left:
         form(case_dir)
         sys.exit('まだ要確認が残っています：' + '、'.join(left))
+    if a.get('秒'):
+        import jikan
+        jikan.add(case_dir, '寸法確認', a['秒'], '確認画面が自動で計測')
     st = flow.state(case_dir); st['寸法確認待ち'] = False; flow.save(case_dir, st)
     print(f"寸法の確認を記録しました（直し {len(a['直し'])} か所）。次：python3 anken.py check cases/{case_dir.name} → draft")

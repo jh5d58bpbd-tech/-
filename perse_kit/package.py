@@ -11,9 +11,9 @@ from pathlib import Path
 KIT = Path(__file__).resolve().parent
 sys.path.insert(0, str(KIT / 'lib'))
 OUT = KIT / 'out' / '納品一式.zip'
-CODE = ['anken.py', 'auto', 'daynight.py', 'finish.py', 'intake.py', 'package.py', 'photo.py', 'presets.py', 'proposal.py', 'teian.py',
+CODE = ['anken.py', 'auto', 'daynight.py', 'finish.py', 'intake.py', 'tests', 'package.py', 'photo.py', 'presets.py', 'proposal.py', 'teian.py',
         'lib/finishes.py', 'lib/kinshi.py', 'lib/paths.py', 'lib/register_catalog.py', 'lib/texture.py', 'lib/web.js',
-        'mihon.py', 'finishes/generic.json', 'finishes/library.json', 'finishes/presets.json', 'vendor', '設計メモ_家具を動かす.md', 'out/見本帳', 'README.md', 'HANDOFF.md', '作業時間と料金.md', '依頼の流れ.md', '通しテスト結果.md', 'out/スクリーンショット']
+        'mihon.py', 'finishes/generic.json', 'finishes/library.json', 'finishes/presets.json', 'vendor', '設計メモ_家具を動かす.md', 'out/見本帳', 'README.md', 'HANDOFF.md', '作業時間と料金.md', '依頼の流れ.md', '通しテスト結果.md', '人の作業時間の記録.md', 'out/スクリーンショット']
 SECRET = re.compile(rb'((?<![A-Za-z0-9+/])sk-[A-Za-z0-9]{20,}|(?<![A-Za-z0-9+/])AIza[0-9A-Za-z_-]{30,}|(?<![A-Za-z0-9+/])ghp_[A-Za-z0-9]{30,}|BEGIN [A-Z ]*PRIVATE KEY|@(privaterelay|gmail|icloud)\.)')
 REAL = re.compile(r'案件D|洗面')
 

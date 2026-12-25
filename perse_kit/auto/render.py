@@ -85,6 +85,8 @@ def worker(mode, out, W, H, spp, only):
     sys.path[:0] = [str(perse_home() / 'blender'), str(perse_home() / 'render')]
     import kyuke_cycles as K
     import bpy
+    import zosaku
+    zosaku.install(K)
     swap_textures(bpy, scene, K, out)
     meta = {}
     env_in = scene.ENV
