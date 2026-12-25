@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>VASUTO 月の帰り道</title>
+<meta name="claude:search" content="VASUTO 月の帰り道 (chapter 1) is a small 3D story RPG in Japanese that runs in the browser. You walk a painterly neon city block with a white-haired girl and her purple poodle, collect memories, run three errands and calm sorrowful spirits by listening, untying, remembering and forgiving. Night, dusk, day and after-rain looks, giant moon, wet stone reflections.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1546">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="宵待三番街の景色"></canvas>
+<div id="veil"></div>
+
+<div id="hud" hidden>
+  <div id="goal"><i id="arrow" aria-hidden="true"></i><span><b id="goalT"></b><small id="goalD"></small></span></div>
+  <div id="tools"><button id="bTime" aria-label="時間を変える"></button><button id="bBook">手帳</button></div>
+  <button id="bPhoto" aria-label="探している写真" hidden></button>
+  <button id="bDog">モクに<br>聞く</button>
+  <button id="bAct" hidden></button>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <p id="tip" role="status"></p>
+</div>
+
+<div id="line"></div>
+<div id="talk" role="dialog" aria-live="polite" hidden><b id="who"></b><p id="say"></p><i>▾</i></div>
+
+<div id="fight" hidden>
+  <div id="foe"><small id="foeK"></small><b id="foeN"></b><div id="knots"></div></div>
+  <p id="voice"></p>
+  <p id="sniff"></p>
+  <div id="lamps" aria-label="こころの灯り"></div>
+  <div id="hand"></div>
+  <div id="ring" hidden><i id="rT"></i><i id="rM"></i><span id="rS"></span></div>
+</div>
+
+<div id="book" hidden role="dialog" aria-label="手帳">
+  <header><nav id="tabs"></nav><button id="bShut">とじる</button></header>
+  <div id="page"></div>
+</div>
+
+<div id="card" hidden role="dialog"><figure><div id="cImg"></div><figcaption><small id="cK"></small><b id="cN"></b><p id="cT"></p></figcaption></figure><button id="cOk">しまう</button></div>
+
+<main id="title">
+  <svg viewBox="0 0 620 130" role="img" aria-label="VASUTO"><g id="tube"><path d="M18 20 56 110 94 20"/><path d="M122 110 160 20 198 110M137 80H183"/><path d="M298 34C286 18 236 14 232 42 230 68 300 60 300 88 298 118 240 114 228 94"/><path d="M332 20V76C332 122 406 122 406 76V20"/><path d="M432 20H510M471 20V110"/><ellipse cx="566" cy="65" rx="38" ry="46"/></g></svg>
+  <p>― 月の帰り道 ―</p>
+  <div id="menu"><span id="load">街の灯りをつけています</span></div>
+</main>
+
+<script src="vendor/three.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/paint.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/world.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/story.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
