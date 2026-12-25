@@ -11,19 +11,15 @@ const vis=(p,sel)=>p.locator(sel).isVisible();
 let [c,p]=await page();
 chk('A1 空のとき案内が出る',await vis(p,'#onb'));
 chk('A2 空のとき記録欄は隠れる',!(await vis(p,'#recMain'))&&!(await vis(p,'#recBtn')));
-chk('A3 現場ボタンは元請のあとで無効',await p.locator('#onb3 button').isDisabled());
+chk('A3 次にすることは2つだけ（屋号・名前／元請・単価・現場）',(await p.locator('#onb1').count())===1&&(await p.locator('#onb2').count())===1&&(await p.locator('#onb3').count())===0);
 await p.click('#wzLater');await p.screenshot({path:SP+'/v8-onb.png'});
-await p.click('#onb1 [data-onb]');
-chk('A4 屋号へ直接移動',await vis(p,'#v-set')&&await p.evaluate(()=>document.activeElement.id)==='meName');
-await p.fill('#meName','テスト工業');await p.click('#meSave');
-chk('A5 保存で記録へ戻り1が済み',await vis(p,'#v-rec')&&await p.locator('#onb1').evaluate(e=>e.classList.contains('done')));
-await p.click('#onb2 [data-onb]');
-chk('A6 元請へ直接移動・詳細は閉じている',await p.evaluate(()=>document.activeElement.id)==='cName'&&!(await p.locator('#cMore').evaluate(e=>e.open)));
+await p.click('#setBtn');await p.fill('#meName','テスト工業');await p.click('#meSave');await p.click('nav [data-v="rec"]');
+chk('A5 屋号を入れると1が済み',await vis(p,'#v-rec')&&await p.locator('#onb1').evaluate(e=>e.classList.contains('done')));
+await p.click('#setBtn');chk('A6 設定から元請を足せる・詳細は閉じている',!(await p.locator('#cMore').evaluate(e=>e.open)));
 await p.fill('#cName','株式会社テスト');await p.fill('#cUnit','20000');await p.click('#cAdd');
 let st=await S(p);chk('A7 元請は既定 末日締め・翌月末',st.clients[0].close===31&&st.clients[0].pay==='m1end',st.clients[0]);
-await p.click('#onb3 [data-onb]');
-chk('A8 現場へ直接移動',await p.evaluate(()=>document.activeElement.id)==='sName');
-await p.fill('#sName','A邸');await p.click('#sAdd');
+await p.click('nav [data-v="rec"]');await p.click('#onbWiz');await p.waitForTimeout(100);chk('A8 元請があれば、聞くのは現場の名前だけ',await vis(p,'#wzSite')&&!(await vis(p,'#wzCName'))&&!(await vis(p,'#wzCUnit')));
+await p.fill('#wzSite','A邸');await p.click('#wzNext');await p.waitForTimeout(150);if(await vis(p,'#qkSheet'))await p.click('#qkNo');
 chk('A9 3つそろうと案内が消え記録欄が出る',!(await vis(p,'#onb'))&&await vis(p,'#recMain')&&await p.locator('#recForm').scrollIntoViewIfNeeded().then(()=>p.waitForTimeout(80)).then(()=>vis(p,'#recBtn')));
 // B 記録と取り消し
 await p.click('#nkChips [data-n="0.5"]');
@@ -56,7 +52,7 @@ await p.click('#undoBtn');chk('F4 コピーの取り消し',(await S(p)).days.le
 await c.close();
 // D 集計・未請求→請求書
 [c,p]=await page();
-await p.click('#onbDemo');await p.waitForTimeout(200);
+await p.click('#onbDemo');await p.waitForTimeout(200);if(await p.locator('#trX').isVisible())await p.click('#trX');
 chk('D0 お試しデータで案内が消える',!(await vis(p,'#onb')));
 await p.screenshot({path:SP+'/v8-rec.png'});
 await p.screenshot({path:SP+'/v8-rec-full.png',fullPage:true});

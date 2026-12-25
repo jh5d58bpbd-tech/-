@@ -33,7 +33,7 @@ let c,p,st,pv;
 // ===== D お試しデータ → 自分のデータで始める（混ざらない） =====
 [c,p]=await open(null);
 chk('D1 はじめは、お試しの帯は出ない',!(await vis(p,'#demoBar')));
-await p.click('#onbDemo');await p.waitForTimeout(500);
+await p.click('#onbDemo');await p.waitForTimeout(500);if(await p.locator('#trX').isVisible())await p.click('#trX');
 chk('D2 お試しデータを出すと、上に「お試しデータを表示中」',await vis(p,'#demoBar')&&(await txt(p,'#demoBar')).includes('お試しデータを表示中')&&(await txt(p,'#demoTxt')).includes('架空'));
 chk('D3 「自分のデータで始める」ボタン（48px以上）',(await txt(p,'#demoEnd'))==='自分のデータで始める'&&await h48(p,'#demoEnd'));
 for(const v of ['sum','inv','exp']){await p.click('nav [data-v="'+v+'"]');await p.waitForTimeout(200);}

@@ -6,7 +6,7 @@ const sh=async(n,full)=>{await p.waitForTimeout(300);await p.screenshot({path:OU
 const top=async sel=>{await p.evaluate(s=>{const e=document.querySelector(s);const y=e.getBoundingClientRect().top+scrollY-84;scrollTo(0,y);},sel);await p.waitForTimeout(150);};
 await p.goto(U);await p.waitForTimeout(300);
 await sh('14_setup_wizard');
-await p.click('#onbDemo');await p.waitForTimeout(500);if(await p.locator('#mYes').isVisible())await p.click('#mYes');await p.waitForTimeout(300);
+await p.click('#onbDemo');await p.waitForTimeout(500);if(await p.locator('#trX').isVisible())await p.click('#trX');if(await p.locator('#mYes').isVisible())await p.click('#mYes');await p.waitForTimeout(300);
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dezura-proto-v1'));s.a2hsOff=new Date().toISOString().slice(0,10);localStorage.setItem('dezura-proto-v1',JSON.stringify(s));});
 await p.waitForTimeout(400);await p.reload();await p.waitForTimeout(400);
 await sh('01_home');

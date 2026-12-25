@@ -28,7 +28,7 @@ let c,p,st,s0;
 // ===== D 二重記録：記録する前に聞く・二度押し・今日の記録 =====
 s0=base();s0.days=[day('t1',TODAY)];
 [c,p]=await open(s0);
-chk('D1 いちばん上に「今日の記録：済み」（記録あり）',(await txt(p,'#tdV'))==='済み ✓'&&(await p.locator('#recMain > *').first().getAttribute('id'))==='todayBox');
+chk('D1 いちばん上に「今日の記録：済み」（記録あり）',(await txt(p,'#tdV'))==='済み ✓'&&await p.evaluate(()=>[...document.querySelectorAll('#recMain > *')].find(e=>e.offsetParent).id)==='todayBox');
 chk('D2 自分の行は実際の記録どおり（1人工 A邸）',(await txt(p,'#tdMe')).includes('1人工 A邸 足場'),await txt(p,'#tdMe'));
 await p.click('#siteChips [data-s="s1"]');await p.click('#nkChips [data-n="0.5"]');await p.waitForTimeout(80);
 chk('D3 記録ボタンに押す前の金額（0.5人工＝10,000円・税抜）',(await txt(p,'#recBtn')).includes('10,000円（税抜）'),await txt(p,'#recBtn'));
@@ -68,7 +68,7 @@ s0=base();s0.days=[day('a1',PK+'-01'),day('a2',PK+'-02','s2'),day('a3',PK+'-03')
 [c,p]=await open(s0);await p.click('nav [data-v="inv"]');await p.waitForTimeout(150);
 let iv=await txt(p,'#invView');
 chk('C1 税率ごとの内訳：8%対象0円・10%対象60,000円・消費税6,000円',/8%対象\s*0円/.test(iv)&&/10%対象\s*60,000円/.test(iv)&&iv.includes('6,000円'),iv.slice(0,50));
-chk('C2 工事場所：2つの現場を1行ずつ（住所がない現場は「住所未入力」）',(await p.locator('#invView .inv-info td').nth(2).innerHTML()).includes('<br>')&&iv.includes('A邸 足場：（住所未入力）')&&iv.includes('B邸 解体：（住所未入力）'));
+chk('C2 工事場所：住所が入っていない現場は書かない（v29：元請に届く書類に「未入力」を出さない）',!iv.includes('未入力')&&!(await p.locator('#invView .inv-info').first().textContent()).includes('工事場所'));
 const rows=await p.$$eval('#invView .inv-items tbody tr',t=>t.map(r=>r.children[0].textContent).filter(Boolean));
 chk('C3 現場が2つなら明細を現場ごとにまとめる',JSON.stringify(rows)===JSON.stringify(['A邸 足場','A邸 足場','B邸 解体']),rows);
 await p.click('#pdfBtn');await p.waitForTimeout(150);
@@ -108,7 +108,9 @@ chk('C18 足りないのが登録番号だけ',(await txt(p,'#chkQ label')).incl
 await p.click('#chkNoReg');await p.waitForTimeout(100);
 chk('C19 「登録はしていない」→これからは聞かない',(await S(p)).noReg===1&&(await txt(p,'#chkList')).includes('インボイスの登録なし')&&(await txt(p,'#chkGo'))==='PDFを作る');
 await p.click('#chkNo');await p.waitForTimeout(100);
-const [dl3]=await Promise.all([p.waitForEvent('download',{timeout:5000}),p.click('#pdfBtn')]);chk('C20 次からは確認なしでPDF',!!dl3);
+await p.click('#pdfBtn');await p.waitForTimeout(150);chk('C20 足りないものがなくても、現場ごとの人工の合計は1回見せる（v29）',await vis(p,'#chkNk')&&!(await vis(p,'#chkFix')));
+const [dl3]=await Promise.all([p.waitForEvent('download',{timeout:8000}),p.click('#chkGo')]);chk('C20b 確かめたらPDF',!!dl3);
+const [dl4]=await Promise.all([p.waitForEvent('download',{timeout:8000}),p.click('#pdfBtn')]);chk('C20c 同じ中身なら、次からは確認なしでPDF',!!dl4);
 await c.close();
 
 // ===== F 請求済みの固定・単価変更・源泉徴収 =====

@@ -66,7 +66,7 @@ chk('M7 期日を過ぎると「⚠ 遅延」（色だけでなく印と文字�
 await p.click('nav [data-v="rec"]');
 chk('M8 ホームに「入金予定日を過ぎた請求書」1件・金額',(await txt(p,'#hmUnpaidA'))==='66,000円'&&(await txt(p,'#hmUnpaidS')).includes('⚠ 予定日を2日すぎ')&&await p.evaluate(()=>document.querySelector('#hmUnpaid').classList.contains('late')));
 await p.click('#hmUnpaid');
-await p.waitForTimeout(150);chk('M9 タップで請求書の一覧へ（開いた状態）',await p.evaluate(()=>document.querySelector('#v-inv').classList.contains('on')&&document.getElementById('fList').open));
+await p.waitForTimeout(150);chk('M9 入金待ちが1つなら、その請求書の「入金の管理」へ（v29）',await p.evaluate(()=>{const e=document.querySelector('#invActions .paybox');return document.querySelector('#v-inv').classList.contains('on')&&!!e&&e.getBoundingClientRect().top<400;}));
 await toList(p);chk('M10 集計の一覧も遅延・変えた支払日',(await txt(p,'#sumList')).includes('遅延')&&(await txt(p,'#sumList')).includes('支払日 '+(+add(TD,-2).slice(5,7))+'/'+(+add(TD,-2).slice(8))));
 // 入金日を入れて入金済み（集計の一覧から）
 await toList(p);await p.click('#sumList [data-paid]');
@@ -214,12 +214,12 @@ chk('R4 編集で登録番号が出る（詳しく設定が開く）',(await p.i
 await c.close();
 
 // ===== 見た目 =====
-c=await ctx();p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);
+c=await ctx();p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');
 chk('V1 お試しデータに見積書が1つ',(await S(p)).estimates.length===1);
 {const sd=await S(p),mi=T.getMonth();
  if(mi>=2){await p.click('nav [data-v="sum"]').then(()=>p.evaluate(()=>document.querySelectorAll('details.fold').forEach(d=>d.open=true)));const ar=await p.$$eval('#annTbl tbody tr',trs=>trs.map(tr=>+tr.children[1].textContent.replace(/[^0-9]/g,'')));
   chk('V1b お試しデータ：今年の1月から売上がある（赤字の月だらけにならない）',ar.slice(0,mi+1).every(v=>v>0),ar);
-  chk('V1c お試しデータ：入金予定日を過ぎた請求書が1件・ほかの前の月は入金済み',sd.invoices.filter(i=>!i.paid).length===1&&sd.invoices.filter(i=>i.paid).length>=2&&sd.invoices.every(i=>!i.paid||i.paid<=TD));
+  chk('V1c お試しデータ：入金予定日を過ぎた請求書が1件・ほかの前の月は入金済み',sd.invoices.filter(i=>!i.paid&&i.due<TD).length===1&&sd.invoices.filter(i=>i.paid).length>=2&&sd.invoices.every(i=>!i.paid||i.paid<=TD));
   await p.click('nav [data-v="rec"]');chk('V1e お試しデータ：記録の現場は今月の現場（前の月の現場ではない）',/^(A邸|Bビル|C邸)/.test(await txt(p,'#siteChips .chip.sel')),await txt(p,'#siteChips .chip.sel'));
   chk('V1d ホームに期日超過が出る',await p.evaluate(()=>document.querySelector('#hmUnpaid').classList.contains('late')));}}
 for(const v of ['rec','sum','inv','exp','set']){await p.click((v==='set'?'#setBtn':'nav [data-v="'+v+'"]'));await p.waitForTimeout(120);

@@ -25,7 +25,7 @@ const stubs=()=>{window.__sh=null;window.__cb=[];window.__cbFail=false;
   navigator.share=async d=>{if(d.files){const f=d.files[0];const buf=new Uint8Array(await f.arrayBuffer());window.__sh={name:f.name,type:f.type,head:String.fromCharCode(...buf.slice(0,5)),n:buf.length};}else window.__sh={text:d.text};};
   navigator.canShare=()=>true;
   Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>{if(window.__cbFail)throw new Error('denied');window.__cb.push(t);}},configurable:true});};
-async function demo(c){const p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);return p;}
+async function demo(c){const p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');return p;}
 
 // ===== N 入金の確認の連絡 =====
 let c=await ctx();await c.addInitScript(stubs);let p=await demo(c);
@@ -137,7 +137,7 @@ await nav(p,'sum');await p.click('#wpUn');await p.waitForTimeout(100);
 chk('B13 一覧にもすぐ出る',(await p.locator('#wpList .tfrow').filter({hasText:'佐藤 健'}).first().textContent()).includes('1234567'));
 // 払ったらチェック
 const before=await p.locator('#wpList .tfrow').count();
-const chk1=p.locator('#wpList .tfrow').filter({hasText:'田中 一郎'}).first().locator('[data-wp]');
+const chk1=p.locator('#wpList .tfrow').filter({hasText:'田中 一郎'}).first().locator('.chk[data-wp]');
 const wk=await chk1.getAttribute('data-k');
 await chk1.click();await p.waitForTimeout(100);if(await p.locator('#wpaySheet').isVisible())await p.click('#wpayGo');await p.waitForTimeout(100);st=await S(p);
 chk('B14 「支払い済み」で記録され、一覧から消える',st.wpays.some(x=>x.workerId===w1.id&&x.key===wk&&x.paid===TODAY)&&(await p.locator('#wpList .tfrow').count())===before-1);
@@ -176,7 +176,7 @@ await p.locator('#wpList .tfrow').filter({hasText:'田中 一郎'}).first().loca
 chk('M11 登録番号あり：相手の登録番号と、仕入明細書の確認の文',pv.includes('相手の登録番号')&&pv.includes('T1234567890123')&&pv.includes('仕入明細書')&&pv.includes('7日以内')&&(await txt(p,'#pmNote')).includes('仕入明細書'));
 await p.keyboard.press('Escape');chk('M12 Escで閉じる',!(await vis(p,'#pmSheet')));
 // 払ったあと：お支払日
-await p.locator('#wpList .tfrow').filter({hasText:'田中 一郎'}).first().locator('[data-wp]').click();await p.waitForTimeout(80);if(await p.locator('#wpaySheet').isVisible())await p.click('#wpayGo');await p.waitForTimeout(150);
+await p.locator('#wpList .tfrow').filter({hasText:'田中 一郎'}).first().locator('.chk[data-wp]').click();await p.waitForTimeout(80);if(await p.locator('#wpaySheet').isVisible())await p.click('#wpayGo');await p.waitForTimeout(150);
 await p.click('#wpAll');await p.waitForTimeout(100);
 const k2=await p.evaluate(k=>{const sel=document.getElementById('wpPeriod');sel.value=k;sel.dispatchEvent(new Event('change'));return sel.value;},pk);await p.waitForTimeout(100);
 await p.locator('#wpList .row').filter({hasText:'田中 一郎'}).first().locator('[data-pm]').click();await p.waitForTimeout(150);pv=await txt(p,'#pmView');
@@ -282,7 +282,7 @@ for(const fsz of ['l','n']){
 }
 
 // ===== C 前の版（v18）のデータ =====
-c=await ctx();p=await open(c,'file://'+SP+'/v18.html');await p.click('#onbDemo');await p.waitForTimeout(300);
+c=await ctx();p=await open(c,'file://'+SP+'/v18.html');await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dezura-proto-v1'));s.workers.forEach(w=>delete w.bank);s.invoices.forEach(i=>delete i.dun);localStorage.setItem('dezura-proto-v1',JSON.stringify(s));});
 const v18=await S(p);
 await p.goto(U);await p.waitForTimeout(400);st=await S(p);

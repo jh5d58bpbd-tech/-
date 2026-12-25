@@ -16,7 +16,7 @@ const lastShared=p=>p.evaluate(async()=>{const d=window.__shared[window.__shared
   let s='';for(let i=0;i<buf.length;i+=8192)s+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));return {name:f.name,type:f.type,size:f.size,b64:btoa(s)};});
 const save=(x,fn)=>{const f=path.join(SP,fn);fs.writeFileSync(f,Buffer.from(x.b64,'base64'));return f;};
 let [c,p]=await open();
-await p.click('#onbDemo');await p.waitForTimeout(600);
+await p.click('#onbDemo');await p.waitForTimeout(600);if(await p.locator('#trX').isVisible())await p.click('#trX');
 
 // ---- pdf：請求書のPDFを LINE で送る（共有の画面に渡すファイル）
 await p.click('nav [data-v="inv"]');await p.waitForTimeout(300);

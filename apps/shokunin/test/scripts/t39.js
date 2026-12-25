@@ -40,10 +40,10 @@ async()=>{const [c,p]=await open();
   await m3(p,'お試しデータを消して始める');await p.waitForTimeout(300);let s=await S(p);chk('A8 お試しの記録は残らず、名前だけの画面になる',!s.demo&&!s.days.length&&!s.clients.length&&await vis(p,'#wz1')&&!(await vis(p,'#wz2')));
   await p.fill('#wzName','見本工業');await p.click('#wzNext');await p.waitForTimeout(200);s=await S(p);
   chk('A9 名前を入れて1回押すだけで始まる（2操作）',s.me.name==='見本工業'&&!(await vis(p,'#wizSheet'))&&!(await vis(p,'#demoBar')));
-  chk('A10 次にすること（あと2つ：元請と現場）と、任意のものを分けて出す',(await T(p,'#onbT'))==='あと2つで、記録を始められます'&&(await T(p,'.onb-op')).includes('任意')&&(await T(p,'.onb-op')).includes('あとから'),await T(p,'#onbT'));
-  await p.click('#onbWiz');await p.fill('#wzCName','見本建設');await p.fill('#wzCUnit','20000');await p.click('#wzNext');await p.fill('#wzSite','A邸');await p.click('#wzNext');await p.waitForTimeout(200);s=await S(p);
-  chk('A11 必須（元請・現場）がそろったら保存。外注さん（任意）は最後',s.clients.length===1&&s.sites.length===1&&await vis(p,'#wzW')&&(await T(p,'#wizTitle')).includes('任意'));
-  await p.click('#wzLater');await p.waitForTimeout(150);chk('A12 「いない・あとで入れる」で記録の画面へ',await vis(p,'#todayBox')&&!(await vis(p,'#onb')));
+  chk('A10 次にすること（v29：あと1画面）と、任意のものを分けて出す',(await T(p,'#onbT'))==='あと1画面で、今日の出面を記録できます'&&(await T(p,'.onb-op')).includes('任意')&&(await T(p,'.onb-op')).includes('あとから'),await T(p,'#onbT'));
+  await p.click('#onbWiz');await p.fill('#wzCName','見本建設');await p.fill('#wzCUnit','20000');await p.fill('#wzSite','A邸');await p.click('#wzNext');await p.waitForTimeout(200);s=await S(p);
+  chk('A11 必須（元請・単価・現場）がそろったら保存し、そのまま今日の出面の確認へ（v29）',s.clients.length===1&&s.sites.length===1&&await vis(p,'#qkSheet'));
+  await p.click('#qkNo');await p.waitForTimeout(150);chk('A12 「やめる」で記録の画面へ',await vis(p,'#todayBox')&&!(await vis(p,'#onb')));
   await p.click('#setBtn');await p.waitForTimeout(150);await p.fill('#meName','見本工業2');await p.click('#meSave');await p.waitForTimeout(150);chk('A13 名前は、あとから設定で変えられる',(await S(p)).me.name==='見本工業2');
   chk('A14 横にはみ出さない',await over(p)<=1);await c.close();},
 // ===== B 今日の記録・1タップ =====

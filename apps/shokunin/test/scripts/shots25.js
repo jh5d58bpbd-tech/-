@@ -11,7 +11,7 @@ const sh=async(p,n)=>{await p.waitForTimeout(300);await p.screenshot({path:OUT+'
 const top=async(p,sel)=>{await p.evaluate(s=>{const e=document.querySelector(s);scrollTo(0,e.getBoundingClientRect().top+scrollY-84);},sel);await p.waitForTimeout(150);};
 // お試しデータの帯
 let [c,p]=await ctx(null);
-await p.click('#onbDemo');await p.waitForTimeout(500);
+await p.click('#onbDemo');await p.waitForTimeout(500);if(await p.locator('#trX').isVisible())await p.click('#trX');
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dezura-proto-v1'));s.a2hsOff=new Date().toISOString().slice(0,10);localStorage.setItem('dezura-proto-v1',JSON.stringify(s));});await p.waitForTimeout(500);await p.reload();await p.waitForTimeout(400);
 await sh(p,'24_demo_bar');
 await p.click('#demoEnd');await p.waitForTimeout(250);await sh(p,'25_demo_start_own');await p.locator('#m3Btns button',{hasText:'もう少し'}).click();

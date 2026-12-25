@@ -57,7 +57,7 @@ async()=>{const [c,p]=await open({at:'2026-12-24T09:00:00'});await p.click('#onb
   const fl=Math.floor,dA=d=>fl(d.ninku*d.unit)+fl((d.ot||0)*(d.otUnit||0)),wA=r=>{const w=wk[r.workerId]||{};return fl((r.daily>0?r.daily:w.daily||0)*r.amount)+fl((r.ot||0)*(r.otRate>0?r.otRate:w.otRate||0));};
   const mon=(a,f)=>{const m=Array(12).fill(0);a.forEach(x=>{if(x.date.slice(0,4)===y)m[+x.date.slice(5,7)-1]+=f(x);});return m;},sum=a=>a.reduce((t,v)=>t+v,0);
   const mS=mon(s.days,dA),mW=mon(s.wdays,wA),mE=mon(s.expenses,e=>e.amount),H={s:sum(mS),w:sum(mW),e:sum(mE)};H.n=H.s-H.w-H.e;
-  chk('K1 手計算：売上 5,081,000・外注費 1,247,000・経費 448,300・手残り 3,385,700',H.s===5081000&&H.w===1247000&&H.e===448300&&H.n===3385700,H);
+  chk('K1 手計算：売上 5,059,000・外注費 1,233,000・経費 448,300・手残り 3,377,700（v29：お試しは今日の分を入れない）',H.s===5059000&&H.w===1233000&&H.e===448300&&H.n===3377700,H);
   await p.click('nav [data-v="sum"]');await p.waitForTimeout(250);chk('K2 集計のいちばん上「今年の手残り」が同じ',(await T(p,'#dYear')).trim()===yen(H.n),await T(p,'#dYear'));
   await p.evaluate(()=>document.querySelectorAll('details.fold').forEach(d=>d.open=true));await p.waitForTimeout(250);
   const rows=await p.evaluate(()=>[...document.querySelectorAll('#annTbl tr')].map(r=>[...r.children].map(x=>x.textContent.trim())));const num=t=>+String(t).replace(/[^\d-]/g,'');
@@ -71,7 +71,7 @@ async()=>{const [c,p]=await open({at:'2026-12-24T09:00:00'});await p.click('#onb
   const c2=csv('02_'),wi=c2.findIndex(r=>r[0]==='外注さんの出面'),dr=a=>a.filter(r=>/^\d{4}-/.test(r[0])),cm=dr(c2.slice(0,wi)),cw=dr(c2.slice(wi));
   chk('K7 CSV「出面」：自分 '+cm.length+'件・外注さん '+cw.length+'件を1件ずつ足すと、売上・外注費と同じ',sum(cm.map(r=>+r[7]))===H.s&&sum(cw.map(r=>+r[5]))===H.w&&cm.length===s.days.filter(d=>d.date.slice(0,4)===y).length&&cw.length===s.wdays.filter(d=>d.date.slice(0,4)===y).length,[sum(cm.map(r=>+r[7])),sum(cw.map(r=>+r[5]))]);
   const c4=csv('04_').find(r=>/合計/.test(r[0]));chk('K8 CSV「経費」の合計が同じ',c4&&+c4[c4.length-1]===H.e,c4);
-  chk('K9 CSV「外注費」に年間の合計 1,247,000 がある',csv('05_').some(r=>r.map(Number).includes(H.w)));
+  chk('K9 CSV「外注費」に年間の合計 1,233,000 がある',csv('05_').some(r=>r.map(Number).includes(H.w)));
   // 請求書：1枚ずつ、その締めの出面から計算し直す
   const pk=(d,cl)=>{const [Y,M,DD]=d.split('-').map(Number);const c0=cl==='末'||cl===31?99:+cl;let m=M,yy=Y;if(DD>c0){m++;if(m>12){m=1;yy++;}}return yy+'-'+String(m).padStart(2,'0');};const cl={};s.clients.forEach(x=>cl[x.id]=x);const st={};s.sites.forEach(x=>st[x.id]=x);
   const bad=s.invoices.filter(v=>v.kind!=='free').filter(v=>{const sb=sum(s.days.filter(d=>st[d.siteId].clientId===v.clientId&&pk(d.date,cl[v.clientId].close)===v.key).map(dA));return v.total!==sb+fl(sb*0.1);});
@@ -109,7 +109,7 @@ async()=>{let [c,p]=await open({at:AT,state:base({days:[D('d1','2026-12-23','s1'
 // ===== R お知らせの3段階 =====
 async()=>{const iv=due=>base({days:[],invoices:[{id:'i3',clientId:'c1',key:'2026-10',no:'INV-1',date:'2026-11-05',issued:'2026-11-05',due,total:22000,sent:true,status:'sent'}]});const out={};
   for(const [k,due] of [['3日前','2026-12-27'],['前日','2026-12-25'],['当日','2026-12-24'],['超過','2026-12-22'],['4日前','2026-12-28']]){const [c,p]=await open({at:AT,state:iv(due)});out[k]=await p.evaluate(()=>{const e=[...document.querySelectorAll('#hmCd .cd')].find(x=>/入金予定日/.test(x.textContent));if(!e)return null;const c=getComputedStyle(e),r=e.querySelector('.r');return {cls:e.className,bg:c.backgroundColor,t:e.innerText.replace(/\n/g,' '),b:getComputedStyle(r,'::before').content};});await c.close();}
-  chk('R1 4日前までは出さない',out['4日前']===null,out['4日前']);chk('R2 3日前：文字だけ（もうすぐ・あと3日）',out['3日前']&&/soon/.test(out['3日前'].cls)&&out['3日前'].t.includes('もうすぐ入金予定日')&&out['3日前'].t.includes('あと3日'),out['3日前']);
+  chk('R1 4日前：「1週間」のお知らせ（v29。3日前からの強い知らせはまだ）',out['4日前']&&!/soon|hot|late/.test(out['4日前'].cls)&&out['4日前'].t.includes('入金予定日まで1週間'),out['4日前']);chk('R2 3日前：文字だけ（もうすぐ・あと3日）',out['3日前']&&/soon/.test(out['3日前'].cls)&&out['3日前'].t.includes('もうすぐ入金予定日')&&out['3日前'].t.includes('あと3日'),out['3日前']);
   chk('R3 前日・当日：オレンジの地と「！」',['前日','当日'].every(k=>out[k]&&/hot/.test(out[k].cls)&&out[k].b.includes('！'))&&out['前日'].t.includes('明日が入金予定日')&&out['当日'].t.includes('今日が入金予定日'),out);
   chk('R4 すぎた：赤の地と「⚠」「2日すぎ」（色だけに頼らない）',out['超過']&&/late/.test(out['超過'].cls)&&out['超過'].t.includes('⚠')&&out['超過'].t.includes('2日すぎ'),out['超過']);
   chk('R5 3つの段階で地の色がちがう',new Set(['3日前','前日','超過'].map(k=>out[k]&&out[k].bg)).size===3,out);},

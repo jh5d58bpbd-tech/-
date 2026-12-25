@@ -44,7 +44,7 @@ fs.writeFileSync(SP+'/frame.html','<!doctype html><html><body style="margin:0"><
 const fr=p.frames().find(f=>f.url().endsWith('index.html'));await fr.click('#wzLater');await fr.waitForTimeout(150);
 chk('A17 テスト用URLのように枠の中で開いたときは出ない',!(await fr.locator('#a2hs').isVisible()));await c.close();
 // お試しデータ・文字の大きさ標準
-[c,p]=await open(devices['iPhone 13']);await p.click('#onbDemo');await p.waitForTimeout(300);
+[c,p]=await open(devices['iPhone 13']);await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');
 chk('A18 お試しデータでも出る（v28：今日の記録と3つの待ちの下）',await vis(p,'#a2hs')&&(await p.locator('#a2hs').boundingBox()).y>(await p.locator('#homeBox').boundingBox()).y);
 await p.click('#setBtn');await p.evaluate(()=>{const d=document.getElementById('setMore');if(d)d.open=true;});await p.click('#fsN');await p.click('nav [data-v="rec"]');await p.waitForTimeout(100);
 chk('A19 文字 標準でも、はみ出さない',(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth))<=0&&await vis(p,'#a2hs'));

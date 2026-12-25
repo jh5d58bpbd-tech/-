@@ -17,7 +17,7 @@ async function dl(p,sel){const [d]=await Promise.all([p.waitForEvent('download')
 
 // ===== M 旧版（v13）のデータがそのまま出る =====
 let c=await ctx();let p=await open(c,OLD);
-await p.click('#onbDemo');await p.waitForTimeout(200);
+await p.click('#onbDemo');await p.waitForTimeout(200);if(await p.locator('#trX').isVisible())await p.click('#trX');
 await later(p);await p.click('nav [data-v="sum"]').then(()=>p.evaluate(()=>document.querySelectorAll('details.fold').forEach(d=>d.open=true)));
 await toList(p);const todoRow=p.locator('#sumList .row:has(.tag.todo)').first();await todoRow.locator('.l').click();await p.click('#sentBtn');
 const old=await S(p);
@@ -154,7 +154,7 @@ fs.writeFileSync(SP+'/gaichu.csv',csv);
 const L=csv.split('\r\n');
 chk('C1 外注費CSVのファイル名',fn==='gaichu-'+now.getFullYear()+'.csv',fn);
 chk('C2 月の行：今月 50,500円・延べ3.5日',L.includes((now.getMonth()+1)+'月,50500,3.5'),L.slice(0,18));
-chk('C3 外注先ごと：田中 1.5日・2時間・26500・未払い0／佐藤 2日・1時間・24000・未払い24000',L.includes('田中 一郎,1.5,2,26500,0,090-1234-5678')&&L.includes('佐藤 健,2,1,24000,24000,'),L.filter(l=>l.startsWith('田中')||l.startsWith('佐藤')));
+chk('C3 外注先ごと：田中 1.5日・2時間・26500・未払い0／佐藤 2日・1時間・24000・未払い24000',L.includes('田中 一郎,1.5,2,26500,0,090-1234-5678,')&&L.includes('佐藤 健,2,1,24000,24000,,'),L.filter(l=>l.startsWith('田中')||l.startsWith('佐藤')));
 chk('C4 締めごとの支払い状況（税抜・消費税・支払い額）',L.some(l=>l.includes(',田中 一郎,1.5,26500,2650,29150,支払い済み,'))&&L.some(l=>l.includes(',佐藤 健,2,24000,2400,26400,未払い,')),L.filter(l=>l.includes('月締め')));
 chk('C5 明細4行',L.filter(l=>/^\d{4}-\d\d-\d\d,/.test(l)).length===4);
 await later(p);await p.click('nav [data-v="exp"]');
@@ -200,7 +200,7 @@ await c.close();
 
 // ===== お試しデータ・画面の見た目 =====
 c=await ctx();p=await open(c);
-await p.click('#onbDemo');await p.waitForTimeout(200);
+await p.click('#onbDemo');await p.waitForTimeout(200);if(await p.locator('#trX').isVisible())await p.click('#trX');
 st=await S(p);
 chk('D1 お試しデータに外注2人と記録',st.workers.length===2&&st.wdays.length>10&&st.wpays.length>=1);
 chk('D2 今日のカード',await vis(p,'#tdW')&&(await txt(p,'#tdW')).length>3,await txt(p,'#tdW'));

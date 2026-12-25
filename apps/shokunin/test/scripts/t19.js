@@ -17,7 +17,7 @@ async function viewerSize(p){await p.waitForFunction(()=>{const i=document.query
 
 // ===== X v14 のデータがそのまま読める =====
 let c=await ctx();let p=await open(c,OLD);
-await p.click('#onbDemo');await p.waitForTimeout(200);
+await p.click('#onbDemo');await p.waitForTimeout(200);if(await p.locator('#trX').isVisible())await p.click('#trX');
 await later(p);await p.click('nav [data-v="sum"]').then(()=>p.evaluate(()=>document.querySelectorAll('details.fold').forEach(d=>d.open=true)));await toList(p);await p.locator('#sumList .row:has(.tag.todo)').first().locator('.l').click();await p.click('#sentBtn');
 await later(p);await p.click('nav [data-v="exp"]');await p.fill('#eAmt','1234');await p.click('#eAdd');
 const old=await S(p);await p.close();
@@ -31,7 +31,7 @@ await c.close();
 
 // ===== E 経費：レシート写真＋選択＋金額 =====
 c=await ctx();p=await open(c);
-await p.click('#onbDemo');await p.waitForTimeout(200);
+await p.click('#onbDemo');await p.waitForTimeout(200);if(await p.locator('#trX').isVisible())await p.click('#trX');
 await later(p);await p.click('nav [data-v="exp"]');
 chk('E1 項目6つ・払い方3つがボタン',(await p.locator('#eCats [data-cat]').count())===6&&(await p.locator('#ePays [data-pay]').count())===3);
 chk('E2 日付は今日・金額は数字キー',(await p.inputValue('#eDate'))===await p.evaluate(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})&&(await p.getAttribute('#eAmt','inputmode'))==='numeric');

@@ -7,7 +7,7 @@ const to=(p,s,o=92)=>p.evaluate(([s,o])=>scrollTo(0,document.querySelector(s).ge
 const hide=(p,x='')=>p.addStyleTag({content:'#toast,#a2hs,#calTip,#demoBar{display:none!important}'+x});
 // はじめの設定・ホーム画面に追加
 let p=await ctx();await p.fill('#wzName','山田足場（山田 太郎）');await p.waitForTimeout(150);await p.screenshot({path:O+'/g2_wizard.png',clip:await box(p,'#wizBox',null,{t:14,b:0})});
-await p.click('#onbDemo');await p.waitForTimeout(500);await p.addStyleTag({content:'#toast,#demoBar{display:none!important}'});await to(p,'#a2hs');await p.waitForTimeout(100);await p.screenshot({path:O+'/g1_add.png',clip:await box(p,'#a2hs')});
+await p.click('#onbDemo');await p.waitForTimeout(500);if(await p.locator('#trX').isVisible())await p.click('#trX');await p.addStyleTag({content:'#toast,#demoBar{display:none!important}'});await to(p,'#a2hs');await p.waitForTimeout(100);await p.screenshot({path:O+'/g1_add.png',clip:await box(p,'#a2hs')});
 // お試しデータを土台に、「昨日＝A邸 1人工・田中さん」「今日はまだ」の形にそろえる（帯・注意書きは出さない）
 const st=await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dezura-proto-v1')),f=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');},t=f(0),y=f(-1);
   const keep=x=>x.date<y;const w=s.workers[0],si=s.sites[0];s.days=s.days.filter(keep);s.wdays=s.wdays.filter(keep);

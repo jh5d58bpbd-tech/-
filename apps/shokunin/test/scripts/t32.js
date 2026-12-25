@@ -6,7 +6,7 @@ function chk(n,c,x){if(c){ok++;console.log('OK ',n);}else{ng++;console.log('NG '
 // 1) v22 でお試しデータ＋請求済み・入金済み・外注の支払いを作る
 let c=await b.newContext({...devices['iPhone 13'],deviceScaleFactor:1});let p=await c.newPage();p.on('pageerror',e=>errs.push('old:'+e.message));
 await p.goto(OLD);await p.waitForTimeout(300);
-if(await p.locator('#onbDemo').isVisible())await p.click('#onbDemo');await p.waitForTimeout(500);if(await p.locator('#mYes').isVisible())await p.click('#mYes');await p.waitForTimeout(300);
+if(await p.locator('#onbDemo').isVisible())await p.click('#onbDemo');await p.waitForTimeout(500);if(await p.locator('#trX').isVisible())await p.click('#trX');if(await p.locator('#mYes').isVisible())await p.click('#mYes');await p.waitForTimeout(300);
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dezura-proto-v1'));
   s.estimates=s.estimates||[];s.invoices.push({id:'fr1',kind:'free',to:'架空商事',title:'手入力の請求書',no:'F-1',issued:'2026-03-05',due:'2026-04-30',items:[{name:'作業',qty:3,unit:'式',price:3333,rate:10}],total:10999,sub:9999,paid:'2026-04-10',sent:true});
   localStorage.setItem('dezura-proto-v1',JSON.stringify(s));});

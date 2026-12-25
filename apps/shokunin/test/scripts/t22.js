@@ -20,7 +20,7 @@ const wOf=(st,pre)=>st.wdays.filter(r=>r.date.startsWith(pre)).reduce((t,r)=>t+w
 
 // ===== G 経費のグラフ =====
 let c=await ctx();let p=await open(c);
-await p.click('#onbDemo');await p.waitForTimeout(200);
+await p.click('#onbDemo');await p.waitForTimeout(200);if(await p.locator('#trX').isVisible())await p.click('#trX');
 await p.click('nav [data-v="exp"]');await p.waitForTimeout(150);
 let st=await S(p);
 const tx=exOf(st,CY),tw=wOf(st,CY);
@@ -111,7 +111,7 @@ await c.close();
 
 // 広い画面
 c=await b.newContext({viewport:{width:900,height:900}});p=await open(c);
-await p.click('#onbDemo');await p.waitForTimeout(200);await p.click('nav [data-v="exp"]');
+await p.click('#onbDemo');await p.waitForTimeout(200);if(await p.locator('#trX').isVisible())await p.click('#trX');await p.click('nav [data-v="exp"]');
 const w1=await p.evaluate(()=>[document.querySelector('#gPlot svg').getAttribute('width'),document.querySelector('#gPlot').clientWidth]);
 chk('G43 広い画面ではグラフも広がる',+w1[0]>=w1[1]-2&&+w1[0]>400,w1);
 await p.setViewportSize({width:420,height:900});await p.waitForTimeout(400);
@@ -125,7 +125,7 @@ async function tapSeg(p,k){const pt=await p.evaluate(k=>{const e=document.queryS
   return [sv.left+110+81*Math.sin(m),sv.top+110-81*Math.cos(m)];},k);await p.mouse.click(pt[0],pt[1]);await p.waitForTimeout(80);}
 
 c=await ctx();p=await open(c);
-await p.click('#onbDemo');await p.waitForTimeout(200);
+await p.click('#onbDemo');await p.waitForTimeout(200);if(await p.locator('#trX').isVisible())await p.click('#trX');
 st=await S(p);
 // 赤字の現場（経費だけ）と、売上だけの現場を足す
 const cl=st.clients[0].id;

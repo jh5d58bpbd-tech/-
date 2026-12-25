@@ -70,7 +70,10 @@ chk('Q16 開き直しても同じURLのQR',(await txt(p,'#qrUrl'))==='https://de
 await c.close();
 
 // ---------- F：感想を書いて送る
-[c,p]=await open(base(),{https:true,url:O+'/'});const h0=(await S(p)).hist.length;
+/* v29：「続けられそうか」は、請求書を1枚「請求済み」にした人にだけ聞く */
+[c,p]=await open(base(),{https:true,url:O+'/'});await p.click('#setBtn');await p.click('#fbBox summary');chk('F00 請求書をまだ出していないときは、質問は3つ（続けられそうかは出ない）',(await txt(p,'#fbT')).includes('3つ')&&!(await vis(p,'#fbCont')));await c.close();
+const fbs=base();fbs.invoices=[{id:'fbi',clientId:fbs.clients[0].id,key:'2020-01',issued:'2020-02-01',due:'2020-02-29',sub:20000,total:22000,paid:'2020-02-29'}];
+[c,p]=await open(fbs,{https:true,url:O+'/'});const h0=(await S(p)).hist.length;
 await p.click('#setBtn');await p.click('#fbBox summary');
 chk('F0 質問は4つ（迷った所・記録で面倒・請求書で不安・続けられそうか）',(await p.locator('#fbBox label').allTextContents()).join('|').match(/迷った.*面倒.*不安.*続けられそう/)!==null);
 await p.fill('#fb1','最初の設定で元請の単価が分からなかった');await p.fill('#fb3','宛名の御中が合っているか');await p.click('[data-fc="yes"]');await p.fill('#fb4','2タップで済むから');
@@ -108,7 +111,7 @@ function rs(){const s=base();s.clients=[{id:'c1',name:'テスト建設',unit:200
 [c,p]=await open(rs(),{fix:'2026-12-20'});await p.waitForTimeout(300);
 const rows=async()=>{if(await vis(p,'#hmCd .cdmore')&&!(await txt(p,'#hmCd .cdmore')).includes('少なく'))await p.click('#hmCd .cdmore');await p.waitForTimeout(100);return (await p.locator('#hmCd .cd').allTextContents());};
 let R=await rows();
-chk('R1 入金予定日をすぎた請求書が、お知らせの一番上（⚠・何日すぎ・ほかの件数）',R[0]&&R[0].includes('⚠')&&R[0].includes('入金予定日をすぎています（ほか1件）')&&R[0].includes('20日すぎ'),R);
+chk('R1 入金予定日をすぎた請求書が、お知らせの一番上（⚠・何日すぎ・ほかの件数）',R[0]&&R[0].includes('⚠')&&R[0].includes('入金予定日を1週間以上すぎています。連絡しましょう（ほか1件）')&&R[0].includes('20日すぎ'),R);
 chk('R2 すぎたお知らせは赤（late）',await p.locator('#hmCd .cd').first().evaluate(e=>e.classList.contains('late')));
 chk('R3 外注さんへの支払いが遅れていると出る',R.some(t=>t.includes('外注さんへの支払いが遅れています')),R);
 chk('R4 期限の当日は「今日が請求書を出す期限」',R.some(t=>t.includes('今日が請求書を出す期限')),R);

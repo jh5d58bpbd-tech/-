@@ -23,18 +23,17 @@ chk('W1b 「あとで変えられる」の説明がある',(await txt(p,'#wizShe
 await p.click('#wzNext');
 chk('W2 名前が空だと次へ進まない',await vis(p,'#wz1')&&(await txt(p,'#toast')).includes('名前'));
 await p.fill('#wzName','テスト工業（山田 太郎）');await p.click('#wzNext');await p.waitForTimeout(120);
-chk('W2b 名前だけで始まる（保存して閉じ、次にすることを出す）',!(await vis(p,'#wizSheet'))&&(await S(p)).me.name==='テスト工業（山田 太郎）'&&(await txt(p,'#onbT')).includes('あと2つ')&&await vis(p,'#onbWiz'));await p.click('#onbWiz');
-chk('W3 次：元請と締め日',await vis(p,'#wz2')&&(await txt(p,'#wizN')).trim()==='1 / 3'&&(await p.locator('#wzClose .chip').count())===4);
+chk('W2b 名前だけで始まる（保存して閉じ、次にすることを出す）',!(await vis(p,'#wizSheet'))&&(await S(p)).me.name==='テスト工業（山田 太郎）'&&(await txt(p,'#onbT')).includes('あと1画面')&&await vis(p,'#onbWiz'));await p.click('#onbWiz');
+chk('W3 次：元請・単価・現場が1画面（締め日は任意の中）',await vis(p,'#wz2')&&(await txt(p,'#wizN')).trim()==='この1画面だけ'&&await vis(p,'#wzSite')&&(await p.locator('#wzClose .chip').count())===4&&!(await vis(p,'#wzClose')));
 await p.fill('#wzCName','株式会社テスト建設');await p.click('#wzNext');
 chk('W4 単価がないと進まない',await vis(p,'#wz2'));
-await p.fill('#wzCUnit','20000');await p.click('#wzClose [data-wc="20"]');
+await p.fill('#wzCUnit','20000');await p.click('#wzOpt summary');await p.click('#wzClose [data-wc="20"]');
 chk('W4b 締め日を選べる',await p.locator('#wzClose [data-wc="20"]').evaluate(e=>e.classList.contains('sel')));
 await p.click('#wzNext');
-chk('W5 次：最初の現場',await vis(p,'#wz3')&&(await txt(p,'#wzSiteN')).includes('株式会社テスト建設'));
+chk('W5 現場が空だと進まない',await vis(p,'#wz2')&&(await txt(p,'#toast')).includes('現場'),await txt(p,'#toast'));
 chk('W5b 途中ではまだ保存しない',(await S(p))===null||!(await S(p)).clients.length);
-await p.click('#wzBack');chk('W5c もどるで元請へ',await vis(p,'#wz2')&&(await p.inputValue('#wzCName'))==='株式会社テスト建設');await p.click('#wzNext');
 await p.fill('#wzSite','A邸 足場');await p.click('#wzNext');await p.waitForTimeout(150);
-chk('W4c 最後：外注さん（任意・空のまま終われる）',await vis(p,'#wzW')&&(await txt(p,'#wizTitle')).includes('任意'));await p.click('#wzNext');await p.waitForTimeout(120);
+chk('W4c 入れたら、そのまま今日の出面の確認が出る（外注さんは空のままでよい）',await vis(p,'#qkSheet'));await p.click('#qkNo');await p.waitForTimeout(120);
 let st=await S(p);
 chk('W6 3つ入れると保存して閉じる',!(await vis(p,'#wizSheet'))&&st.me.name==='テスト工業（山田 太郎）'&&st.clients.length===1&&st.clients[0].close===20&&st.clients[0].pay==='m1end'&&st.clients[0].unit===20000&&st.sites.length===1&&st.sites[0].clientId===st.clients[0].id&&st.wiz===1,st);
 chk('W7 すぐ記録できる（案内は消え、今日の出面ボタンが出る）',!(await vis(p,'#onb'))&&await vis(p,'#qkBtn'));
@@ -58,7 +57,7 @@ chk('W10 開き直しても出ない・案内カードからもう一度開け�
 await p.click('#onbWiz');chk('W11 案内カードのボタンで開く',await vis(p,'#wizSheet')&&await vis(p,'#wz1'));
 await p.keyboard.press('Escape');chk('W12 Escで閉じる',!(await vis(p,'#wizSheet')));
 await c.close();
-c=await ctx();p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);st=await S(p);
+c=await ctx();p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');st=await S(p);
 chk('W13 はじめの設定からお試しデータ',!(await vis(p,'#wizSheet'))&&st.days.length>10&&st.wiz===1);
 
 // ===== D デザイン（白と黒＋オレンジ1色・警告の赤） =====
@@ -115,7 +114,7 @@ await c.close();
 // ===== P PDFにして送る（共有／保存） =====
 c=await ctx();
 await c.addInitScript(()=>{window.__sh=null;navigator.canShare=()=>true;navigator.share=async(d)=>{const f=d.files[0];const buf=new Uint8Array(await f.arrayBuffer());window.__sh={name:f.name,type:f.type,head:String.fromCharCode(...buf.slice(0,5)),n:buf.length};};});
-p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);
+p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');
 await p.click('nav [data-v="inv"]');await pdfGo(p);await p.waitForFunction(()=>window.__sh,null,{timeout:8000});
 let sh=await p.evaluate(()=>window.__sh);
 chk('P1 共有できる機種：PDFのファイルを「送る」画面へ渡す',sh.type==='application/pdf'&&sh.head==='%PDF-'&&/^請求書_.+\.pdf$/.test(sh.name)&&sh.n>20000,sh);
@@ -124,20 +123,20 @@ await pdfGo(p);await p.waitForFunction(()=>window.__sh,null,{timeout:8000});sh=a
 chk('P2 文字の大きさを変えてもPDFは同じ',sh.n===n1,[n1,sh.n]);
 await c.close();
 c=await ctx();await c.addInitScript(()=>{try{delete Navigator.prototype.share;delete Navigator.prototype.canShare;}catch(e){}navigator.share=undefined;navigator.canShare=undefined;});
-p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);
+p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');
 await p.click('nav [data-v="inv"]');
 const [dl]=await Promise.all([p.waitForEvent('download',{timeout:8000}),pdfGo(p)]);
 const dlp=await dl.path();const head=fs.readFileSync(dlp).slice(0,5).toString();
 chk('P3 共有できない機種：PDFのファイルとして保存',/^seikyusho_.+\.pdf$/.test(dl.suggestedFilename())&&head==='%PDF-'&&(await txt(p,'#toast')).includes('PDFを保存しました'),[dl.suggestedFilename(),head]);
 await c.close();
 c=await ctx();await c.addInitScript(()=>{navigator.canShare=()=>true;navigator.share=()=>Promise.reject(new DOMException('cancel','AbortError'));});
-p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);await p.click('nav [data-v="inv"]');
+p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');await p.click('nav [data-v="inv"]');
 let gotDl=false;p.on('download',()=>{gotDl=true;});await pdfGo(p);await p.waitForTimeout(800);
 chk('P4 「送る」画面でやめたときは、何も保存しない',!gotDl);
 await c.close();
 
 // ===== T 複製・よく使う明細・現場のコピー =====
-c=await ctx();p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);
+c=await ctx();p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');
 await p.click('nav [data-v="inv"]');await p.click('#isDoc');await p.click('#newEst');
 await p.selectOption('#dfClient',{index:1});
 await p.fill('#dfItems [data-i="0"] [data-k="name"]','クロス張替え');await p.fill('#dfItems [data-i="0"] [data-k="qty"]','30');await p.fill('#dfItems [data-i="0"] [data-k="unit"]','㎡');await p.fill('#dfItems [data-i="0"] [data-k="price"]','1200');
@@ -215,7 +214,7 @@ chk('R7 現場を名前でさがせる',(await p.locator('#siteList [data-q]:vis
 await c.close();
 
 // ===== O 電波なし =====
-c=await ctx();p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);
+c=await ctx();p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');
 chk('O1 電波があるときは何も出ない',!(await vis(p,'#offl')));
 await c.setOffline(true);await p.waitForTimeout(150);
 chk('O2 電波がないと小さく「電波なし」と出る',await vis(p,'#offl')&&(await txt(p,'#offl')).includes('電波なし')&&!(await vis(p,'#hdSub')));
@@ -230,7 +229,7 @@ await c.close();
 
 // ===== V 前の版のデータ =====
 if(fs.existsSync(SP+'/v17.html')){
-  c=await ctx();p=await open(c,'file://'+SP+'/v17.html');await p.click('#onbDemo');await p.waitForTimeout(300);const old=await S(p);await p.close();
+  c=await ctx();p=await open(c,'file://'+SP+'/v17.html');await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');const old=await S(p);await p.close();
   p=await open(c);st=await S(p);
   chk('V1 v17のデータがそのまま開ける（文字は大きめ・はじめの設定は出ない）',!(await vis(p,'#wizSheet'))&&await p.evaluate(()=>document.documentElement.classList.contains('fsl'))&&await vis(p,'#qkBtn')&&old.days.length===st.days.length);
   for(const v of ['sum','inv','exp']){await p.click('nav [data-v="'+v+'"]');}await p.click('#setBtn');await p.evaluate(()=>{const d=document.getElementById('setMore');if(d)d.open=true;});
@@ -238,7 +237,7 @@ if(fs.existsSync(SP+'/v17.html')){
   await c.close();}
 
 // 横幅の狭いスマホ（375・360）
-for(const w of [375,360]){c=await ctx({viewport:{width:w,height:740}});p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);const ov={};
+for(const w of [375,360]){c=await ctx({viewport:{width:w,height:740}});p=await open(c);await p.click('#onbDemo');await p.waitForTimeout(300);if(await p.locator('#trX').isVisible())await p.click('#trX');const ov={};
   for(const v of ['rec','sum','inv','exp','set']){await p.click(v==='set'?'#setBtn':'nav [data-v="'+v+'"]');await p.waitForTimeout(100);const o=await over();if(o>0)ov[v]=o;}
   chk('N'+w+' 幅'+w+'pxでも横にはみ出さない',Object.keys(ov).length===0,ov);await c.close();}
 

@@ -10,7 +10,7 @@ await c.route(O+'/**',async rt=>{let u=new URL(rt.request().url()).pathname;if(u
 const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
 const sh=async n=>{await p.waitForTimeout(300);await p.addStyleTag({content:'#toast,.toast{display:none!important}'});await p.screenshot({path:OUT+'/'+n+'.png'});console.log('shot',n);};
 const top=async sel=>{await p.evaluate(s=>{const e=document.querySelector(s);scrollTo(0,e.getBoundingClientRect().top+scrollY-84);},sel);await p.waitForTimeout(150);};
-await p.goto(O+'/');await p.waitForTimeout(500);await p.click('#onbDemo');await p.waitForTimeout(600);
+await p.goto(O+'/');await p.waitForTimeout(500);await p.click('#onbDemo');await p.waitForTimeout(600);if(await p.locator('#trX').isVisible())await p.click('#trX');
 // 30 ホームのお知らせ（入金予定日をすぎた請求がある）
 await top('#hmCd');await sh('30_home_late_alert');
 // 31 設定のいちばん上「人に教える」
@@ -22,7 +22,7 @@ const dl=p.waitForEvent('download',{timeout:8000}).catch(()=>null);await p.click
 if(d){const f=path.join(TMP,'s26_annai.pdf');await d.saveAs(f);try{cp.execFileSync('pdftoppm',['-r','110','-png','-singlefile',f,OUT+'/33_handout_pdf']);console.log('shot 33_handout_pdf');}catch(e){console.log('pdftoppm',e.message);}}
 await p.click('#qrClose');
 // 34 感想を書いて送る
-await p.click('#fbBox summary');await p.fill('#fb1','請求書の画面で、どこを押すか迷った');await p.fill('#fb2','外注さんを選ぶのが少し手間');await p.click('[data-fc="maybe"]');
+await p.click('#fbBox summary');await p.fill('#fb1','請求書の画面で、どこを押すか迷った');await p.fill('#fb2','外注さんを選ぶのが少し手間');
 await top('#fbBox');await sh('34_feedback');
 // 35 版と更新履歴
 await p.evaluate(()=>{document.getElementById('verHist').open=true;scrollTo(0,document.documentElement.scrollHeight);});await sh('35_version_history');

@@ -5,7 +5,7 @@ const b=await chromium.launch();const c=await b.newContext({...devices['iPhone 1
 await c.addInitScript(()=>{try{delete Navigator.prototype.share;delete Navigator.prototype.canShare;}catch(e){}navigator.share=undefined;navigator.canShare=undefined;});
 const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.clock.setFixedTime(new Date('2026-12-24T09:00:00')); // お試しデータは「今日」から作る。書類の数字（5,081,000円ほか）と合うように日付を固定する
-await p.goto(U);await p.waitForTimeout(400);await p.click('#onbDemo');await p.waitForTimeout(500);if(await p.locator('#mYes').isVisible())await p.click('#mYes');await p.waitForTimeout(300);
+await p.goto(U);await p.waitForTimeout(400);await p.click('#onbDemo');await p.waitForTimeout(500);if(await p.locator('#trX').isVisible())await p.click('#trX');if(await p.locator('#mYes').isVisible())await p.click('#mYes');await p.waitForTimeout(300);
 const skipChk=async()=>{for(let i=0;i<8;i++){await p.waitForTimeout(250);if(!(await p.locator('#chkSheet').isVisible()))return;const bt=p.locator('#chkSheet button',{hasText:'このまま'});if(await bt.count()){await bt.first().click();return;}const sk=p.locator('#chkSheet button',{hasText:'あとで入れる'});if(await sk.count())await sk.first().click();}};
 const save=async(clk,name)=>{const pr=p.waitForEvent('download',{timeout:15000});await clk();await skipChk();const d=await pr;await d.saveAs(OUT+'/'+name);console.log(name,d.suggestedFilename(),fs.statSync(OUT+'/'+name).size);};
 await p.click('nav [data-v="inv"]');await p.waitForTimeout(300);
