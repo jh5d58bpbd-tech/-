@@ -8,7 +8,7 @@ function spot(e) { if (e.shop) { const c = U.list().find(c => c.id === e.shop); 
 // 次の回。weekly は毎週同じ曜日。終わったものは出さない。時刻は日本時間
 function next(e, now = Date.now()) { let a = Date.parse(e.start + ':00+09:00'), b = Date.parse(e.end + ':00+09:00'); if (!(b > a)) return null; if (e.repeat === 'weekly' && b <= now) { const k = Math.ceil((now - b + 1) / 6048e5); a += k * 6048e5; b += k * 6048e5; } return b > now ? {e, a, b, live: a <= now} : null; }
 const p2 = n => String(n).padStart(2, '0'), when = o => { const d = new Date(o.a + JST), f = new Date(o.b + JST); return `${d.getUTCMonth() + 1}月${d.getUTCDate()}日（${WD[d.getUTCDay()]}）${d.getUTCHours()}:${p2(d.getUTCMinutes())}〜${f.getUTCHours()}:${p2(f.getUTCMinutes())}`; };
-const coming = () => { const t = Date.now(); if (!W.C) return []; if (!memo || t - memoT > 5000) { memoT = t; memo = [...all.map(e => { const o = next(e), s = o && spot(e); return s ? {...o, s, k: type(e)} : null; }).filter(Boolean), ...(self.PARTY?.all() || [])].sort((a, b) => a.a - b.a); } return memo; };
+const coming = () => { const t = Date.now(); if (!W.C) return []; if (!memo || t - memoT > 1000) { memoT = t; memo = [...all.map(e => { const o = next(e), s = o && spot(e); return s ? {...o, s, k: type(e)} : null; }).filter(Boolean), ...(self.PARTY?.all() || [])].sort((a, b) => a.a - b.a); } return memo; };
 const go = s => { dlg.close(); W.big(false); if (s.card) return U.goto(s.card); W.onJump?.(); W.warp(s.place); };
 const guide = o => { dlg.close(); if (o.s.card) self.NAV.card(o.s.card); else self.NAV.go({name: o.s.name, x: o.s.x, z: o.s.z}); };
 const bt = (c, t, f) => { const b = el('button', c, t); b.onclick = f; return b; };
