@@ -45,6 +45,9 @@ function clean(d) {
   if (Array.isArray(d.w) && int(d.w[0], 4) && d.w[0] && int(d.w[1], 6)) more.w = [d.w[0], d.w[1], ...d.w.slice(2, 5).filter(v => int(v, 20))]; // 仕事の声かけ：状態・エリア・できる仕事（番号だけ）
   if (Array.isArray(d.u) && int(d.u[0], 3) && d.u[0] && int(d.u[1], 65536) && int(d.u[2], 65536) && int(d.u[3], 1e9)) more.u = d.u.slice(0, 4); // 二人遊び：遊びの番号、マスの並びか回数、点
   if (Array.isArray(d.e)) { const e = d.e.slice(0, 5).filter(v => int(v, 200)); if (e.length) more.e = e; } // 参加するイベントの番号
+  if (Array.isArray(d.o) && int(d.o[0], 3) && d.o[0] && int(d.o[1], 8) && int(d.o[2], 5) && int(d.o[3], 5) && int(d.o[4], 1e10)) more.o = d.o.slice(0, 5); // DJ役：役、テンポ・灯り・盛り上がりの番号、始めた時刻
+  if (Array.isArray(d.r) && int(d.r[0], 1e9) && int(d.r[1], 6) && int(d.r[2], 6) && int(d.r[3], 40) && int(d.r[4], 6) && int(d.r[5], 1e8) && int(d.r[6], 121)) more.r = d.r.slice(0, 7); // 友達のイベント：言葉・場所・内容の番号、始まりと長さ（分）
+  if (Array.isArray(d.t)) { const t = d.t.slice(0, 3).filter(v => int(v, 1e9)); if (t.length) more.t = t; } // 行くと答えた、友達のイベントの番号
   const f = Array.isArray(d.f) ? d.f.slice(0, 5).filter(v => int(v, 30)) : []; // プロフィール（選択肢の番号だけ）
   return {v: 1, f, ...more, l, n, a: OPT.map((m, i) => Array.isArray(d.a) && int(d.a[i], m) ? d.a[i] : 0), x, z, y: b ? 0 : num(d.y, -1e4, 1e4) ?? 0, b, act};
 }

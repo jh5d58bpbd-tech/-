@@ -30,7 +30,7 @@ $('wk-job').replaceChildren(...M.JOB.map((t, i) => { const o = el('option', t); 
 // ---- イベントの参加表明：番号だけを、同じ部屋の人に見せる。次の週の回には持ち越さない
 let going = mem.get('city-join', {}); if (!going || typeof going !== 'object' || Array.isArray(going)) going = {};
 const on = o => going[o.e.id] === o.a, joins = () => (self.EVENTS?.coming() || []).filter(on).map(o => self.EVENTS.index(o.e.id)).filter(i => i >= 0 && i < 200).sort((a, b) => a - b).slice(0, 5);
-const joined = o => { const i = self.EVENTS.index(o.e.id); return [...F.others.values()].filter(q => q.join?.includes(i)); };
+const joined = o => { if (o.e.p) return self.PARTY.going(o); const i = self.EVENTS.index(o.e.id); return [...F.others.values()].filter(q => q.join?.includes(i)); };
 function join(o, v) { if (v) going[o.e.id] = o.a; else delete going[o.e.id]; for (const e of self.EVENTS.coming()) if (going[e.e.id] && going[e.e.id] !== e.a) delete going[e.e.id]; mem.set('city-join', going); F.send(); F.note(v ? F.net ? '「行くよ」と伝えたよ。同じ部屋の人に見えとるけえね' : '「行くよ」にしたよ。みんなの街か友達の部屋に入ると、ほかの人にも見えるけえ' : '参加をやめたよ'); }
 const joinBar = (o, again) => { const L = joined(o), me = on(o), d = el('div', null, 'join'), b = btn(me ? '行くのをやめる' : '行くよ！', () => { join(o, !me); again(); }, me ? '' : 'hot'); const N = [...(me ? [F.nick === '友達' ? '自分' : F.nick] : []), ...L.map(q => q.name)]; d.append(el('p', N.length ? `行く人 ${N.length}人：${N.slice(0, 6).join('、')}${N.length > 6 ? ' ほか' : ''}` : '行く人は、まだおらんよ。いちばん乗りじゃ。'), b); return d; };
 

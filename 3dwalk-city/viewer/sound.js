@@ -4,9 +4,9 @@
 const $ = id => document.getElementById(id), W = self.WALK, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), pickR = l => l[Math.floor(Math.random() * l.length)];
 // ---- 店ごとのにぎわい。[昼, 夜, 音の種類]
 const KIND = [[/駐車場|倉庫|事務所|住居|貸ビル/, 0, 0, ''], [/ライブ|クラブ|カラオケ/, .1, 1, 'beat'], [/バー$|ラウンジ|スナック/, .02, .5, 'soft'], [/お好み|鉄板|焼|餃子/, .45, .95, 'grill'], [/喫茶|カフェ|弁当|たこ/, .5, .15, 'cup'], [/居酒屋|酒場|立呑|ビア|ワイン|もつ|海鮮|沖縄|飲食ビル/, .1, 1, 'cup'], [/コンビニ|雑貨|金券|案内|ホテル/, .25, .15, ''], [/./, .4, .75, 'cup']];
-let shops = null; const getShops = () => shops ??= (W.shops?.shops || []).filter(s => !s.z).map(s => { const k = KIND.find(q => q[0].test(s.g)); return {x: (s.p[0] + s.p[2]) / 2 + s.m[0], z: (s.p[1] + s.p[3]) / 2 + s.m[1], day: k[1], night: k[2], kind: k[3]}; }).filter(s => s.day + s.night);
+let shops = null; const getShops = () => shops ??= (W.shops?.shops || []).filter(s => !s.z).map(s => { const k = KIND.find(q => q[0].test(s.g)); return {id: s.id, x: (s.p[0] + s.p[2]) / 2 + s.m[0], z: (s.p[1] + s.p[3]) / 2 + s.m[1], day: k[1], night: k[2], kind: k[3]}; }).filter(s => s.day + s.night);
 // 近くのライブ：その場所の音を主役にして、BGMを下げる
-function stage(near, x, z) { const l = self.LIVE?.near?.(x, z), v = l ? Math.exp(-l.d * l.d / 420) : 0, o = near.find(o => o.s.kind === 'beat'); return {duck: 1 - .8 * v, live2: v > .03 ? {s: l, d: l.d, v, kind: l.kind} : null, beat: v > .03 && l.kind !== 0 && l.kind < 4 ? {s: l, d: l.d, v} : o || null}; }
+function stage(near, x, z) { const l = self.LIVE?.near?.(x, z), v = l ? Math.exp(-l.d * l.d / 420) : 0, o = near.find(o => o.s.kind === 'beat' && !(self.CLUB?.near && o.s.id === 'FR257')); return {duck: 1 - .8 * v, live2: v > .03 ? {s: l, d: l.d, v, kind: l.kind} : null, beat: v > .03 && l.kind !== 0 && l.kind < 4 ? {s: l, d: l.d, v} : o || null}; }
 // 場所から、それぞれの音の大きさ（0〜1）を決める
 function mix(x, z, night) {
   const C = W.C, near = getShops().map(s => { const d = Math.hypot(s.x - x, s.z - z); return {s, d, v: (night ? s.night : s.day) * Math.exp(-d * d / 160)}; }).filter(o => o.v > .02).sort((a, b) => b.v - a.v);
@@ -80,7 +80,7 @@ function engine(A, dest) {
 const vol = {b: 45, a: 70}; try { Object.assign(vol, JSON.parse(localStorage.getItem('city-vol')) || {}); } catch (e) {} for (const k in vol) vol[k] = clamp(+vol[k] || 0, 0, 100);
 let A = null, E = null, on = false; const curve = v => (v / 100) ** 2;
 const level = () => { if (E) { E.bgm.gain.setTargetAtTime(curve(vol.b) * 4, A.currentTime, .08); E.amb.gain.setTargetAtTime(curve(vol.a) * (W.indoor ? .3 : 1.6), A.currentTime, .08); } };
-const tick = () => { if (!on || !W.C || A.state !== 'running') return; const n = W.night; E.run(A.currentTime + 1.3, mix(W.P.x, W.P.z, n), n, W.P.x, W.P.z, W.P.yaw, vol.b > 0 && !W.quiet && !W.dj); };
+const tick = () => { if (!on || !W.C || A.state !== 'running') return; const n = W.night; E.run(A.currentTime + 1.3, mix(W.P.x, W.P.z, n), n, W.P.x, W.P.z, W.P.yaw, vol.b > 0 && !W.quiet && !W.dj && !self.CLUB?.near); };
 function show() { $('snd').setAttribute('aria-label', on ? '音を消す' : '音を出す'); $('snd').setAttribute('aria-pressed', on); $('v-b').value = vol.b; $('v-a').value = vol.a; $('sound').textContent = on ? '音を消す' : '音を出す'; $('sound').setAttribute('aria-pressed', on); }
 function toggle() { on = !on; if (on) { const AC = self.AudioContext || self.webkitAudioContext; if (!AC) { on = false; return; } if (!A) { A = new AC({latencyHint: 'playback'}); E = engine(A, A.destination); level(); } A.resume().then(tick); } if (E) E.out.gain.setTargetAtTime(on ? 1 : 0, A.currentTime, on ? .5 : .06); if (!on && A) setTimeout(() => { if (!on) A.suspend(); }, 500); show(); }
 $('snd').onclick = $('sound').onclick = toggle;
