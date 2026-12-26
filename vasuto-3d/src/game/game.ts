@@ -26,7 +26,7 @@ import { loadPerson, person } from '../actors/people'
 
 const DT = 1 / 60
 /** はじまりの三十秒。本人の物語の言葉から */
-const TALE: [number, string][] = [[0, 'ネオンの街、バスート。夜が来るたび、灯りがひとつずつ消えていく。'], [7.5, 'ユキは、街の思い出を集める配達人。相棒のモクは、思いの気配を先に感じる。'], [15, '言えなかった思いは、固まって怨霊になる。倒すのではなく、ほどいて、見送る。'], [22.5, '光の門をくぐり、忘れられた思い出のなかへ。見送るたび、街に灯りが戻る。'], [30, '']]
+const TALE: [number, string][] = [[0, 'ネオンの街、バスート。夜が来るたび、灯りがひとつずつ消えていく。'], [7.5, 'ユキは、街の思い出を集める配達人。相棒のモクは、思いの気配を先に感じる。'], [15, '言えなかった思いは、固まって怨霊になる。倒すのではなく、ほどいて、見送る。'], [22.5, 'はじめは、夕方の駅。帰り道を忘れた人が、門のむこうで電車を待っている。'], [30, '']]
 export type Mode = 'title' | 'intro' | 'play' | 'shift' | 'talk' | 'verse' | 'pause' | 'over' | 'clear'
 
 export class Game {
@@ -68,7 +68,7 @@ export class Game {
     const P = this.player; if (i === 1) { P.look(0.12); this.pal.reset(new Vector3(1.5, 0.02, 54.5), -0.2) } else if (i === 2) { P.look(Math.PI); this.pal.reset(PLACE.start); this.enemies[0].put(new Vector3(0.5, 0, 17), { name: STORY[0].mind, tint: STORY[0].tint, hp: 60 }) } else if (i === 3) this.enemies[0].away()
   }
   /** 場面を終えて、歩きはじめる */
-  enter() { if (this.state !== 'intro') return; this.intro = 0; const g = this.player; this.enemies[0].away(); g.reset(PLACE.start); this.pal.reset(PLACE.start); this.cam.snap(PLACE.start); this.state = 'play'; this.hud.screen('play'); this.input.clear(); this.input.enabled = true; this.arrive(); this.last = performance.now() }
+  enter() { if (this.state !== 'intro') return; this.intro = 0; const g = this.player; this.enemies[0].away(); const near = new Vector3(0, 0.1, 33); g.reset(near); this.pal.reset(near); this.cam.snap(near); this.state = 'play'; this.hud.screen('play'); this.input.clear(); this.input.enabled = true; this.arrive(); this.last = performance.now() }
   private arrive() { const c = this.next; if (c) this.hud.area('灯りの商店街', `${c.no}　${c.place}の、光の門へ`) }
   /** fresh なら最初の章から。そうでなければ、見送った章のつづきから */
   start(sound: boolean, fresh = false) { if (fresh || save.done.length >= STORY.length) keep({ done: [], time: 0, hurt: 0 }); this.picking = false; this.player.rig.mesh.material.uniforms.uSil.value = 0; this.wear(chosen()); this.pal.wear(partner()); this.onWear(this.player.cast); this.snd.on = sound; this.snd.keep(); this.snd.play('ui'); this.intro = 0; this.reset(); this.state = 'play'; this.hud.screen('play'); this.input.enabled = true; this.arrive(); this.last = performance.now() }
@@ -124,14 +124,14 @@ export class Game {
     this.talk(c.after, [], () => {
       const had = [...CAST, ...MATES].filter((o) => !free(o)); keep({ done: [...save.done, i], met: [...new Set([...save.met, i])], total: save.total + 1, best: Math.max(save.best, save.done.length + 1), time: save.time + this.time, hurt: save.hurt + this.player.hurtSum }); this.time = 0; this.player.hurtSum = 0; const news = had.filter((o) => free(o)).map((o) => o.name)
       if (i === STORY.length - 1) return this.finish()
-      this.hold('verse', 'verse'); this.hud.verse(`${c.shard}を受けとった`, c.last, `街に、灯りがひとつ戻る　${save.done.length}／${STORY.length}`); this.snd.play('seal'); this.later(5.2, () => this.rise(news))
+      this.hold('verse', 'verse'); this.hud.verse(c.last); this.snd.play('seal'); this.later(5.2, () => this.rise(news))
     })
   }
   /** 章の一文のあと、街の門の前へ帰る */
   private rise(news: string[]) {
     if (this.state !== 'verse') return; this.wait = []; const i = this.at, G = this.stage.gates[i], n = this.next; this.hold('shift', 'shift'); this.hud.paper('', '街へ帰る', '', this.calm)
     this.later(1, () => { this.surface(); this.stage.lamps(save.done); this.player.stand(G.back); this.pal.reset(G.back); this.cam.snap(G.back); const w = G.back.x - G.at.x; this.cam.yaw = Math.abs(w) > 1 ? (w > 0 ? -Math.PI / 2 : Math.PI / 2) : 0; this.player.look(this.cam.yaw); this.wave(G.at); this.fx.burst(G.at.x, G.at.y + 2.5, G.at.z, 7, 1.2, [[1.6, 0.8, 0.35]], { kind: 3, life: 7, g: -1.2, size: 0.7 }) })
-    this.later(2.9, () => { this.free(); if (n) this.hud.area('灯りが戻った', `${n.no}　${n.place}の、光の門へ`) }); if (news.length) this.later(6.6, () => { if (this.state === 'play') { this.hud.note(`${news.join('、')}と歩けるようになった`, 3600); this.snd.play('seal') } }); this.later(16, () => { this.snd.bright = 0 })
+    this.later(2.9, () => { this.free(); if (n) this.hud.area('灯りが戻った', `${STORY[i].shard}を受けとった　${save.done.length}／${STORY.length}`) }); if (news.length) this.later(6.6, () => { if (this.state === 'play') { this.hud.note(`${news.join('、')}と歩けるようになった`, 3600); this.snd.play('seal') } }); this.later(16, () => { this.snd.bright = 0 })
   }
   private toward(a: Vector3, b: Vector3) { return Math.atan2(b.x - a.x, b.z - a.z) }
   /** 会話。指かキーで一つずつ送る */
@@ -143,7 +143,7 @@ export class Game {
   choose(k: number) { const q = this.said; if (this.state !== 'talk' || !q?.choice[k]) return; const [a, b] = q.choice[k], as = STORY[this.at].as; q.choice = []; q.lines.push(['ユキ', a], [as, b]); this.speak() }
   /** 物語の進み。街では門をさがし、精神世界では間を抜けて奥へ */
   private rules(dt: number) {
-    const P = this.player.pos; if (this.said) this.said.t += dt; if (this.state !== 'play') return; this.time += dt
+    const P = this.player.pos; if (this.said) this.said.t += dt; if (this.state !== 'play') return; this.time += dt; if (this.at === 5) { const i = this.realm.tread(P); if (i >= 0) { this.snd.chime(i); this.fx.burst(P.x, 0.3, P.z, 14, 2.2, [[0.3, 1.4, 1.5], [1.5, 0.4, 0.9], [1.5, 1, 0.3]], { ring: 0.9, life: 1.6, g: -1.2, size: 0.12 }) } }
     if (this.at < 0) {
       const c = this.next; if (c) this.hud.goal(c.no, `${c.place}の、光の門へ`); STORY.forEach((_, i) => { if (this.state !== 'play' || save.done.includes(i) || (i === 7 && this.left > 1)) return; const g = this.stage.gates[i].at; if (Math.hypot(P.x - g.x, P.z - g.z) < 1.35 && Math.abs(P.y - g.y) < 1.4) this.dive(i) }); if (this.state !== 'play') return
     } else {
@@ -172,8 +172,8 @@ export class Game {
   private clear(a: Vector3, b: Vector3) { const o = new Vector3(a.x, a.y + 1, a.z), d = new Vector3(b.x - a.x, 0, b.z - a.z), l = d.length(); return this.ph.sweep(o, d.normalize(), l, 0.3) > l - 0.6 }
   /** 終章。屋上の月へ歩き、最後にふり返る */
   private finish() {
-    this.hold('clear', 'verse'); this.endT = 0; this.npc.hide(); this.fx.burst(REALM.who.x, 1.2, REALM.who.z, 40, 1.8, [[1.6, 1, 0.5]], { kind: 3, life: 7, g: -1.3, size: 0.4 }); this.player.stand(new Vector3(0, 0.05, REALM.z - 64)); this.player.look(Math.PI); this.pal.reset(new Vector3(0, 0.05, REALM.z - 64), Math.PI); const c = STORY[7]; this.hud.verse('', '', ''); this.snd.play('clear')
-    this.later(1.6, () => this.hud.verse(`${c.shard}を受けとった`, c.last, '')); this.later(6.4, () => { this.player.glance = true; for (let i = 0; i < 12; i++) this.fx.burst(Math.sin(i * 2.4) * (3 + i * 0.6), 0.4, REALM.z - 69.5 + Math.cos(i * 2.4) * 2, 1, 0.3, [[1.7, 0.85, 0.35]], { kind: 3, life: 9, g: -0.9, size: 0.7 }) })
+    this.hold('clear', 'verse'); this.endT = 0; this.npc.hide(); this.fx.burst(REALM.who.x, 1.2, REALM.who.z, 40, 1.8, [[1.6, 1, 0.5]], { kind: 3, life: 7, g: -1.3, size: 0.4 }); this.player.stand(new Vector3(0, 0.05, REALM.z - 64)); this.player.look(Math.PI); this.pal.reset(new Vector3(0, 0.05, REALM.z - 64), Math.PI); const c = STORY[7]; this.hud.verse(''); this.snd.play('clear')
+    this.later(1.6, () => this.hud.verse(c.last)); this.later(6.4, () => { this.player.glance = true; for (let i = 0; i < 12; i++) this.fx.burst(Math.sin(i * 2.4) * (3 + i * 0.6), 0.4, REALM.z - 69.5 + Math.cos(i * 2.4) * 2, 1, 0.3, [[1.7, 0.85, 0.35]], { kind: 3, life: 9, g: -0.9, size: 0.7 }) })
     this.later(11.5, () => { this.hud.result(save.time, save.hurt); this.hud.met(save.clears ? '' : 'ここまでに会えた人と、もう一度歩ける'); keep({ clear: true, clears: save.clears + 1 }); this.hud.screen('clear') })
   }
   /** 一コマ分だけ世界を進める */
@@ -191,10 +191,10 @@ export class Game {
     const po = this.post; po.set('hit', this.glitch); po.set('rush', P.state === 'dodge' ? 0.4 : P.state === 'beam' ? 0.12 + P.power * 0.12 : P.state === 'special' && this.cine.t > 0.5 ? 0.3 : 0); po.set('low', this.low); po.set('kal', this.kal); po.set('calm', this.calm ? 1 : 0); po.set('tm', this.clock % 100); { const m = this.moonP.copy(this.moon.at).project(c), on = m.z < 1 && this.at < 0 ? Math.max(0, 1 - Math.max(0, Math.hypot(m.x, m.y) - 0.7) * 1.2) : 0; po.set('rays', on * TIERS[this.gov.tier].rays); (po.finish.uniforms.get('moon')!.value as Vector2).set(m.x * 0.5 + 0.5, m.y * 0.5 + 0.5) }
     U.uTime.value = this.clock; U.uBeat.value = Math.pow(1 - ((this.clock * 112) / 60 % 1), 2.4) * this.snd.heat * (this.calm ? 0.3 : 1); (U.uHero.value as Vector3).set(P.view.x, P.view.y + 1, P.view.z)
     const f = this.stage.floor.uniforms; f.uArena.value += (0.12 + (save.done.length / STORY.length) * 0.5 - f.uArena.value) * Math.min(1, real * 1.4); if (this.waveT >= 0) { this.waveT += dt * 0.9; (this.at < 0 ? f : this.realm.floor).uWave.value[3] = this.waveT > 1 ? (this.waveT = -1) : this.waveT }
-    const lift = (o: { visible: boolean; material: unknown }, k: number) => { const u = (o.material as { uniforms: Record<string, { value: number }> }).uniforms.uK; u.value += (k - u.value) * Math.min(1, real * 2); o.visible = u.value > 0.02 }; lift(this.stage.beacon as never, (this.at < 0 && this.left === 1) || this.intro > 23 ? 1 : 0)
+    const lift = (o: { visible: boolean; material: unknown }, k: number) => { const u = (o.material as { uniforms: Record<string, { value: number }> }).uniforms.uK; u.value += (k - u.value) * Math.min(1, real * 2); o.visible = u.value > 0.02 }; lift(this.stage.beacon as never, this.at < 0 && this.left === 1 ? 1 : 0)
     if (this.state === 'clear') this.endT += real; const got = save.done.length / STORY.length; this.open += ((0.15 + got * 0.5 + (P.state === 'special' ? 0.3 : 0)) - this.open) * Math.min(1, real * 0.9); this.moon.open = this.open; this.moon.size = 290 + got * 30; this.moon.update(); if (this.at < 0) U.uLit.value += ((this.state === 'title' ? 1 : 0.72 + got * 0.46) - U.uLit.value) * Math.min(1, real * 0.7); if (this.at < 0) this.stage.update(this.clock, real, save.done, this.left)
     const caps = U.uCap.value as Vector4[]; caps.forEach((o) => o.set(0, -99, 0, 0)); caps[0].set(P.view.x, P.view.y, P.view.z, 1); const D = this.pal.view; caps[1].set(D.x, D.y, D.z, 0.75); let q = 2; if (this.npc.on) caps[q++].set(this.npc.view.x, this.npc.view.y, this.npc.view.z, 1); for (const e of this.enemies) if (e.alive && e.rig.mesh.visible && q < 9 && Math.hypot(e.view.x - P.view.x, e.view.z - P.view.z) < 30) caps[q++].set(e.view.x, e.view.y, e.view.z, 1.25)
-    { const n = this.state === 'play' && this.at < 0 ? this.next : null, m = this.stage.omen, a = n ? this.stage.gates[STORY.indexOf(n)].at : null, q = a ? a.distanceTo(P.view) : 0; if (a) m.position.copy(a); lift(m as never, a && q > 4 ? 1 : 0); this.hud.mark(a && q > 4 ? a : null, q, c, n?.no) }
+    { const n = (this.state === 'play' || this.intro > 21) && this.at < 0 ? this.next : null, m = this.stage.omen, a = n ? this.stage.gates[STORY.indexOf(n)].at : null, q = a ? a.distanceTo(P.view) : 0; if (a) m.position.copy(a); lift(m as never, a && q > 4 ? 1 : 0); this.hud.mark(a && q > 4 && this.state === 'play' ? a : null, q, c, n?.no) }
     this.hud.stats((P.hp / P.max) * 100, P.ki); this.hud.pal(this.pal.call); this.hud.bars(this.state === 'play' ? this.enemies : [], this.cam.cam, innerWidth, innerHeight)
   }
   /** 題字の絵が全面をおおう間は、うしろの3Dを描かない */

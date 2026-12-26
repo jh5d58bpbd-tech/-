@@ -5,6 +5,7 @@ import { CAST, MATES, chosen, free, partner } from './game/cast'
 import { forget, keep, save } from './game/save'
 import { sound } from './core/audio'
 import { loadPerson } from './actors/people'
+import { Opening } from './ui/opening'
 import { loadArt } from './world/art'
 import { Physics } from './game/physics'
 
@@ -12,15 +13,17 @@ const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!
 const fail = (m: string) => { document.body.dataset.s = 'fail'; $('#fail p').textContent = m }
 /** 題字。押したら曲を始め、二秒かけて絵が寄りながら暗くなる。3Dの用意がまだなら、絵のまま待つ */
 const key = $('#key'), go = $<HTMLButtonElement>('#go'), mute = $<HTMLButtonElement>('#mute'), wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
-/** 題字の絵が全面をおおうか。絵が届くまでは、うしろに3Dの街を見せる */
-const covered = key.dataset.art === '1'
+/** はじめに一度だけ流れるオープニング。どこを押してもとばせる */
+const film = new Opening(key, $<HTMLCanvasElement>('#film'), matchMedia('(prefers-reduced-motion: reduce)').matches)
+key.addEventListener('click', (e) => { if (key.classList.contains('rolling')) { e.stopPropagation(); film.skip() } }, true)
+addEventListener('keydown', (e) => { if (!film.over && !e.repeat && ['Escape', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); film.skip() } })
 let ready: (g: Game) => void = () => {}, busy = false
 const game = new Promise<Game>((r) => { ready = r })
 const hear = (on: boolean) => { sound.mute(!on); mute.setAttribute('aria-pressed', String(!on)); mute.setAttribute('aria-label', on ? '音を消す' : '音を出す') }
 mute.addEventListener('click', () => hear(!sound.on))
 go.addEventListener('click', () => {
   if (busy) return; busy = true; sound.home(); go.classList.add('hold')
-  void (async () => { const g = await game; g.veil = false; go.classList.remove('hold'); key.classList.toggle('calm', g.calm); key.classList.add('go'); await wait(2000); g.begin(sound.on); key.classList.add('out'); await wait(1000); key.className = 'off' })()
+  void (async () => { const g = await game; g.veil = false; go.classList.remove('hold'); key.classList.toggle('calm', g.calm); key.classList.add('go'); await wait(2000); g.begin(sound.on); key.classList.add('out'); await wait(1000); key.classList.add('off'); film.stop() })()
 })
 const passed = () => { void game.then((g) => g.enter()) }
 $('#skip').addEventListener('click', passed); addEventListener('keydown', (e) => { if (document.body.dataset.s === 'intro' && !e.repeat && ['Escape', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); passed() } })
@@ -28,13 +31,18 @@ const talk = $('#talk'), next = () => { void game.then((g) => g.tap()) }
 talk.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('button')) next() }); $('#verse').addEventListener('click', next)
 document.querySelectorAll('#sAsk button').forEach((b, k) => b.addEventListener('click', () => { void game.then((g) => g.choose(k)) }))
 addEventListener('keydown', (e) => { const s = document.body.dataset.s; if (e.repeat || (s !== 'talk' && s !== 'verse')) return; const k = ['Digit1', 'Digit2'].indexOf(e.code); if (s === 'talk' && k >= 0 && talk.classList.contains('pick')) void game.then((g) => g.choose(k)); else if (['Enter', 'Space', 'KeyE'].includes(e.code) && !(e.target as HTMLElement).closest?.('button')) { e.preventDefault(); next() } })
+/** 応援の入口。設定画の商用利用を確かめ、受け取り先が決まるまでは空のまま（空なら出ない） */
+const SUPPORT = ''
+if (SUPPORT) { const a = $<HTMLAnchorElement>('#aid'); a.href = SUPPORT; a.hidden = false }
 const label = () => { go.textContent = save.done.length && save.done.length < 8 ? 'つづきから' : 'はじめる' }; label()
-const title = (g: Game) => { label(); busy = false; key.className = ''; hear(sound.on); g.veil = covered; sound.hush(); g.home() }
+const title = (g: Game) => { label(); busy = false; key.classList.remove('go', 'out', 'off', 'calm'); film.resume(); hear(sound.on); g.veil = true; sound.hush(); g.home() }
 go.disabled = mute.disabled = false
 const boot = async () => {
   const me = chosen().id, near = [loadPerson(partner().id), loadPerson(me)].map((p) => p.catch((e: unknown) => { console.warn(e) }))
-  const [ph] = await Promise.all([Physics.create(), loadArt(), ...near]), g = new Game(ph, $<HTMLCanvasElement>('#view'))
-  const debug = new URLSearchParams(location.search).has('debug'); await g.open1(debug); void (async () => { for (const c of [...CAST, ...MATES]) await loadPerson(c.id).catch(() => {}) })()
+  const debug = new URLSearchParams(location.search).has('debug'); if (debug) { key.className = 'off'; film.skip() } else void film.play()
+  // 読みこみは流れているあいだに。重い組み立ては、終わってから
+  const [ph] = await Promise.all([Physics.create(), loadArt(), ...near]); await film.end; const g = new Game(ph, $<HTMLCanvasElement>('#view'))
+  await g.open1(debug); void (async () => { for (const c of [...CAST, ...MATES]) await loadPerson(c.id).catch(() => {}) })()
   const tap = (s: string, f: () => void) => document.querySelectorAll<HTMLElement>(s).forEach((b) => b.addEventListener('click', f))
   tap('#kGo', () => { if (free(at)) { keep(free(g.pal.mate) ? { who: at.id, mate: g.pal.mate.id } : { who: at.id }); g.start(g.snd.on) } }); tap('#kBack', () => title(g)); tap('.retry:not(.sure)', () => g.start(g.snd.on, true)); tap('#again', () => g.again()); tap('.pick', () => { g.snd.pause(false); g.input.enabled = false; g.pick(); list() })
   // 取り消せない操作は、二度押しで確かめる
@@ -59,11 +67,11 @@ const boot = async () => {
   const snd = $<HTMLInputElement>('#oSound'), calm = $<HTMLInputElement>('#oCalm'), sens = $<HTMLInputElement>('#oSens'), qual = $<HTMLSelectElement>('#oQual'); calm.checked = g.calm
   snd.addEventListener('change', () => { g.snd.start(); g.snd.mute(!snd.checked) }); calm.addEventListener('change', () => { g.calm = calm.checked }); sens.addEventListener('input', () => { g.input.sens = Number(sens.value) }); qual.addEventListener('change', () => { g.gov.auto = qual.value === 'auto'; if (!g.gov.auto) g.gov.set(Number(qual.value)) }); $('#bPause').addEventListener('click', () => { snd.checked = g.snd.on; $('#fps').textContent = `いま毎秒 ${Math.round(g.gov.fps)} 回　画質 ${g.gov.tier + 1}/6` })
   // 音の大きさは端末に覚える
-  const mus = $<HTMLInputElement>('#oMus'), se = $<HTMLInputElement>('#oSe'), VOL = 'vasuto-3d-vol'; try { const v = JSON.parse(localStorage.getItem(VOL) ?? 'null') as number[] | null; if (Array.isArray(v) && v.every((n) => n >= 0 && n <= 1) && v.length === 2) sound.level(v[0], v[1]) } catch { /* 覚えられなくても鳴る */ }
-  mus.value = String(sound.music); se.value = String(sound.se); for (const e of [mus, se]) e.addEventListener('input', () => { sound.level(Number(mus.value), Number(se.value)); try { localStorage.setItem(VOL, JSON.stringify([sound.music, sound.se])) } catch { /* 続ける */ } })
+  const mus = $<HTMLInputElement>('#oMus'), top = $<HTMLInputElement>('#kVol'), se = $<HTMLInputElement>('#oSe'), VOL = 'vasuto-3d-vol'; try { const v = JSON.parse(localStorage.getItem(VOL) ?? 'null') as number[] | null; if (Array.isArray(v) && v.every((n) => n >= 0 && n <= 1) && v.length === 2) sound.level(v[0], v[1]) } catch { /* 覚えられなくても鳴る */ }
+  const same = () => { mus.value = top.value = String(sound.music); se.value = String(sound.se) }; same(); top.addEventListener('input', () => { mus.value = top.value }); for (const e of [mus, se, top]) e.addEventListener('input', () => { sound.level(Number(mus.value), Number(se.value)); top.value = mus.value; try { localStorage.setItem(VOL, JSON.stringify([sound.music, sound.se])) } catch { /* 続ける */ } })
   document.body.classList.toggle('touch', g.input.touch); addEventListener('pointerdown', (e) => document.body.classList.toggle('touch', e.pointerType !== 'mouse'), true)
-  if (debug) (window as unknown as { game: Game }).game = g
+  if (debug) Object.assign(window, { game: g, film })
   else { const loop = (t: number) => { g.frame(t); requestAnimationFrame(loop) }; requestAnimationFrame(loop) }
-  g.veil = covered && !debug; if (debug) key.className = 'off'; g.hud.screen('title'); ready(g)
+  g.veil = !debug; g.hud.screen('title'); ready(g)
 }
 boot().catch((e: unknown) => { console.error(e); fail('この端末では3Dの画面を用意できませんでした。ブラウザを新しくするか、別の端末で開いてください。') })

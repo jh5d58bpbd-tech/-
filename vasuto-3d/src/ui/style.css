@@ -69,16 +69,20 @@ section{position:fixed;inset:0;display:none}
 #goal,.foe,#tip,#feed{text-shadow:0 0 4px var(--ink),0 0 10px var(--ink),0 1px 2px var(--ink)}
 @media(max-width:560px){#hp i{width:11px}#hp{gap:3px}#pal{width:32px;height:32px}}
 
-/* 題字。絵は切らずに全部見せ、余りは黒。題は絵の中にあるので重ねない */
-#key{display:block;background:#000;z-index:5;overflow:hidden}#key.off,[data-s=fail] #key{display:none}
-#key img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;color:transparent}
-#key .name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 40px/1 Kaisei,"Hiragino Mincho ProN",serif;letter-spacing:.2em;text-indent:.2em;color:#fff}#key.go .name,#key.out .name{display:none}#key button:disabled{visibility:hidden}
-#go{position:absolute;left:50%;bottom:calc(max(26px,(100dvh - 125vw)/4 - 27px) + var(--sb));transform:translateX(-50%);min-width:190px;min-height:54px;padding:0 34px;font:400 20px/1 Kaisei,"Hiragino Mincho ProN",serif;letter-spacing:.22em;text-indent:.22em;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.85);animation:breath 3.4s ease-in-out infinite}#go:active{background:rgba(255,255,255,.18)}@keyframes breath{50%{opacity:.45}}
-#go.hold{animation-duration:1.2s}#key button:focus-visible{outline-color:#fff}
-#mute{position:absolute;right:calc(12px + var(--sr));bottom:calc(12px + var(--sb));width:44px;height:44px;padding:11px;opacity:.75}#mute path{fill:none;stroke:#fff;stroke-width:1.5}#mute .x,#mute[aria-pressed=true] .w{display:none}#mute[aria-pressed=true] .x{display:inline}
-#key.go{pointer-events:none}#key.go button{animation:none;opacity:0;transition:opacity .4s}#key.go img{opacity:0;transform:scale(1.14);transition:transform 2s ease-in,opacity 1.7s .3s ease-in}#key.go.calm img{transform:none}
-#key.out{pointer-events:none;opacity:0;transition:opacity 1s}#key.out img,#key.out button{display:none}
-@media(prefers-reduced-motion:reduce){#go{animation:none}}
+/* オープニングと題字。絵は切らずに見せ、余りは絵の端をぼかして続ける */
+#key{display:block;background:#02020a;z-index:5;overflow:hidden}#key.off,[data-s=fail] #key{display:none}
+#key.rolling{cursor:pointer}#art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 30%;color:transparent;opacity:0}#key:not(.film):not(.rolling) #art{opacity:1}#film{position:absolute;inset:0;width:100%;height:100%;display:none}.film #film{display:block}
+#logo{display:none}#key button:disabled{visibility:hidden}#key.rolling #go,#key.rolling #mute,#key.rolling #kVol,#key:not(.rolling) #pass{visibility:hidden;opacity:0}
+#go{position:absolute;left:50%;bottom:calc(max(24px,(100dvh - 125vw)*.35 - 30px) + var(--sb));transform:translateX(-50%);min-width:200px;min-height:58px;padding:0 34px;font:400 21px/1 Kaisei,"Hiragino Mincho ProN",serif;letter-spacing:.22em;text-indent:.22em;color:#fff;background:rgba(9,8,40,.62);border:1px solid rgba(214,200,255,.8);border-radius:29px;transition:opacity 1.2s;box-shadow:0 0 26px rgba(150,120,255,.35)}#go:active{background:rgba(120,104,220,.5)}
+#go.hold{animation:breath 1.2s ease-in-out infinite}@keyframes breath{50%{opacity:.45}}#key button:focus-visible{outline-color:#fff}
+#pass{position:absolute;right:calc(14px + var(--sr));top:calc(14px + var(--st));min-width:88px;min-height:46px;font-size:15px;color:#fff;background:rgba(5,4,15,.45);border:1px solid rgba(214,200,255,.5);border-radius:23px;transition:opacity .4s}
+#mute{position:absolute;right:calc(10px + var(--sr));bottom:calc(10px + var(--sb));width:44px;height:44px;padding:11px;transition:opacity 1.2s}#mute path{fill:none;stroke:#fff;stroke-width:1.5}#mute .x,#mute[aria-pressed=true] .w{display:none}#mute[aria-pressed=true] .x{display:inline}
+#kVol{position:absolute;right:calc(56px + var(--sr));bottom:calc(10px + var(--sb));width:84px;height:44px;margin:0;accent-color:#c9b8ff;touch-action:none;transition:opacity 1.2s}
+@media(min-aspect-ratio:5/4){#art{object-position:86% 0}.film #logo{display:block;position:absolute;left:4vw;top:34%;width:calc((100vw - 80vh)*.86 - 5vw);height:auto;opacity:0;transform:translateY(-50%);transition:opacity 1.6s}.film.named #logo{opacity:1}#go{left:calc(4vw + ((100vw - 80vh)*.86 - 5vw)/2);bottom:auto;top:62%}}
+#aid{position:absolute;left:calc(12px + var(--sl));bottom:calc(10px + var(--sb));min-height:44px;padding:0 10px;line-height:44px;font-size:13px;color:#fff;opacity:.75;text-decoration:none}#aid[hidden],.rolling #aid,.go #aid{display:none}
+#key.go{pointer-events:none}#key.go button,#key.go input{animation:none;opacity:0;transition:opacity .4s}#key.go #film,#key.go #art,#key.go #logo{opacity:0;transform:scale(1.14);transition:transform 2s ease-in,opacity 1.7s .3s ease-in}#key.go #logo{transform:translateY(-50%)}#key.go.calm #film{transform:none}
+#key.out{pointer-events:none;opacity:0;transition:opacity 1s}#key.out>*{display:none}
+@media(prefers-reduced-motion:reduce){#go.hold{animation:none}}
 
 /* はじまりの場面 */
 [data-s=intro] #tale{display:block}#tale::before,#tale::after{content:"";position:absolute;left:0;right:0;height:9%;background:#05040f}#tale::before{top:0}#tale::after{bottom:0}
@@ -106,13 +110,7 @@ section{position:fixed;inset:0;display:none}
 @media(max-width:560px){#sAsk{grid-template-columns:1fr}}@media(max-height:480px){#say{min-height:86px}#talk{gap:8px;padding-bottom:12px}#sAsk button{min-height:48px}}
 /* 章の一文 */
 [data-s=verse] #verse{display:flex}#verse{flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:0 6vw calc(17vh + var(--sb));text-align:center;text-shadow:0 0 6px var(--ink),0 0 20px var(--ink);background:linear-gradient(to top,rgba(11,10,42,.8),transparent 60%);cursor:pointer}
-#verse i{font:400 16px/1.6 Kaisei,serif;color:var(--gold)}#verse h2{font:400 clamp(26px,4.2vw,46px)/1.55 Kaisei,serif;text-wrap:balance}#verse p{font-size:15px;color:var(--dim)}#verse.on>*{animation:tale 5.6s both}#verse.on h2{animation-delay:.35s}#verse.on p{animation-delay:.8s}
+#verse h2{font:400 clamp(26px,4.2vw,46px)/1.55 Kaisei,serif;text-wrap:balance}#verse.on>*{animation:tale 5.6s both}
 @media(prefers-reduced-motion:reduce){#talk #say::after{animation:none}}
 @media(max-width:760px) and (orientation:landscape){#goal{top:calc(50px + var(--st))}}
 @media(max-width:560px){#goal b{font-size:15px}}
-/* 題字の絵が届くまでは、夕方の街に文字だけを置く。tools/key.py で絵を入れると data-art が 1 になる */
-#key[data-art="0"]{background:linear-gradient(to top,rgba(11,10,42,.72),transparent 55%)}#key[data-art="0"] img{display:none}
-#key[data-art="0"] .name{flex-direction:column;gap:14px;bottom:26%;text-shadow:0 0 6px var(--ink),0 0 26px var(--violet)}#key .name b{font:400 clamp(54px,13vw,120px)/1 Kaisei,serif}#key .name span{font-size:clamp(20px,3.4vw,32px)}#key[data-art="1"] .name{display:none}
-#key[data-art="0"] #go{border-radius:27px;background:rgba(17,14,54,.7)}
-@media(orientation:landscape){#key[data-art="0"] .name{align-items:flex-start;left:5vw;right:54%;bottom:22%}#key .name b{font-size:min(7.4vw,25vh);letter-spacing:.1em}}
-@media(orientation:portrait){#key[data-art="0"] .name{top:7%;bottom:auto;height:22%}}

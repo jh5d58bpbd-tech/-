@@ -18,7 +18,7 @@ export class Follow {
     if (g.state === 'intro') { // はじまりの四つの場面。街、ふたり、思い、駅
       const t = g.intro, i = Math.min(3, Math.floor(t / 7.5)), k = (t - i * 7.5) / 7.5, s = k * k * (3 - 2 * k) * (g.calm ? 0.15 : 1), m = (a: number, b: number) => a + (b - a) * s, C = this.cam
       if (i === 0) { C.position.set(m(-2.5, 0), m(13, 8), m(57, 47)); C.lookAt(0, port ? 9 : 7, -30) } else if (i === 1) { const p = P.view; C.position.set(p.x + m(1.5, 0.9), p.y + 1.25, p.z + (port ? 4.9 : 3.7) - s * 0.4); C.lookAt(p.x + 0.55, p.y + (port ? 1.05 : 1), p.z) }
-      else if (i === 2) { C.position.set(m(3.4, 1.6), m(1.3, 1.8), m(27, 23)); C.lookAt(0.5, 1.9, 17) } else { C.position.set(m(1.5, 0), m(5, 8), m(-36, -46)); C.lookAt(0, port ? 11 : 10, -78) }
+      else if (i === 2) { C.position.set(m(3.4, 1.6), m(1.3, 1.8), m(27, 23)); C.lookAt(0.5, 1.9, 17) } else { C.position.set(m(2.6, 0), m(1.5, 2), m(29, 21)); C.lookAt(0, m(3.4, 2.6), 13) }
       C.fov = port ? 64 : 46; C.updateProjectionMatrix(); this.at.copy(P.pos); this.yaw = 0; this.pitch = 0.1; return
     }
     if (g.state === 'title' && g.picking) { const p = P.view, a = Math.sin(this.t * 0.2) * 0.05; this.cam.position.set(p.x + (port ? 0 : -0.5) + a, p.y + 1.15, p.z + (port ? 5.7 : 3.3)); this.cam.lookAt(p.x + (port ? 0 : -0.72), p.y + (port ? -0.52 : 1.02), p.z); this.cam.fov = port ? 50 : 42; this.cam.updateProjectionMatrix(); this.at.copy(P.pos); return }

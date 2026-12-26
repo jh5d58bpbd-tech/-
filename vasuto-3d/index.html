@@ -22,11 +22,12 @@
       <div id="pad"><div id="stick"><i></i></div>
         <button id="bSpecial">満灯</button><button id="bPal" aria-label="モクの遠吠え"></button><button id="bGuard">守</button><button id="bDodge">躱</button><button id="bAttack">波</button></div>
     </div>
-    <section id="key" data-art="0">
-      <p class="name"><b>VASUTO</b><span>月の帰り道</span></p>
-      <img src="/src/key/title.webp" width="1280" height="1600" alt="VASUTO ― 月の帰り道 ―" draggable="false" fetchpriority="high" />
+    <section id="key" class="rolling" aria-label="VASUTO ― 月の帰り道 ―　忘れられた思い出を、ほどいて、見送る物語。">
+      <img id="art" src="/src/key/title.webp" width="1206" height="1508" alt="大きな月と雨上がりの未来の街。ふり返るユキ、紫の犬モク、猫、七人の人物" draggable="false" fetchpriority="high" />
+      <canvas id="film" aria-hidden="true"></canvas><img id="logo" src="/src/key/logo.webp" width="580" height="160" alt="" draggable="false" />
+      <button id="pass">とばす</button>
       <button id="go" disabled>はじめる</button>
-      <button id="mute" disabled aria-label="音を消す" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5H8L13 5V19L8 14.5H4Z"/><path class="w" d="M16.5 9Q18.5 12 16.5 15M19 6.5Q22.5 12 19 17.5"/><path class="x" d="M17 9.5L22 14.5M22 9.5L17 14.5"/></svg></button>
+      <button id="mute" disabled aria-label="音を消す" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5H8L13 5V19L8 14.5H4Z"/><path class="w" d="M16.5 9Q18.5 12 16.5 15M19 6.5Q22.5 12 19 17.5"/><path class="x" d="M17 9.5L22 14.5M22 9.5L17 14.5"/></svg></button><input id="kVol" type="range" min="0" max="1" step="0.05" aria-label="音楽の大きさ" /><a id="aid" target="_blank" rel="noopener noreferrer" hidden>応援する</a>
     </section>
     <section id="tale" aria-label="はじまりの場面"><i class="cut"></i><p aria-live="polite"></p><button id="skip">とばす</button></section>
     <section id="pause" class="panel">
@@ -51,7 +52,7 @@
     </section>
     <section id="shift" aria-live="polite"><b></b><b></b><div><i></i><h2></h2><p></p></div></section>
     <section id="talk" aria-label="会話の場面"><div id="say" aria-live="polite"><b id="sWho"></b><p id="sText"></p></div><div id="sAsk"><button></button><button></button></div></section>
-    <section id="verse" aria-live="polite"><i></i><h2></h2><p></p></section>
+    <section id="verse" aria-live="polite"><h2></h2></section>
     <section id="chat" aria-label="会話"><div class="box">
       <header><h2>灯の輪</h2><span id="cCount"></span><span id="cState" aria-live="polite"></span><button id="cClose">閉じる</button></header>
       <p id="cWhere"></p>

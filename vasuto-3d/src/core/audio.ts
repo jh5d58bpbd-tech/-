@@ -51,6 +51,8 @@ export class Sound {
   private key(f: number, t: number, g: number, len: number) { for (const [k, a, l] of [[1, 1, 1], [2.001, 0.38, 0.62], [3.004, 0.15, 0.42], [4.01, 0.06, 0.28]]) this.tone(f * k, t, len * l, g * a, { bus: this.pno, wet: 0, cut: 3200, at: 0.006 }); this.tone(f, t, len, g * 0.5, { bus: this.pno, type: 'triangle', cut: 900, at: 0.03 }) }
   /** 琴。はじいた瞬間だけ少し高く、早く消える */
   private koto(f: number, t: number, g: number, bus: AudioNode = this.pno) { this.tone(f * 1.012, t, 1.5, g, { type: 'triangle', to: f, bus, cut: 4200, at: 0.002, wet: 0.5 }); this.tone(f * 2.003, t, 0.7, g * 0.5, { type: 'triangle', bus, at: 0.002 }); this.tone(f * 5.02, t, 0.12, g * 0.35, { bus, at: 0.001 }) }
+  /** 音の森の輪。五つの音の並びで、どう踏んでも調べになる */
+  chime(i: number) { const c = this.c; if (!c || !this.on) return; const f = 293.66 * Math.pow(2, [0, 3, 5, 7, 10, 12, 15][i] / 12), t = c.currentTime + 0.003; this.koto(f, t, 0.2, this.fxo); this.tone(f * 1.5, t + 0.12, 1.8, 0.05, { wet: 1, at: 0.02 }); this.tone(f / 2, t, 1.6, 0.09, { type: 'triangle', cut: 900, wet: 0.6 }) }
   private walk(c: AudioContext) {
     // 八小節でひとめぐり。数は半音（0＝レ）、旋律は拍の半分きざみ。null は休み
     const sun = this.bright, N = (n: number) => { const q = ((n % 12) + 12) % 12; return 146.83 * Math.pow(2, (n + (sun && (q === 3 || q === 8 || q === 10) ? 1 : 0)) / 12) }, H = [[-12, 3, 7, 14], [-16, 0, 3, 7], [-9, 7, 10, 14], [-14, 2, 5, 10], [-7, 0, 5, 8], [-9, 3, 7, 10], [-16, 3, 7, 12], [-5, 2, 7, 11]]

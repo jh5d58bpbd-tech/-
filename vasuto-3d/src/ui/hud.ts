@@ -31,7 +31,7 @@ export class Hud {
   say(who: string, t: string) { $('#sWho').textContent = who; $('#sText').textContent = t; this.play('#say') }
   ask(list: string[]) { const o = $('#sAsk'); o.classList.toggle('on', list.length > 0); $('#talk').classList.toggle('pick', list.length > 0); [...o.children].forEach((b, i) => { b.textContent = list[i] ?? '' }) }
   /** 章の終わりの一文 */
-  verse(shard: string, line: string, note: string) { $('#verse i').textContent = shard; $('#verse h2').textContent = line; $('#verse p').textContent = note; this.play('#verse') }
+  verse(line: string) { $('#verse h2').textContent = line; this.play('#verse') }
   private palN = -1
   /** 犬の遠吠えが、あとどれだけで使えるか */
   pal(k: number) { const n = Math.round(k * 40); if (n === this.palN) return; this.palN = n; document.querySelectorAll<HTMLElement>('#pal,#bPal').forEach((e) => { e.style.setProperty('--k', `${n * 9}deg`); e.classList.toggle('full', n >= 40) }) }
