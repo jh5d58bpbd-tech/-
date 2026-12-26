@@ -3,7 +3,6 @@ import { Game } from './game/game'
 import { Chat } from './ui/chat'
 import { CAST, MATES, chosen, free, partner } from './game/cast'
 import { forget, keep } from './game/save'
-import { loadScan } from './actors/scan'
 import { loadPerson } from './actors/people'
 import { loadArt } from './world/art'
 import { Physics } from './game/physics'
@@ -11,10 +10,9 @@ import { Physics } from './game/physics'
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!
 const fail = (m: string) => { document.body.dataset.s = 'fail'; $('#fail p').textContent = m }
 const boot = async () => {
-  const body = loadScan().catch((e: unknown) => { console.warn('主人公の3Dデータを読めませんでした', e) })
-  const me = chosen().id, near = [loadPerson(partner().id), ...(me === 'yuki' ? [] : [loadPerson(me)])].map((p) => p.catch((e: unknown) => { console.warn(e) }))
-  const [ph] = await Promise.all([Physics.create(), body, loadArt(), ...near]), g = new Game(ph, $<HTMLCanvasElement>('#view'))
-  const debug = new URLSearchParams(location.search).has('debug'); await g.open1(debug); void (async () => { for (const c of [...CAST, ...MATES]) if (c.id !== 'yuki') await loadPerson(c.id).catch(() => {}) })()
+  const me = chosen().id, near = [loadPerson(partner().id), loadPerson(me)].map((p) => p.catch((e: unknown) => { console.warn(e) }))
+  const [ph] = await Promise.all([Physics.create(), loadArt(), ...near]), g = new Game(ph, $<HTMLCanvasElement>('#view'))
+  const debug = new URLSearchParams(location.search).has('debug'); await g.open1(debug); void (async () => { for (const c of [...CAST, ...MATES]) await loadPerson(c.id).catch(() => {}) })()
   const tap = (s: string, f: () => void) => document.querySelectorAll<HTMLElement>(s).forEach((b) => b.addEventListener('click', f))
   let sound = true; tap('#go', () => { sound = true; g.snd.on = true; g.snd.start(); g.snd.play('ui'); g.pick(); list() }); tap('#goMute', () => { sound = false; g.pick(); list() }); tap('#kGo', () => { if (free(at)) { keep(free(g.pal.mate) ? { who: at.id, mate: g.pal.mate.id } : { who: at.id }); g.start(sound) } }); tap('#kBack', () => g.home()); tap('.retry:not(.sure)', () => g.start(g.snd.on)); tap('.pick', () => { g.snd.pause(false); sound = g.snd.on; g.input.enabled = false; g.pick(); list() })
   // 取り消せない操作は、二度押しで確かめる

@@ -83,6 +83,8 @@ void main(){
   vN=n; vW=w.xyz; vI=I; vUv=uv; vP=position; vM=normal;
   #ifdef HULL
   vC=vec3(0.); vE=vec4(0.); vS=aS*2.;
+  // ユキの右腕は、髪に隠れていない左腕の絵を鏡うつしで写す
+  if(uv.x>.5){ vP.x=-vP.x; vM.x=-vM.x; }
   #else
   vC=aC; vE=aE; vS=1.;
   #endif
@@ -91,33 +93,21 @@ void main(){
 
 const FRAG = /* glsl */ `
 varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS; uniform float uGlow,uHit,uDis,uSil; uniform vec3 uTint,uPx;
-uniform sampler2D uTexC,uTexN,uTexR;
+uniform sampler2D uTexC;
 ${COMMON}
 void main(){
   if(uMir>.5&&vW.y<.0) discard;
   vec3 v=normalize(cameraPosition-vW), n=dot(vN,vN)>1e-6?normalize(vN):v;
-  #ifdef SCAN
-  // 絵から細かな凹凸を起こす。r=すきまの暗さ、g=粗さ、b=髪(1)・肌(.5)・布(0)
-  vec3 orm=texture2D(uTexR,vUv).rgb; if(uMir<.5){ vec3 q0=dFdx(vW),q1=dFdy(vW); vec2 a=dFdx(vUv),b=dFdy(vUv); a.y=-a.y; b.y=-b.y; vec3 c1=cross(q1,n),c0=cross(n,q0),T=c1*a.x+c0*b.x,Bt=c1*a.y+c0*b.y; float dt=max(dot(T,T),dot(Bt,Bt)); vec3 m=texture2D(uTexN,vUv).xyz*2.-1.; if(dt>0.) n=normalize((T*m.x+Bt*m.y)*inversesqrt(dt)+n*m.z); }
-  #endif
   if(dot(n,v)<0.) n=-n;
   float dist=length(cameraPosition-vW), nv=max(dot(n,v),0.), fr=pow(clamp(1.-nv,1e-4,1.),4.), form=n.y*.5+.5; vec3 c,base;
   vec3 rt=normalize(cross(vec3(0.,1.,0.),v)); float side=dot(n,rt);
   #ifdef HULL
   // 設定画を、前・右・後ろ・左の四方から、元の立ち姿の位置のまま写す。描き直しはしない
-  vec3 m=normalize(vM); vec4 k4=pow(vec4(max(m.z,0.),max(-m.x,0.)*vS,max(-m.z,0.),max(m.x,0.)*vS)+1e-3,vec4(7.)); k4/=dot(k4,vec4(1.)); float ty=1.-uPx.z-vP.y*uPx.y; vec4 tx=(clamp(vec4(vP.x,vP.z,-vP.x,-vP.z)*uPx.x+.5,.004,.996)+vec4(0.,1.,2.,3.))*.25;
+  vec3 m=normalize(vM); vec4 k4=pow(vec4(max(m.z,0.),max(-m.x,0.)*vS,max(-m.z,0.),max(m.x,0.)*vS)+1e-3,vec4(7.)); k4/=dot(k4,vec4(1.)); float ty=1.-uPx.z-vP.y*uPx.y; vec4 tx=(clamp(vec4(vP.x,vP.z,-vP.x,-vP.z)*uPx.x+.5,.004,.996)+vec4(0.,1.,2.,3.))*.25; if(vUv.y>.5) tx.w=tx.y; // ユキの胴は、腕のない側の絵を両わきに使う
+ 
   vec2 gx=dFdx(vP.xy)*uPx.xy*vec2(.25,1.),gy=dFdy(vP.xy)*uPx.xy*vec2(.25,1.); float gl=max(length(gx),length(gy))+length(fwidth(vP.z))*uPx.x*.12; vec2 G=vec2(gl*.5,0.),H=vec2(0.,gl);
   vec3 t0=vec3(0.); if(k4.x>.004) t0+=textureGrad(uTexC,vec2(tx.x,ty),G,H).rgb*k4.x; if(k4.y>.004) t0+=textureGrad(uTexC,vec2(tx.y,ty),G,H).rgb*k4.y; if(k4.z>.004) t0+=textureGrad(uTexC,vec2(tx.z,ty),G,H).rgb*k4.z; if(k4.w>.004) t0+=textureGrad(uTexC,vec2(tx.w,ty),G,H).rgb*k4.w;
   base=ink(t0); c=base*(.72+.3*form)*mix(vec3(.93,.92,1.06),vec3(1.06,1.,.95),form);
-  #elif defined(SCAN)
-  base=pow(texture2D(uTexC,vUv).rgb,vec3(2.1))*.95;
-  float hair=smoothstep(.75,.95,orm.b),skin=1.-smoothstep(.1,.3,abs(orm.b-.5)),ao=mix(.42,1.,smoothstep(0.,.75,orm.r)),hard=1.-orm.g; vec3 fd=normalize(rt*-.5+vec3(0.,.75,0.)+v*.6); float fo=dot(n,fd)*.5+.5;
-  // 絵の人物とおなじに、影は藍、明るい面は灯りの色へ寄せる
-  c=base*mix(vec3(.38,.34,.62),vec3(1.02,.96,.92),smoothstep(.2,.95,fo))*ao; c=mix(c,base*mix(vec3(.62,.58,.86),vec3(1.02,.98,.98),smoothstep(.2,.9,fo))*mix(ao,1.,.5),max(hair,skin)*.8);
-  vec3 hv=normalize(v+normalize(vec3(-.4,.8,.3))),env=textureCube(uEnv,reflect(-v,n)).rgb; c+=env*mix(.05+fr*.5,.02+fr*.2,max(skin,hair*.7))*(base*3.+.05)*ao*(.3+hard);
-  c+=vec3(1.,.9,.8)*pow(max(dot(n,hv),0.),mix(10.,80.,hard*hard*1.6))*hard*hard*.55*(1.-hair)*(1.-skin*.8)*ao;
-  if(hair>0.){ vec3 td=normalize(vec3(-.25,-1.,0.)-n*dot(vec3(-.25,-1.,0.),n)); float th=dot(td,normalize(v+vec3(.2,.9,.1))),st=.7+.6*tn(vec2(vUv.x*300.,vUv.y*300.)); c+=hair*base*pow(max(0.,1.-th*th),24.)*.26*st; }
-  if(skin>0.) c+=skin*base*vec3(.4,.14,.08)*pow(1.-nv,1.6)*.4;
   #else
   // 壁の裏や柱。筆のむらをのせた、平らな塗り
   base=vC*(.78+.44*cloud(vec2(vW.x+vW.z,vW.y)*.22)+.1*tn(vec2(vW.x+vW.z,vW.y*3.)*2.)); vec3 em=vE.xyz; float g=1.;
@@ -129,9 +119,6 @@ void main(){
   float rim=pow(1.-nv,2.6);
   #ifdef HERO
   float ed=rim; 
-  #ifdef SCAN
-  ed*=ao*mix(1.,.6,hair);
-  #endif
   #ifdef HULL
   ed*=.62;
   #endif
@@ -148,10 +135,10 @@ void main(){
 }`
 
 export const BONES = 19
-export const neon = (o: { scan?: boolean; hull?: boolean; inst?: boolean; hero?: boolean; thread?: boolean; glow?: number; tint?: Color } = {}) => new ShaderMaterial({
+export const neon = (o: { hull?: boolean; inst?: boolean; hero?: boolean; thread?: boolean; glow?: number; tint?: Color } = {}) => new ShaderMaterial({
   vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide,
-  defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1 } : {}), ...(o.scan ? { SCAN: 1 } : {}), ...(o.hull ? { HULL: 1 } : {}), ...(o.thread ? { THREAD: 1 } : {}) },
-  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uTexN: { value: null }, uTexR: { value: null }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
+  defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1 } : {}), ...(o.hull ? { HULL: 1 } : {}), ...(o.thread ? { THREAD: 1 } : {}) },
+  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
 })
 export const raw = (p: ShaderMaterialParameters) => new ShaderMaterial({ ...p, uniforms: { ...U, ...p.uniforms } })
 export const light = (p: ShaderMaterialParameters) => raw({ transparent: true, depthWrite: false, blending: AdditiveBlending, ...p })

@@ -56,7 +56,7 @@ export class Game {
   pick() { this.home(false); this.picking = true; this.hud.screen('cast'); this.show(chosen()) }
   show(c: Cast) { const P = this.player; this.wear(c); P.rig.mesh.material.uniforms.uSil.value = free(c) ? 0 : 1; P.look(0.16); this.pal.reset(new Vector3(1.85, 0.02, -15.6), -0.3); const at = P.pos; this.fx.sigil(c.style === 'spiral' ? 7 : 6, new Vector3(at.x, at.y + 0.08, at.z), 2.2, 1.6, { flat: true, v: 1 }); this.onWear(c) }
   /** 着替える。まだ体を読めていない人は、読めしだい現れる */
-  private wear(c: Cast) { const P = this.player; P.wear(c); if (c.id !== 'yuki' && !person(c.id)) void loadPerson(c.id).then(() => { if (P.cast === c) P.wear(c) }) }
+  private wear(c: Cast) { const P = this.player; P.wear(c); if (!person(c.id)) void loadPerson(c.id).then(() => { if (P.cast === c) P.wear(c) }) }
   start(sound: boolean) { this.picking = false; this.player.rig.mesh.material.uniforms.uSil.value = 0; this.wear(chosen()); this.pal.wear(partner()); this.onWear(this.player.cast); this.snd.on = sound; this.snd.start(); this.snd.play('ui'); this.reset(); this.state = 'play'; this.hud.screen('play'); this.input.enabled = true; this.hud.area('灯りの商店街', '夕方の街をぬけて、駅へ'); this.last = performance.now() }
   /** はじめる前に、まだ会えていなかった人と相棒 */
   private away: { id: string; name: string; lock?: Lock }[] = []

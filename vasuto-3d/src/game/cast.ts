@@ -1,5 +1,4 @@
 import { person } from '../actors/people'
-import { scanned } from '../actors/scan'
 import { save } from './save'
 
 type RGB3 = [number, number, number]
@@ -35,4 +34,4 @@ const ask = (k: string) => new URLSearchParams(location.search).get(k)
 export const chosen = () => { const q = ask('who'); return CAST.find((c) => c.id === q) ?? CAST.find((c) => c.id === save.who && free(c)) ?? CAST[0] }
 export const partner = () => { const q = ask('mate'); return MATES.find((c) => c.id === q) ?? MATES.find((c) => c.id === save.mate && free(c)) ?? MATES[0] }
 /** いま着られる体。まだ読めていなければ、どちらも null */
-export const dress = (c: Cast) => ({ scan: c.id === 'yuki' ? scanned() : null, hull: c.id === 'yuki' ? null : person(c.id) })
+export const dress = (c: Cast) => person(c.id)
