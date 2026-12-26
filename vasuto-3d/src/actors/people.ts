@@ -1,0 +1,19 @@
+import { BufferAttribute, BufferGeometry, Vector3 } from 'three'
+import type { Texture } from 'three'
+import { picture, unpack } from '../world/art'
+import type { BoneName } from './rig'
+
+const bins = import.meta.glob<string>('../people/*.bin', { query: '?inline', import: 'default' }), pics = import.meta.glob<string>('../people/*.webp', { query: '?url', import: 'default', eager: true })
+type Head = { v: number; i: number; bind: Record<BoneName, [number, number, number]>; px: [number, number, number] }
+/** 設定画の四方向の輪郭から起こした体。絵はそのまま四方から写す */
+export type Hull = { geo: BufferGeometry; color: Texture; bind: Head['bind']; px: Vector3 }
+const done = new Map<string, Hull>(), going = new Map<string, Promise<Hull>>()
+export const person = (id: string) => done.get(id) ?? null
+export const loadPerson = (id: string) => { let p = going.get(id); if (!p) going.set(id, (p = open(id).catch((e: unknown) => { going.delete(id); throw e }))); return p }
+const open = async (id: string) => {
+  const [{ head: h, body }, color] = await Promise.all([bins[`../people/${id}.bin`]().then((u) => unpack<Head>(u)), picture(pics[`../people/${id}.webp`], false, true)]), n = h.v, d = new DataView(body), b = new Uint8Array(body)
+  const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), s = new Uint8Array(n), k = new Uint8Array(n * 4), w = new Uint8Array(n * 4), a = new Float32Array(n), uv = new Uint8Array(n * 2)
+  for (let i = 0; i < n; i++) { const o = i * 20; for (let c = 0; c < 3; c++) { pos[i * 3 + c] = (d.getInt16(o + c * 2, true) / 32767) * 2; nor[i * 4 + c] = d.getInt8(o + 6 + c) } s[i] = b[o + 9]; for (let c = 0; c < 4; c++) { k[i * 4 + c] = b[o + 10 + c]; w[i * 4 + c] = b[o + 14 + c] } a[i] = b[o + 18] / 255 }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', new BufferAttribute(nor, 4, true)); g.setAttribute('uv', new BufferAttribute(uv, 2, true)); g.setAttribute('aS', new BufferAttribute(s, 1, true)); g.setAttribute('aK', new BufferAttribute(k, 4)); g.setAttribute('aWt', new BufferAttribute(w, 4, true)); g.setAttribute('aW', new BufferAttribute(a, 1)); g.setIndex(new BufferAttribute(new Uint16Array(body.slice(n * 20, n * 20 + h.i * 2)), 1))
+  const r = { geo: g, color, bind: h.bind, px: new Vector3(...h.px) }; done.set(id, r); return r
+}

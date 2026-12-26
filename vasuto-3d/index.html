@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0a2a" />
+    <meta name="description" content="夕暮れの街を歩き、体から放つ波動で、からまった思いをほどいて灯りを届ける3Dアクション。" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <title>VASUTO 灯りを届ける</title>
+  </head>
+  <body data-s="load">
+    <canvas id="view"></canvas>
+    <div id="hud">
+      <div id="foes"></div>
+      <div id="life"><div id="ki" aria-hidden="true"></div><div id="hp" role="meter" aria-label="体力" aria-valuemin="0" aria-valuemax="100"></div><div id="pal" aria-hidden="true"></div></div>
+      <div id="goal"><b></b><span></span></div>
+      <button id="bPause" aria-label="一時停止"><i></i><i></i></button>
+      <button id="bChat" class="talk" aria-label="会話をひらく"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V17H11L6 21V17H3Z"/></svg></button><div id="feed" aria-live="polite"></div>
+      <div id="note"></div><div id="way" aria-hidden="true"><svg viewBox="-20 -20 40 40"><path d="M0 -15L10 9L0 3L-10 9Z"/></svg></div><div id="memory" aria-live="polite"></div><div id="tip"></div><div id="area"></div><div id="shout"></div>
+      <div id="pad"><div id="stick"><i></i></div>
+        <button id="bSpecial">満灯</button><button id="bPal" aria-label="モクの遠吠え"></button><button id="bGuard">守</button><button id="bDodge">躱</button><button id="bAttack">波</button></div>
+    </div>
+    <section id="load"><p>灯りをともしています</p></section>
+    <section id="title">
+      <h1>VASUTO</h1>
+      <p class="sub">灯りを届ける</p>
+      <div class="menu"><button id="go" class="main">はじめる</button><button id="goMute">音なしではじめる</button><button class="talk">会話</button></div>
+      <dl class="how pc"><dt>WASD</dt><dd>歩く</dd><dt>マウス</dt><dd>見まわす</dd><dt>左クリック</dt><dd>波動</dd><dt>長押し</dt><dd>大波</dd><dt>右クリック</dt><dd>防ぐ</dd><dt>Space</dt><dd>かわす</dd><dt>E</dt><dd>満灯</dd><dt>R</dt><dd>モクの遠吠え</dd><dt>T</dt><dd>会話</dd></dl>
+      <dl class="how sp"><dt>左をなぞる</dt><dd>歩く</dd><dt>右をなぞる</dt><dd>見まわす</dd><dt>波を長押し</dt><dd>大波</dd></dl>
+    </section>
+    <section id="pause" class="panel">
+      <h2>一時停止</h2>
+      <label><span>音</span><input id="oSound" type="checkbox" checked /></label>
+      <label><span>光とゆれを穏やかに</span><input id="oCalm" type="checkbox" /></label>
+      <label><span>視点の速さ</span><input id="oSens" type="range" min="0.4" max="2" step="0.1" value="1" /></label>
+      <label><span>画質</span><select id="oQual"><option value="auto">自動</option><option value="0">最高</option><option value="1">高い</option><option value="3">軽い</option><option value="5">最も軽い</option></select></label>
+      <p id="fps"></p>
+      <button id="resume" class="main">戻る</button><button class="retry sure">はじめから</button><button class="pick">人物を選ぶ</button><button class="home">題字へ戻る</button>
+    </section>
+    <section id="cast" aria-label="人物を選ぶ">
+      <h2>だれと歩く</h2>
+      <div id="kList" role="radiogroup" aria-label="人物"></div>
+      <div id="kMate" role="radiogroup" aria-label="相棒"></div>
+      <div id="kInfo" aria-live="polite"><p id="kName"></p><p id="kHint"></p><dl id="kMark"></dl></div>
+      <div class="menu"><button id="kGo" class="main">この組で行く</button><button id="kBack">戻る</button><button id="kWipe" class="plain">記録を消す</button></div>
+    </section>
+    <section id="meet" aria-live="polite"><h2>星を編むひと</h2><p>星と土の声をきく人が、目をさました</p></section>
+    <section id="chat" aria-label="会話"><div class="box">
+      <header><h2>灯の輪</h2><span id="cCount"></span><span id="cState" aria-live="polite"></span><button id="cClose">閉じる</button></header>
+      <p id="cWhere"></p>
+      <ul id="cRule" class="first"><li><b>住所、電話番号、LINE ID</b>などは送らない</li><li>傷つける言葉、会う約束はしない。くり返すと送れなくなる</li><li>いやな人は「隠す」、あぶない文は「通報」</li></ul>
+      <button id="cJoin" class="first">わかった、入る</button>
+      <ul id="cLog" class="on" aria-live="polite"></ul>
+      <button id="cName" class="on">名前 <b></b><u>変える</u></button>
+      <p id="cWarn" class="on" role="status"></p>
+      <form id="cForm" class="on"><input id="cText" autocomplete="off" enterkeyhint="send" aria-label="送る文" placeholder="住所や電話番号は書かないでください" /><button id="cSend">送る</button></form>
+    </div></section>
+    <section id="over" class="panel"><h2>すこし、休もう</h2><p>灯りは、まだ消えていない。</p><button class="retry main">もう一度歩く</button><button class="pick">人物を選ぶ</button><button class="home">題字へ戻る</button></section>
+    <section id="clear" class="panel"><h2>八つの思いを見送った</h2><p id="rRank"></p><p id="rNew"></p><dl><dt>かかった時間</dt><dd id="rTime"></dd><dt>受けた痛み</dt><dd id="rHurt"></dd></dl><button class="retry main">もう一度歩く</button><button class="pick">人物を選ぶ</button><button class="home">題字へ戻る</button></section>
+    <section id="fail" class="panel"><h2>開けませんでした</h2><p></p></section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

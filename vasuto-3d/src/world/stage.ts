@@ -1,0 +1,132 @@
+import { BufferGeometry, CircleGeometry, DepthTexture, DoubleSide, Float32BufferAttribute, FloatType, Frustum, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget } from 'three'
+import type { PerspectiveCamera, WebGLRenderer } from 'three'
+import { ART } from './art'
+import { COMMON, U, light, neon, raw } from './material'
+import { Crowd } from './crowd'
+import type { Item } from './crowd'
+import { Sculpt } from './sculpt'
+import type { Paint } from './sculpt'
+import { noiseTexture } from './noise'
+import { stone, water } from './ground'
+import { Cards, Glows, SIZE, loadShop } from './town'
+import type { Kind, Prop, Shop } from './town'
+import type { Physics } from '../game/physics'
+
+/** 街の配置図。+z が商店街の入り口、-z が駅。単位はメートル */
+export const PLACE = { start: new Vector3(0, 0.1, 54), arena: new Vector3(0, 0, -34), arenaR: 23, altar: new Vector3(0, 4.5, -70), foes: [[0.5, 0, 17], [-30, 0, 24], [-41, 0, 3], [29, 0, 12], [47, 3.2, 12], [-9, 0, -33], [9, 0, -33], [0, 0, -46]] as [number, number, number][], arenaFrom: 5 }
+/** 読む順。題字に映る物が先、残りは裏で読んで足していく */
+const FIRST: Kind[] = ['eki', 'kabeA', 'kissa'], REST: Kind[] = ['hana', 'oto', 'akari', 'hon', 'kabeB', 'onshitsu', 'kanban']
+/** 導きの道。思いの居場所や駅まで歩ける点のつながり */
+export const WAY: Record<string, [number, number, number, string]> = { a: [0, 50, 0, 'b'], b: [0, 24, 0, 'ac'], c: [0, 11, 0, 'bdwe'], d: [0, -6, 0, 'cf'], f: [0, -15, 0, 'dg'], g: [0, -34, 0, 'fh'], h: [0, -54, 0, 'gi'], i: [0, -61, 0.1, 'hj'], j: [0, -69, 4.5, 'i'], w: [-14, 11, 0, 'cxz'], x: [-20.5, 19.5, 0, 'wy'], y: [-30, 24, 0, 'x'], z: [-20.5, 4.5, 0, 'wv'], v: [-32, -1, 0, 'zu'], u: [-41, 3, 0, 'v'], e: [14, 11, 0, 'ck'], k: [25, 12, 0, 'el'], l: [34, 12, 0, 'km'], m: [43, 12, 3.2, 'ln'], n: [47, 12, 3.2, 'm'] }
+type C3 = [number, number, number]
+const WALL: C3 = [0.052, 0.03, 0.26], ROOF: C3 = [0.022, 0.014, 0.1], WOOD: C3 = [0.13, 0.045, 0.075], IRON: C3 = [0.03, 0.022, 0.12], STONE: C3 = [0.085, 0.07, 0.3], BARK: C3 = [0.085, 0.03, 0.075]
+const V = (x: number, y: number, z: number) => new Vector3(x, y, z), P3 = (x: number, y: number, z: number): C3 => [x, y, z]
+
+export class Stage {
+  crowds: Crowd[] = []; private L: Partial<Record<Kind, Item[]>> = {}; private got: [Kind, Shop][] = []; private left = FIRST.length + REST.length; lod = 20; private rt: WebGLRenderTarget | null = null; private fr = new Frustum(); private pv = new Matrix4(); private train!: Mesh; first: Promise<unknown>
+  group = new Group(); floor = stone(); floorLow = stone(true); mist: InstancedMesh; beacon: Mesh; barrier: Mesh; private cards = new Cards(); private glows = new Glows()
+  constructor(scene: Scene, ph: Physics) {
+    U.uNoi.value = noiseTexture()
+    let seed = 7731; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, r = (a: number, b: number) => a + R() * (b - a), pick = <T>(a: T[]) => a[Math.floor(R() * a.length)]
+    const L = this.L, F = new Sculpt(), card = this.cards, glow = this.glows, up = (x: number, y: number, z: number, ry = 0) => new Matrix4().makeTranslation(x, y, z).multiply(new Matrix4().makeRotationY(ry))
+    const wall = (a: C3, b: C3, c: C3, d: C3, o: Paint, su = 1, sv = 1) => F.grid([[V(...a), V(...b)], [V(...d), V(...c)]], { flat: true, ...o }, su, sv)
+    /** 店を一軒。表は絵の起伏、わきと裏は塗りの壁。hit が false なら当たりをつけない */
+    const shop = (k: Kind, x: number, y: number, z: number, ry: number, o: { s?: number; flip?: boolean; hit?: boolean; back?: boolean } = {}) => {
+      const s = o.s ?? 1, [w0, h0] = SIZE[k], w = w0 * s, h = h0 * s * (k === 'eki' ? 0.835 : 0.975), D = 5.2 * s; (L[k] ??= []).push([up(x, y, z, ry).multiply(new Matrix4().makeScale(o.flip ? -s : s, s, s)), [R(), R(), R(), 1]])
+      if (k === 'kanban' || k === 'onshitsu') { if (o.hit !== false) ph.box(x - Math.sin(ry) * 0.9, y + 2, z - Math.cos(ry) * 0.9, w / 2, 2, 1, ry); return }
+      if (o.hit !== false) ph.box(x - Math.sin(ry) * (D / 2 + 0.05), y + h / 2, z - Math.cos(ry) * (D / 2 + 0.05), w / 2, h / 2, D / 2, ry)
+      const c = WALL.map((v) => v * r(0.8, 1.25)) as C3, q = w / 2 - 0.02
+      F.at(up(x, y, z, ry), () => {
+        for (const e of [-1, 1]) wall([e * q, 0, -0.05], [e * q, 0, -D], [e * q, h, -D], [e * q, h, -0.05], { c, k: 1, e: [0, 0, 0] }, Math.round(D / 1.7), Math.round(h / 2.4)); wall([-q, h, -0.1], [q, h, -0.1], [q, h, -D], [-q, h, -D], { c: ROOF })
+        if (o.back !== false) { wall([-q, 0, -D], [q, 0, -D], [q, h, -D], [-q, h, -D], { c, k: 1 }, Math.round(w / 1.6), Math.round(h / 2.4)); F.move(0, h - 0.12, -D / 2, () => F.block(w + 0.1, 0.3, D + 0.1, 0, { c: ROOF }, 1, 1, 0.04)) }
+        if (k !== 'eki' && s === 1 && R() < 0.6) F.move(r(-1, 1), h, -D * 0.6, () => { F.lathe([[0.62, 0.5], [0.66, 0.6], [0.66, 1.7], [0.1, 2.05]], 8, { c: WOOD }); for (const a of [0, 1, 2, 3]) F.move(Math.cos(a * 1.57 + 0.78) * 0.5, 0, Math.sin(a * 1.57 + 0.78) * 0.5, () => F.block(0.07, 0.55, 0.07, 0, { c: IRON }, 1, 1, 0.01)) })
+      })
+      glow.add(x + Math.sin(ry) * 1.7, y + 0.03, z + Math.cos(ry) * 1.7, w * 0.62, k.startsWith('kabe') ? [0.09, 0.045, 0.02] : [0.26, 0.12, 0.045], true)
+    }
+    /** 店を端から順に並べる。向きは ry、並ぶ向きは (dx,dz) */
+    const row = (ks: Kind[], x: number, z: number, dx: number, dz: number, ry: number, len: number, o: { y?: number; hit?: boolean; back?: boolean } = {}) => { let t = 0; for (let i = 0; t < len; i++) { const k = ks[i % ks.length], w = SIZE[k][0]; if (t + w > len + 1.5) break; shop(k, x + dx * (t + w / 2), o.y ?? 0, z + dz * (t + w / 2), ry, { flip: i % 3 === 1, ...o }); t += w } return t }
+    const lamp = (x: number, z: number, y = 0) => { card.add('gaito', x, y, z, 4.3); glow.add(x, y + 3.85, z, 1.5, [0.5, 0.36, 0.2]); glow.add(x, y + 0.035, z, 3.4, [0.2, 0.115, 0.05], true); ph.cylinder(x, y + 1.5, z, 0.22, 3) }
+    const tree = (x: number, z: number, s = 1, y = 0, hit = true) => { const pink = R() < 0.82, lean = r(-0.5, 0.5); F.tube([P3(x, y, z), P3(x + lean * 0.3, y + 1.3 * s, z + 0.1), P3(x + lean, y + 2.7 * s, z)], (t) => (0.26 - t * 0.13) * s, 7, { c: BARK }); for (const a of [0.4, 2.5, 4.6]) F.tube([P3(x + lean * 0.5, y + 1.8 * s, z), P3(x + lean + Math.cos(a) * 0.9 * s, y + 2.8 * s, z + Math.sin(a) * 0.9 * s), P3(x + lean + Math.cos(a) * 1.7 * s, y + 3.5 * s, z + Math.sin(a) * 1.7 * s)], (t) => (0.11 - t * 0.07) * s, 5, { c: BARK }); for (let i = 0; i < 9; i++) { const a = i * 2.4, q = (i ? 0.55 + (i % 3) * 0.5 : 0) * 1.05 * s; card.add(pink ? (i % 2 ? 'saku1' : 'saku2') : 'midori', x + lean + Math.cos(a) * q, y + (2.35 + ((i * 7) % 5) * 0.34) * s, z + Math.sin(a) * q, (1.7 + (i % 3) * 0.25) * s, { flip: i % 4 > 1, sway: 0.012, tone: 0.72 + ((i * 7) % 5) * 0.1 }) } if (hit) ph.cylinder(x, y + 1.5, z, 0.32 * s, 3) }
+    const pot = (x: number, z: number, y = 0, h = 0.95) => { card.add(pick<Prop>(['hati1', 'hati2', 'hati3']), x, y, z, h * r(0.85, 1.15), { sway: 0.01 }) }, bush = (x: number, z: number, y = 0) => card.add(R() < 0.45 ? 'saku1' : 'midori', x, y - 0.12, z, r(1, 1.5), { flip: R() < 0.5, sway: 0.01, tone: 0.8 })
+    const bench = (x: number, z: number, ry: number, y = 0) => { F.at(up(x, y, z, ry), () => { for (let i = 0; i < 3; i++) F.move(0, 0, -0.16 + i * 0.16, () => F.block(1.7, 0.05, 0.13, 0.44, { c: WOOD }, 1, 1, 0.01)); for (const h of [0.66, 0.84]) F.move(0, 0, -0.27, () => F.block(1.7, 0.13, 0.05, h, { c: WOOD }, 1, 1, 0.01)); for (const e of [-0.72, 0.72]) for (const d of [-0.24, 0.18]) F.move(e, 0, d, () => F.block(0.06, d < 0 ? 0.95 : 0.44, 0.06, 0, { c: IRON }, 1, 1, 0.01)) }); ph.box(x, y + 0.45, z, 0.85, 0.45, 0.3, ry) }
+    /** 店から店へ渡した糸と、ぶらさがる提灯 */
+    const string = (a: C3, b: C3, n: number, sag: number, h = 0.62) => { const at = (t: number): C3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; F.tube(Array.from({ length: 13 }, (_, i) => at(i / 12)), 0.018, 3, { c: IRON }); for (let i = 1; i < n; i++) { const p = at(i / n), k = i % 3 === 1; card.add(k ? 'cho2' : 'cho1', p[0], p[1] - h, p[2], h, { sway: -0.03 }); glow.add(p[0], p[1] - h * 0.55, p[2], 0.75, k ? [0.4, 0.27, 0.1] : [0.38, 0.13, 0.19]) } }
+    /** 灯りをつけた木の門。藤がかかる */
+    const gate = (z: number, half: number, h: number) => { for (const s of [-1, 1]) { F.move(s * half, 0, z, () => { F.block(0.34, h, 0.34, 0, { c: WOOD }, 1, 1, 0.04); F.block(0.6, 0.35, 0.6, 0, { c: STONE }, 1, 1, 0.06) }); ph.box(s * half, h / 2, z, 0.3, h / 2, 0.3, 0); card.add('fuji', s * (half - 1.3), h - 1.75, z + 0.12, 2, { sway: -0.012 }) } for (const y of [h - 0.35, h]) F.move(0, 0, z, () => F.block(half * 2 + 1.4, 0.24, 0.3, y, { c: WOOD }, 1, 1, 0.03)); for (let x = -half + 0.6; x < half; x += 1.7) card.add('noren', x, h - 0.85, z + 0.2, 1.35, { sway: -0.014, tone: 0.95 }) }
+
+    // 商店街：入り口の門、両側の店、頭の上の提灯
+    const W: Kind[] = ['kissa', 'hana', 'kabeB', 'oto', 'hon', 'akari', 'kabeA'], E: Kind[] = ['oto', 'hon', 'kissa', 'kabeA', 'hana', 'akari', 'kabeB']
+    row(W, -10.4, 18.2, 0, 1, Math.PI / 2, 43); row(E, 10.4, 18.2, 0, 1, -Math.PI / 2, 43); row(['akari', 'hon'], -10.4, 4, 0, -1, Math.PI / 2, 10.4); row(['hon', 'akari'], 10.4, 4, 0, -1, -Math.PI / 2, 10.4)
+    row(['kabeA', 'hana', 'kabeB'], 10, 62.5, -1, 0, Math.PI, 20.5, { hit: false }); gate(45, 8.9, 6.4)
+    for (const z of [40, 35, 30, 25, 20, 3, -2]) string([-10, 6.6 + (z % 3) * 0.3, z], [10, 6.4 + (z % 2) * 0.4, z + (z % 4) * 0.4 - 0.6], 9, 1.1)
+    for (let z = 52; z > -4; z -= 7) for (const s of [-1, 1]) if (Math.abs(z - 10) > 5) lamp(s * 8.4, z)
+    for (let z = 57; z > -6; z -= 2.6) for (const s of [-1, 1]) if (Math.abs(z - 11) > 7.5 && R() < 0.8) pot(s * r(8.9, 9.3), z + r(-0.6, 0.6)); for (const [x, z, a] of [[-8.7, 41.6, 1.57], [8.7, 34.4, -1.57], [-8.7, 27.5, 1.57], [8.7, 48.6, -1.57]]) bench(x, z, a)
+    // 西：川べりの公園
+    ph.arch(-34, 12, 11, 1.9, 1.7); { const y = (u: number) => 1.9 * (1 - u * u), line = (z: number, o: number) => Array.from({ length: 25 }, (_, i) => { const u = (i / 24) * 2 - 1; return V(-34 + u * 11, y(u) + o, 12 + z) }); F.grid([line(-1.7, 0), line(1.7, 0)], { c: WOOD.map((v) => v * 1.5) as C3, k: 2, flat: true }, 64, 1); for (const s of [-1, 1]) { F.grid([line(s * 1.7, 0), line(s * 1.75, -0.42), line(s * 1.3, -0.5)], { c: IRON, flat: true }); for (const [o, q] of [[1, 0.07], [0.55, 0.04]]) F.tube(line(s * 1.62, o).map((p) => p.toArray() as C3), q, 5, { c: WOOD }); for (let i = 0; i <= 8; i++) { const u = (i / 8) * 2 - 1, x = -34 + u * 11; F.move(x, y(u), 12 + s * 1.62, () => F.block(0.17, 1.12, 0.17, 0, { c: WOOD }, 1, 1, 0.03)); glow.add(x, y(u) + 1.28, 12 + s * 1.62, 0.62, [0.7, 0.42, 0.18]); if (i % 2) card.add('noren', x, y(u) - 0.95, 12 + s * 1.85, 1, { sway: -0.012 }) } } }
+    for (const [x, z, s] of [[-50, 12, 1.25], [-19, 27, 1], [-47, 27, 1.25], [-19.5, -2, 0.95], [-51, -2, 1.15], [-31, 31, 1.1], [-54, 20, 1], [-40, 31.5, 1], [-55, 5, 0.9], [-26, -8, 1], [-45, -8, 1.05]]) tree(x, z, s); for (const [x, z] of [[-23, 1], [-23, 23], [-45, 0], [-47, 21]]) lamp(x, z)
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.28; if (Math.abs(Math.sin(a)) < 0.28) continue; if (R() < 0.7) bush(-34 + Math.cos(a) * 18, 12 + Math.sin(a) * 14) } bench(-37, 27.4, Math.PI); bench(-30, -3.6, 0); bench(-48.5, 7, 1.57)
+    row(['kabeB', 'hon', 'kissa', 'kabeA', 'hana'], -51, -14.5, 1, 0, 0, 27); row(['hana', 'kabeA', 'oto', 'kabeB', 'akari', 'hon', 'kabeA'], -17, 38, -1, 0, Math.PI, 41)
+    // 東：裏通りと、段の上の屋上庭園
+    row(['akari', 'kabeA', 'hon', 'oto', 'kissa'], 42, 26, -1, 0, Math.PI, 26); row(['kissa', 'kabeB', 'oto', 'akari', 'hon'], 16.5, -5.4, 1, 0, 0, 25.5)
+    for (const [x, z] of [[16.5, 22.5], [16.5, 0], [33, 22.5], [33, -1.5]]) lamp(x, z); for (const x of [20, 26.5, 34]) string([x, 7, 26], [x + r(-2, 2), 7.2, -5.4], 11, 2); for (let x = 18; x < 40; x += 2.4) { pot(x, 24.6); if (R() < 0.7) pot(x + 1, -4) } bench(24.5, 24.2, Math.PI)
+    shop('onshitsu', 55.5, 3.2, 12, -Math.PI / 2, { s: 1.35 }); shop('onshitsu', 55.5, 3.2, 7.2, -Math.PI / 2, { s: 1.35, flip: true }); shop('kanban', 50, 3.2, 23.6, Math.PI, { s: 1.15 }); shop('kanban', 54, 3.2, 1.6, 0, { s: 1.15, flip: true }); tree(46, 20.5, 0.75, 3.2); tree(46, 3, 0.75, 3.2); for (let z = 2; z < 24; z += 1.7) if (Math.abs(z - 12) > 6.6) pot(42.2, z, 3.2, 0.9); string([42, 6.9, 5], [58, 7.1, 7], 9, 0.8); string([42, 6.9, 19], [58, 7.1, 17], 9, 0.8); for (const [x, z] of [[42, 5], [42, 19], [58, 7], [58, 17]]) F.move(x, 3.2, z, () => F.block(0.1, 3.9, 0.1, 0, { c: IRON }, 1, 1, 0.02)); bench(52, 17.5, -1.2, 3.2)
+    // 高架。橋脚の並ぶ上を、窓の明るい電車が行き来する
+    for (const x of [11.6, 24, 36, 48, 59]) for (const s of [-1, 1]) { F.move(s * x, 0, -13.2, () => { F.block(1.5, 7.4, 1.5, 0, { c: STONE }, 1, 1, 0.12); F.block(3.4, 1, 2.6, 7, { c: STONE }, 1, 1, 0.3) }); ph.box(s * x, 4, -13.2, 0.8, 4, 0.8, 0); if (x < 40) card.add('noren', s * x, 5.9, -12.3, 1.5, { sway: -0.01 }), card.add('midori', s * x + 0.5, 6.6, -12.2, 1.3, { tone: 0.8 }) }
+    F.move(0, 0, -13.2, () => { F.block(150, 1.15, 4.6, 8, { c: STONE, k: 0 }, 1, 1, 0.06); for (const z of [-2.2, 2.2]) for (const y of [9.7, 10.15]) F.move(0, 0, z, () => F.block(150, 0.06, 0.06, y, { c: IRON }, 1, 1, 0.01)) }); for (let x = -60; x <= 60; x += 2.4) for (const z of [-2.2, 2.2]) F.move(x, 9.1, -13.2 + z, () => F.block(0.06, 1.1, 0.06, 0, { c: IRON }, 1, 1, 0.01)); for (let x = -8; x <= 8; x += 1.7) card.add('noren', x, 6.95, -10.8, 1.5, { sway: -0.012, tone: 0.9 }), card.add('fuji', x * 1.05, 6.5, -10.72, x % 3 ? 1.6 : 2.1, { sway: -0.012, flip: x > 0 }); for (let x = -56; x <= 56; x += 16) { F.move(x, 9, -15, () => F.block(0.18, 5, 0.18, 0, { c: IRON }, 1, 1, 0.02)); F.move(x, 13.2, -13.6, () => F.block(0.12, 0.12, 3, 0, { c: IRON }, 1, 1, 0.02)) }
+    { const g = new BufferGeometry(), q = [] as number[], u = [] as number[]; const face = (a: C3, b: C3, c: C3, d: C3, u0: number, u1: number, v0 = 0, v1 = 1) => { q.push(...a, ...b, ...c, ...a, ...c, ...d); u.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1) }; for (const s of [-1, 1]) { const z = s * 1.35; face([-22, 0.25, z], [22, 0.25, z], [22, 3.26, z], [-22, 3.26, z], 0.005, 0.995); face([s * 21.4, 0.45, -1.35], [s * 21.4, 0.45, 1.35], [s * 21.4, 3, 1.35], [s * 21.4, 3, -1.35], 0.06, 0.12) } face([-21.5, 3, -1.35], [21.5, 3, -1.35], [21.5, 3, 1.35], [-21.5, 3, 1.35], 0.1, 0.2, 0.78, 0.8); g.setAttribute('position', new Float32BufferAttribute(q, 3)); g.setAttribute('uv', new Float32BufferAttribute(u, 2)); this.train = new Mesh(g, raw({ side: DoubleSide, uniforms: { tC: { value: ART.train } }, vertexShader: 'varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec2 vU; varying vec3 vW; uniform sampler2D tC; ${COMMON} void main(){ vec4 t=texture2D(tC,vU); if(t.a<.5) discard; vec3 c=ink(t.rgb); c+=c*smoothstep(.75,1.,t.r)*.8; gl_FragColor=vec4(fogged(c,vW),1.); }` })); this.train.position.set(0, 9.05, -13.2); this.train.frustumCulled = false; this.train.layers.enable(1); this.group.add(this.train) }
+    // 奥：駅前の広場
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + Math.PI / 12, x = Math.sin(a) * 25, z = -34 + Math.cos(a) * 25; if (Math.abs(x) > 8) { lamp(x, z); ph.box(x, 5, z, 1.1, 5, 1.1, -a) } }
+    for (const s of [-1, 1]) { const ks: Kind[] = s < 0 ? ['kabeA', 'hana', 'kissa', 'kabeB', 'oto', 'akari'] : ['hon', 'kabeB', 'hana', 'oto', 'kabeA', 'kissa']; let a = 1.12; for (const k of ks) { const da = (SIZE[k][0] + 0.1) / 31, b = a + da / 2; shop(k, s * Math.sin(b) * 31, 0, -34 + Math.cos(b) * 31, s > 0 ? b + Math.PI : -b + Math.PI, { flip: s > 0 }); a += da } for (const a of [0.92, 1.35, 1.75, 2.15]) tree(s * Math.sin(a) * 27.5, -34 + Math.cos(a) * 27.5, 0.8); for (const a of [1.15, 1.55, 1.95, 2.35]) bush(s * Math.sin(a) * 27.6, -34 + Math.cos(a) * 27.6) }
+    // 石段の上の駅舎と時計塔
+    shop('eki', 0, 4.5, -78, 0, { s: 1.95, hit: false }); ph.box(0, 9, -83, 8.3, 5, 5.2, 0); F.move(0.45, 4.5 + 9.7 * 1.95, -78, () => { F.move(0, 0, -2.2, () => F.block(6.2, 0.5, 5.6, -0.7, { c: ROOF }, 1, 1, 0.1)); F.move(0, 0, -2.2, () => F.roof(6.6, 3, -0.25, 0.3, { c: ROOF }, { c: WOOD })) }); for (const s of [-1, 1]) for (const [k, x] of [['kabeA', 11.9], ['hana', 18.7], ['kabeB', 25.6], ['kissa', 31.1], ['kabeA', 36.6], ['hon', 42.5]] as [Kind, number][]) shop(k, s * (x + (k === 'hana' ? 0.05 : 0)), 4.5, -79.5, 0, { flip: s > 0 })
+    for (const s of [-1, 1]) { tree(s * 17, -72, 1, 4.5); tree(s * 26, -72.5, 0.9, 4.5); lamp(s * 8, -68, 4.5); lamp(s * 14, -68, 4.5); lamp(s * 12.9, -56); bench(s * 5.4, -75.6, 0, 4.5); for (const x of [2.6, 7.4, 10.4]) pot(s * x, -76.2, 4.5, 1.05) }
+    // 外まわり。塀のむこうにも家がつづく。西の川のむこうは、丘を見せる
+    row(['kabeA', 'kabeB', 'hon', 'kabeA'], -62.6, 60, 0, -1, Math.PI / 2, 24, { hit: false, back: false }); row(['kabeB', 'kabeA', 'kissa', 'kabeA', 'hon', 'kabeB', 'oto', 'kabeA'], -62.6, -22, 0, -1, Math.PI / 2, 40, { hit: false, back: false }); row(['kabeA', 'hon', 'kabeB', 'oto'], 62.6, 26, 0, 1, -Math.PI / 2, 34, { hit: false, back: false }); row(['kabeB', 'kissa', 'kabeA', 'kabeB', 'hon', 'kabeA'], 62.6, -1, 0, -1, -Math.PI / 2, 60, { hit: false, back: false }); row(['kabeA', 'kissa', 'kabeB', 'hon', 'kabeA', 'oto', 'kabeB'], 17, 62.5, 1, 0, Math.PI, 44, { hit: false, back: false }); row(['kabeB', 'kabeA', 'kissa', 'kabeB'], -18, 62.5, -1, 0, Math.PI, 42, { hit: false, back: false })
+    for (let z = -8; z < 36; z += 5.2) bush(-59 + r(-1, 1), z), z % 3 < 1 && tree(-58, z, 1, 0, false)
+    // 街を歩く、思い出の人影
+    const walk = (x: number, z: number, y = 0) => card.add(pick<Prop>(['npc1', 'npc2', 'npc2', 'npc3']), x + r(-0.6, 0.6), y, z + r(-1, 1), r(1.5, 1.75), { flip: R() < 0.5, ghost: true, tone: 0.95 })
+    for (const [x, z] of [[-6.8, 49], [7.2, 41], [-7, 32], [6.6, 27], [7.1, 21], [-6.9, 1], [-21, 12], [-26, 26], [-46, 15], [-36, -5], [20, 23], [31, 21], [23, -2], [38, 1], [-13, -14.5], [14, -15.5], [-25.5, -30], [26, -36], [-22.5, -48], [23, -47]]) walk(x, z); for (const [x, z] of [[-6, -73], [4, -74], [10.5, -72], [-12, -74]]) walk(x, z, 4.5); walk(53, 14, 3.2)
+
+    // 石の地面、段、縁
+    const P: number[] = [], N: number[] = [], K: number[] = [], quad = (a: Vector3, b: Vector3, c: Vector3, d: Vector3, k = 0) => { const n = new Vector3().crossVectors(b.clone().sub(a), d.clone().sub(a)).normalize(); for (const v of [a, b, c, a, c, d]) { P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); K.push(k) } }
+    const slab = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, k = 0) => { quad(V(x0, y1, z1), V(x1, y1, z1), V(x1, y1, z0), V(x0, y1, z0), k); quad(V(x0, y0, z1), V(x1, y0, z1), V(x1, y1, z1), V(x0, y1, z1), k); quad(V(x1, y0, z0), V(x0, y0, z0), V(x0, y1, z0), V(x1, y1, z0), k); quad(V(x0, y0, z0), V(x0, y0, z1), V(x0, y1, z1), V(x0, y1, z0), k); quad(V(x1, y0, z1), V(x1, y0, z0), V(x1, y1, z0), V(x1, y1, z1), k) }
+    const solid = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, k = 0) => { slab(x0, x1, y0, y1, z0, z1, k); ph.box((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2, 0) }
+    solid(-70, 70, -14, 0, -66, 70); solid(-46, 46, -14, 4.5, -96, -65.4, 1)
+    for (let i = 0; i < 15; i++) solid(-11, 11, 0, 4.5 - i * 0.3, -65.4 + i * 0.5, -65.4 + (i + 1) * 0.5, i % 2)
+    for (const s of [-1, 1]) solid(Math.min(s * 11, s * 12.2), Math.max(s * 11, s * 12.2), 0, 4.9, -65.4, -57.4, 1)
+    solid(41, 66, 0, 3.2, 0, 25, 1); for (let i = 0; i < 10; i++) solid(41 - (i + 1) * 0.55, 41 - i * 0.55, 0, 3.2 - i * 0.32, 6, 18, i % 2)
+    const fg = new BufferGeometry(); fg.setAttribute('position', new Float32BufferAttribute(P, 3)); fg.setAttribute('normal', new Float32BufferAttribute(N, 3)); fg.setAttribute('aK', new Float32BufferAttribute(K, 1)); const f = new Mesh(fg, this.floor); f.userData.floor = true; f.renderOrder = 2; this.group.add(f); const fl = new Mesh(fg, this.floorLow); fl.layers.set(1); this.group.add(fl)
+    const field = new Mesh(new CircleGeometry(135, 48), raw({ vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec3 vW; ${COMMON} void main(){ if(uMir>.5) discard; gl_FragColor=vec4(fogged(mix(vec3(.02,.016,.1),vec3(.05,.03,.17),cloud(vW.xz*.04)),vW),1.); }` })); field.rotation.x = -Math.PI / 2; field.position.set(0, -1.2, -14); field.userData.floor = true; this.group.add(field)
+    // 見えない境
+    ph.box(-61, 10, 0, 1, 20, 100, 0); ph.box(61, 10, 0, 1, 20, 100, 0); ph.box(0, 10, 61, 70, 20, 1, 0); ph.box(0, 14, -91, 70, 20, 1, 0); for (const s of [-1, 1]) ph.box(s * 32, 10, -64.6, 19.8, 14, 0.8, 0), ph.box(s * 24, 12, -80, 1, 12, 16, 0)
+    const pond = new Mesh(new CircleGeometry(1, 64), water()); pond.rotation.x = -Math.PI / 2; pond.scale.set(17, 13, 1); pond.position.set(-34, 0.05, 12); pond.renderOrder = 8; pond.userData.noMir = true; this.group.add(pond)
+    const frame = new Mesh(F.build(), neon()); frame.renderOrder = 1; frame.layers.enable(1); frame.userData.solid = true; frame.frustumCulled = false; this.group.add(frame); this.group.add(this.cards.build()); this.group.add(this.glows.build())
+
+    // 夕もや
+    const n = 26, mg = new PlaneGeometry(1, 1), ai = new Float32Array(n * 4)
+    this.mist = new InstancedMesh(mg, light({ vertexShader: `attribute vec4 aI; varying vec2 vU; varying float vF; varying vec4 vI; uniform float uTime; void main(){ vU=uv-.5; vI=aI; vec3 c=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz+vec3(sin(uTime*.07+aI.x*6.)*7.,sin(uTime*.05+aI.y*6.)*1.,0.); vec4 v=viewMatrix*vec4(c,1.); v.xy+=position.xy*vec2(aI.z*60.+30.,aI.w*8.+7.); vF=smoothstep(14.,44.,-v.z); gl_Position=projectionMatrix*v; }`, fragmentShader: `varying vec2 vU; varying float vF; varying vec4 vI; ${COMMON} void main(){ if(uMir>.5) discard; float d=length(vU*2.); float a=pow(max(0.,1.-d),1.6)*(.2+1.1*cloud(vU*vec2(5.,3.)+vI.x*40.+uTime*.03)); vec3 c=mix(uFogB,mix(uB,uG,step(.55,vI.y)),.3); gl_FragColor=vec4(c*a*vF*.09,1.); }` }), n)
+    for (let i = 0; i < n; i++) { const a = R() * 6.28, q = i < 12 ? r(24, 60) : r(80, 120); this.mist.setMatrixAt(i, new Matrix4().makeTranslation(Math.sin(a) * q, i < 12 ? r(0.5, 3) : r(-4, 12), -14 + Math.cos(a) * q)); ai.set([R(), R(), R(), R()], i * 4) }
+    mg.setAttribute('aI', new InstancedBufferAttribute(ai, 4)); this.mist.frustumCulled = false; this.mist.renderOrder = 20; this.mist.userData.noMir = true; this.group.add(this.mist)
+    // 見送る場所に立つ光の柱と、向きあう間だけ広場を閉じる、灯りの糸の幕
+    const col = (rad: number, h: number, body: string) => { const p: number[] = [], u: number[] = [], id: number[] = [], S = 48; for (let i = 0; i <= S; i++) { const a = (i / S) * Math.PI * 2; for (const y of [0, 1]) { p.push(Math.sin(a) * rad, y * h, Math.cos(a) * rad); u.push(i / S, y) } } for (let i = 0; i < S; i++) id.push(i * 2, i * 2 + 2, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 1); const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(p, 3)); g.setAttribute('uv', new Float32BufferAttribute(u, 2)); g.setIndex(id); const m = new Mesh(g, light({ side: DoubleSide, uniforms: { uK: { value: 0 } }, vertexShader: 'varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec2 vU; varying vec3 vW; uniform float uK; ${COMMON} void main(){ if(uMir>.5||uK<.01) discard; ${body} }` })); m.renderOrder = 22; m.visible = false; m.userData.noMir = true; this.group.add(m); return m }
+    this.beacon = col(1.5, 60, 'float a=pow(1.-vU.y,2.)*(.55+.3*sin(vU.x*25.+uTime*.8+vU.y*9.)); gl_FragColor=vec4(mix(uG,uKey,.5)*a*uK*.6,1.);'); this.beacon.position.copy(PLACE.altar)
+    this.barrier = col(PLACE.arenaR + 0.6, 7, 'float x=vU.x*150.; float id=floor(x); float r=h21(vec2(id,3.)); float sway=sin(uTime*.8+id*1.7+vU.y*5.)*.12; float d=abs(fract(x)-.5+sway); float th=smoothstep(.07,0.,d); float bead=smoothstep(.16,.02,length(vec2(d,(fract(vU.y*6.-uTime*.12+r)-.5)*.9))); float near=smoothstep(9.,1.,length(vW.xz-uHero.xz)); gl_FragColor=vec4(mix(uC,uG,step(.5,r))*(th*(.1+near*.5)+bead*(.35+near))*pow(1.-vU.y,1.3)*uK,1.);'); this.barrier.position.copy(PLACE.arena)
+    scene.add(this.group)
+    const take = (k: Kind) => loadShop(k).then((s) => { this.got.push([k, s]) }).catch((e: unknown) => { console.warn(k, e); this.left-- }); this.first = Promise.all(FIRST.map(take)); void this.first.then(async () => { for (const k of REST) await take(k) })
+  }
+  /** 読みおわった店を一種類ずつ街へ置く。一度に作らないので、画面が止まらない */
+  build(): boolean { const g = this.got.shift(); if (!g) return false; const [k, s] = g, items = this.L[k]; this.left--; if (items) this.crowds.push(new Crowd(this.group, items, s.hi, s.lo, s.mat)); return true }
+  get waiting() { return this.left }
+  /** 目に入る物だけを、距離に応じた細かさで並べ直す */
+  arrange(cam: PerspectiveCamera, mirror: boolean) { this.fr.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const c of this.crowds) c.update(cam.position, this.fr, this.lod, mirror) }
+  update(t: number) { const p = (t * 9) % 420; this.train.position.x = p < 210 ? p - 105 : 315 - p; this.train.visible = Math.abs(this.train.position.x) < 96 }
+  /** 動かない物の影を焼く。最初と、すべてが揃ったときの二回だけ */
+  bakeShadow(r: WebGLRenderer, scene: Scene) {
+    const S = 2048, rt = (this.rt ??= (() => { const t = new WebGLRenderTarget(S, S); t.depthTexture = new DepthTexture(S, S, FloatType); return t })())
+    const c = new OrthographicCamera(-78, 78, 78, -78, 1, 260), d = U.uMoonD.value as Vector3; c.position.copy(d).multiplyScalar(130).add(new Vector3(0, 0, -14)); c.lookAt(0, 0, -14); c.updateMatrixWorld()
+    const hide: { visible: boolean }[] = []; scene.traverse((o) => { if (o instanceof Mesh && !o.userData.solid && !o.userData.floor && o.visible) { hide.push(o); o.visible = false } })
+    U.uSh.value = null; const m = new ShaderMaterial({ side: DoubleSide, vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }' }); scene.overrideMaterial = m
+    const o = r.getRenderTarget(); r.setRenderTarget(rt); r.clear(); r.render(scene, c); r.setRenderTarget(o); scene.overrideMaterial = null; m.dispose(); hide.forEach((e) => { e.visible = true })
+    U.uSh.value = rt.depthTexture; (U.uShM.value as Matrix4).multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)
+  }
+}
