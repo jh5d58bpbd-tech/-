@@ -3,18 +3,31 @@ import { Game } from './game/game'
 import { Chat } from './ui/chat'
 import { CAST, MATES, chosen, free, partner } from './game/cast'
 import { forget, keep } from './game/save'
+import { sound } from './core/audio'
 import { loadPerson } from './actors/people'
 import { loadArt } from './world/art'
 import { Physics } from './game/physics'
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!
 const fail = (m: string) => { document.body.dataset.s = 'fail'; $('#fail p').textContent = m }
+/** 題字。押したら曲を始め、二秒かけて絵が寄りながら暗くなる。3Dの用意がまだなら、絵のまま待つ */
+const key = $('#key'), go = $<HTMLButtonElement>('#go'), mute = $<HTMLButtonElement>('#mute'), wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+let ready: (g: Game) => void = () => {}, busy = false
+const game = new Promise<Game>((r) => { ready = r })
+const hear = (on: boolean) => { sound.mute(!on); mute.setAttribute('aria-pressed', String(!on)); mute.setAttribute('aria-label', on ? '音を消す' : '音を出す') }
+mute.addEventListener('click', () => hear(!sound.on))
+go.addEventListener('click', () => {
+  if (busy) return; busy = true; sound.home(); go.classList.add('hold')
+  void (async () => { const g = await game; g.veil = false; go.classList.remove('hold'); key.classList.toggle('calm', g.calm); key.classList.add('go'); await wait(2000); g.start(sound.on); key.classList.add('out'); await wait(1000); key.className = 'off' })()
+})
+const title = (g: Game) => { busy = false; key.className = ''; hear(sound.on); g.veil = true; sound.hush(); g.home() }
+go.disabled = mute.disabled = false
 const boot = async () => {
   const me = chosen().id, near = [loadPerson(partner().id), loadPerson(me)].map((p) => p.catch((e: unknown) => { console.warn(e) }))
   const [ph] = await Promise.all([Physics.create(), loadArt(), ...near]), g = new Game(ph, $<HTMLCanvasElement>('#view'))
   const debug = new URLSearchParams(location.search).has('debug'); await g.open1(debug); void (async () => { for (const c of [...CAST, ...MATES]) await loadPerson(c.id).catch(() => {}) })()
   const tap = (s: string, f: () => void) => document.querySelectorAll<HTMLElement>(s).forEach((b) => b.addEventListener('click', f))
-  let sound = true; tap('#go', () => { sound = true; g.snd.on = true; g.snd.start(); g.snd.play('ui'); g.pick(); list() }); tap('#goMute', () => { sound = false; g.pick(); list() }); tap('#kGo', () => { if (free(at)) { keep(free(g.pal.mate) ? { who: at.id, mate: g.pal.mate.id } : { who: at.id }); g.start(sound) } }); tap('#kBack', () => g.home()); tap('.retry:not(.sure)', () => g.start(g.snd.on)); tap('.pick', () => { g.snd.pause(false); sound = g.snd.on; g.input.enabled = false; g.pick(); list() })
+  tap('#kGo', () => { if (free(at)) { keep(free(g.pal.mate) ? { who: at.id, mate: g.pal.mate.id } : { who: at.id }); g.start(g.snd.on) } }); tap('#kBack', () => title(g)); tap('.retry:not(.sure)', () => g.start(g.snd.on)); tap('.pick', () => { g.snd.pause(false); g.input.enabled = false; g.pick(); list() })
   // 取り消せない操作は、二度押しで確かめる
   const sure = (s: string, ask: string, f: () => void) => { const b = $(s), t = b.textContent!; let n = 0; b.addEventListener('click', () => { if (b.textContent === ask) { clearTimeout(n); b.textContent = t; f() } else { b.textContent = ask; n = window.setTimeout(() => { b.textContent = t }, 4000) } }) }
   sure('.retry.sure', '本当にはじめから？', () => g.start(g.snd.on)); sure('#kWipe', '本当に消す？　もう一度押す', () => { forget(); g.show(chosen()); at = chosen(); list() })
@@ -31,7 +44,7 @@ const boot = async () => {
     const ok = free(me); $('#kName').textContent = ok ? me.name : '？？？'; $('#kHint').textContent = ok ? me.line : `${me.lock!.hint}。${me.lock!.now()}`; $('#kHint').classList.toggle('lock', !ok); const d = $('#kMark'); d.textContent = ''
     if (ok && 'mark' in me) (['速さ', '強さ', '広さ', '癒やし', '守り'] as const).forEach((t, i) => { const a = document.createElement('dt'), b = document.createElement('dd'), v = (me.mark as number[])[i]; a.textContent = t; b.setAttribute('aria-label', `5のうち${v}`); b.style.setProperty('--v', String(v)); d.append(a, b) })
     const go = $('#kGo') as HTMLButtonElement; go.disabled = !free(at) || !free(g.pal.mate); go.textContent = go.disabled ? 'まだ会えない' : 'この組で行く'
-  }; tap('#bPause,#resume', () => g.pause()); tap('.home', () => { g.snd.pause(false); g.input.enabled = false; g.home() })
+  }; tap('#bPause,#resume', () => g.pause()); tap('.home', () => { g.snd.pause(false); g.input.enabled = false; title(g) })
   g.input.bind($('#bAttack'), 'attack'); g.input.bind($('#bDodge'), 'dodge'); g.input.bind($('#bGuard'), 'guard'); g.input.bind($('#bSpecial'), 'special'); g.input.bind($('#bPal'), 'pal')
   new Chat(g)
   const snd = $<HTMLInputElement>('#oSound'), calm = $<HTMLInputElement>('#oCalm'), sens = $<HTMLInputElement>('#oSens'), qual = $<HTMLSelectElement>('#oQual'); calm.checked = g.calm
@@ -39,6 +52,6 @@ const boot = async () => {
   document.body.classList.toggle('touch', g.input.touch); addEventListener('pointerdown', (e) => document.body.classList.toggle('touch', e.pointerType !== 'mouse'), true)
   if (debug) (window as unknown as { game: Game }).game = g
   else { const loop = (t: number) => { g.frame(t); requestAnimationFrame(loop) }; requestAnimationFrame(loop) }
-  g.hud.screen('title')
+  g.veil = !debug; g.hud.screen('title'); ready(g)
 }
 boot().catch((e: unknown) => { console.error(e); fail('この端末では3Dの画面を用意できませんでした。ブラウザを新しくするか、別の端末で開いてください。') })

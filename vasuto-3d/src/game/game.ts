@@ -2,7 +2,7 @@ import { Frustum, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4
 import type { Object3D } from 'three'
 import { Input } from '../core/input'
 import { Governor, TIERS } from '../core/quality'
-import { Sound } from '../core/audio'
+import { sound } from '../core/audio'
 import { Cinematic, Effects } from '../fx/effects'
 import { Post } from '../fx/post'
 import { Hud } from '../ui/hud'
@@ -26,7 +26,7 @@ const DT = 1 / 60
 export type Mode = 'title' | 'play' | 'pause' | 'over' | 'clear'
 
 export class Game {
-  scene = new Scene(); r: WebGLRenderer; cam = new Follow(); input: Input; snd = new Sound(); hud = new Hud(); cine = new Cinematic(); fx: Effects; stage: Stage; player: Player; pal: Pal; enemies: Enemy[]; post: Post; moon: Moon; gov: Governor
+  scene = new Scene(); r: WebGLRenderer; cam = new Follow(); input: Input; snd = sound; hud = new Hud(); cine = new Cinematic(); fx: Effects; stage: Stage; player: Player; pal: Pal; enemies: Enemy[]; post: Post; moon: Moon; gov: Governor
   state: Mode = 'title'; stop = 0; slow = 0; glitch = 0; calm = matchMedia('(prefers-reduced-motion: reduce)').matches; time = 0; private acc = 0; private clock = 0; private last = 0; private ref = new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter }); private mcam = new PerspectiveCamera(); private arena = 0; private closed: { c: { setEnabled(b: boolean): void } }[] = []; private low = 0; private kal = 0; private waveT = -1; private learned = new Set<string>(); private endT = 0; private even = 16.7; private open = 0.15; frozen = false
   constructor(public ph: Physics, canvas: HTMLCanvasElement) {
     this.r = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); this.r.autoClear = true; applyTone(); buildSky(this.r, this.scene)
@@ -125,7 +125,9 @@ export class Game {
     const caps = U.uCap.value as Vector4[]; caps.forEach((o) => o.set(0, -99, 0, 0)); caps[0].set(P.view.x, P.view.y, P.view.z, 1); const D = this.pal.view; caps[1].set(D.x, D.y, D.z, 0.75); let q = 2; for (const e of this.enemies) if (e.alive && e.rig.mesh.visible && q < 9 && Math.hypot(e.view.x - P.view.x, e.view.z - P.view.z) < 30) caps[q++].set(e.view.x, e.view.y, e.view.z, 1.25)
     this.hud.stats((P.hp / P.max) * 100, P.ki); this.hud.pal(this.pal.call); this.hud.bars(this.state === 'play' ? this.enemies : [], this.cam.cam, innerWidth, innerHeight)
   }
-  render() { const c = this.cam.cam; if (TIERS[this.gov.tier].mirror) this.reflect(c); this.post.composer.render() }
+  /** 題字の絵が全面をおおう間は、うしろの3Dを描かない */
+  veil = false
+  render() { if (this.veil) return; const c = this.cam.cam; if (TIERS[this.gov.tier].mirror) this.reflect(c); this.post.composer.render() }
   /** ぬれた石のために、地面で折り返したカメラでもう一度描く */
   private reflect(c: PerspectiveCamera) {
     const m = this.mcam, f = this.flip; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; m.projectionMatrix.copy(c.projectionMatrix); m.matrixWorld.multiplyMatrices(f, c.matrixWorld); m.matrix.copy(m.matrixWorld); m.matrixWorldInverse.copy(m.matrixWorld).invert(); m.projectionMatrixInverse.copy(c.projectionMatrixInverse)

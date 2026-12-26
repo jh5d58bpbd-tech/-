@@ -22,13 +22,11 @@
       <div id="pad"><div id="stick"><i></i></div>
         <button id="bSpecial">満灯</button><button id="bPal" aria-label="モクの遠吠え"></button><button id="bGuard">守</button><button id="bDodge">躱</button><button id="bAttack">波</button></div>
     </div>
-    <section id="load"><p>灯りをともしています</p></section>
-    <section id="title">
-      <h1>VASUTO</h1>
-      <p class="sub">灯りを届ける</p>
-      <div class="menu"><button id="go" class="main">はじめる</button><button id="goMute">音なしではじめる</button><button class="talk">会話</button></div>
-      <dl class="how pc"><dt>WASD</dt><dd>歩く</dd><dt>マウス</dt><dd>見まわす</dd><dt>左クリック</dt><dd>波動</dd><dt>長押し</dt><dd>大波</dd><dt>右クリック</dt><dd>防ぐ</dd><dt>Space</dt><dd>かわす</dd><dt>E</dt><dd>満灯</dd><dt>R</dt><dd>モクの遠吠え</dd><dt>T</dt><dd>会話</dd></dl>
-      <dl class="how sp"><dt>左をなぞる</dt><dd>歩く</dd><dt>右をなぞる</dt><dd>見まわす</dd><dt>波を長押し</dt><dd>大波</dd></dl>
+    <section id="key">
+      <p class="name">VASUTO</p>
+      <img src="/src/key/title.webp" width="1280" height="1600" alt="VASUTO ― 月の帰り道 ―" draggable="false" fetchpriority="high" />
+      <button id="go" disabled>はじめる</button>
+      <button id="mute" disabled aria-label="音を消す" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5H8L13 5V19L8 14.5H4Z"/><path class="w" d="M16.5 9Q18.5 12 16.5 15M19 6.5Q22.5 12 19 17.5"/><path class="x" d="M17 9.5L22 14.5M22 9.5L17 14.5"/></svg></button>
     </section>
     <section id="pause" class="panel">
       <h2>一時停止</h2>
@@ -38,6 +36,8 @@
       <label><span>画質</span><select id="oQual"><option value="auto">自動</option><option value="0">最高</option><option value="1">高い</option><option value="3">軽い</option><option value="5">最も軽い</option></select></label>
       <p id="fps"></p>
       <button id="resume" class="main">戻る</button><button class="retry sure">はじめから</button><button class="pick">人物を選ぶ</button><button class="home">題字へ戻る</button>
+      <dl class="how pc"><dt>WASD</dt><dd>歩く</dd><dt>マウス</dt><dd>見まわす</dd><dt>左クリック</dt><dd>波動</dd><dt>長押し</dt><dd>大波</dd><dt>右クリック</dt><dd>防ぐ</dd><dt>Space</dt><dd>かわす</dd><dt>E</dt><dd>満灯</dd><dt>R</dt><dd>モクの遠吠え</dd><dt>T</dt><dd>会話</dd></dl>
+      <dl class="how sp"><dt>左をなぞる</dt><dd>歩く</dd><dt>右をなぞる</dt><dd>見まわす</dd><dt>波を長押し</dt><dd>大波</dd></dl>
     </section>
     <section id="cast" aria-label="人物を選ぶ">
       <h2>だれと歩く</h2>

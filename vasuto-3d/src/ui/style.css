@@ -7,18 +7,13 @@ html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--paper);f
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:none}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 section{position:fixed;inset:0;display:none}
-[data-s=load] #load,[data-s=title] #title,[data-s=pause] #pause,[data-s=over] #over,[data-s=clear] #clear,[data-s=fail] #fail{display:flex}
+[data-s=pause] #pause,[data-s=over] #over,[data-s=clear] #clear,[data-s=fail] #fail{display:flex}
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}[data-s=play] #hud{opacity:1}[data-s=play] #hud button{pointer-events:auto}
-#load{align-items:center;justify-content:center;background:var(--ink);font-family:Kaisei,serif}
-/* 題字 */
-#title{flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:calc(28px + var(--st)) calc(6vw + var(--sr)) calc(34px + var(--sb)) calc(6vw + var(--sl));background:linear-gradient(0deg,rgba(11,10,42,.8),rgba(11,10,42,.25) 38%,transparent 60%)}
-h1{font:400 clamp(56px,10vw,132px)/1 Kaisei,serif;letter-spacing:.06em;text-shadow:0 0 34px rgba(255,170,130,.55),0 2px 14px rgba(11,10,42,.6)}
-.sub{font:400 clamp(19px,2.2vw,28px)/1.5 Kaisei,serif;margin:2px 0 20px .1em;text-shadow:0 1px 10px var(--ink)}
 .menu{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .menu button,.panel button{min-height:52px;padding:0 30px;font-size:17px;background:var(--glass);border-radius:26px;transition:transform .15s,background .15s}
 .menu .main,.panel .main{font:400 22px/1 Kaisei,serif;color:#2a1540;background:var(--iris);padding:0 48px}
 .menu button:hover,.panel button:hover{transform:translateY(-2px)}.menu button:active,.panel button:active{transform:scale(.97)}
-.how{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:20px;font-size:13px}.how dt{color:var(--cyan)}.how dd{margin-right:9px}
+.how{display:flex;justify-content:center;max-width:640px;flex-wrap:wrap;gap:4px 8px;margin-top:20px;font-size:13px}.how dt{color:var(--cyan)}.how dd{margin-right:9px}
 .touch .pc,body:not(.touch) .sp{display:none}
 /* 体力：十の灯り */
 #life{position:absolute;left:calc(18px + var(--sl));top:calc(14px + var(--st));display:flex;align-items:center;gap:10px}
@@ -43,9 +38,9 @@ h1{font:400 clamp(56px,10vw,132px)/1 Kaisei,serif;letter-spacing:.06em;text-shad
 /* 面 */
 .panel{flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:radial-gradient(circle at 50% 45%,rgba(17,14,54,.86),rgba(11,10,42,.68));text-align:center;overflow:auto;touch-action:auto}.panel h2{font:400 clamp(34px,6vw,60px)/1.2 Kaisei,serif;margin-bottom:6px;text-shadow:0 0 24px var(--violet)}.panel button{width:min(300px,84vw)}.panel label{display:flex;align-items:center;justify-content:space-between;gap:18px;width:min(340px,86vw);min-height:44px}.panel input,.panel select{accent-color:var(--mag);font:inherit}.panel input[type=checkbox]{width:26px;height:26px}.panel select{min-height:40px;padding:0 10px;color:var(--paper);background:#17133f;border:1px solid #6a5fb8}#fps{font-size:14px;color:var(--dim)}
 #over{background:radial-gradient(circle,rgba(60,0,34,.5),rgba(16,2,24,.88))}#rRank{font:400 130px/1 Kaisei,serif;background:var(--iris);-webkit-background-clip:text;background-clip:text;color:transparent}#clear dl{display:grid;grid-template-columns:auto auto;gap:2px 22px;margin-bottom:12px;text-align:left}#clear dd{font-family:Kaisei,serif}#clear{background:linear-gradient(to top,rgba(11,10,42,.88),rgba(11,10,42,.4))}
-@media(max-width:560px){#way{top:calc(66px + var(--st))}#hp i{width:13px;height:22px}#hp{gap:3px}#goal{top:calc(62px + var(--st));right:calc(16px + var(--sr))}#goal b{font-size:16px}#shout{right:5vw}#title{padding-bottom:calc(40px + var(--sb))}h1{font-size:17vw}}
-@media(max-height:480px){.panel{gap:6px;justify-content:flex-start}.panel h2{font-size:26px}.panel button{min-height:44px}#rRank{font-size:64px}h1{font-size:72px}.touch #tip{top:auto;bottom:14px}.how{margin-top:8px}}
-@media(prefers-reduced-motion:reduce){h1,.full svg g{animation:none}}
+@media(max-width:560px){#way{top:calc(66px + var(--st))}#hp i{width:13px;height:22px}#hp{gap:3px}#goal{top:calc(62px + var(--st));right:calc(16px + var(--sr))}#goal b{font-size:16px}#shout{right:5vw}}
+@media(max-height:480px){.panel{gap:6px;justify-content:flex-start}.panel h2{font-size:26px}.panel button{min-height:44px}#rRank{font-size:64px}.touch #tip{top:auto;bottom:14px}.how{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){.full svg g{animation:none}}
 /* 会話 */
 .panel .small{min-height:44px;font-size:15px;background:none;clip-path:none;text-decoration:underline;text-underline-offset:4px}
 #bChat{position:absolute;right:calc(66px + var(--sr));top:calc(12px + var(--st));width:48px;height:48px;padding:12px}#bChat svg path{fill:none;stroke:var(--paper);stroke-width:2.4;filter:drop-shadow(0 0 4px var(--ink))}
@@ -76,3 +71,14 @@ h1{font:400 clamp(56px,10vw,132px)/1 Kaisei,serif;letter-spacing:.06em;text-shad
 #feed{border-radius:0}
 #goal,.foe,#tip,#feed{text-shadow:0 0 4px var(--ink),0 0 10px var(--ink),0 1px 2px var(--ink)}
 @media(max-width:560px){#hp i{width:11px}#hp{gap:3px}#pal{width:32px;height:32px}}
+
+/* 題字。絵は切らずに全部見せ、余りは黒。題は絵の中にあるので重ねない */
+#key{display:block;background:#000;z-index:5;overflow:hidden}#key.off,[data-s=fail] #key{display:none}
+#key img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;color:transparent}
+#key .name{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 40px/1 Kaisei,"Hiragino Mincho ProN",serif;letter-spacing:.2em;text-indent:.2em;color:#fff}#key.go .name,#key.out .name{display:none}#key button:disabled{visibility:hidden}
+#go{position:absolute;left:50%;bottom:calc(max(26px,(100dvh - 125vw)/4 - 27px) + var(--sb));transform:translateX(-50%);min-width:190px;min-height:54px;padding:0 34px;font:400 20px/1 Kaisei,"Hiragino Mincho ProN",serif;letter-spacing:.22em;text-indent:.22em;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.85);animation:breath 3.4s ease-in-out infinite}#go:active{background:rgba(255,255,255,.18)}@keyframes breath{50%{opacity:.45}}
+#go.hold{animation-duration:1.2s}#key button:focus-visible{outline-color:#fff}
+#mute{position:absolute;right:calc(12px + var(--sr));bottom:calc(12px + var(--sb));width:44px;height:44px;padding:11px;opacity:.75}#mute path{fill:none;stroke:#fff;stroke-width:1.5}#mute .x,#mute[aria-pressed=true] .w{display:none}#mute[aria-pressed=true] .x{display:inline}
+#key.go{pointer-events:none}#key.go button{animation:none;opacity:0;transition:opacity .4s}#key.go img{opacity:0;transform:scale(1.14);transition:transform 2s ease-in,opacity 1.7s .3s ease-in}#key.go.calm img{transform:none}
+#key.out{pointer-events:none;opacity:0;transition:opacity 1s}#key.out img,#key.out button{display:none}
+@media(prefers-reduced-motion:reduce){#go{animation:none}}
