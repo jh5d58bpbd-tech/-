@@ -1,0 +1,4 @@
+import {MeshoptSimplifier as S} from '../mo/node_modules/meshoptimizer/index.js'; import fs from 'fs'
+await S.ready; const [,,inp,out,...t]=process.argv; const j=JSON.parse(fs.readFileSync(inp+'.json')); const b=fs.readFileSync(inp+'.bin'); const f=new Float32Array(b.buffer,b.byteOffset,j.nv*j.st), I=new Uint32Array(b.buffer,b.byteOffset+j.nv*j.st*4,j.ni)
+const pos=new Float32Array(j.nv*3), at=new Float32Array(j.nv*(j.st-3)); for(let i=0;i<j.nv;i++){pos.set(f.subarray(i*j.st,i*j.st+3),i*3); at.set(f.subarray(i*j.st+3,(i+1)*j.st),i*(j.st-3))}
+let cur=I; for(const n of t){ const [r,e]=S.simplifyWithAttributes(cur,pos,3,at,j.st-3,j.w,null,Math.min(cur.length,+n*3),j.err??.05,j.flags??[]); cur=r; fs.writeFileSync(`${out}_${n}.bin`,Buffer.from(r.buffer,r.byteOffset,r.byteLength)); console.log(n,r.length/3,e) }

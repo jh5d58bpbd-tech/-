@@ -1,6 +1,8 @@
 import { Matrix4, Mesh, Object3D, Vector3 } from 'three'
-import type { BufferGeometry, Color, ShaderMaterial } from 'three'
-import { BONES, neon } from '../world/material'
+import type { BufferGeometry, Color, PerspectiveCamera, ShaderMaterial } from 'three'
+import { BONES, U, neon } from '../world/material'
+import { pickLod } from './scan'
+import type { Scan } from './scan'
 
 /** 骨の番号。造形（Sculpt の b）と動き（poses）の両方がこの番号を使う */
 export const B = { hips: 0, spine: 1, head: 2, armL: 3, foreL: 4, handL: 5, armR: 6, foreR: 7, handR: 8, legL: 9, shinL: 10, footL: 11, legR: 12, shinR: 13, footR: 14, blade: 15, skirt: 16, hair: 17, saya: 18 } as const
@@ -23,6 +25,14 @@ export class Rig {
     })
     this.root.scale.setScalar(public_.scale ?? 1)
     this.mesh = new Mesh(geo, neon({ hero: true, glow: public_.glow, tint: public_.tint })); this.mesh.frustumCulled = false; this.mesh.layers.enable(1)
+  }
+  private plain: ShaderMaterial | null = null; private fine: ShaderMaterial | null = null
+  /** 3Dデータの人物に着替える。null で、組み立てた人物へ戻す。光や被弾の値は同じものを使い続ける */
+  wear(s: Scan | null, px: () => number) {
+    const b = s?.bind ?? HUMAN; this.plain ??= this.mesh.material; if (s && !this.fine) { this.fine = neon({ hero: true, scan: true }); this.fine.uniforms = this.plain.uniforms }
+    this.mesh.material = s ? this.fine! : this.plain; if (s) { const u = this.plain.uniforms; u.uTexC.value = s.color; u.uTexN.value = s.normal; u.uTexR.value = s.orm }
+    this.mesh.onBeforeRender = s ? (_r, _s, cam) => { pickLod(cam as PerspectiveCamera, this.root.position, 1.72 * this.root.scale.x, px(), U.uMir.value > 0.5) } : () => {}
+    if (this.bind !== b) { this.bind = b; NAMES.forEach((n, i) => { const par = PARENT[n], q = par ? b[par] : [0, 0, 0], v = b[n]; this.bones[i].position.set(v[0] - q[0], v[1] - q[1], v[2] - q[2]); this.inv[i].makeTranslation(-v[0], -v[1], -v[2]) }) }
   }
   pose(p: Pose, rate: number, dt: number) {
     const k = 1 - Math.exp(-rate * dt), D = Math.PI / 180

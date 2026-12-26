@@ -3,6 +3,7 @@ import { miko } from '../actors/bodies'
 import { cosmos, cosmosTexture, yuki, yukiTexture } from '../actors/two'
 import { aya, ayaTexture, hoshi, hoshiTexture, machi, machiTexture, matsu, matsuTexture, neo, neoTexture, oto, otoTexture } from '../actors/seven'
 import { faceTexture } from '../world/bakes'
+import { scanned } from '../actors/scan'
 import { save } from './save'
 
 type RGB3 = [number, number, number]
@@ -39,5 +40,6 @@ const ask = (k: string) => new URLSearchParams(location.search).get(k)
 export const chosen = () => { const q = ask('who'); return CAST.find((c) => c.id === q) ?? CAST.find((c) => c.id === save.who && free(c)) ?? CAST[0] }
 export const partner = () => { const q = ask('mate'); return MATES.find((c) => c.id === q) ?? MATES.find((c) => c.id === save.mate && free(c)) ?? MATES[0] }
 /** 形と顔は、着るときに作る。使わなくなった古いものから片づけて、端末の記憶を守る */
+/** ユキは、読みこめたら 3Dデータの体を着る。読めなかった端末では、組み立てた体のまま遊べる */
 const made = new Map<string, { g: BufferGeometry; t: Texture }>()
-export const dress = (c: Cast) => { let m = made.get(c.id); if (m) made.delete(c.id); else m = { g: c.body(), t: c.face() }; made.set(c.id, m); for (const [k, v] of made) { if (made.size <= 3) break; v.g.dispose(); v.t.dispose(); made.delete(k) } return m }
+export const dress = (c: Cast) => { const s = c.id === 'yuki' ? scanned() : null; if (s) return { g: s.geo, t: s.color, scan: s }; let m = made.get(c.id); if (m) made.delete(c.id); else m = { g: c.body(), t: c.face() }; made.set(c.id, m); for (const [k, v] of made) { if (made.size <= 3) break; v.g.dispose(); v.t.dispose(); made.delete(k) } return { ...m, scan: null } }

@@ -68,13 +68,26 @@ void main(){
 
 const FRAG = /* glsl */ `
 varying vec3 vN,vW,vC; varying vec4 vE,vI; varying vec2 vUv; varying float vH; uniform float uGlow,uHit,uDis,uSil; uniform vec3 uTint;
+#ifdef SCAN
+uniform sampler2D uTexC,uTexN,uTexR;
+#endif
 ${COMMON}
 void main(){
   if(uMir>.5&&vW.y<.0) discard;
-  vec3 v=normalize(cameraPosition-vW), n=normalize(vN); if(dot(n,v)<0.) n=-n;
+  vec3 v=normalize(cameraPosition-vW), n=normalize(vN);
+  #ifdef SCAN
+  // 絵から細かな凹凸を起こす。r=すきまの暗さ、g=粗さ、b=髪(1)・肌(.5)・布(0)
+  vec3 orm=texture2D(uTexR,vUv).rgb; if(uMir<.5){ vec3 q0=dFdx(vW),q1=dFdy(vW); vec2 a=dFdx(vUv),b=dFdy(vUv); a.y=-a.y; b.y=-b.y; vec3 c1=cross(q1,n),c0=cross(n,q0),T=c1*a.x+c0*b.x,Bt=c1*a.y+c0*b.y; float dt=max(dot(T,T),dot(Bt,Bt)); vec3 m=texture2D(uTexN,vUv).xyz*2.-1.; if(dt>0.) n=normalize((T*m.x+Bt*m.y)*inversesqrt(dt)+n*m.z); }
+  #endif
+  if(dot(n,v)<0.) n=-n;
   float dist=length(cameraPosition-vW), fr=pow(1.-max(dot(n,v),0.),4.);
   vec3 em=mix(vE.xyz,vE.yxz,step(.5,fract(vI.x*3.)));
+  #ifdef SCAN
+  em=vec3(0.);
+  float k=0., g=1.; vec3 t0=texture2D(uTexC,vUv).rgb; vec3 third=uC, ec=vec3(0.), base=pow(t0,vec3(2.1))*.86;
+  #else
   float k=vE.w, g=1.; vec3 third=uC; if(k>9.5){ k-=10.; third=uG; em=vE.xyz; } vec3 ec=em.x*uA+em.y*uB+em.z*third; vec3 base=vC;
+  #endif
   if(k>.5&&k<1.5){ // 窓あかり
     vec2 q=vUv, c=floor(q), f=fract(q); float r=h21(c+floor(vI.y*91.)), w=fwidth(q.x)+fwidth(q.y);
     float pane=smoothstep(.5,.42,abs(f.x-.5)*1.18)*smoothstep(.5,.4,abs(f.y-.5)*1.3);
@@ -99,15 +112,33 @@ void main(){
   #else
   vec3 c=base*(hemi*1.2+uKey*kd*3.);
   #endif
+  #ifdef SCAN
+  // 質感。髪は光が透け、肌はつやを抑え、上着は布と革のあいだ、靴は硬く光る
+  float hair=smoothstep(.75,.95,orm.b),skin=1.-smoothstep(.1,.3,abs(orm.b-.5)),ao=mix(.42,1.,smoothstep(0.,.75,orm.r)),hard=1.-orm.g; vec3 fd=normalize(cross(vec3(0.,1.,0.),v)*-.55+vec3(0.,.75,0.)+v*.55); float form=dot(n,fd)*.5+.5; c*=ao*mix(1.,mix(.44,.80,ao),hair)*mix(.52,1.16,smoothstep(.15,1.,form)); c*=mix(vec3(1.),mix(vec3(.80,.78,1.02),vec3(1.05,1.,.97),form),hair*.8);
+  vec3 hv=normalize(v+uMoonD),env=textureCube(uEnv,reflect(-v,n)).rgb; c+=env*mix(.05+fr*.8,.02+fr*.25,max(skin,hair*.7))*(base*3.+.08)*ao*(.35+hard*1.3);
+  c+=mix(uKey,vec3(1.),.3)*pow(max(dot(n,hv),0.),mix(10.,90.,hard*hard*1.6))*hard*hard*.8*(1.-hair)*(1.-skin*.8)*ao;
+  if(hair>0.){ vec3 td=normalize(vec3(-.25,-1.,0.)-n*dot(vec3(-.25,-1.,0.),n)); float th=dot(td,normalize(v+vec3(.2,.9,.1))),st=.7+.6*tn(vec2(vUv.x*300.,vUv.y*300.)); c+=hair*base*(pow(max(0.,1.-th*th),24.)*.32*st+vec3(1.,.9,1.05)*pow(max(dot(-v,uMoonD),0.),2.)*(1.-abs(dot(n,v))*.6)*.3); }
+  if(skin>0.) c+=skin*base*vec3(.5,.14,.08)*pow(1.-max(dot(n,v),0.),1.6)*.5;
+  // 夕方の光と夜の光。左右から色のちがう光をふちに当てる
+  vec3 rt=normalize(cross(vec3(0.,1.,0.),v)); float ed=pow(1.-max(dot(n,v),0.),2.6)*ao; c+=ed*(vec3(1.,.36,.5)*max(dot(n,-rt),0.)*.55+vec3(.16,.8,1.)*max(dot(n,rt),0.)*.6)*(base*1.6+.12);
+  #else
   vec3 env=textureCube(uEnv,reflect(-v,n)).rgb; c+=env*(.06+fr*.95)*(base*4.+.1);
+  #endif
   #ifdef HERO
   // 逆光。月を背にすると、輪郭が燃えるように光る
-  float back=pow(1.-max(dot(n,v),0.),2.2)*smoothstep(-.35,.75,dot(-v,uMoonD))*smoothstep(-.5,.5,dot(n,uMoonD)+n.y*.4); c+=mix(uKey,uC,.22)*back*1.9*uGlow;
+  float back=pow(1.-max(dot(n,v),0.),2.2)*smoothstep(-.35,.75,dot(-v,uMoonD))*smoothstep(-.5,.5,dot(n,uMoonD)+n.y*.4); 
+  #ifdef SCAN
+  back*=mix(.55,.26,hair)*ao;
+  #endif
+  c+=mix(uKey,uC,.22)*back*1.9*uGlow;
   #else
   float back=pow(1.-max(dot(n,v),0.),2.8)*max(dot(-v,uMoonD),0.); c+=mix(uKey,uB,.3)*back*.7;
   #endif
   float hero=exp(-length(vW-uHero)*.16);
   #ifdef HERO
+  #ifdef SCAN
+  hero*=mix(.8,.46,hair)*ao*mix(.6,1.1,form);
+  #endif
   c+=base*vec3(1.05,.99,.95)*hero*1.05; vec3 wl=waveLight(vW); c+=base*mix(wl,vec3(dot(wl,vec3(.34))),.5)*.6;
   // 金属と宝石。まわりの明暗を帯にして映す
   if(k>7.5&&k<9.5){ vec3 q=reflect(-v,n); float s=smoothstep(.1,.55,q.y)*.9+pow(max(0.,sin(q.x*5.+q.y*7.+q.z*3.)),6.)*.8; if(k<8.5) c=base*(.32+s*2.1)*(.6+hero*.7)+vec3(1.,.86,.6)*pow(s*.58,5.)*.55+env*base*3.; else c=c*.75+base*(pow(max(0.,dot(n,normalize(v+vec3(.3,.8,.2)))),3.)*1.6)+vec3(.9,1.,1.)*pow(max(0.,dot(n,normalize(v+vec3(.3,.8,.2)))),42.)*1.2; }
@@ -141,10 +172,10 @@ void main(){
 }`
 
 export const BONES = 19
-export const neon = (o: { inst?: boolean; hero?: boolean; glow?: number; far?: boolean; folk?: boolean; tint?: Color } = {}) => new ShaderMaterial({
+export const neon = (o: { scan?: boolean; inst?: boolean; hero?: boolean; glow?: number; far?: boolean; folk?: boolean; tint?: Color } = {}) => new ShaderMaterial({
   vertexShader: VERT, fragmentShader: o.far ? FAR : FRAG, side: DoubleSide,
-  defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1 } : {}) },
-  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uIn: { value: 1 }, uFolk: { value: o.folk ? 1 : 0 }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
+  defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1 } : {}), ...(o.scan ? { SCAN: 1 } : {}) },
+  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uIn: { value: 1 }, uFolk: { value: o.folk ? 1 : 0 }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, ...(o.hero ? { uTexC: { value: null }, uTexN: { value: null }, uTexR: { value: null } } : {}), uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
 })
 export const raw = (p: ShaderMaterialParameters) => new ShaderMaterial({ ...p, uniforms: { ...U, ...p.uniforms } })
 export const light = (p: ShaderMaterialParameters) => raw({ transparent: true, depthWrite: false, blending: AdditiveBlending, ...p })

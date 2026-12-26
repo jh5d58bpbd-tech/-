@@ -31,7 +31,7 @@ export class Player {
   private S!: Moves; private hue: RGB3[] = []; private leaf: RGB3[] = PETAL; private lk: 0 | 1 = 1; private q = 1
   constructor(private g: Game, at: Vector3) { this.cast = chosen(); this.rig = new Rig(dress(this.cast).g); this.wear(this.cast); this.pos.copy(at); g.scene.add(this.rig.mesh); this.trail = new Trail(g.scene, false); this.wave = new Wave(g.scene); this.m = g.ph.mover(at, 0.32, 0.55) }
   /** 人物を着替える。動きと技はそのまま */
-  wear(c: Cast) { const d = dress(c); this.cast = c; const T = c.tune, bl = BLOOM.includes(c.id); this.S = moves(c.id, c.style); this.hue = T.hue; this.q = T.rate; this.leaf = bl ? PETAL : T.hue; this.lk = bl ? 1 : 0; this.max = T.tough; this.hp = Math.min(this.hp, this.max); this.rig.mesh.geometry = d.g; this.rig.root.scale.setScalar(c.scale); U.uFace.value = d.t; this.wave?.clear() }
+  wear(c: Cast) { const d = dress(c); this.cast = c; const T = c.tune, bl = BLOOM.includes(c.id); this.S = moves(c.id, c.style); this.hue = T.hue; this.q = T.rate; this.leaf = bl ? PETAL : T.hue; this.lk = bl ? 1 : 0; this.max = T.tough; this.hp = Math.min(this.hp, this.max); this.rig.mesh.geometry = d.g; this.rig.wear(d.scan, () => this.g.r?.domElement.height ?? innerHeight); this.rig.root.scale.setScalar(c.scale); U.uFace.value = d.t; this.wave?.clear() }
   gain(n: number) { if (this.state !== 'special') this.ki = Math.min(100, this.ki + n) }
   reset(at: Vector3) { this.pos.copy(at); this.was.copy(at); this.view.copy(at); this.yaw0 = Math.PI; this.m.body.setTranslation({ x: at.x, y: at.y + 0.87, z: at.z }, true); this.yaw = Math.PI; this.hp = this.max; this.ki = 0; this.set('move'); this.wave.clear(); this.power = 0; this.vy = 0; this.hurtSum = 0; this.combos = 0 }
   private set(s: State) { this.state = s; this.t = 0 }

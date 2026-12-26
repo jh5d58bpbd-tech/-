@@ -3,13 +3,15 @@ import { Game } from './game/game'
 import { Chat } from './ui/chat'
 import { CAST, MATES, chosen, free } from './game/cast'
 import { forget, keep } from './game/save'
+import { loadScan } from './actors/scan'
 import { Physics } from './game/physics'
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!
 const fail = (m: string) => { document.body.dataset.s = 'fail'; $('#fail p').textContent = m }
 const boot = async () => {
+  const body = loadScan().catch((e: unknown) => { console.warn('主人公の3Dデータを読めませんでした', e) })
   await Promise.race([Promise.all([document.fonts.load('40px Kagura', '夜光夢遊月輪無限電々蓮華神楽零'), document.fonts.load('500 16px Zen', 'あ')]), new Promise((r) => setTimeout(r, 4000))])
-  const ph = await Physics.create(), g = new Game(ph, $<HTMLCanvasElement>('#view'))
+  const [ph] = await Promise.all([Physics.create(), body]), g = new Game(ph, $<HTMLCanvasElement>('#view'))
   const debug = new URLSearchParams(location.search).has('debug'); await g.open1(debug)
   const tap = (s: string, f: () => void) => document.querySelectorAll<HTMLElement>(s).forEach((b) => b.addEventListener('click', f))
   let sound = true; tap('#go', () => { sound = true; g.snd.on = true; g.snd.start(); g.snd.play('ui'); g.pick(); list() }); tap('#goMute', () => { sound = false; g.pick(); list() }); tap('#kGo', () => { if (free(at)) { keep(free(g.pal.mate) ? { who: at.id, mate: g.pal.mate.id } : { who: at.id }); g.start(sound) } }); tap('#kBack', () => g.home()); tap('.retry:not(.sure)', () => g.start(g.snd.on)); tap('.pick', () => { g.snd.pause(false); sound = g.snd.on; g.input.enabled = false; g.pick(); list() })
