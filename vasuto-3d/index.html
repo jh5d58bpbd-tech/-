@@ -8,7 +8,7 @@
     <link rel="icon" href="./icon-192.png" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <title>VASUTO 3D</title>
-    <meta name="claude:search" content="夕暮れの街を三人称で歩く3Dアクションゲーム。藍と桃色の空、大きな月、灯りのともる商店街と駅を、手描き風の絵の質感で立体にした。体から放つ波動で、糸のようにからまった八つの思いをほどき、駅へ灯りを届ける。人物八人と相棒二匹から選ぶ。スマホとPCで遊べる。">
+    <meta name="claude:search" content="夕暮れの街を三人称で歩く3Dアクションゲーム。藍と桃色の空、大きな月、灯りのともる商店街と駅を、手描き風の絵の質感で立体にした。体から放つ波動で、糸のようにからまった怨霊をほどいて見送る八つの章。光の門をくぐると精神世界へ入る。人物八人と相棒二匹から選ぶ。スマホとPCで遊べる。">
   </head>
   <body data-s="load">
     <canvas id="view"></canvas>
@@ -18,12 +18,12 @@
       <div id="goal"><b></b><span></span></div>
       <button id="bPause" aria-label="一時停止"><i></i><i></i></button>
       <button id="bChat" class="talk" aria-label="会話をひらく"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V17H11L6 21V17H3Z"/></svg></button><div id="feed" aria-live="polite"></div>
-      <div id="hurt" aria-hidden="true"></div><div id="mark" aria-hidden="true"><svg viewBox="-20 -20 40 40"><path d="M0 -15C9 -6 11 1 7 8C4 14 -4 14 -7 8C-11 1 -9 -6 0 -15Z"/><circle cy="5" r="3.4"/></svg><b>思いの気配</b><span></span></div><div id="note"></div><div id="way" aria-hidden="true"><svg viewBox="-20 -20 40 40"><path d="M0 -15L10 9L0 3L-10 9Z"/></svg></div><div id="memory" aria-live="polite"></div><div id="tip"></div><div id="area"></div><div id="shout"></div>
+      <div id="hurt" aria-hidden="true"></div><div id="mark" aria-hidden="true"><svg viewBox="-20 -20 40 40"><path d="M0 -15C9 -6 11 1 7 8C4 14 -4 14 -7 8C-11 1 -9 -6 0 -15Z"/><circle cy="5" r="3.4"/></svg><b></b><span></span></div><div id="note"></div><div id="way" aria-hidden="true"><svg viewBox="-20 -20 40 40"><path d="M0 -15L10 9L0 3L-10 9Z"/></svg></div><div id="tip"></div><div id="area"></div><div id="shout"></div>
       <div id="pad"><div id="stick"><i></i></div>
         <button id="bSpecial">満灯</button><button id="bPal" aria-label="モクの遠吠え"></button><button id="bGuard">守</button><button id="bDodge">躱</button><button id="bAttack">波</button></div>
     </div>
-    <section id="key">
-      <p class="name">VASUTO</p>
+    <section id="key" data-art="0">
+      <p class="name"><b>VASUTO</b><span>月の帰り道</span></p>
       <img src="/src/key/title.webp" width="1280" height="1600" alt="VASUTO ― 月の帰り道 ―" draggable="false" fetchpriority="high" />
       <button id="go" disabled>はじめる</button>
       <button id="mute" disabled aria-label="音を消す" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5H8L13 5V19L8 14.5H4Z"/><path class="w" d="M16.5 9Q18.5 12 16.5 15M19 6.5Q22.5 12 19 17.5"/><path class="x" d="M17 9.5L22 14.5M22 9.5L17 14.5"/></svg></button>
@@ -49,7 +49,9 @@
       <div id="kInfo" aria-live="polite"><p id="kName"></p><p id="kHint"></p><dl id="kMark"></dl></div>
       <div class="menu"><button id="kGo" class="main">この組で行く</button><button id="kBack">戻る</button><button id="kWipe" class="plain">記録を消す</button></div>
     </section>
-    <section id="meet" aria-live="polite"><h2>ウタカタ</h2><p>星と土の声をきく人が、目をさました</p></section>
+    <section id="shift" aria-live="polite"><b></b><b></b><div><i></i><h2></h2><p></p></div></section>
+    <section id="talk" aria-label="会話の場面"><div id="say" aria-live="polite"><b id="sWho"></b><p id="sText"></p></div><div id="sAsk"><button></button><button></button></div></section>
+    <section id="verse" aria-live="polite"><i></i><h2></h2><p></p></section>
     <section id="chat" aria-label="会話"><div class="box">
       <header><h2>灯の輪</h2><span id="cCount"></span><span id="cState" aria-live="polite"></span><button id="cClose">閉じる</button></header>
       <p id="cWhere"></p>
@@ -60,7 +62,7 @@
       <p id="cWarn" class="on" role="status"></p>
       <form id="cForm" class="on"><input id="cText" autocomplete="off" enterkeyhint="send" aria-label="送る文" placeholder="住所や電話番号は書かないでください" /><button id="cSend">送る</button></form>
     </div></section>
-    <section id="over" class="panel"><h2>すこし、休もう</h2><p>灯りは、まだ消えていない。</p><button class="retry main">もう一度歩く</button><button class="pick">人物を選ぶ</button><button class="home">題字へ戻る</button></section>
+    <section id="over" class="panel"><h2>すこし、休もう</h2><p>灯りは、まだ消えていない。</p><button id="again" class="main">この章をもう一度</button><button class="pick">人物を選ぶ</button><button class="home">題字へ戻る</button></section>
     <section id="clear" class="panel"><h2>八つの思いを見送った</h2><p id="rRank"></p><p id="rNew"></p><dl><dt>かかった時間</dt><dd id="rTime"></dd><dt>受けた痛み</dt><dd id="rHurt"></dd></dl><button class="retry main">もう一度歩く</button><button class="pick">人物を選ぶ</button><button class="home">題字へ戻る</button></section>
     <section id="fail" class="panel"><h2>開けませんでした</h2><p></p></section>
     <script type="module" src="/src/main.ts"></script>

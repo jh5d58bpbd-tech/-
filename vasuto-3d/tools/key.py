@@ -8,3 +8,4 @@ for q in range(90, 44, -5):
     ok, b = cv2.imencode('.webp', m, [cv2.IMWRITE_WEBP_QUALITY, q])
     if len(b) <= 300_000: break
 (Path(__file__).resolve().parent.parent / 'src/key/title.webp').write_bytes(b.tobytes()); print(m.shape[1], m.shape[0], '画質', q, len(b) // 1000, 'KB')
+p = Path(__file__).resolve().parent.parent / 'index.html'; p.write_text(p.read_text().replace('data-art="0"', 'data-art="1"'))

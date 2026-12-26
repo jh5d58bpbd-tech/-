@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three'
 import type { Game } from './game'
+import { REALM } from '../world/realm'
 import { turn } from './player'
 
 /** 三人称カメラ。人物の後ろを柔らかく追い、壁の手前で止まる */
@@ -9,7 +10,11 @@ export class Follow {
   snap(p: Vector3) { this.at.copy(p); this.yaw = 0; this.pitch = 0.1 }
   update(g: Game, dt: number) {
     const I = g.input, P = g.player, port = innerHeight > innerWidth; this.t += dt; const base = port ? 5.9 : 4.9
-    if (g.meeting) { const p = P.view, t = Math.min(1, g.meeting / 6), a = -0.13 + 0.17 * t, d = (port ? 4.4 : 3.7) - t * 0.5; this.cam.position.set(p.x + Math.sin(a) * d, p.y + 0.5, p.z + Math.cos(a) * d); this.cam.lookAt(p.x, p.y + (port ? 1.7 : 1.55), p.z); this.cam.fov = port ? 62 : 52; this.cam.updateProjectionMatrix(); this.at.copy(P.pos); return }
+    if (g.at >= 0 && (g.state === 'talk' || g.state === 'verse')) { // 向き合う二人。話しているほうの顔を見る
+      const H = REALM.hero, W = REALM.who, me = !!g.said?.me && g.state === 'talk', A = me ? W : H, B = me ? H : W, dx = B.x - A.x, dz = B.z - A.z, l = Math.hypot(dx, dz), x = dx / l, z = dz / l, k = me ? -1 : 1, b = (port ? 2.3 : 1.7) + (g.state === 'verse' ? 1.2 : 0), s = port ? 0.78 : 0.95, w = Math.sin(this.t * 0.3) * 0.05
+      this.cam.position.set(A.x - x * b - z * k * s + w, 1.62, A.z - z * b + x * k * s); this.cam.lookAt(B.x + z * k * (port ? 0 : 0.35), port ? 1.05 : 1.28, B.z - x * k * (port ? 0 : 0.35)); this.cam.fov = port ? 58 : 44; this.cam.updateProjectionMatrix(); this.at.copy(P.pos); this.d = this.dist; return
+    }
+    if (g.state === 'clear') { const p = P.view, t = Math.min(1, g.endT / 11), q = t * t * (3 - 2 * t); this.cam.position.set(p.x + 0.9 - q * 0.6, p.y + 1.25, p.z + (port ? 6.4 : 5.2) - q * 1.7); this.cam.lookAt(p.x, p.y + (port ? 2.1 : 1.75), p.z - 2); this.cam.fov = port ? 62 : 46; this.cam.updateProjectionMatrix(); this.at.copy(P.pos); return }
     if (g.state === 'intro') { // はじまりの四つの場面。街、ふたり、思い、駅
       const t = g.intro, i = Math.min(3, Math.floor(t / 7.5)), k = (t - i * 7.5) / 7.5, s = k * k * (3 - 2 * k) * (g.calm ? 0.15 : 1), m = (a: number, b: number) => a + (b - a) * s, C = this.cam
       if (i === 0) { C.position.set(m(-2.5, 0), m(13, 8), m(57, 47)); C.lookAt(0, port ? 9 : 7, -30) } else if (i === 1) { const p = P.view; C.position.set(p.x + m(1.5, 0.9), p.y + 1.25, p.z + (port ? 4.9 : 3.7) - s * 0.4); C.lookAt(p.x + 0.55, p.y + (port ? 1.05 : 1), p.z) }

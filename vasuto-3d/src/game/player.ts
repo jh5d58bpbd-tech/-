@@ -1,5 +1,6 @@
 import { BufferGeometry, Quaternion, Vector3 } from 'three'
 import { Rig } from '../actors/rig'
+import { quiet } from './npc'
 import { moves, sample } from '../actors/moves'
 import type { Moves } from '../actors/moves'
 import type { Pose } from '../actors/rig'
@@ -56,6 +57,10 @@ export class Player {
   /** 選ぶ場面の立ち姿と、髪をなびかせる合図 */
   rest(t: number): Pose { return this.S.idle(t) }
   look(y: number) { this.yaw = this.yaw0 = y }
+  /** 場所だけを移す。体力と、ためた灯は変えない */
+  stand(at: Vector3) { const h = this.hp, k = this.ki, s = this.hurtSum; this.reset(at); this.hp = h; this.ki = k; this.hurtSum = s; this.speed = 0; this.glance = false }
+  /** 終わりの場面で、静かにふり返る */
+  glance = false
   stir(k: number) { this.sw[1] += (Math.random() < 0.5 ? -1 : 1) * k * 8; this.sw[3] += k * 6 }
   /** 編み込みと帯は、体の動きに少し遅れて揺れる */
   private trail2(p: Pose, dt: number) { const s = this.sw, vy = turn(0, this.yaw - this.yaw0, 1) / dt, sp = this.pos.distanceTo(this.was) / dt, a = Math.max(-34, Math.min(34, -vy * 5)), b = Math.min(30, sp * 3.2); for (const [i, to] of [[0, a], [2, b]]) { s[i + 1] += ((to - s[i]) * 70 - s[i + 1] * 8) * dt; s[i] += s[i + 1] * dt } const h = p.hair ?? [0, 0, 0]; p.hair = [h[0] * 0.6 + s[2] * 0.7, h[1] + s[0], s[0] * 0.35]; p.saya = [s[2] * 1.1 + Math.sin(this.clock * 2.1) * 2.5, 0, -s[0] * 0.5 + Math.sin(this.clock * 1.7) * 2] }
@@ -79,7 +84,7 @@ export class Player {
       else if (this.state === 'move' && I.held.has('guard')) { this.set('guard'); if (this.style === 'spiral') { g.snd.play('swirl', 1.5); for (const y of [0.1, 1.5]) g.fx.sigil(SIGIL.ring, new Vector3(this.pos.x, this.pos.y + y, this.pos.z), 1.9, 0.6, { flat: true }); g.fx.sigil(SIGIL.spiral, new Vector3(this.pos.x, this.pos.y + 0.09, this.pos.z), 1.9, 1.2, { flat: true, follow: this.view }) } else g.fx.sigil(SIGIL.charm, new Vector3(this.pos.x, this.pos.y + 0.08, this.pos.z), 1.9, 1.1, { flat: true, v: 0, follow: this.view }); const e = this.aim(9); if (e) this.yaw = Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z) }
       else if (this.state === 'guard' && !I.held.has('guard') && this.t > 0.16) this.set('move')
     }
-    let pose, rate = 14; const wv = this.style === 'wave', S = this.S, q = this.q, at_ = this.t / q
+    if (this.glance) this.yaw = turn(this.yaw, 0.42, 1 - Math.exp(-1.7 * dt)); let pose, rate = 14; const wv = this.style === 'wave', S = this.S, q = this.q, at_ = this.t / q
     if (this.state !== 'charge') this.wave.hold(0); if (this.state !== 'beam' && this.state !== 'special') this.wave.beam(this.pos, this.ray, 0, 0, 0)
     if (this.state === 'move') {
       const roam = this.cast.tune.roam > 1 && !g.nearest(13) ? this.cast.tune.roam : 1, want = mag * this.cast.speed * roam; if (this.cast.tune.roam > 1) this.seek(dt); this.speed += (want - this.speed) * (1 - Math.exp(-(want > this.speed ? 13 : 16) * dt)); if (mag > 0.05) this.yaw = turn(this.yaw, Math.atan2(this.dir.x, this.dir.z), 1 - Math.exp(-15 * dt)); fwd(this.speed); this.phase += this.speed * dt * 1.72; const k = Math.min(1, this.speed / 5); pose = k > 0.12 ? S.run(this.phase, Math.max(0.45, k)) : S.idle(this.clock); rate = 16
@@ -116,7 +121,7 @@ export class Player {
     } else { pose = sample(S.fall, this.t); rate = 12 }
     if (this.state === 'move' || this.state === 'dodge') { const l = Math.hypot(vx, vz), gone = Math.hypot(this.pos.x - this.was.x, this.pos.z - this.was.z) / dt; if (l > 1.5 && gone < l * 0.5) { if (!this.slip || this.slipT <= 0) { this.slip = g.ph.round(this.pos, vx, vz, l); this.slipT = 0.12 } } else if (this.slipT <= 0) this.slip = 0; this.slipT -= dt; if (this.slip) { const k = this.slip * 0.95, x = vx, z = vz; vx = x * 0.45 + z * k; vz = z * 0.45 - x * k } }
     this.vy = Math.max(-20, this.vy - 24 * dt); if (g.ph.move(this.m, vx * dt, this.vy * dt, vz * dt, this.ghost)) this.vy = -1
-    if (this.cast.id !== 'yuki') this.trail2(pose, dt)
+    if (this.g.state === 'talk' || this.g.state === 'verse' || this.g.state === 'clear') { pose = quiet(this.clock); rate = 7 } if (this.cast.id !== 'yuki') this.trail2(pose, dt)
     this.rig.pose(pose, rate, dt); this.wave.step(dt, g)
   }
   /** 満灯の大波。最初のひと息で灯を結び、そのあと前へ放ち続ける */

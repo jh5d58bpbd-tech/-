@@ -1,5 +1,6 @@
 import { person } from '../actors/people'
 import { save } from './save'
+import { STORY } from './story'
 
 type RGB3 = [number, number, number]
 /** 人ごとの味つけ。1 がふつう。rate は手数（小さいほど速い）、wide は広さ、heal は癒やし、hold は守ったとき通る痛み、tough は体力、roam は相手がいないときの足 */
@@ -11,22 +12,22 @@ export type Marks = [number, number, number, number, number]
 export type Lock = { ok: () => boolean; hint: string; now: () => string }
 /** 操作できる人物の表。増やすときは、強さ、技（wave＝波動、sword＝近い技、spiral＝渦）を一行足す。人物の立体は src/people に置く。lock があると、条件を満たすまで影で出る */
 export type Cast = { id: string; name: string; role: string; line: string; power: number; speed: number; scale: number; style: 'wave' | 'sword' | 'spiral'; key: string; mark: Marks; tune: Tune; lock?: Lock }
-const deep = (n: number): Lock => ({ ok: () => save.best >= n, hint: `一度の道のりで、思いを${n}つ見送ると会える`, now: () => `いまの最高 ${save.best}／${n}` }), many = (n: number): Lock => ({ ok: () => save.total >= n, hint: `これまでに見送った思いが${n}になると会える`, now: () => `いま ${Math.min(n, save.total)}／${n}` })
+const after = (n: number, was: () => boolean = () => false): Lock => ({ ok: () => save.met.includes(n) || was(), hint: `${STORY[n].no}「${STORY[n].name}」で会える`, now: () => `いま見送った思い ${save.done.length}／8` })
 export const CAST: Cast[] = [
   { id: 'yuki', name: 'ユキ', role: '波動', line: '手のひらの灯を、遠くまで放つ', power: 1, speed: 6.6, scale: 1.02, style: 'wave', key: '波', mark: [3, 3, 3, 1, 2], tune: tune() },
   { id: 'aya', name: 'ミナワ', role: '範囲', line: '流れる色で、広くまとめてほどく', power: 1.08, speed: 6, scale: 1.04, style: 'spiral', key: '流', mark: [2, 2, 5, 1, 2], tune: tune({ wide: 1.35, heal: 0.3, tough: 95, hue: [[0.2, 0.5, 1.8], [0.2, 1.4, 1.5], [1.6, 0.35, 0.9], [1.7, 0.75, 0.2]], call: ['流', '彩'] }) },
   { id: 'neo', name: 'ホタル', role: '速さ', line: '光の筋を引いて、いちばん速く動く', power: 0.8, speed: 7.7, scale: 1, style: 'sword', key: '閃', mark: [5, 2, 2, 1, 1], tune: tune({ rate: 0.78, tough: 88, hue: [[1.7, 0.15, 0.8], [1.7, 0.35, 0.15], [0.15, 1, 1.7]], call: ['夜', '閃'] }) },
-  { id: 'matsu', name: 'シグレ', role: '回復', line: '思い出をほどきながら、力を取りもどす', power: 0.88, speed: 5.9, scale: 1.04, style: 'spiral', key: '松', mark: [2, 1, 3, 5, 3], tune: tune({ heal: 1.8, hue: [[0.6, 1.2, 0.4], [1.5, 0.85, 0.6], [0.45, 0.8, 1.2], [1.4, 1.2, 0.8]], call: ['松', '風'] }), lock: deep(3) },
-  { id: 'machi', name: 'ユウナギ', role: '守り', line: '受けとめて、重く返す', power: 1.12, speed: 5.7, scale: 1.1, style: 'sword', key: '打', mark: [1, 4, 2, 1, 5], tune: tune({ rate: 1.22, hold: 0.04, tough: 130, hue: [[0.2, 0.9, 1.7], [1.7, 0.7, 0.2], [1.6, 0.3, 0.5]], call: ['街', '灯'] }), lock: deep(6) },
-  { id: 'cosmos', name: 'ウタカタ', role: '範囲と回復', line: '渦を開いて声を聞き、ほどいて癒やす', power: 1, speed: 6, scale: 1.05, style: 'spiral', key: '渦', mark: [2, 2, 4, 3, 3], tune: tune({ call: ['宙', '渦'] }), lock: { ok: () => save.clear, hint: '駅まで、最後まで届けると会える', now: () => `いちばん進んだとき ${save.best}／8` } },
-  { id: 'oto', name: 'コダマ', role: '探索', line: '遠くの気配を聞きわけ、道では足が速い', power: 0.95, speed: 6.5, scale: 1.03, style: 'wave', key: '音', mark: [4, 2, 4, 1, 2], tune: tune({ roam: 1.32, wide: 1.2, hue: [[0.2, 1.4, 1.6], [1.6, 0.3, 1], [1.6, 1.2, 0.2], [0.5, 1.5, 0.3]], call: ['響', '音'] }), lock: many(16) },
-  { id: 'hoshi', name: 'ナガレ', role: '火力', line: '足は遅いが、一撃がいちばん重い', power: 1.3, speed: 5.6, scale: 1.08, style: 'wave', key: '星', mark: [1, 5, 3, 1, 3], tune: tune({ rate: 1.25, tough: 112, hold: 0.14, hue: [[0.2, 1.5, 1.5], [0.8, 0.3, 1.8], [1.7, 0.3, 1.3], [1.7, 0.6, 0.25]], call: ['星', '航'] }), lock: many(24) },
+  { id: 'matsu', name: 'シグレ', role: '回復', line: '思い出をほどきながら、力を取りもどす', power: 0.88, speed: 5.9, scale: 1.04, style: 'spiral', key: '松', mark: [2, 1, 3, 5, 3], tune: tune({ heal: 1.8, hue: [[0.6, 1.2, 0.4], [1.5, 0.85, 0.6], [0.45, 0.8, 1.2], [1.4, 1.2, 0.8]], call: ['松', '風'] }), lock: after(2, () => save.best >= 3) },
+  { id: 'machi', name: 'ユウナギ', role: '守り', line: '受けとめて、重く返す', power: 1.12, speed: 5.7, scale: 1.1, style: 'sword', key: '打', mark: [1, 4, 2, 1, 5], tune: tune({ rate: 1.22, hold: 0.04, tough: 130, hue: [[0.2, 0.9, 1.7], [1.7, 0.7, 0.2], [1.6, 0.3, 0.5]], call: ['街', '灯'] }), lock: after(3, () => save.best >= 6) },
+  { id: 'cosmos', name: 'ウタカタ', role: '範囲と回復', line: '渦を開いて声を聞き、ほどいて癒やす', power: 1, speed: 6, scale: 1.05, style: 'spiral', key: '渦', mark: [2, 2, 4, 3, 3], tune: tune({ call: ['宙', '渦'] }), lock: after(6, () => save.clear) },
+  { id: 'oto', name: 'コダマ', role: '探索', line: '遠くの気配を聞きわけ、道では足が速い', power: 0.95, speed: 6.5, scale: 1.03, style: 'wave', key: '音', mark: [4, 2, 4, 1, 2], tune: tune({ roam: 1.32, wide: 1.2, hue: [[0.2, 1.4, 1.6], [1.6, 0.3, 1], [1.6, 1.2, 0.2], [0.5, 1.5, 0.3]], call: ['響', '音'] }), lock: after(5, () => save.total >= 16) },
+  { id: 'hoshi', name: 'ナガレ', role: '火力', line: '足は遅いが、一撃がいちばん重い', power: 1.3, speed: 5.6, scale: 1.08, style: 'wave', key: '星', mark: [1, 5, 3, 1, 3], tune: tune({ rate: 1.25, tough: 112, hold: 0.14, hue: [[0.2, 1.5, 1.5], [0.8, 0.3, 1.8], [1.7, 0.3, 1.3], [1.7, 0.6, 0.25]], call: ['星', '航'] }), lock: after(4, () => save.total >= 24) },
 ]
 /** となりを歩く相棒の表 */
 export type Mate = { id: string; name: string; line: string; lock?: Lock }
 export const MATES: Mate[] = [
   { id: 'moku', name: 'モク', line: '遠吠えで足を止める犬の精霊' },
-  { id: 'cat', name: 'オボロ', line: '灯をともし、力を分けてくれる猫', lock: { ok: () => save.clears >= 2, hint: '駅まで二度届けると会える', now: () => `いま ${Math.min(2, save.clears)}／2` } },
+  { id: 'cat', name: 'オボロ', line: '灯をともし、力を分けてくれる猫', lock: after(5, () => save.clears >= 2) },
 ]
 export const free = (c: { lock?: Lock }) => !c.lock || c.lock.ok()
 /** 選ばれている人物と相棒。検査のときは ?who=aya&mate=cat のように指定できる */

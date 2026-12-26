@@ -10,10 +10,12 @@ import { noiseTexture } from './noise'
 import { stone, water } from './ground'
 import { Cards, Glows, SIZE, loadShop } from './town'
 import type { Kind, Prop, Shop } from './town'
+import { STORY } from '../game/story'
+import { curtain, torii } from './realm'
 import type { Physics } from '../game/physics'
 
 /** 街の配置図。+z が商店街の入り口、-z が駅。単位はメートル */
-export const PLACE = { start: new Vector3(0, 0.1, 54), arena: new Vector3(0, 0, -34), arenaR: 23, altar: new Vector3(0, 4.5, -70), foes: [[0.5, 0, 17], [-30, 0, 24], [-41, 0, 3], [29, 0, 12], [47, 3.2, 12], [-9, 0, -33], [9, 0, -33], [0, 0, -46]] as [number, number, number][], arenaFrom: 5 }
+export const PLACE = { start: new Vector3(0, 0.1, 54), altar: new Vector3(0, 4.5, -70) }
 /** 読む順。題字に映る物が先、残りは裏で読んで足していく */
 const FIRST: Kind[] = ['eki', 'kabeA', 'kissa'], REST: Kind[] = ['hana', 'oto', 'akari', 'hon', 'kabeB', 'onshitsu', 'kanban']
 /** 導きの道。思いの居場所や駅まで歩ける点のつながり */
@@ -24,7 +26,7 @@ const V = (x: number, y: number, z: number) => new Vector3(x, y, z), P3 = (x: nu
 
 export class Stage {
   crowds: Crowd[] = []; private L: Partial<Record<Kind, Item[]>> = {}; private got: [Kind, Shop][] = []; private left = FIRST.length + REST.length; lod = 20; private rt: WebGLRenderTarget | null = null; private fr = new Frustum(); private pv = new Matrix4(); private train!: Mesh; first: Promise<unknown>
-  group = new Group(); floor = stone(); floorLow = stone(true); mist: InstancedMesh; beacon: Mesh; barrier: Mesh; omen!: Mesh; private cards = new Cards(); private glows = new Glows()
+  group = new Group(); floor = stone(); floorLow = stone(true); mist: InstancedMesh; beacon: Mesh; omen!: Mesh; gates: { at: Vector3; back: Vector3; veil: Mesh; lamp: Mesh }[] = []; private fly: Mesh[] = []; private cards = new Cards(); private glows = new Glows()
   constructor(scene: Scene, ph: Physics) {
     U.uNoi.value = noiseTexture()
     let seed = 7731; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, r = (a: number, b: number) => a + R() * (b - a), pick = <T>(a: T[]) => a[Math.floor(R() * a.length)]
@@ -111,16 +113,27 @@ export class Stage {
     const col = (rad: number, h: number, body: string) => { const p: number[] = [], u: number[] = [], id: number[] = [], S = 48; for (let i = 0; i <= S; i++) { const a = (i / S) * Math.PI * 2; for (const y of [0, 1]) { p.push(Math.sin(a) * rad, y * h, Math.cos(a) * rad); u.push(i / S, y) } } for (let i = 0; i < S; i++) id.push(i * 2, i * 2 + 2, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 1); const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(p, 3)); g.setAttribute('uv', new Float32BufferAttribute(u, 2)); g.setIndex(id); const m = new Mesh(g, light({ side: DoubleSide, uniforms: { uK: { value: 0 } }, vertexShader: 'varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec2 vU; varying vec3 vW; uniform float uK; ${COMMON} void main(){ if(uMir>.5||uK<.01) discard; ${body} }` })); m.renderOrder = 22; m.visible = false; m.userData.noMir = true; this.group.add(m); return m }
     this.beacon = col(1.5, 60, 'float a=pow(1.-vU.y,2.)*(.55+.3*sin(vU.x*25.+uTime*.8+vU.y*9.)); gl_FragColor=vec4(mix(uG,uKey,.5)*a*uK*.6,1.);'); this.beacon.position.copy(PLACE.altar)
     this.omen = col(1.15, 30, 'float a=pow(clamp(1.-vU.y,1e-4,1.),1.7)*(.5+.32*sin(vU.x*31.4-uTime*.9+vU.y*12.)); float up=smoothstep(.1,.0,abs(fract(vU.y*5.-uTime*.22)-.5)-.38)*.25; gl_FragColor=vec4(mix(uB,uC,vU.y*1.6)*(a+up*a)*uK*.55,1.);')
-    this.barrier = col(PLACE.arenaR + 0.6, 7, 'float x=vU.x*150.; float id=floor(x); float r=h21(vec2(id,3.)); float sway=sin(uTime*.8+id*1.7+vU.y*5.)*.12; float d=abs(fract(x)-.5+sway); float th=smoothstep(.07,0.,d); float bead=smoothstep(.16,.02,length(vec2(d,(fract(vU.y*6.-uTime*.12+r)-.5)*.9))); float near=smoothstep(9.,1.,length(vW.xz-uHero.xz)); gl_FragColor=vec4(mix(uC,uG,step(.5,r))*(th*(.1+near*.5)+bead*(.35+near))*pow(clamp(1.-vU.y,1e-4,1.),1.3)*uK,1.);'); this.barrier.position.copy(PLACE.arena)
+    // 章ごとの光の門。くぐると精神世界へ入る。見送ったあとは、幕が消えて灯りがともる
+    const tg = torii(), tm = neon(), orb = new PlaneGeometry(2, 2), om = () => light({ uniforms: { uK: { value: 0 } }, vertexShader: 'varying vec2 vU; void main(){ vU=position.xy; vec4 v=modelViewMatrix*vec4(0.,0.,0.,1.); v.xy+=position.xy*1.5; gl_Position=projectionMatrix*v; }', fragmentShader: 'varying vec2 vU; uniform float uK,uMir; uniform vec3 uG,uKey; void main(){ if(uMir>.5) discard; float d=length(vU*vec2(1.12,1.)); float a=pow(max(0.,1.-d),2.2)*.7+smoothstep(.27,.2,d)*.9; gl_FragColor=vec4(mix(uG,uKey,smoothstep(.3,.0,d))*a*uK,1.); }' })
+    for (const c of STORY) { const [x, y, z, ry] = c.gate, G = new Group(), veil = curtain(), lamp = new Mesh(orb, om()), m = new Mesh(tg, tm), s = ry ? (x > 0 ? -1 : 1) : 0; G.position.set(x, y, z); G.rotation.y = ry; m.layers.enable(1); veil.userData.noMir = true; lamp.position.y = 2.5; lamp.renderOrder = 15; lamp.visible = false; G.add(m, veil, lamp); this.group.add(G); this.gates.push({ at: new Vector3(x, y, z), back: new Vector3(x + s * 3.4, y + 0.02, z + (ry ? 0 : 3.4)), veil, lamp }) }
+    const D = new Sculpt(); D.lathe([[0.16, -0.34], [0.3, -0.2], [0.34, 0], [0.3, 0.2], [0.16, 0.34]], 12, { c: [0.5, 0.2, 0.12], e: [1, 0.5, 0.24] }); for (const h of [-0.38, 0.34]) D.move(0, h, 0, () => D.lathe([[0.17, 0], [0.17, 0.07], [0.01, 0.08]], 10, { c: [0.05, 0.04, 0.12] })); for (const q of [-1, 1]) { D.tube([[0, 0.42, 0], [q * 0.52, 0.52, 0]], 0.02, 5, { c: [0.06, 0.05, 0.16] }); D.move(q * 0.52, 0.55, 0, () => D.lathe([[0.26, 0], [0.29, 0.02], [0.26, 0.04]], 18, { c: [0.05, 0.04, 0.1], e: [0.3, 1, 1.1] })) } const dg = D.build(); for (let i = 0; i < 7; i++) { const m = new Mesh(dg, tm); m.layers.enable(1); this.fly.push(m); this.group.add(m) }
+    // 和紙に映した、文字のない模様。波、松葉、月
+    const pg: number[] = [], pu: number[] = [], pk: number[] = []; for (const [x, y, z, ry, k] of [[-8.4, 5.6, 34, 0.9, 0], [8.4, 5.8, 8, -0.9, 1], [-13, 6.4, -20, 0.5, 2], [13, 6.4, -20, -0.5, 0], [-24, 5.4, 9, 1, 1], [33, 5.6, 17, -1.2, 2]]) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const w = (a - 0.5) * 1.5; pg.push(x + Math.cos(ry) * w, y + (b - 0.5) * 3, z - Math.sin(ry) * w); pu.push(a, b); pk.push(k) }
+    const wg = new BufferGeometry(); wg.setAttribute('position', new Float32BufferAttribute(pg, 3)); wg.setAttribute('uv', new Float32BufferAttribute(pu, 2)); wg.setAttribute('aK', new Float32BufferAttribute(pk, 1)); const wm = new Mesh(wg, light({ side: DoubleSide, vertexShader: 'attribute float aK; varying vec2 vU; varying float vK; varying vec3 vW; void main(){ vU=uv; vK=aK; vW=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vU; varying float vK; varying vec3 vW; ${COMMON} void main(){ if(uMir>.5) discard; vec2 p=(vU-.5)*vec2(1.,2.); float f=smoothstep(0.,.05,vU.x)*smoothstep(1.,.95,vU.x)*smoothstep(0.,.03,vU.y)*smoothstep(1.,.97,vU.y); float fib=smoothstep(.62,.8,tn(vU*vec2(30.,9.)+vK*7.))*.35+tn(vU*60.)*.12; float g=0.; if(vK<.5){ vec2 q=vec2(p.x*3.+step(1.,mod(p.y*6.,2.))*.5,p.y*6.); vec2 l=vec2(fract(q.x)-.5,fract(q.y)); float r=length(l*vec2(1.,.55)); g=smoothstep(.06,.0,abs(fract(r*5.)-.5)-.12)*step(r,.55); } else if(vK<1.5){ for(int i=0;i<5;i++){ float a=float(i)*.32-.64; vec2 d=vec2(sin(a),cos(a)); vec2 o=p+vec2(0.,.5); float h=clamp(dot(o,d),0.,.95); g=max(g,smoothstep(.022,.006,length(o-d*h))); } } else { float r=length(p-vec2(0.,.18)); g=smoothstep(.34,.32,r)*(.6+.4*cloud(p*2.))+smoothstep(.02,.0,abs(r-.4))*.6; } vec3 c=mix(uKey,vK<.5?uC:vK<1.5?mix(uC,uG,.4):uG,.55); float L=length(vW-cameraPosition); gl_FragColor=vec4(c*f*(.1+fib*.3+g*.55)*(.9+.1*sin(uTime*2.+vK*3.+vU.y*40.))*uLit*smoothstep(1.,3.,L)*exp(-L*.012),1.); }` })); wm.renderOrder = 13; wm.frustumCulled = false; wm.userData.noMir = true; this.group.add(wm)
     scene.add(this.group)
     const take = (k: Kind) => loadShop(k).then((s) => { this.got.push([k, s]) }).catch((e: unknown) => { console.warn(k, e); this.left-- }); this.first = Promise.all(FIRST.map(take)); void this.first.then(async () => { for (const k of REST) await take(k) })
   }
   /** 読みおわった店を一種類ずつ街へ置く。一度に作らないので、画面が止まらない */
-  build(): boolean { const g = this.got.shift(); if (!g) return false; const [k, s] = g, items = this.L[k]; this.left--; if (items) this.crowds.push(new Crowd(this.group, items, s.hi, s.lo, s.mat)); return true }
+  shops: Partial<Record<Kind, Shop>> = {}
+  build(): boolean { const g = this.got.shift(); if (!g) return false; const [k, s] = g, items = this.L[k]; this.shops[k] = s; this.left--; if (items) this.crowds.push(new Crowd(this.group, items, s.hi, s.lo, s.mat)); return true }
   get waiting() { return this.left }
   /** 目に入る物だけを、距離に応じた細かさで並べ直す */
   arrange(cam: PerspectiveCamera, mirror: boolean) { this.fr.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const c of this.crowds) c.update(cam.position, this.fr, this.lod, mirror) }
-  update(t: number) { const p = (t * 9) % 420; this.train.position.x = p < 210 ? p - 105 : 315 - p; this.train.visible = Math.abs(this.train.position.x) < 96 }
+  /** 見送った章の門に、灯りをともす */
+  lamps(done: number[]) { this.gates.forEach((g, i) => { if (done.includes(i)) g.lamp.visible = true }) }
+  /** 門の幕と灯り。終章の門は、ほかの七つを見送るまで細く閉じている */
+  private gate(dt: number, done: number[], left: number) { this.gates.forEach((g, i) => { const ok = done.includes(i), a = (g.veil.material as ShaderMaterial).uniforms.uK, b = (g.lamp.material as ShaderMaterial).uniforms.uK, k = Math.min(1, dt * 1.4); a.value += ((ok ? 0 : i === 7 && left > 1 ? 0.12 : 1) - a.value) * k; b.value += ((ok ? 1 : 0) - b.value) * k; g.veil.visible = a.value > 0.02; g.lamp.visible = b.value > 0.02 }) }
+  update(t: number, dt: number, done: number[], left: number) { this.gate(dt, done, left); const p = (t * 9) % 420; this.train.position.x = p < 210 ? p - 105 : 315 - p; this.train.visible = Math.abs(this.train.position.x) < 96; this.fly.forEach((m, i) => { const a = t * (0.11 + i * 0.013) + i * 2.1, [x, z, w, d] = [[0, 34, 5, 13], [0, 4, 6, 10], [0, -34, 15, 11], [-31, 14, 9, 9], [32, 12, 7, 4], [0, -30, 11, 15], [0, 24, 6, 20]][i]; m.position.set(x + Math.sin(a) * w, 5.4 + (i % 3) * 0.8 + Math.sin(t * 0.9 + i) * 0.25, z + Math.cos(a * 0.8) * d); m.rotation.set(Math.sin(t * 0.7 + i) * 0.08, a, Math.cos(t * 0.8 + i) * 0.1) }) }
   /** 動かない物の影を焼く。最初と、すべてが揃ったときの二回だけ */
   bakeShadow(r: WebGLRenderer, scene: Scene) {
     const S = 2048, rt = (this.rt ??= (() => { const t = new WebGLRenderTarget(S, S); t.depthTexture = new DepthTexture(S, S, FloatType); return t })())

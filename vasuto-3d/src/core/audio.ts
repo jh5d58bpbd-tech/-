@@ -1,6 +1,6 @@
 /** 音はすべてその場で合成する。太鼓・弦・鈴・低い電子音 */
 export class Sound {
-  on = true; heat = 0; music = 0.7; se = 0.8; private bed!: GainNode; private fxo!: GainNode; private c: AudioContext | null = null; private out!: GainNode; private verb!: ConvolverNode; private mus!: GainNode; private nz!: AudioBuffer; private step = 0; private pno!: GainNode; private soft = false; private beat = 0; private at = 0; private next = 0
+  on = true; heat = 0; bright = 0; music = 0.7; se = 0.8; private bed!: GainNode; private fxo!: GainNode; private c: AudioContext | null = null; private out!: GainNode; private verb!: ConvolverNode; private mus!: GainNode; private nz!: AudioBuffer; private step = 0; private pno!: GainNode; private soft = false; private beat = 0; private at = 0; private next = 0
   start() {
     if (this.c) { void this.c.resume(); return } let c: AudioContext; try { c = new AudioContext() } catch { return } this.c = c
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.connect(c.destination); this.out = c.createGain(); this.out.gain.value = this.on ? 0.8 : 0; this.out.connect(lim); this.bed = c.createGain(); this.bed.connect(this.out); this.fxo = c.createGain(); this.fxo.connect(this.out); this.mus = c.createGain(); this.mus.gain.value = 0; this.mus.connect(this.bed); this.pno = c.createGain(); this.pno.gain.value = 0; this.pno.connect(this.bed)
@@ -49,14 +49,18 @@ export class Sound {
   /** 曲を止める。題字へ戻ったとき */
   hush() { this.soft = false; const c = this.c; if (c) for (const g of [this.pno, this.mus]) { g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, 0.4) } }
   private key(f: number, t: number, g: number, len: number) { for (const [k, a, l] of [[1, 1, 1], [2.001, 0.38, 0.62], [3.004, 0.15, 0.42], [4.01, 0.06, 0.28]]) this.tone(f * k, t, len * l, g * a, { bus: this.pno, wet: 0, cut: 3200, at: 0.006 }); this.tone(f, t, len, g * 0.5, { bus: this.pno, type: 'triangle', cut: 900, at: 0.03 }) }
+  /** 琴。はじいた瞬間だけ少し高く、早く消える */
+  private koto(f: number, t: number, g: number, bus: AudioNode = this.pno) { this.tone(f * 1.012, t, 1.5, g, { type: 'triangle', to: f, bus, cut: 4200, at: 0.002, wet: 0.5 }); this.tone(f * 2.003, t, 0.7, g * 0.5, { type: 'triangle', bus, at: 0.002 }); this.tone(f * 5.02, t, 0.12, g * 0.35, { bus, at: 0.001 }) }
   private walk(c: AudioContext) {
     // 八小節でひとめぐり。数は半音（0＝レ）、旋律は拍の半分きざみ。null は休み
-    const N = (n: number) => 146.83 * Math.pow(2, n / 12), H = [[-12, 3, 7, 14], [-16, 0, 3, 7], [-9, 7, 10, 14], [-14, 2, 5, 10], [-7, 0, 5, 8], [-9, 3, 7, 10], [-16, 3, 7, 12], [-5, 2, 7, 11]]
+    const sun = this.bright, N = (n: number) => { const q = ((n % 12) + 12) % 12; return 146.83 * Math.pow(2, (n + (sun && (q === 3 || q === 8 || q === 10) ? 1 : 0)) / 12) }, H = [[-12, 3, 7, 14], [-16, 0, 3, 7], [-9, 7, 10, 14], [-14, 2, 5, 10], [-7, 0, 5, 8], [-9, 3, 7, 10], [-16, 3, 7, 12], [-5, 2, 7, 11]]
     const M: (number | null)[] = [19, null, null, 17, 15, null, null, null, 14, null, 15, null, 19, null, null, null, 22, null, null, 19, 17, null, 15, null, 17, null, null, null, null, null, 14, null, 12, null, null, 14, 15, null, 20, null, 19, null, null, null, 15, null, null, null, 14, null, 12, null, 15, null, 14, null, 11, null, null, null, null, null, null, null]
     while (this.at < c.currentTime + 0.2) {
       const i = this.beat++, b = i % 8, bar = Math.floor(i / 8) % 8, turn = Math.floor(i / 64), t = this.at, h = H[bar], m = M[i % 64]
       if (b === 0) { this.key(N(h[0]), t, 0.13, 4.2); if (bar % 2 === 0 || turn) for (const n of [h[1], h[2], h[1] + 12]) for (const d of [0.997, 1.003]) this.tone(N(n) * d, t, 5.4, turn ? 0.02 : 0.013, { type: 'sawtooth', cut: 780, at: 1.9, bus: this.pno }) }
       if (b === 2 || b === 4 || b === 6) this.key(N(h[b / 2]), t + Math.random() * 0.012, 0.06, 2.6)
+      // 四小節ごとに、琴をひとふし。鎮めたあとは少し多めに
+      if ((bar % 4 === 3 || (sun && bar % 2 === 1)) && b >= 4 && (turn || sun)) this.koto(N([24, 19, 15, 12][b - 4]), t + 0.02, 0.05)
       if (m !== null && (turn || bar > 0 || b === 0)) this.key(N(m), t + Math.random() * 0.014, 0.12 - (b % 4 ? 0.02 : 0), 3.2)
       this.at += (60 / 58 / 2) * (bar === 7 && b > 4 ? 1.12 : 1)
     }
@@ -65,12 +69,13 @@ export class Sound {
   /** 曲を進める。街ではピアノと弦、怨霊と向き合うあいだは音を減らし、鼓動の間だけを残す */
   tick() {
     const c = this.c; if (!c || !this.on || c.state !== 'running' || !this.soft) return; const t0 = c.currentTime; if (this.at < t0 - 0.5) this.at = t0 + 0.05
-    const deep = this.deep ? this.heat > 0.25 : this.heat > 0.55; if (deep !== this.deep) { this.deep = deep; this.next = t0 + 0.4; this.step = 0; this.pno.gain.cancelScheduledValues(t0); this.pno.gain.setTargetAtTime(deep ? 0 : 0.62, t0, deep ? 0.7 : 1.8); this.mus.gain.cancelScheduledValues(t0); this.mus.gain.setTargetAtTime(deep ? 0.8 : 0, t0, deep ? 0.5 : 1.2) }
+    const deep = this.deep ? this.heat > 0.25 : this.heat > 0.55; if (deep !== this.deep) { this.deep = deep; this.next = t0 + 0.4; this.step = 0; this.pno.gain.cancelScheduledValues(t0); this.pno.gain.setTargetAtTime(deep ? 0 : 0.62, t0, deep ? 0.7 : 1.8); this.mus.gain.cancelScheduledValues(t0); this.mus.gain.setTargetAtTime(deep ? 0.36 : 0, t0, deep ? 0.5 : 1.2) }
     if (!deep) { this.walk(c); return } this.at = t0 + 0.6
     while (this.next < t0 + 0.2) { // ひとつの鼓動。どくん、と二つ打って、長く黙る
       const t = this.next, s = this.step++, m = this.mus; this.tone(64, t, 0.34, 0.85, { to: 38, bus: m }); this.tone(58, t + 0.27, 0.42, 0.55, { to: 34, bus: m })
       if (s % 4 === 0) for (const f of [73.4, 73.7, 110]) this.tone(f, t, 6.4, 0.05, { type: 'sawtooth', cut: 260, at: 2.2, bus: m })
       const n = [587, null, null, 523, null, null, 466, null, null, null, 440, null][s % 12]; if (n) { this.tone(n, t + 0.6, 3.6, 0.075, { bus: m, wet: 1, at: 0.008 }); this.tone(n * 2.001, t + 0.6, 1.6, 0.02, { bus: m, wet: 1, at: 0.008 }) }
+      if (s % 16 === 10) for (const [r, g, l] of [[1, 0.05, 6], [2.74, 0.022, 4], [5.1, 0.01, 2.4]]) this.tone(392 * r, t + 0.5, l, g, { bus: m, wet: 1, at: 0.004 })
       this.next += 1.3
     }
   }
