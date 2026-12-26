@@ -9,11 +9,14 @@ import { statue } from './statue'
 import type { Paint } from './sculpt'
 import { Cards, Glows, SIZE } from './town'
 import type { Kind, Shop } from './town'
+import { STORY } from '../game/story'
 import type { Physics } from '../game/physics'
 
 type C3 = [number, number, number]
 /** 精神世界は、街から離れた同じ場所に置く。手前から奥（-z）へ、二つの間と、向き合う広間 */
-export const REALM = { z: 600, start: new Vector3(0, 0.05, 599.5), gates: [-18, -42], talk: -49, hero: new Vector3(0.95, 0.05, 550), who: new Vector3(-0.3, 0.02, 547.4), boss: new Vector3(0, 0.05, 540), aside: new Vector3(-9.5, 0.02, 533), spots: [[[-3.2, -10], [3.4, -12]], [[-4.5, -30], [4.6, -31], [0, -35]]] as [number, number][][] }
+export const REALM = { z: 600, start: new Vector3(0, 0.05, 599.5), gates: [-18, -42], talk: -49, hero: new Vector3(0.95, 0.05, 550), who: new Vector3(-0.3, 0.02, 547.4), boss: new Vector3(0, 0.05, 540), aside: new Vector3(-9.5, 0.02, 533), beside: new Vector3(0.8, 0.05, 547.4), spots: [[[-3.2, -10], [3.4, -12]], [[-4.5, -30], [4.6, -31], [0, -35]]] as [number, number][][] }
+/** 終章。屋上から見える、見送った七人の家。x, 窓の高さ, z。章の順に、左右へ振り分ける */
+const HOMES: C3[] = [[-9, 4, -106], [10, 3.4, -104], [-18.5, 5.4, -110], [19.5, 5, -112], [-29, 3.8, -102], [30, 4.4, -103], [0.5, 6, -122]]
 /** 音の森で、踏むと鳴る輪 */
 const PADS: [number, number][] = [[-2.4, -5], [2.6, -8.2], [-4.6, -25], [0.4, -28.5], [5, -32], [-2.6, -36.5], [0, -46.6]]
 /** 空と床と霧の色。feat は 星、渦、雲の帯、月の大きさ */
@@ -133,13 +136,23 @@ export class Realm {
       for (let x = -14; x <= 14; x += 1.4) F.move(x, 0, -72, () => F.block(0.06, 1.5, 0.06, 0, { c: [0.1, 0.11, 0.24] }, 1, 1, 0.01)); for (const y of [0.5, 1, 1.5]) F.tube([[-14, y, -72], [14, y, -72]], 0.035, 5, { c: [0.13, 0.14, 0.3] })
       F.move(-11, 0, -66, () => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) F.tube([[a, 0, b], [a * 0.9, 3, b * 0.9]], 0.08, 5, { c: [0.1, 0.1, 0.22] }); F.lathe([[1.7, 3], [1.75, 5.4], [1.3, 6], [0.01, 6.3]], 20, { c: [0.16, 0.15, 0.32], c2: [0.24, 0.22, 0.4] }) }); F.move(10.5, 0, -47, () => { F.block(3.6, 3, 3.6, 0, { c: [0.14, 0.14, 0.32] }, 1, 1, 0.08); F.move(-1.85, 0, 0, () => F.block(0.06, 2.1, 1, 0, GLOW(0.9, 0.55, 0.25, 0.6), 1, 1, 0.01)) }); lit(8, 1.3, -47, 1.6, [0.4, 0.24, 0.1]); F.tube([[6, 0, -70], [6, 7, -70]], 0.05, 5, { c: [0.1, 0.1, 0.2] }); for (const y of [5, 5.7, 6.4]) F.tube([[5, y, -70], [7, y, -70]], 0.03, 4, { c: [0.1, 0.1, 0.2] })
       for (let k = 0; k < 90; k++) { const a = r(0, 6.283), q = r(34, 130), h = r(8, 24), x = Math.cos(a) * q, z = -34 + Math.sin(a) * q * 1.1; F.move(x, -34, z, () => F.block(r(6, 13), 14 + h, r(6, 13), 0, { c: [0.035, 0.035, 0.13], e: [1, 0.6, 0.3], k: 1 }, 7, Math.round((14 + h) / 2.2), 0.1)) }
+      for (const [x, y, z] of HOMES) F.move(x, -34, z - 3.6, () => F.block(7, 36 + y, 7, 0, { c: [0.035, 0.035, 0.13] }, 1, 1, 0.1)); G.add(this.windows())
     }
     const f = new Mesh(F.build(), this.frame); f.frustumCulled = false; f.renderOrder = 1; G.add(f); for (const k of Object.keys(L) as Kind[]) { const s = this.shop(k); if (!s) continue; (this.crowds[i] ??= []).push(new Crowd(W, L[k]!, s.hi, s.lo, s.mat)) }
     for (const [n, m] of [[nc, nc ? card.build() : null], [ng, ng ? glow.build() : null]] as [number, Mesh | null][]) if (n && m) { m.position.z = 0; G.add(m) } return (this.built[i] = G)
   }
   enter(i: number) {
-    this.leave(); this.on = i; this.calm = 0; const L = LOOK[i], G = this.make(i); this.group.add(G); this.group.visible = true; const u = this.look[0].uniforms; for (const [k, v] of [['uTop', L.top], ['uMid', L.mid], ['uHor', L.low], ['uF1', L.f1], ['uF2', L.f2], ['uSea', L.sea]]) (u[k].value as Color).setStyle(v, ''); u.uPat.value = L.pat; (u.uFeat.value as Vector4).set(...L.feat); u.uCalmed.value = 0
+    this.leave(); this.on = i; this.calm = 0; this.want.fill(0); for (const k of ['uOn', 'uHi']) (this.homes.uniforms[k].value as number[]).fill(0); const L = LOOK[i], G = this.make(i); this.group.add(G); this.group.visible = true; const u = this.look[0].uniforms; for (const [k, v] of [['uTop', L.top], ['uMid', L.mid], ['uHor', L.low], ['uF1', L.f1], ['uF2', L.f2], ['uSea', L.sea]]) (u[k].value as Color).setStyle(v, ''); u.uPat.value = L.pat; (u.uFeat.value as Vector4).set(...L.feat); u.uCalmed.value = 0
     for (const [k, v] of [['uFogA', L.fogA], ['uFogB', L.fogB], ['uKey', L.key], ['uB', L.b], ['uC', L.c], ['uG', L.g]]) (U[k].value as Color).set(v); U.uLit.value = L.dim; this.lock(0, true); this.lock(1, true)
+  }
+  /** 七つの窓。灯りの強さと、呼ばれたときのまたたき。一枚の板の集まりで、光源は増やさない */
+  private want = [0, 0, 0, 0, 0, 0, 0]; private homes = light({ uniforms: { uOn: { value: [0, 0, 0, 0, 0, 0, 0] }, uHi: { value: [0, 0, 0, 0, 0, 0, 0] } }, vertexShader: 'attribute vec3 aT; attribute float aI; varying vec2 vU; varying vec3 vT; varying float vO,vH; uniform float uOn[7],uHi[7]; void main(){ vU=uv*2.-1.; vT=aT; int k=int(aI+.5); vO=0.; vH=0.; for(int i=0;i<7;i++) if(i==k){ vO=uOn[i]; vH=uHi[i]; } gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vU; varying vec3 vT; varying float vO,vH; uniform float uMir; void main(){ if(uMir>.5||vO<.004) discard; vec2 p=vU*7.; vec2 a=abs(p); float w=smoothstep(1.06,.98,a.x)*smoothstep(1.26,1.18,a.y)*smoothstep(.05,.1,a.x)*smoothstep(.05,.1,abs(p.y-.1)); float r=length(vU); float h=pow(max(1.-r,0.),3.); vec3 c=vec3(1.5,.92,.46)*w*(1.+vH*.8)+mix(vec3(1.,.6,.3),vT,.45)*h*(.34+vH*.7); gl_FragColor=vec4(c*vO,1.); }' })
+  /** 窓に灯りをともす。すでに灯っていれば false */
+  kindle(i: number) { if (this.want[i]) return false; this.want[i] = 1; return true }
+  flare(i: number) { (this.homes.uniforms.uHi.value as number[])[i] = 1 }
+  private windows() {
+    const P: number[] = [], T: number[] = [], K: number[] = [], Q: number[] = [], I: number[] = [], c = new Color(); HOMES.forEach(([x, y, z], i) => { c.set(STORY[i].tint); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x + a * 8, y + b * 8, z); T.push(c.r, c.g, c.b); K.push(i); Q.push((a + 1) / 2, (b + 1) / 2) } const n = i * 4; I.push(n, n + 1, n + 2, n, n + 2, n + 3) })
+    const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(P, 3)); g.setAttribute('uv', new Float32BufferAttribute(Q, 2)); g.setAttribute('aT', new Float32BufferAttribute(T, 3)); g.setAttribute('aI', new Float32BufferAttribute(K, 1)); g.setIndex(I); const m = new Mesh(g, this.homes); m.frustumCulled = false; m.renderOrder = 13; return m
   }
   private crowds: Crowd[][] = []
   /** 遠い店は粗い形で出す */
@@ -155,6 +168,6 @@ export class Realm {
   private inside = -1
   /** 輪を踏んだら、その番号を返す。波は輪から広がる */
   tread(p: Vector3) { if (this.on !== 5) return -1; const i = PADS.findIndex(([x, z]) => Math.hypot(p.x - x, p.z - REALM.z - z) < 1.05); if (i === this.inside) return -1; this.inside = i; if (i >= 0) (this.look[0].uniforms.uPad.value as Vector4[])[i].z = 1; return i }
-  update(dt: number) { if (this.on < 0) return; for (const o of this.look[0].uniforms.uPad.value as Vector4[]) o.z = Math.max(0, o.z - dt * 0.55); for (const d of this.doors) { const u = (d.material as ShaderMaterial).uniforms.uK; u.value += (d.userData.want - u.value) * Math.min(1, dt * 2.4); d.visible = u.value > 0.02 } const u = this.look[0].uniforms.uCalmed; u.value += (this.calm - u.value) * Math.min(1, dt * 0.7); U.uLit.value += ((this.calm ? 1.15 : this.dim) - U.uLit.value) * Math.min(1, dt * 0.8) }
+  update(dt: number) { if (this.on < 0) return; if (this.on === 7) { const o = this.homes.uniforms.uOn.value as number[], h = this.homes.uniforms.uHi.value as number[]; for (let i = 0; i < 7; i++) { o[i] += (this.want[i] - o[i]) * Math.min(1, dt * 1.6); h[i] = Math.max(0, h[i] - dt * 0.45) } } for (const o of this.look[0].uniforms.uPad.value as Vector4[]) o.z = Math.max(0, o.z - dt * 0.55); for (const d of this.doors) { const u = (d.material as ShaderMaterial).uniforms.uK; u.value += (d.userData.want - u.value) * Math.min(1, dt * 2.4); d.visible = u.value > 0.02 } const u = this.look[0].uniforms.uCalmed; u.value += (this.calm - u.value) * Math.min(1, dt * 0.7); U.uLit.value += ((this.calm ? 1.15 : this.dim) - U.uLit.value) * Math.min(1, dt * 0.8) }
 }
 const smooth = (t: number) => t * t * (3 - 2 * t)

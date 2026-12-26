@@ -24,7 +24,9 @@ export class Input {
     addEventListener('pointerup', up); addEventListener('pointercancel', up)
   }
   bind(b: HTMLElement, a: Act) { const off = () => this.held.delete(a); b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId) } catch { /* 続ける */ } this.touch = true; if (this.enabled) this.press(a) }); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('contextmenu', (e) => e.preventDefault()) }
-  press(a: Act) { this.buf.set(a, performance.now()); this.held.add(a) }
+  /** 終章では、歩くことと見まわすことだけを残す */
+  still = false
+  press(a: Act) { if (this.still) return; this.buf.set(a, performance.now()); this.held.add(a) }
   /** 少し早めの入力も受け止める */
   take(a: Act, ms = 260) { const t = this.buf.get(a); if (t === undefined || performance.now() - t > ms) return false; this.buf.delete(a); return true }
   private release() { this.stick = null; this.mx = this.my = 0; this.knob.classList.remove('on'); (this.knob.firstElementChild as HTMLElement).style.transform = '' }

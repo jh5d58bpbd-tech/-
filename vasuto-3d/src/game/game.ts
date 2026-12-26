@@ -21,7 +21,7 @@ import { Pal } from './pal'
 import { Player } from './player'
 import { CAST, MATES, chosen, free, partner } from './cast'
 import type { Cast } from './cast'
-import { keep, save } from './save'
+import { keep, save, unsay, word, words } from './save'
 import { loadPerson, person } from '../actors/people'
 
 const DT = 1 / 60
@@ -71,7 +71,7 @@ export class Game {
   enter() { if (this.state !== 'intro') return; this.intro = 0; const g = this.player; this.enemies[0].away(); const near = new Vector3(0, 0.1, 33); g.reset(near); this.pal.reset(near); this.cam.snap(near); this.state = 'play'; this.hud.screen('play'); this.input.clear(); this.input.enabled = true; this.arrive(); this.last = performance.now() }
   private arrive() { const c = this.next; if (c) this.hud.area('灯りの商店街', `${c.no}　${c.place}の、光の門へ`) }
   /** fresh なら最初の章から。そうでなければ、見送った章のつづきから */
-  start(sound: boolean, fresh = false) { if (fresh || save.done.length >= STORY.length) keep({ done: [], time: 0, hurt: 0 }); this.picking = false; this.player.rig.mesh.material.uniforms.uSil.value = 0; this.wear(chosen()); this.pal.wear(partner()); this.onWear(this.player.cast); this.snd.on = sound; this.snd.keep(); this.snd.play('ui'); this.intro = 0; this.reset(); this.state = 'play'; this.hud.screen('play'); this.input.enabled = true; this.arrive(); this.last = performance.now() }
+  start(sound: boolean, fresh = false) { if (fresh || save.done.length >= STORY.length) { keep({ done: [], time: 0, hurt: 0 }); unsay() } this.picking = false; this.player.rig.mesh.material.uniforms.uSil.value = 0; this.wear(chosen()); this.pal.wear(partner()); this.onWear(this.player.cast); this.snd.on = sound; this.snd.keep(); this.snd.play('ui'); this.intro = 0; this.reset(); this.state = 'play'; this.hud.screen('play'); this.input.enabled = true; this.arrive(); this.last = performance.now() }
   /** 力が尽きたら、その章の入り口からやり直す */
   again() { const i = this.at; if (i < 0) return this.start(this.snd.on); this.start(this.snd.on); this.dive(i) }
   reset() { this.run++; this.wait = []; this.said = null; this.hud.wipe(); this.surface(); this.enemies.forEach((e) => e.away()); this.player.reset(PLACE.start); this.pal.reset(PLACE.start); this.cam.snap(PLACE.start); this.time = 0; this.stop = this.slow = this.glitch = 0; this.cine.now = null; this.input.clear(); this.endT = 0; this.open = 0.15; this.kal = 0; this.snd.bright = 0; this.stage.beacon.visible = false; this.waveT = -1 }
@@ -99,16 +99,20 @@ export class Game {
   at = -1; private room = 0; private crew: Enemy[] = []
   private hold(m: Mode, screen: string) { this.state = m; this.hud.hush(); this.hud.screen(screen); this.hud.tip(''); this.hud.arrow(null); this.hud.mark(null, 0); this.input.clear(); this.input.enabled = false }
   private free() { this.state = 'play'; this.hud.screen('play'); this.input.clear(); this.input.enabled = true }
+  /** 終章では、戦う道具をしまう */
+  private still(on: boolean) { this.input.still = on; document.body.classList.toggle('still', on); this.faced = false }
+  /** 終章で、二人が向き合ったか */
+  faced = false
   /** 街の景色へ戻す */
-  private surface() { this.realm.leave(); this.at = -1; this.npc.hide(); this.town.forEach((o) => { o.visible = true }); U.uFogK.value = 0.0062 }
+  private surface() { this.realm.leave(); this.at = -1; this.npc.hide(); this.still(false); this.town.forEach((o) => { o.visible = true }); U.uFogK.value = 0.0062 }
   /** 光の門をくぐる。和紙が閉じるあいだに、世界を入れ替える */
   dive(i: number) {
     const c = STORY[i]; this.hold('shift', 'shift'); this.hud.paper(c.no, c.name, c.sub, this.calm); this.snd.play('special'); this.snd.bright = 0
     this.later(1, () => {
-      this.at = i; this.town.forEach((o) => { o.visible = false }); this.realm.enter(i); U.uFogK.value = 0.0045; this.player.stand(REALM.start); this.pal.reset(REALM.start); this.cam.snap(REALM.start); this.room = 0; this.stage.lamps(save.done); this.fill()
-      const me = this.player.cast.id, who = i === 7 ? me : c.who, twin = who === me; this.npc.show(who, REALM.who, twin || !!c.shade); this.npc.face(REALM.hero); if (c.cat) void loadPerson('cat')
+      this.at = i; this.town.forEach((o) => { o.visible = false }); this.realm.enter(i); U.uFogK.value = 0.0045; this.player.stand(REALM.start); this.pal.reset(REALM.start); this.cam.snap(REALM.start); this.room = 0; this.stage.lamps(save.done); if (i === 7) { this.room = 2; this.crew = []; this.enemies.forEach((e) => e.away()); this.still(true); this.realm.lock(0, false); this.realm.lock(1, false) } else this.fill()
+      const me = this.player.cast.id, who = i === 7 ? me : c.who, twin = who === me; this.npc.show(who, REALM.who, twin || !!c.shade); if (i === 7) this.npc.place(REALM.who, Math.PI); else this.npc.face(REALM.hero); if (c.cat) void loadPerson('cat')
     })
-    this.later(3.4, () => { this.free(); this.hud.goal(c.name, '奥へ進む') })
+    this.later(3.4, () => { this.free(); this.hud.goal(c.name, i === 7 ? '影のとなりへ' : '奥へ進む') })
   }
   /** 間に、思いのかけらを置く */
   private fill() { const c = STORY[this.at], n = c.rooms[this.room]; this.crew = this.enemies.slice(0, n); REALM.spots[this.room].slice(0, n).forEach(([x, z], k) => this.enemies[k].put(new Vector3(x, 0.02, REALM.z + z), { name: `${c.mind}のかけら`, tint: c.tint, hp: 34 + this.at * 4 + this.room * 6 })) }
@@ -118,13 +122,21 @@ export class Game {
       this.free(); this.npc.place(REALM.aside, 0); this.npc.face(REALM.boss); this.fx.burst(REALM.who.x, 1.2, REALM.who.z, 24, 2, [[1.2, 0.9, 0.6]], { life: 1, g: -1 }); const b = this.enemies[3]; b.put(REALM.boss, { name: c.mind, tint: c.tint, hp: c.hp }); this.crew = [b]; b.wake(); this.player.stand(new Vector3(0, 0.05, REALM.boss.z + 7.5)); this.cam.snap(this.player.pos); this.cam.shake(0.5); this.hud.goal(c.mind, 'ほどいて、見送る'); this.snd.play('howl', 0.5); this.fx.sigil(7, new Vector3(REALM.boss.x, 0.1, REALM.boss.z), 5, 2.4, { flat: true })
     })
   }
+  /** 終章。影のとなりに立ち、ならんで街を見る。選んできた返事が、影の口から返ってくる */
+  private beside() {
+    const c = STORY[7], ids = STORY.map((_, i) => i).filter((i) => i < 7 && words[i] !== undefined); for (let i = 0; i < 7; i++) this.realm.kindle(i)
+    this.player.stand(REALM.beside); this.player.look(Math.PI); this.pal.reset(new Vector3(REALM.beside.x + 0.75, 0.05, REALM.beside.z + 0.35), Math.PI); this.npc.place(REALM.who, Math.PI)
+    this.talk([c.open[0], ...ids.map((i): Line => [c.as, `「${STORY[i].choice[words[i]][0]}」`]), ...c.open.slice(1)], c.choice, () => {
+      this.faced = true; this.npc.unveil(); this.npc.face(REALM.beside); this.player.look(this.toward(REALM.beside, REALM.who)); this.realm.settle(); this.snd.bright = 1; this.snd.play('memory'); this.talk(c.after, [], () => { this.sent(7); this.finish() })
+    }, ids)
+  }
+  /** 見送ったことを記録し、新しく歩けるようになった人の名を返す */
+  private sent(i: number) { const had = [...CAST, ...MATES].filter((o) => !free(o)); keep({ done: [...save.done, i], met: [...new Set([...save.met, i])], total: save.total + 1, best: Math.max(save.best, save.done.length + 1), time: save.time + this.time, hurt: save.hurt + this.player.hurtSum }); this.time = 0; this.player.hurtSum = 0; return had.filter((o) => free(o)).map((o) => o.name) }
   /** ほどけたあと。言えなかったひと言を聞き、章の一文で閉じる */
   private part2() {
     if (this.state !== 'play' || this.at < 0) return; const i = this.at, c = STORY[i]; this.npc.rig.mesh.material.uniforms.uSil.value = 0; this.npc.place(REALM.who, 0); this.npc.face(REALM.hero); this.player.stand(REALM.hero); this.player.look(this.toward(REALM.hero, REALM.who)); this.pal.reset(new Vector3(REALM.hero.x + 0.2, 0.05, REALM.hero.z + 0.7), this.player.yaw)
     this.talk(c.after, [], () => {
-      const had = [...CAST, ...MATES].filter((o) => !free(o)); keep({ done: [...save.done, i], met: [...new Set([...save.met, i])], total: save.total + 1, best: Math.max(save.best, save.done.length + 1), time: save.time + this.time, hurt: save.hurt + this.player.hurtSum }); this.time = 0; this.player.hurtSum = 0; const news = had.filter((o) => free(o)).map((o) => o.name)
-      if (i === STORY.length - 1) return this.finish()
-      this.hold('verse', 'verse'); this.hud.verse(c.last); this.snd.play('seal'); this.later(5.2, () => this.rise(news))
+      const news = this.sent(i); this.hold('verse', 'verse'); this.hud.verse(c.last); this.snd.play('seal'); this.later(5.2, () => this.rise(news))
     })
   }
   /** 章の一文のあと、街の門の前へ帰る */
@@ -135,23 +147,24 @@ export class Game {
   }
   private toward(a: Vector3, b: Vector3) { return Math.atan2(b.x - a.x, b.z - a.z) }
   /** 会話。指かキーで一つずつ送る */
-  said: { lines: Line[]; n: number; choice: [string, string][]; then: () => void; t: number; me: boolean } | null = null
-  private talk(lines: Line[], choice: [string, string][], then: () => void) { this.hold('talk', 'talk'); this.said = { lines: [...lines], n: -1, choice, then, t: 1, me: false }; this.speak() }
-  private speak() { const q = this.said!; q.n++; q.t = 0; const [w, l] = q.lines[q.n]; q.me = w === 'ユキ'; this.hud.say(q.me ? this.player.cast.name : w, l); this.snd.play('ui', 0.6); this.hud.ask(q.n === q.lines.length - 1 ? q.choice.map((c) => c[0]) : []) }
+  said: { lines: Line[]; n: number; choice: [string, string][]; then: () => void; t: number; me: boolean; echo: number[] } | null = null
+  private talk(lines: Line[], choice: [string, string][], then: () => void, echo: number[] = []) { this.hold('talk', 'talk'); this.said = { lines: [...lines], n: -1, choice, then, t: 1, me: false, echo }; this.speak() }
+  private speak() { const q = this.said!; q.n++; q.t = 0; const [w, l] = q.lines[q.n]; q.me = w === 'ユキ'; this.hud.say(q.me ? this.player.cast.name : w, l); const e = q.echo[q.n - 1]; if (e === undefined) this.snd.play('ui', 0.6); else { this.realm.flare(e); this.snd.chime(e) } this.hud.ask(q.n === q.lines.length - 1 ? q.choice.map((c) => c[0]) : []) }
   /** 次の言葉へ。選ぶ場面では、選ぶまで待つ */
   tap() { if (this.state === 'verse' && this.wait.length && this.wait[0][0] < 3.6) { this.wait[0][0] = 0; return } const q = this.said; if (this.state !== 'talk' || !q || q.t < 0.35) return; if (q.n < q.lines.length - 1) this.speak(); else if (!q.choice.length) { this.said = null; q.then() } }
-  choose(k: number) { const q = this.said; if (this.state !== 'talk' || !q?.choice[k]) return; const [a, b] = q.choice[k], as = STORY[this.at].as; q.choice = []; q.lines.push(['ユキ', a], [as, b]); this.speak() }
+  choose(k: number) { const q = this.said; if (this.state !== 'talk' || !q?.choice[k]) return; word(this.at, k); const [a, b] = q.choice[k], as = STORY[this.at].as; q.choice = []; q.lines.push(['ユキ', a], [as, b]); this.speak() }
   /** 物語の進み。街では門をさがし、精神世界では間を抜けて奥へ */
   private rules(dt: number) {
-    const P = this.player.pos; if (this.said) this.said.t += dt; if (this.state !== 'play') return; this.time += dt; if (this.at === 5) { const i = this.realm.tread(P); if (i >= 0) { this.snd.chime(i); this.fx.burst(P.x, 0.3, P.z, 14, 2.2, [[0.3, 1.4, 1.5], [1.5, 0.4, 0.9], [1.5, 1, 0.3]], { ring: 0.9, life: 1.6, g: -1.2, size: 0.12 }) } }
+    const P = this.player.pos; if (this.said) { this.said.t += dt; if (this.said.echo[this.said.n - 1] !== undefined && this.said.t > 2.4) this.tap() } if (this.state !== 'play') return; this.time += dt; if (this.at === 5) { const i = this.realm.tread(P); if (i >= 0) { this.snd.chime(i); this.fx.burst(P.x, 0.3, P.z, 14, 2.2, [[0.3, 1.4, 1.5], [1.5, 0.4, 0.9], [1.5, 1, 0.3]], { ring: 0.9, life: 1.6, g: -1.2, size: 0.12 }) } }
     if (this.at < 0) {
       const c = this.next; if (c) this.hud.goal(c.no, `${c.place}の、光の門へ`); STORY.forEach((_, i) => { if (this.state !== 'play' || save.done.includes(i) || (i === 7 && this.left > 1)) return; const g = this.stage.gates[i].at; if (Math.hypot(P.x - g.x, P.z - g.z) < 1.35 && Math.abs(P.y - g.y) < 1.4) this.dive(i) }); if (this.state !== 'play') return
+    } else if (this.at === 7) { for (let i = 0; i < 7; i++) if (P.z < REALM.z - 5 - i * 6 && this.realm.kindle(i)) { this.realm.flare(i); this.snd.chime(i) } if (Math.hypot(P.x - REALM.who.x, P.z - REALM.who.z) < 1.5) return this.beside()
     } else {
       const alive = this.crew.filter((e) => e.alive).length; if (this.room < 2) { this.hud.goal(STORY[this.at].name, alive ? `思いのかけら　のこり${alive}` : '奥へ進む'); if (!alive) { this.realm.lock(this.room, false); this.snd.play('seal'); this.room++; if (this.room < 2) this.fill(); else this.crew = [] } } else if (!this.crew.length && P.z < REALM.z + REALM.talk) return this.meet()
     }
     // 操作の手ほどき。やってみたら次へ進む
     const p = this.player, t = this.input.touch, L = this.learned; if (p.speed > 3) L.add('move'); if (p.state === 'attack') L.add('attack'); if (p.state === 'dodge') L.add('dodge'); if (p.state === 'guard') L.add('guard'); if (p.state === 'special') L.add('special'); if (p.state === 'beam') L.add('beam'); if (p.state === 'listen') L.add('listen'); if (this.pal.call < 1) L.add('pal'); const near = !!this.nearest(9)
-    this.guide(dt); this.hud.tip(!L.has('move') && !near ? (t ? '左側をなぞって歩く　右側で見まわす' : 'WASDで歩く　マウスで見まわす') : !near && !L.has('attack') ? '床の灯りをたどると、思いの居場所へ着く' : near && !L.has('attack') ? (p.style === 'spiral' ? (t ? '「渦」で相手の足もとに渦を開く' : '左クリックで相手の足もとに渦を開く') : p.style === 'wave' ? (t ? '「波」で波動を放つ　続けて三連' : '左クリックで波動を放つ　続けて三連') : t ? '「斬」で思いをほどく　続けて三連' : '左クリックで思いをほどく　続けて三連') : near && !L.has('guard') ? (t ? '床が光ったら「守」で受けとめる' : '床が光ったら 右クリックで受けとめる') : near && p.style === 'wave' && !L.has('beam') ? (t ? '「波」を長押しでため、離すと大波' : '左クリック長押しでため、離すと大波') : near && p.style === 'spiral' && !L.has('listen') ? (t ? '「渦」を長押しで声を聞き、離すと癒える' : '左クリック長押しで声を聞き、離すと癒える') : near && !L.has('dodge') ? (t ? '「躱」で身をかわす' : 'Space で身をかわす') : near && !L.has('pal') ? (t ? '足あとのボタンで、モクの遠吠えが思いを足止めする' : 'R でモクの遠吠え　思いを足止めする') : p.ki >= 100 && !L.has('special') ? (t ? '花が満ちた　「満灯」' : '花が満ちた　Eで満灯') : '')
+    this.guide(dt); if (this.at === 7) { this.hud.tip(''); return } this.hud.tip(!L.has('move') && !near ? (t ? '左側をなぞって歩く　右側で見まわす' : 'WASDで歩く　マウスで見まわす') : !near && !L.has('attack') ? '床の灯りをたどると、思いの居場所へ着く' : near && !L.has('attack') ? (p.style === 'spiral' ? (t ? '「渦」で相手の足もとに渦を開く' : '左クリックで相手の足もとに渦を開く') : p.style === 'wave' ? (t ? '「波」で波動を放つ　続けて三連' : '左クリックで波動を放つ　続けて三連') : t ? '「斬」で思いをほどく　続けて三連' : '左クリックで思いをほどく　続けて三連') : near && !L.has('guard') ? (t ? '床が光ったら「守」で受けとめる' : '床が光ったら 右クリックで受けとめる') : near && p.style === 'wave' && !L.has('beam') ? (t ? '「波」を長押しでため、離すと大波' : '左クリック長押しでため、離すと大波') : near && p.style === 'spiral' && !L.has('listen') ? (t ? '「渦」を長押しで声を聞き、離すと癒える' : '左クリック長押しで声を聞き、離すと癒える') : near && !L.has('dodge') ? (t ? '「躱」で身をかわす' : 'Space で身をかわす') : near && !L.has('pal') ? (t ? '足あとのボタンで、モクの遠吠えが思いを足止めする' : 'R でモクの遠吠え　思いを足止めする') : p.ki >= 100 && !L.has('special') ? (t ? '花が満ちた　「満灯」' : '花が満ちた　Eで満灯') : '')
   }
   private way: [number, number, number] | null = null; private wayT = 0; private glowK = 0; private hop: Record<string, Record<string, string>> | null = null
   /** 目的地まで、床の灯りで導く。道の点は WAY にまとめてある */
@@ -159,7 +172,7 @@ export class Game {
     const P = this.player.pos; this.wayT -= dt
     if (this.wayT <= 0) {
       this.wayT = 0.3; let to = PLACE.altar, q = 1e9
-      if (this.at >= 0) { to = new Vector3(0, 0, REALM.z + [REALM.gates[0], REALM.gates[1], REALM.talk - 2][this.room]); let w = 1e9; for (const e of this.crew) if (e.alive) { const d = e.pos.distanceTo(P); if (d < w) { w = d; to = P.z > REALM.z + REALM.gates[0] - 1 && this.room === 1 ? new Vector3(0, 0, REALM.z + REALM.gates[0] - 2) : e.pos } } this.way = this.realm.calmed ? null : [to.x, to.z, 0] } else {
+      if (this.at === 7) this.way = [REALM.who.x, REALM.who.z, 0]; else if (this.at >= 0) { to = new Vector3(0, 0, REALM.z + [REALM.gates[0], REALM.gates[1], REALM.talk - 2][this.room]); let w = 1e9; for (const e of this.crew) if (e.alive) { const d = e.pos.distanceTo(P); if (d < w) { w = d; to = P.z > REALM.z + REALM.gates[0] - 1 && this.room === 1 ? new Vector3(0, 0, REALM.z + REALM.gates[0] - 2) : e.pos } } this.way = this.realm.calmed ? null : [to.x, to.z, 0] } else {
       const c = this.next; if (c) to = this.stage.gates[STORY.indexOf(c)].at; q = to.distanceTo(P)
       if (!this.hop) { this.hop = {}; for (const a of Object.keys(WAY)) { const from: Record<string, string> = { [a]: a }, o = [a]; for (let i = 0; i < o.length; i++) for (const n of WAY[o[i]][3]) if (!from[n]) { from[n] = o[i]; o.push(n) } this.hop[a] = from } }
       const near = (v: Vector3) => { let b = 'a', w = 1e9; for (const [k, n] of Object.entries(WAY)) { const d = Math.hypot(n[0] - v.x, n[1] - v.z) + Math.abs(n[2] - v.y) * 5; if (d < w) { w = d; b = k } } return b }
@@ -186,7 +199,7 @@ export class Game {
     if (this.state === 'pause' || this.frozen) return; let dt = real; if (this.stop > 0) { this.stop -= real; dt = real * 0.04 } else if (this.slow > 0) { this.slow -= real; dt = real * 0.3 } this.clock += dt; this.acc += dt; let n = 0; while (this.acc >= DT && n++ < 7) { this.step(DT); this.acc -= DT } if (n >= 7) this.acc = 0
     const k = Math.min(1, this.acc / DT), c = this.cam.cam; this.player.sync(Math.max(dt, 1e-4), k); this.pal.sync(k); this.npc.sync(k); this.cam.update(this, real); c.updateMatrixWorld(); this.fr.setFromProjectionMatrix(this.pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); for (const e of this.enemies) e.sync(Math.max(dt, 1e-4), k); this.fx.update(dt); this.grow(real); if (this.at < 0) this.stage.arrange(c, TIERS[this.gov.tier].mirror > 0); this.due(this.state === 'play' ? dt : real); this.realm.update(real); this.realm.arrange(c.position, this.fr, this.stage.lod)
     if (this.picking) { const p = this.player.view; (U.uBeamA.value as Vector4).set(p.x - 0.9, p.y + 2, p.z + 2, 0.75); (U.uBeamB.value as Vector4).set(p.x - 0.9, p.y + 2, p.z + 2, -1) }
-    const near = this.nearest(16); this.snd.heat += ((near ? 1 : this.at >= 0 && !this.realm.calmed ? 0.7 : 0.05) - this.snd.heat) * Math.min(1, real * 1.5); this.snd.tick()
+    const near = this.nearest(16); this.snd.heat += ((near ? 1 : this.at >= 0 && this.at !== 7 && !this.realm.calmed ? 0.7 : 0.05) - this.snd.heat) * Math.min(1, real * 1.5); this.snd.tick()
     this.glitch = Math.max(0, this.glitch - real * 2.6); const P = this.player; this.low += ((this.state === 'over' ? 1 : P.hp < 30 && this.state === 'play' ? 0.45 : 0) - this.low) * Math.min(1, real * 2.5); this.kal += ((this.cine.now && P.state === 'special' && this.cine.t > 0.5 ? 0.2 : 0) * (this.calm ? 0.3 : 1) - this.kal) * Math.min(1, real * 5)
     const po = this.post; po.set('hit', this.glitch); po.set('rush', P.state === 'dodge' ? 0.4 : P.state === 'beam' ? 0.12 + P.power * 0.12 : P.state === 'special' && this.cine.t > 0.5 ? 0.3 : 0); po.set('low', this.low); po.set('kal', this.kal); po.set('calm', this.calm ? 1 : 0); po.set('tm', this.clock % 100); { const m = this.moonP.copy(this.moon.at).project(c), on = m.z < 1 && this.at < 0 ? Math.max(0, 1 - Math.max(0, Math.hypot(m.x, m.y) - 0.7) * 1.2) : 0; po.set('rays', on * TIERS[this.gov.tier].rays); (po.finish.uniforms.get('moon')!.value as Vector2).set(m.x * 0.5 + 0.5, m.y * 0.5 + 0.5) }
     U.uTime.value = this.clock; U.uBeat.value = Math.pow(1 - ((this.clock * 112) / 60 % 1), 2.4) * this.snd.heat * (this.calm ? 0.3 : 1); (U.uHero.value as Vector3).set(P.view.x, P.view.y + 1, P.view.z)

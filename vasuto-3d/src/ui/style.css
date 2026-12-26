@@ -114,3 +114,7 @@ section{position:fixed;inset:0;display:none}
 @media(prefers-reduced-motion:reduce){#talk #say::after{animation:none}}
 @media(max-width:760px) and (orientation:landscape){#goal{top:calc(50px + var(--st))}}
 @media(max-width:560px){#goal b{font-size:15px}}
+/* 終章は、歩くだけ。戦う道具と体力をしまう */
+.still #bAttack,.still #bGuard,.still #bDodge,.still #bSpecial,.still #bPal,.still #life{display:none!important}
+/* 案内は、余韻のあとに */
+[data-s=clear] #rNew{animation:late 1.6s 3s both}@keyframes late{from{opacity:0}}

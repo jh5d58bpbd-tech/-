@@ -5,11 +5,15 @@ import { turn } from './player'
 
 /** 三人称カメラ。人物の後ろを柔らかく追い、壁の手前で止まる */
 export class Follow {
-  cam = new PerspectiveCamera(58, 1, 0.1, 520); yaw = 0; pitch = 0.1; dist = 5; private at = new Vector3(); private trauma = 0; private d = 5; private idle = 9; private off = 0.32; private t = 0; private look = new Vector3(); private dir = new Vector3(); private side = new Vector3(); private lift = 0; private seek = 0; private turnTo = 0; private side0 = 1; private spin = 0; private up = new Vector3(0, 1, 0); private eye = new Vector3(); private room = new Vector3()
+  cam = new PerspectiveCamera(58, 1, 0.1, 520); yaw = 0; pitch = 0.1; dist = 5; private at = new Vector3(); private trauma = 0; private d = 5; private idle = 9; private off = 0.32; private t = 0; private look = new Vector3(); private dir = new Vector3(); private side = new Vector3(); private lift = 0; private seek = 0; private turnTo = 0; private side0 = 1; private near7 = 0; private spin = 0; private up = new Vector3(0, 1, 0); private eye = new Vector3(); private room = new Vector3()
   shake(k: number) { this.trauma = Math.min(1, this.trauma + k) }
   snap(p: Vector3) { this.at.copy(p); this.yaw = 0; this.pitch = 0.1 }
   update(g: Game, dt: number) {
     const I = g.input, P = g.player, port = innerHeight > innerWidth; this.t += dt; const base = port ? 5.9 : 4.9
+    if (g.state === 'talk' && g.at === 7) { // 終章。ならんで月を見る二人を、うしろから。向き合ったら、すこし寄る
+      this.near7 += ((g.faced ? 1 : 0) - this.near7) * (1 - Math.exp(-0.9 * dt));
+      const a = REALM.who, w = Math.sin(this.t * 0.22) * 0.12; this.cam.position.set(a.x + 0.55 + w, 1.55, a.z + (port ? 5 : 3.9) - this.near7 * 0.8); this.cam.lookAt(a.x + 0.55, port ? 2.2 : 1.75, a.z - 4); this.cam.fov = port ? 64 : 48; this.cam.updateProjectionMatrix(); this.at.copy(P.pos); this.d = this.dist; return
+    }
     if (g.at >= 0 && (g.state === 'talk' || g.state === 'verse')) { // 向き合う二人。話しているほうの顔を見る
       const H = REALM.hero, W = REALM.who, me = !!g.said?.me && g.state === 'talk', A = me ? W : H, B = me ? H : W, dx = B.x - A.x, dz = B.z - A.z, l = Math.hypot(dx, dz), x = dx / l, z = dz / l, k = me ? -1 : 1, b = (port ? 2.3 : 1.7) + (g.state === 'verse' ? 1.2 : 0), s = port ? 0.78 : 0.95, w = Math.sin(this.t * 0.3) * 0.05
       this.cam.position.set(A.x - x * b - z * k * s + w, 1.62, A.z - z * b + x * k * s); this.cam.lookAt(B.x + z * k * (port ? 0 : 0.35), port ? 1.05 : 1.28, B.z - x * k * (port ? 0 : 0.35)); this.cam.fov = port ? 58 : 44; this.cam.updateProjectionMatrix(); this.at.copy(P.pos); this.d = this.dist; return
