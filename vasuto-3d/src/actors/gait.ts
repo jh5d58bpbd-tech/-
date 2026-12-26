@@ -26,7 +26,7 @@ const sole = (z: number, pitch: number, ak: number, ball: number): [number, numb
 const HL: [BoneName, BoneName, BoneName] = ['legL', 'shinL', 'footL'], HR: [BoneName, BoneName, BoneName] = ['legR', 'shinR', 'footR'], FL: [BoneName, BoneName, BoneName] = ['armL', 'foreL', 'handL'], FR: [BoneName, BoneName, BoneName] = ['armR', 'foreR', 'handR']
 const BALL = 0.115
 /** 二本足。一秒あたりの歩みの数（左右で一つ）と、床にいる割合、足の幅。v は体の大きさで割った速さ */
-const beat = (v: number, s: Style) => { const run = sm(2, 3.6, v), duty = mix1(0.6, mix1(0.28, 0.25, s.robe), run); let f = (0.9 + 0.36 * Math.min(v, 2.6) + 0.06 * Math.max(0, v - 2.6)) * s.pace; const top = mix1(mix1(0.325, 0.21, s.robe), mix1(0.46, 0.31, s.robe), run); f = Math.max(f, (v * duty) / (2 * top)); return { run, duty, f, R: (v * duty) / (2 * f) } }
+const beat = (v: number, s: Style) => { const run = sm(2, 3.6, v), duty = mix1(0.6, mix1(0.28, 0.25, s.robe), run); let f = (0.9 + 0.36 * Math.min(v, 2.6) + 0.06 * Math.max(0, v - 2.6)) * s.pace; const top = mix1(mix1(0.325, 0.21, s.robe), mix1(0.42, 0.31, s.robe), run); f = Math.max(f, (v * duty) / (2 * top)); return { run, duty, f, R: (v * duty) / (2 * f) } }
 export const cadence = (v: number, s: Style) => beat(v, s).f
 export const gait = (B: Bind, p: number, v: number, s: Style): Pose => {
   const { run, duty, R } = beat(v, s), k = sm(0, 0.16, R), o: Pose = {}, c = -0.01 - 0.1 * run * (R / 0.45), lift = mix1(0.055, mix1(0.3, 0.1, s.robe), run) * k, off = (1 - s.robe * 0.55) * k
@@ -37,7 +37,7 @@ export const gait = (B: Bind, p: number, v: number, s: Style): Pose => {
   }
   const L = leg(B, HL), Rr = leg(B, HR), len = (L.a + L.b) * 0.992, cap = (q: number) => { const [z, ay] = foot(q, L), d = z - L.z; return Math.sqrt(Math.max(0.01, len * len - d * d)) + ay - L.h }; let y = -0.006
   for (let i = 0; i <= 8; i++) y = Math.min(y, cap((duty * i * 0.999) / 8))
-  const u = p / TAU - Math.floor(p / TAU), now = Math.min(-0.006, ...[u, (u + 0.5) % 1].map((q) => (q < duty ? cap(q) : 9))), bob = mix1((now - y) * 0.72, -0.028 * s.bounce * Math.cos(2 * TAU * (u - duty / 2)), run) * k; y += bob
+  const u = p / TAU - Math.floor(p / TAU), now = Math.min(-0.006, ...[u, (u + 0.5) % 1].map((q) => (q < duty ? cap(q) : 9))), bob = mix1((now - y) * 0.72, -0.02 * s.bounce * Math.cos(2 * TAU * (u - duty / 2)), run) * k; y += bob
   for (const [a, U, n, side] of [[u, L, HL, 1], [(u + 0.5) % 1, Rr, HR, -1]] as [number, Leg, typeof HL, number][]) { const [z, ay, pitch] = foot(a, U), r = solve({ ...U, h: U.h + y }, z, ay, pitch); o[n[0]] = [r[0], 0, side * mix1(1.2, -1.6, run)]; o[n[1]] = [r[1], 0, 0]; o[n[2]] = [r[2], 0, side * mix1(-1.2, 1.6, run)] }
   // 腕は足と逆に。歩くときは小さく、走るときは大きく
   const w = Math.cos(TAU * (u - 0.03)), A = mix1(15, 40, run) * s.arm * k, e = mix1(16, s.elbow, run), hop = Math.cos(2 * TAU * (u - 0.08))
@@ -47,12 +47,12 @@ export const gait = (B: Bind, p: number, v: number, s: Style): Pose => {
 }
 
 /** 四本足。ゆっくりなら一本ずつ、速くなると対角の二本が組になる */
-const beat4 = (v: number, soft: number) => { const run = sm(1.6, 4.5, v), duty = mix1(0.62, 0.23, run); let f = 1.2 + 0.36 * Math.min(v, 4) + 0.12 * Math.max(0, v - 4); f = Math.max(f * (1 - soft * 0.1), (v * duty) / (2 * mix1(0.105, 0.19, run))); return { run, duty, f, R: (v * duty) / (2 * f) } }
+const beat4 = (v: number, soft: number) => { const run = sm(1.6, 4.5, v), duty = mix1(0.62, 0.23, run); let f = 1.2 + 0.36 * Math.min(v, 4) + 0.12 * Math.max(0, v - 4); f = Math.max(f * (1 - soft * 0.1), (v * duty) / (2 * mix1(0.09 + soft * 0.015, 0.15 + soft * 0.04, run))); return { run, duty, f, R: (v * duty) / (2 * f) } }
 export const cadence4 = (v: number, soft = 0) => beat4(v, soft).f
 export const gait4 = (B: Bind, p: number, v: number, soft = 0): Pose => {
   const { run, duty, R } = beat4(v, soft), k = sm(0, 0.08, R), o: Pose = {}, u = p / TAU - Math.floor(p / TAU), lift = mix1(0.05, 0.1, run) * k, legs: [typeof HL, number, number][] = [[HL, 0, 1], [HR, 0.5, 1], [FL, mix1(0.25, 0.5, run), -1], [FR, mix1(0.75, 1, run), -1]]
   let y = -0.004 - 0.02 * soft * k; const one = leg(B, HL), len = (one.a + one.b) * 0.985; y = Math.min(y, Math.sqrt(len * len - R * R) + one.ak - one.h) + mix1(0, -0.026 * Math.cos(2 * TAU * (u - duty / 2)), run) * k
-  for (const [n, off, way] of legs) { const L = leg(B, n), a = (u + off) % 1, z = travel(a, duty, R) + L.fz + (way > 0 ? 0.055 : 0.01) * k, w = a < duty ? 0 : (a - duty) / (1 - duty), up = lift * Math.pow(Math.sin(Math.PI * w), 1.2), r = solve({ ...L, h: L.h + y }, z, L.ak + up, Math.sin(Math.PI * w) * 46 * k, way); o[n[0]] = [r[0], 0, 0]; o[n[1]] = [r[1], 0, 0]; o[n[2]] = [r[2], 0, 0] }
+  for (const [n, off, way] of legs) { const L = leg(B, n), a = (u + off) % 1, z = travel(a, duty, R) + L.fz + (way > 0 ? 0.1 - soft * 0.045 : 0.01) * k, w = a < duty ? 0 : (a - duty) / (1 - duty), up = lift * Math.pow(Math.sin(Math.PI * w), 1.2), r = solve({ ...L, h: L.h + y }, z, L.ak + up, Math.sin(Math.PI * w) * 46 * k, way); o[n[0]] = [r[0], 0, 0]; o[n[1]] = [r[1], 0, 0]; o[n[2]] = [r[2], 0, 0] }
   const c = Math.cos(2 * TAU * u), s = Math.sin(TAU * u); o.head = [(-3 + c * mix1(2.5, 4, run)) * k, 0, s * 1.5]; o.hair = [mix1(4, 20, run) * k + c * 9 * run, 0, 0]; o.skirt = [-22 * run, s * mix1(10, 16, run), 0]; o.y = y; return o
 }
 

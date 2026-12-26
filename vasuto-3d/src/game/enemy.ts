@@ -27,7 +27,7 @@ export class Enemy {
   body: Spirit | null = null; private kick = 0
   don(s: Spirit | null) { if (this.body !== s) this.body?.dispose(); this.body = s; this.heart.bare = !!s; if (s) { s.mesh.scale.setScalar(1.7); s.u.uDis.value = s.u.uLoose.value = 0; s.play('idle', 0); this.g.scene.add(s.mesh); s.mesh.visible = false } }
   private act(s: Spirit, dt: number, seen: boolean) {
-    const u = s.u, st = this.state; s.mesh.visible = seen; s.mesh.position.copy(this.view); s.mesh.rotation.y = this.rig.root.rotation.y; this.kick *= Math.exp(-6 * dt); s.mesh.rotation.x = -this.kick; u.uHit.value = this.glow
+    const u = s.u, st = this.state; s.mesh.visible = seen; s.mesh.position.copy(this.view); s.mesh.rotation.y = this.rig.root.rotation.y; this.kick *= Math.exp(-6 * dt); s.mesh.rotation.x = -this.kick; u.uHit.value = this.glow; { const to = st === 'attack' && this.t < this.mv.hit[0] ? Math.min(1, 0.25 + this.t / this.mv.hit[0]) : 0; u.uPre.value += (to - u.uPre.value) * Math.min(1, dt * (to ? 14 : 5)) }
     if (st === 'die') { const a = Math.min(1.5, s.len('unravel')); if (this.t < a) s.play('unravel', 0.25, 1.1); else { s.play('light', 0.08); u.uDis.value = Math.min(1, (this.t - a) / 1.1) } } else if (st === 'attack') { if (s.now !== 'attack') { s.play('attack', 0.14, 0.8 / this.mv.hit[0], true); s.seek('attack', this.t) } } else if (st === 'chase' || st === 'circle') s.play('move', 0.3); else s.play('idle', 0.25, st === 'stun' ? 0.45 : 1)
     const to = st === 'die' ? 1.3 : st === 'stun' ? 0.9 : (1 - Math.max(0, this.hp / this.max)) * 0.8; u.uLoose.value += (to - u.uLoose.value) * Math.min(1, dt * 2.5); s.update(dt)
   }

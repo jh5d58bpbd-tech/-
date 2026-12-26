@@ -16,10 +16,10 @@ export const stone = (low = false) => raw({ side: DoubleSide, defines: low ? { M
     #endif
     float bd=top>.5&&L<45.?bodies(vW):1.; float kd=1.; if(L<95.) kd=shade(vW+N*.05,.8);
     vec3 c=al*mix(.62,1.12,kd)*mix(.45,1.,bd);
-    if(top>.5){ float wet=smoothstep(.36,.62,bigT*.7+mid*.42); wet=max(wet,smoothstep(23.,20.,length(vW.xz-vec2(0.,-34.)))*.6); wet*=1.-seam*.6;
+    if(top>.5){ float wet=smoothstep(.36,.62,bigT*.7+mid*.42); wet=max(wet,smoothstep(23.,20.,length(vW.xz-vec2(0.,-34.)))*.6); float by=exp(-length(vW-uHero)*.24); wet=max(wet,by*.7); wet*=1.-seam*.6;
       float a=(tn(p*3.4)-.5)*.6+(tn(p*9.+7.)-.5)*.4,b=(tn(p*3.4+19.)-.5)*.6+(tn(p*9.+31.)-.5)*.4; vec3 n=normalize(vec3(a*.13,1.,b*.13)); float fr=mix(.02,1.,pow(clamp(1.-dot(n,v),1e-4,1.),4.)); vec3 env;
       if(uRefOn<.5||abs(vW.y)>.06) env=textureCube(uEnv,reflect(-v,n),1.5).rgb*.8; else { vec2 q=gl_FragCoord.xy/uRes; vec2 o=vec2(a*.022,b*.09)*smoothstep(40.,3.,L); float far_=smoothstep(7.,46.,L),lod=mix(3.2,1.4,wet)+far_*2.; vec3 s=vec3(0.); for(int i=-1;i<2;i++) s+=textureLod(uRef,q+o+vec2(0.,float(i)*mix(.02,.012,wet)),lod).rgb; env=s/3.; }
-      c+=env*mix(.03+fr*.22,.1+fr*.62,wet)*vec3(1.05,.94,.86)*mix(.55,1.,bd); }
+      c+=env*mix(.03+fr*.22,.1+fr*.62,wet)*vec3(1.05,.94,.86)*mix(.55,1.,bd)*(1.+by*.3); c+=mix(uFogB,uG,.25)*by*by*.075*cloud(vW.xz*.16+vec2(uTime*.03,-uTime*.02)); }
     if(L<60.) c+=(al*2.4+.03)*waveLight(vW); c+=al*uKey*exp(-length(vW-uHero)*.3)*.6*mix(.5,1.,bd);
     // 広場のしるし。灯りの輪と、月の満ち欠け
     if(top>.5&&vW.y<.1){ vec2 q=vW.xz-vec2(0.,-34.); float r=length(q); if(r<23.){ float w=fwidth(r)+.03,g=smoothstep(w,0.,abs(r-21.6))+smoothstep(w,0.,abs(r-20.9))*.5+smoothstep(w,0.,abs(r-9.))*.7; float an=atan(q.y,q.x)/6.28318*48.; vec2 m=vec2((fract(an)-.5)*r*6.28318/48.,r-15.); g+=smoothstep(.2,.1,length(m))*.8; float pu=.5+.5*sin(r*.5-uTime*1.6); c+=mix(uG,uKey,.4)*g*(uArena*(.16+.3*pu)); } }

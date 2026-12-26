@@ -33,9 +33,9 @@ void main(){
   transformed+=vec3(sin(uTime*1.3+position.y*4.+position.x*2.),0.,cos(uTime*1.1+position.y*3.7))*free*(.035+.06*uLoose);
   #include <skinning_vertex>
   vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*objectNormal); vU=uv; vG=g; vP=position; gl_Position=projectionMatrix*viewMatrix*w; }`
-const FRAG = `varying vec3 vN,vW,vP; varying vec2 vU; varying float vG; uniform sampler2D uTexC; uniform float uDis,uLoose,uHit,uGain,uStone; ${COMMON}
+const FRAG = `varying vec3 vN,vW,vP; varying vec2 vU; varying float vG; uniform sampler2D uTexC; uniform float uDis,uLoose,uHit,uGain,uStone,uPre; ${COMMON}
 void main(){
-  if(uMir>.5&&vW.y<0.) discard; vec4 t=texture2D(uTexC,vU); float dith=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+  keep_=1.; if(uMir>.5&&vW.y<0.) discard; vec4 t=texture2D(uTexC,vU); float dith=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
   float L=length(cameraPosition-vW); bool far=L>19.; if(far&&(t.a<.45||uDis>dith)) discard; // 遠くは形と色だけ
   if(far){ gl_FragColor=vec4(fogged(ink(t.rgb)*(uGain+vG*.32),vW),1.); } else {
   float fl=tn(vec2(vP.x+vP.z,vP.y)*3.+vec2(uTime*.1,-uTime*.28)),fl2=tn(vec2(vP.x-vP.z,vP.y)*9.+vec2(0.,-uTime*.5)); float mote=step(2.9,vG);
@@ -45,6 +45,8 @@ void main(){
   float rim=pow(1.-nv,2.6); c+=(b*1.6+vec3(.012,.016,.04))*(uRimL*max(-side,0.)+uRimR*max(side,0.)+uRimT*max(n.y,0.)*.7)*rim*1.1; c+=uKey*pow(max(dot(n,uMoonD),0.),3.)*b*.7;
   // 灯りの部分だけが、内がわから息をするように明るむ
   float br=.86+.14*sin(uTime*1.7+vP.y*3.)+.08*sin(uTime*11.+vP.x*20.)*step(2.5,vG); c+=b*vG*smoothstep(.03,.4,lum)*br*.3; c+=b*smoothstep(.45,.85,lum)*.12; c+=mix(uC,uA,.5+.5*sin(vP.y*3.-uTime))*pow(fl,3.)*b*.9*(1.-uStone);
+  // 核と目は、いつも少し強く。襲う前には、内がわから灯りが満ちて、ふちまで届く
+  c+=b*smoothstep(1.,2.6,vG)*(.35+1.5*uPre)*smoothstep(.03,.4,lum); c+=mix(vec3(1.,.42,.3),uRimR,.25)*uPre*uPre*(rim*.9+.05)*(.8+.2*sin(uTime*26.));
   if(mote>.5) c=mix(vec3(1.,.8,.55),vec3(.65,.8,1.),step(.5,fract(vP.x*7.)))*1.05;
   if(uDis>.001) c+=mix(vec3(1.,.78,.5),vec3(.6,.75,1.),fl2)*(1.-edge)*.7*step(mote,.5);
   c=mix(c,vec3(.8,.86,1.)*1.3,uHit*(.25+.6*rim)); gl_FragColor=vec4(fogged(c,vW),1.); }
@@ -55,7 +57,7 @@ void main(){
 export class Spirit {
   mesh: SkinnedMesh<BufferGeometry, ShaderMaterial>; u; private mix: AnimationMixer; private acts = {} as Record<Act, AnimationAction>; now: Act | '' = ''
   constructor(d: Data, public id: number) {
-    const mat = raw({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTexC: { value: d.tex }, uDis: { value: 0 }, uLoose: { value: 0 }, uHit: { value: 0 }, uGain: { value: 1.2 }, uStone: { value: id === 3 ? 1 : 0 } } }); this.u = mat.uniforms
+    const mat = raw({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTexC: { value: d.tex }, uDis: { value: 0 }, uLoose: { value: 0 }, uHit: { value: 0 }, uGain: { value: 1.2 }, uPre: { value: 0 }, uStone: { value: id === 3 ? 1 : 0 } } }); this.u = mat.uniforms
     const J = d.j.skins[0].joints, bones = J.map((k) => { const o = d.j.nodes[k], b = new Bone(); b.name = o.name; b.position.fromArray(o.translation ?? [0, 0, 0]); if (o.scale) b.scale.fromArray(o.scale); return b }), kids = new Set<number>(); J.forEach((k, i) => d.j.nodes[k].children?.forEach((c) => { kids.add(c); bones[i].add(bones[J.indexOf(c)]) }))
     this.mesh = new SkinnedMesh(d.geo, mat); J.forEach((k, i) => { if (!kids.has(k)) this.mesh.add(bones[i]) }); this.mesh.bind(new Skeleton(bones, d.inv), new Matrix4()); this.mesh.frustumCulled = false; this.mesh.renderOrder = 3
     this.mix = new AnimationMixer(this.mesh); for (const c of d.clips) { const a = this.mix.clipAction(c); if (c.name !== 'idle' && c.name !== 'move') { a.setLoop(LoopOnce, 1); a.clampWhenFinished = true } else a.setLoop(LoopRepeat, Infinity); this.acts[c.name as Act] = a } this.play('idle', 0)

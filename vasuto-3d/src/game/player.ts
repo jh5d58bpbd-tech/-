@@ -33,6 +33,9 @@ export class Player {
   constructor(private g: Game, at: Vector3) { this.cast = chosen(); this.rig = new Rig(new BufferGeometry()); this.wear(this.cast); this.pos.copy(at); g.scene.add(this.rig.mesh); this.trail = new Trail(g.scene, false); this.wave = new Wave(g.scene); this.m = g.ph.mover(at, 0.28, 0.59) }
   /** 人物を着替える。動きと技はそのまま */
   wear(c: Cast) { const d = dress(c); this.cast = c; const T = c.tune, bl = BLOOM.includes(c.id); this.S = moves(c.id, c.style); this.G = STYLE[c.id] ?? STYLE.yuki; this.hue = T.hue; this.q = T.rate; this.leaf = bl ? PETAL : T.hue; this.lk = bl ? 1 : 0; this.max = T.tough; this.hp = Math.min(this.hp, this.max); this.rig.wear(d); this.rig.root.scale.setScalar(c.scale); this.wave?.clear() }
+  get turning() { return this.act === 'turn' ? this.way : 0 }
+  /** 止まったときの余韻。ひざで受けて、ゆっくり戻る */
+  private dip = [0, 0]; private top = 0
   private G = STYLE.yuki; private real = 0; private still = 0; private way = 1
   /** 小さな芝居。see は見送り、turn はふり返り */
   private act: '' | 'see' | 'turn' = ''; private actT = 0
@@ -104,7 +107,7 @@ export class Player {
       // 足は、ほんとうに進んだ分だけ送る。壁で止まれば足も止まる
       const gone = Math.hypot(this.pos.x - this.was.x, this.pos.z - this.was.z) / dt, v0 = Math.min(this.speed, gone + 1.2); this.real += (v0 - this.real) * (1 - Math.exp(-30 * dt)); const v = this.real / this.cast.scale, w = Math.min(1, this.real / 0.9); if (w < 0.02) this.phase = this.still % 2 < 1 ? 0.6 : 3.7; this.phase += cadence(v, this.G) * Math.PI * 2 * dt; const G = gait(this.rig.binds, this.phase, v, this.G)
       if (mag > 0.05 || g.nearest(10) || !g.playing) { this.still = 0; if (this.act === 'turn' || mag > 0.05) this.act = '' } else this.still += dt; if (this.still > 7 && !this.act) { this.still = -9; this.act = 'turn'; this.actT = 0; this.way = Math.random() < 0.5 ? 1 : -1 }
-      pose = mix(S.idle(this.clock), G, w); rate = 16; step = 16 + 500 * w * Math.min(1, this.t / 0.18); if (this.act) { this.actT += dt; pose = this.act === 'see' ? seeoff(this.actT) : mix(S.idle(this.clock), lookback(this.actT, this.way), Math.min(1, this.actT * 4, (TURN - this.actT) * 2)); rate = 9; if (this.actT > (this.act === 'see' ? SEE : TURN)) this.act = '' } if (w < 1) pose = mix(ground(this.rig.binds, pose, this.G.robe), pose, w)
+      pose = mix(S.idle(this.clock), G, w); rate = 16; step = 16 + 500 * w * Math.min(1, this.t / 0.18); if (this.act) { this.actT += dt; pose = this.act === 'see' ? seeoff(this.actT) : mix(S.idle(this.clock), lookback(this.actT, this.way), Math.min(1, this.actT * 4, (TURN - this.actT) * 2)); rate = 9; if (this.actT > (this.act === 'see' ? SEE : TURN)) this.act = '' } { const q = this.dip; this.top = Math.max(this.real, this.top - dt * 9); if (this.top > 2.4 && this.real < 1) { q[1] -= this.top * 0.075; this.top = 0 } q[1] += (-q[0] * 120 - q[1] * 13) * dt; q[0] += q[1] * dt; if (w < 1) pose = { ...pose, y: (pose.y ?? 0) + Math.min(0, q[0]) } } if (w < 1) pose = mix(ground(this.rig.binds, pose, this.G.robe), pose, w)
     } else if (this.state === 'attack' && wv) {
       const k = this.combo, cl = S.hit[k]; pose = sample(cl, at_); rate = 34; this.speed = 0; if (at_ > SHOT[k] && at_ < SHOT[k] + 0.1) fwd(k === 2 ? -2.6 : -1); if (!this.arced && at_ > SHOT[k]) { this.arced = true; this.shoot(k) }
       // 押したままなら、次の波をためる

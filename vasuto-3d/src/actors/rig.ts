@@ -35,16 +35,19 @@ export class Rig {
   }
   /** 四本足なら、腕も足として扱う */
   four = false
-  private lid = 2
+  private lid = 2; private eye = [0, 0, 0, 0, 1]
+  /** 視線。ときどき、ふっと別の所を見る。to は見たい向き（-1 から 1） */
+  gaze(dt: number, to = 0) { const e = this.eye; e[4] -= dt; if (e[4] < 0) { e[4] = 0.9 + Math.random() * 2.6; e[2] = Math.random() < 0.45 ? 0 : (Math.random() - 0.5) * 1.5; e[3] = Math.random() < 0.6 ? 0 : (Math.random() - 0.6) * 0.8 } const k = 1 - Math.exp(-22 * dt); e[0] += (Math.max(-1, Math.min(1, e[2] + to)) - e[0]) * k; e[1] += (e[3] - e[1]) * k; this.mesh.material.uniforms.uGaze.value.set(e[0], e[1]) }
   /** まばたき。二秒半から六秒に一度、ときどき二度つづけて */
   private blink(dt: number) { this.lid -= dt; const t = -this.lid; this.mesh.material.uniforms.uBlink.value = t < 0 ? 0 : t < 0.07 ? t / 0.07 : t < 0.11 ? 1 : Math.max(0, 1 - (t - 0.11) / 0.13); if (t > 0.24) this.lid = Math.random() < 0.15 ? 0.12 : 2.5 + Math.random() * 3.5 }
   get binds() { return this.bind }
   /** step は足と腰の高さだけの追いつく速さ。歩いている間は遅らせない */
   pose(p: Pose, rate: number, dt: number, step = rate) {
-    this.blink(dt)
+    this.blink(dt); this.gaze(dt)
     const k0 = 1 - Math.exp(-rate * dt), k1 = 1 - Math.exp(-step * dt), D = Math.PI / 180
     NAMES.forEach((n, i) => { const v = p[n], k = (i >= 9 && i <= 14) || (this.four && i >= 3 && i <= 8) ? k1 : k0; for (let a = 0; a < 3; a++) { const j = i * 3 + a; this.old[j] = this.cur[j]; this.cur[j] += ((v ? v[a] : 0) * D - this.cur[j]) * k } })
     this.was[0] = this.off[0]; this.was[1] = this.off[1]
+    { const u = this.mesh.material.uniforms.uDroop, h = (this.cur[B.hair * 3] + this.cur[B.spine * 3] + this.cur[B.head * 3]) * 1; u.value += (Math.max(0, Math.min(1, h * 0.9)) * 0.42 - u.value) * Math.min(1, dt * 7) }
     this.off[0] += ((p.y ?? 0) - this.off[0]) * k1; this.off[1] += ((p.z ?? 0) - this.off[1]) * k0
   }
   /** 計算は毎秒60回。画面に出すときは、前後の姿勢のあいだを k でつなぐ */

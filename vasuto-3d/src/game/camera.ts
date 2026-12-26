@@ -7,6 +7,8 @@ import { turn } from './player'
 export class Follow {
   cam = new PerspectiveCamera(58, 1, 0.1, 520); yaw = 0; pitch = 0.1; dist = 5; private at = new Vector3(); private trauma = 0; private d = 5; private idle = 9; private off = 0.32; private t = 0; private look = new Vector3(); private dir = new Vector3(); private flank = new Vector3(); private lift = 0; private seek = 0; private turnTo = 0; private side0 = 1; private near7 = 0; private rest = 0; private spin = 0; private up = new Vector3(0, 1, 0); private eye = new Vector3(); private room = new Vector3()
   get side() { return this.side0 }
+  /** しばらく立ち止まると、静かに寄る。ふり返るときは、顔の見える側へ回る */
+  private hush = 0; private rested = 0
   shake(k: number) { this.trauma = Math.min(1, this.trauma + k) }
   /** 見送ったあと、しばらく静かに引く */
   breathe(s = 2.6) { this.rest = s }
@@ -35,10 +37,11 @@ export class Follow {
     if (c) { const k = 1 - Math.exp(-c.k * dt); this.yaw = turn(this.yaw, c.yaw, k); this.pitch += (c.pitch - this.pitch) * k; want = c.dist * (port ? 1.25 : 1) }
     else if (this.idle > (I.touch ? 0.5 : 1.6) && P.alive) { // 触っていないときだけ、進む向きや近くの敵へ静かに向き直る
       const e = g.nearest(8.5); if (e) { const a = Math.atan2(-(e.pos.x - P.pos.x), -(e.pos.z - P.pos.z)), off = turn(0, a - this.yaw, 1); if (Math.abs(off) > 0.45) this.yaw += off * (1 - Math.exp(-(I.touch ? 1.9 : 1) * dt)); want = base + 0.9; this.pitch += (0.2 - this.pitch) * (1 - Math.exp(-1.2 * dt)) } else if (P.speed > 2 && I.touch) { const off = turn(0, P.yaw + Math.PI - this.yaw, 1); if (Math.abs(off) < 2.4) this.yaw += off * (1 - Math.exp(-0.9 * dt)); this.pitch += (0.1 - this.pitch) * (1 - Math.exp(-0.7 * dt)) } }
+    { const quiet = !c && P.alive && P.state === 'move' && P.speed < 0.25 && !g.nearest(12) && this.idle > 1.2; this.rested = quiet ? this.rested + dt : 0; const to = this.rested > 1.8 ? (P.turning ? 1 : 0.72) : 0; this.hush += (to - this.hush) * (1 - Math.exp(-(to > this.hush ? 0.9 : 3.2) * dt)); if (this.hush > 0.01) { want += ((port ? 3.5 : 2.8) - want) * this.hush; this.pitch += (0.03 - this.pitch) * (1 - Math.exp(-this.hush * dt)); if (P.turning && !g.calm) this.yaw = turn(this.yaw, P.yaw + Math.PI - P.turning * 0.95, 1 - Math.exp(-1.7 * dt)) } }
     this.at.x += (P.view.x - this.at.x) * (1 - Math.exp(-13 * dt)); this.at.z += (P.view.z - this.at.z) * (1 - Math.exp(-13 * dt)); this.at.y += (P.view.y - this.at.y) * (1 - Math.exp(-9 * dt)); this.dist += (want - this.dist) * (1 - Math.exp(-4 * dt))
     const cp = Math.cos(this.pitch); this.dir.set(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp); this.look.set(this.at.x, this.at.y + 1.5, this.at.z); if (this.look.distanceTo(P.pos) > 4) { this.at.copy(P.pos); this.look.set(P.pos.x, P.pos.y + 1.5, P.pos.z) }
     // 肩越しのずらしも、壁に当たらない分だけ
-    const sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw); this.flank.set(sx, 0, sz); this.off += ((P.state === 'beam' ? (port ? 0.75 : 1.25) * P.power : port ? 0 : 0.32) - this.off) * (1 - Math.exp(-6 * dt)); const sh = this.off < 0.02 ? 0 : Math.max(0, g.ph.sweep(this.look, this.flank, this.off, 0.24) - 0.02); this.look.x += sx * sh; this.look.z += sz * sh
+    const sx = Math.cos(this.yaw), sz = -Math.sin(this.yaw); this.flank.set(sx, 0, sz); this.off += ((P.state === 'beam' ? (port ? 0.75 : 1.25) * P.power : (port ? 0 : 0.32) + this.hush * (port ? 0.2 : 0.3)) - this.off) * (1 - Math.exp(-6 * dt)); const sh = this.off < 0.02 ? 0 : Math.max(0, g.ph.sweep(this.look, this.flank, this.off, 0.24) - 0.02); this.look.x += sx * sh; this.look.z += sz * sh
     const free = Math.max(0, g.ph.sweep(this.look, this.dir, this.dist, 0.24) - 0.03); this.d = free < this.d ? Math.max(free, this.d - 26 * dt) : this.d + (free - this.d) * (1 - Math.exp(-3.5 * dt)); if (this.d > free) this.d = free
     // 壁を背にしたら、壁に沿って静かに回り、引ける向きを探す。指やマウスで向きを決めている間は動かさない
     this.seek -= dt; if (c || free > 2.5 || this.idle < 0.3) this.turnTo = 0; else if (this.seek <= 0) { this.seek = 0.15; this.turnTo = 0; for (const a of [0.45, 0.9, 1.35, 1.8, 2.3]) { let b = 2.5; for (const k of [this.side0, -this.side0]) { const y = this.yaw + a * k, f = g.ph.sweep(this.look, this.room.set(Math.sin(y) * cp, this.dir.y, Math.cos(y) * cp), 3.2, 0.24); if (f > b) { b = f + 0.4; this.turnTo = k } } if (this.turnTo) break } if (this.turnTo) this.side0 = this.turnTo } this.spin += (this.turnTo * 2.3 - this.spin) * (1 - Math.exp(-6 * dt)); if (Math.abs(this.spin) > 0.01) this.yaw += this.spin * dt
@@ -49,7 +52,7 @@ export class Follow {
     // 近づきすぎたら人物を透かす
     const near = this.cam.position.distanceTo(this.look), u = P.rig.mesh.material.uniforms.uFade, fade = Math.min(0.72, Math.max(0, (1.45 - near) / 0.9)); u.value += (fade - u.value) * (1 - Math.exp(-14 * dt)); this.look.x -= Math.sin(this.yaw) * this.lift * 1.35; this.look.z -= Math.cos(this.yaw) * this.lift * 1.35; this.look.y -= this.lift * 0.9
     this.trauma = Math.max(0, this.trauma - dt * 1.7); const q = this.trauma * this.trauma * (g.calm ? 0.35 : 1), n = (k: number) => Math.sin(this.t * 47 * k + k * 9) * Math.sin(this.t * 31 * k)
-    this.cam.position.x += n(1) * q * 0.2; this.cam.position.y += n(1.3) * q * 0.2; this.look.y += port ? 0.42 : 0.24; this.cam.lookAt(this.look); this.cam.rotateZ(n(0.8) * q * 0.035)
-    const f = (port ? 66 : 58) + (P.state === 'dodge' ? 5 : P.state === 'charge' ? -5 * P.power : P.state === 'beam' ? 7 * P.power : 0) + (c ? 5 : 0); this.cam.fov += (f - this.cam.fov) * (1 - Math.exp(-7 * dt)); this.cam.updateProjectionMatrix()
+    this.cam.position.x += n(1) * q * 0.2; this.cam.position.y += n(1.3) * q * 0.2; this.look.y += (port ? 0.42 : 0.24) - this.hush * (port ? 0.2 : 0.2); this.cam.lookAt(this.look); this.cam.rotateZ(n(0.8) * q * 0.035)
+    const f = (port ? 66 : 58) + (P.state === 'dodge' ? 5 : P.state === 'charge' ? -5 * P.power : P.state === 'beam' ? 7 * P.power : 0) + (c ? 5 : 0) - this.hush * (port ? 5 : 9); this.cam.fov += (f - this.cam.fov) * (1 - Math.exp(-7 * dt)); this.cam.updateProjectionMatrix()
   }
 }

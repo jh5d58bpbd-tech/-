@@ -112,12 +112,12 @@ export class Game {
   /** 終章で、二人が向き合ったか */
   faced = false
   /** 街の景色へ戻す */
-  private surface() { this.realm.leave(); this.at = -1; this.snd.air(-1); this.npc.hide(); this.still(false); this.town.forEach((o) => { o.visible = true }); U.uFogK.value = 0.0062 }
+  private surface() { this.realm.leave(); this.at = -1; this.snd.air(-1); this.npc.hide(); this.still(false); this.town.forEach((o) => { o.visible = true }); U.uFogK.value = 0.0078; U.uSumi.value = 1 }
   /** 光の門をくぐる。和紙が閉じるあいだに、世界を入れ替える */
   dive(i: number) {
     const c = STORY[i]; this.hold('shift', 'shift'); this.hud.paper(c.no, c.name, c.sub, this.calm); this.snd.play('special'); this.snd.bright = 0
     this.call(i); this.later(1, () => {
-      this.at = i; this.snd.air(i); this.town.forEach((o) => { o.visible = false }); this.realm.enter(i); U.uFogK.value = 0.0045; this.player.stand(REALM.start); this.pal.reset(REALM.start); this.cam.snap(REALM.start); this.room = 0; this.stage.lamps(save.done); if (i === 7) { this.room = 2; this.crew = []; this.enemies.forEach((e) => e.away()); this.still(true); this.realm.lock(0, false); this.realm.lock(1, false) } else this.fill()
+      this.at = i; this.snd.air(i); this.town.forEach((o) => { o.visible = false }); this.realm.enter(i); U.uFogK.value = 0.0052; U.uSumi.value = 0.6; this.player.stand(REALM.start); this.pal.reset(REALM.start); this.cam.snap(REALM.start); this.room = 0; this.stage.lamps(save.done); if (i === 7) { this.room = 2; this.crew = []; this.enemies.forEach((e) => e.away()); this.still(true); this.realm.lock(0, false); this.realm.lock(1, false) } else this.fill()
       const me = this.player.cast.id, who = i === 7 ? me : c.who, twin = who === me; this.npc.show(who, REALM.who, twin || !!c.shade); if (i === 7) this.npc.place(REALM.who, Math.PI); else this.npc.face(REALM.hero); if (c.cat) void loadPerson('cat')
     })
     this.later(3.4, () => { this.free(); this.hud.goal(c.name, i === 7 ? '影のとなりへ' : '奥へ進む') })

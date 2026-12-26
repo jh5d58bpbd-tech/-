@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0e30" />
+    <title>VASUTO 人物図鑑</title>
+    <meta name="claude:search" content="VASUTOの主人公側の八人と相棒二匹を、立体で回して、設定画と同じ角度で見くらべる図鑑。" />
+    <style>
+      :root { color-scheme: dark; --ink: #0c0e30; --moon: #efe6d2; --lamp: #ffc98a; --mist: #9aa3dc }
+      * { box-sizing: border-box; margin: 0 }
+      html, body { height: 100%; overflow: hidden; background: var(--ink); color: var(--moon); font-family: 'Kaisei', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif }
+      #c { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab }
+      header { position: fixed; left: max(20px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); display: flex; gap: 14px; align-items: flex-start; pointer-events: none }
+      h1 { writing-mode: vertical-rl; font-weight: 500; font-size: clamp(26px, 6vmin, 44px); letter-spacing: .18em; line-height: 1.1; text-shadow: 0 0 22px #0c0e30 }
+      header p { writing-mode: vertical-rl; font-size: 13px; letter-spacing: .14em; color: var(--mist); padding-top: 6px; line-height: 1.7 }
+      nav { position: fixed; right: max(12px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px }
+      button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; min-height: 44px; min-width: 44px; -webkit-tap-highlight-color: transparent }
+      button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; border-radius: 6px }
+      nav button { text-align: right; font-size: 14px; letter-spacing: .08em; color: var(--mist); padding: 0 10px; white-space: nowrap; text-shadow: 0 0 10px #0c0e30 }
+      nav button[aria-pressed='true'] { color: var(--lamp) }
+      footer { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 2px; flex-wrap: wrap; padding: 0 8px }
+      footer button { font-size: 14px; letter-spacing: .08em; padding: 0 13px; border-bottom: 1px solid #ffffff2e }
+      footer button[aria-pressed='true'] { border-color: var(--lamp); color: var(--lamp) }
+      #s { position: fixed; pointer-events: none; background-repeat: no-repeat; background-size: 400% 100% }
+      #s[hidden] { display: none }
+      .see { border-bottom: 0 !important; color: var(--lamp) }
+      #w { position: fixed; inset: 0; display: grid; place-items: center; color: var(--mist); letter-spacing: .2em; pointer-events: none }
+      #w[hidden] { display: none }
+      @media (orientation: portrait) and (max-width: 700px) {
+        nav { left: 10px; right: 10px; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); transform: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 }
+        nav button { text-align: center; font-size: 13px; letter-spacing: .02em; padding: 0 2px }
+        footer { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 144px); flex-wrap: nowrap }
+        footer button { padding: 0 9px; letter-spacing: .02em; white-space: nowrap }
+      }
+      @media (max-height: 460px) { nav { flex-flow: column wrap; max-height: 92vh } nav button { min-height: 40px } }
+    </style>
+  </head>
+  <body>
+    <canvas id="c" aria-label="人物の立体。なぞると回る"></canvas>
+    <div id="s" role="img" aria-label="設定画" hidden></div>
+    <header><h1 id="n"></h1><p id="d"></p></header>
+    <nav id="l" aria-label="人物をえらぶ"></nav>
+    <footer id="a" role="group" aria-label="動き"></footer>
+    <div id="w">灯りをともしています</div>
+    <script type="module" src="/src/kao.ts"></script>
+  </body>
+</html>
