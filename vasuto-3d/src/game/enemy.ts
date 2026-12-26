@@ -24,7 +24,7 @@ export class Enemy {
   put(at: Vector3, mind: Mind) { this.mind = mind; this.max = mind.hp; this.home.copy(at); (this.rig.mesh.material.uniforms.uTint.value as Color).set(mind.tint).multiplyScalar(0.5); this.reset(); this.seen = 0 }
   /** 出番が来るまで隠しておく */
   away() { this.set('gone'); this.stopWarn?.(); this.rig.mesh.visible = this.heart.visible = this.trail.mesh.visible = false; this.m.col.setEnabled(false) }
-  reset() { this.pos.copy(this.home); this.was.copy(this.home); this.view.copy(this.home); this.yaw0 = 0; this.m.body.setTranslation({ x: this.home.x, y: this.home.y + 1.02, z: this.home.z }, true); this.m.col.setEnabled(true); this.hp = this.max; this.set('idle'); this.yaw = 0; this.seen = 0; this.rig.mesh.visible = true; this.rig.mesh.material.uniforms.uDis.value = 0; this.cool = 0; this.kx = this.kz = 0; this.poise = 0; this.angry = this.armor = false; this.stopWarn?.() }
+  reset() { this.pos.copy(this.home); this.was.copy(this.home); this.view.copy(this.home); this.yaw0 = 0; this.m.body.setTranslation({ x: this.home.x, y: this.home.y + 1.02, z: this.home.z }, true); this.m.col.setEnabled(true); this.hp = this.max; this.set('idle'); this.yaw = 0; this.seen = 0; this.rig.mesh.visible = true; this.rig.mesh.material.uniforms.uDis.value = 0; this.rig.mesh.material.uniforms.uLoose.value = 0; this.cool = 0; this.kx = this.kz = 0; this.poise = 0; this.angry = this.armor = false; this.stopWarn?.() }
   private set(s: State) { this.state = s; this.t = 0 }
   get alive() { return this.state !== 'die' && this.state !== 'gone' }
   get fighting() { return this.alive && this.state !== 'idle' }
@@ -65,7 +65,7 @@ export class Enemy {
   sync(dt: number, k = 1) {
     if (this.state === 'gone') return; this.view.lerpVectors(this.was, this.pos, k); const v = this.view, d = Math.hypot(v.x - this.g.player.pos.x, v.z - this.g.player.pos.z), m = this.rig.mesh, seen = d < 62 && this.g.sees(v); m.visible = seen; this.heart.visible = seen
     this.glow = Math.max(0, this.glow - dt * 6); if (!seen) { this.trail.mesh.visible = false; return }
-    m.geometry = d > 24 ? sharedLow! : shared!; this.rig.root.position.copy(v); this.rig.root.rotation.y = turn(this.yaw0, this.yaw, k); this.rig.sync(k); this.heart.sync(this.rig, Math.max(0, this.hp / this.max), Math.min(1, this.rig.mesh.material.uniforms.uDis.value), this.clock, this.state === 'attack' || this.angry ? 1 : 0); const u = m.material.uniforms, w = this.state === 'chase' ? 0.3 : 0.06; u.uHit.value = this.glow; u.uWind.value.set(-Math.sin(this.yaw) * w, 0.05, -Math.cos(this.yaw) * w); if (d > 24) return
+    m.geometry = d > 24 ? sharedLow! : shared!; this.rig.root.position.copy(v); this.rig.root.rotation.y = turn(this.yaw0, this.yaw, k); this.rig.sync(k); this.heart.sync(this.rig, Math.max(0, this.hp / this.max), Math.min(1, this.rig.mesh.material.uniforms.uDis.value), this.clock, this.state === 'attack' || this.angry ? 1 : 0); const u = m.material.uniforms; { const to = this.state === 'die' ? 1.3 : (1 - Math.max(0, this.hp / this.max)) * 0.62; u.uLoose.value += (to - u.uLoose.value) * Math.min(1, dt * 2.5) } const w = this.state === 'chase' ? 0.3 : 0.06; u.uHit.value = this.glow; u.uWind.value.set(-Math.sin(this.yaw) * w, 0.05, -Math.cos(this.yaw) * w); if (d > 24) return
     this.rig.point('blade', 0, 0, 0.95, this.a); this.rig.point('blade', 0, 0.22, 1.74, this.b); this.trail.update(this.a, this.b, this.state === 'attack' && this.t > this.mv.hit[0] - 0.06 && this.t < this.mv.hit[1] + 0.08, dt, this.pivot.set(v.x, v.y + 1.6, v.z))
   }
 }

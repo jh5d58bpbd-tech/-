@@ -1,6 +1,7 @@
 import { BufferGeometry, Quaternion, Vector3 } from 'three'
 import { Rig } from '../actors/rig'
 import { CAT, DOG, sample } from '../actors/poses'
+import type { Pose } from '../actors/rig'
 import { loadPerson, person } from '../actors/people'
 import { MATES, free, partner } from './cast'
 import type { Mate } from './cast'
@@ -17,7 +18,7 @@ const GLOW: RGB3[] = [[0.3, 1.3, 1.7], [0.8, 0.45, 1.8], [1.5, 0.5, 1]]
 type State = 'follow' | 'dash' | 'leap' | 'howl'
 /** 相棒。隣を歩き、近くの思いへ自分から向かう。犬は遠吠えで足を止め、猫は額の石の灯で力を分ける */
 export class Pal {
-  rig = new Rig(new BufferGeometry(), { scale: SCALE.moku }); mate: Mate = MATES[0]; private made: Record<string, Rig> = { moku: this.rig }; private get S() { return this.mate.id === 'cat' ? CAT : DOG } pos = new Vector3(); view = new Vector3(); yaw = Math.PI; state: State = 'follow'; t = 0; call = 1; bites = 0; private was = new Vector3(); private yaw0 = Math.PI; private m: Mover; private cool = 1; private clock = 0; private phase = 0; private speed = 0; private vy = 0; private target: Enemy | null = null; private done = false; private lost = 0
+  rig = new Rig(new BufferGeometry(), { scale: SCALE.moku }); mate: Mate = MATES[0]; private made: Record<string, Rig> = { moku: this.rig }; private get S() { return this.mate.id === 'cat' ? CAT : DOG } pos = new Vector3(); view = new Vector3(); yaw = Math.PI; state: State = 'follow'; t = 0; call = 1; bites = 0; private was = new Vector3(); private yaw0 = Math.PI; private m: Mover; private cool = 1; private clock = 0; private phase = 0; private speed = 0; private vy = 0; private target: Enemy | null = null; private done = false; private lost = 0; private hes = 0; private gaze = 0; private perk = 0; private aura = 0.2; private joy = 0
   constructor(private g: Game, at: Vector3) { g.scene.add(this.rig.mesh); this.m = g.ph.mover(at, 0.22, 0.05); g.ph.phantom(this.m); this.wear(partner()); this.reset(at) }
   /** 相棒を替える。体は、はじめて選んだときに読む */
   wear(m: Mate) { this.mate = m; let r = this.made[m.id]; if (!r) { r = this.made[m.id] = new Rig(new BufferGeometry(), { scale: SCALE[m.id] }); this.g.scene.add(r.mesh) } for (const q of Object.values(this.made)) q.mesh.visible = false; this.rig = r; const h = person(m.id); r.wear(h); if (!h) void loadPerson(m.id).then((o) => { r.wear(o); r.mesh.visible = this.rig === r; r.mesh.material.uniforms.uSil.value = free(m) ? 0 : 1 }); r.mesh.material.uniforms.uSil.value = free(m) ? 0 : 1 }
@@ -31,15 +32,16 @@ export class Pal {
   private puff() { this.g.fx.burst(this.pos.x, this.pos.y + 0.35, this.pos.z, 26, 2.4, GLOW, { life: 0.8, g: -1.5, size: 0.12 }) }
   howl(delay = 0) { this.set('howl'); this.t = -delay; this.done = false }
   step(dt: number) {
-    const g = this.g, P = g.player; this.yaw0 = this.yaw; this.t += dt; this.clock += dt; this.cool -= dt; let vx = 0, vz = 0, pose, rate = 14
+    const g = this.g, P = g.player; this.yaw0 = this.yaw; this.t += dt; this.clock += dt; this.cool -= dt; let vx = 0, vz = 0, pose: Pose, rate = 14; this.rig.mesh.material.uniforms.uFur.value = 1
     if (g.state === 'title' || g.state === 'intro' || g.state === 'clear') { this.rig.pose(this.S.sit(this.clock), 8, dt); g.ph.move(this.m, 0, -2 * dt, 0, true); return }
     if (this.call < 1) { this.call = Math.min(1, this.call + dt / (this.mate.id === 'cat' ? 12 : 9)); if (this.call === 1) this.g.fx.burst(this.pos.x, this.pos.y + 0.8, this.pos.z, 14, 1.6, GLOW, { g: -1, life: 0.7 }) }
     if (g.playing && P.alive && this.call >= 1 && this.state !== 'howl' && g.input.take('pal')) { this.call = 0; this.howl() }
     const go = (a: number, v: number, k = 12) => { this.yaw = turn(this.yaw, a, 1 - Math.exp(-k * dt)); vx = Math.sin(this.yaw) * v; vz = Math.cos(this.yaw) * v }
     const e = this.target, ex = e ? e.pos.x - this.pos.x : 0, ez = e ? e.pos.z - this.pos.z : 0, ed = Math.hypot(ex, ez)
     if (this.state === 'follow') {
-      const s = Math.sin(P.yaw), c = Math.cos(P.yaw), dx = P.pos.x - c * 1.1 - s * 0.35 - this.pos.x, dz = P.pos.z + s * 1.1 - c * 0.35 - this.pos.z, d = Math.hypot(dx, dz), want = d > 0.45 ? Math.min(9.5, Math.max(1.5, d * 3.4)) : 0
-      this.speed += (want - this.speed) * (1 - Math.exp(-11 * dt)); if (d > 0.3) { go(Math.atan2(dx, dz), 0, 11); vx = (dx / d) * this.speed; vz = (dz / d) * this.speed } else this.yaw = turn(this.yaw, P.yaw, 1 - Math.exp(-5 * dt))
+      const s = Math.sin(P.yaw), c = Math.cos(P.yaw), dx = P.pos.x - c * 1.1 - s * 0.35 - this.pos.x, dz = P.pos.z + s * 1.1 - c * 0.35 - this.pos.z, d = Math.hypot(dx, dz); let want = d > 0.45 ? Math.min(9.5, Math.max(1.5, d * 3.4)) : 0
+      this.hes = d > 0.45 && P.speed > 0.4 ? this.hes + dt : d < 0.4 ? 0 : this.hes; if (this.hes < 0.2 && d < 2.2) want = 0 // 気づいてから、立ち上がるまでの間
+      this.speed += (want - this.speed) * (1 - Math.exp(-(want > this.speed ? 6 : 8) * dt)); if (d > 0.3) { go(Math.atan2(dx, dz), 0, 11); vx = (dx / d) * this.speed; vz = (dz / d) * this.speed } else this.yaw = turn(this.yaw, P.yaw, 1 - Math.exp(-5 * dt))
       this.lost = d > 3.2 || Math.abs(P.pos.y - this.pos.y) > 1.4 ? this.lost + dt : 0; if (d > 13 || this.lost > 1.6) this.warp()
       if (g.playing && P.alive && this.cool <= 0 && P.state !== 'special') { const n = e?.fighting && ed < 7 ? e : g.nearest(7.5); if (n && Math.abs(n.pos.y - this.pos.y) < 1.5) { this.target = n; this.set('dash') } }
     } else if (this.state === 'dash') {
@@ -54,8 +56,15 @@ export class Pal {
     }
     this.phase += this.speed * dt * 1.9
     if (this.state === 'leap') { pose = sample(this.S.leap, this.t); rate = 34 } else if (this.state === 'howl') { pose = this.S.howl(Math.max(0, this.t)); rate = 16 } else if (this.speed > 0.8) { pose = this.S.run(this.phase, Math.min(1, this.speed / 5.5)); rate = 26 } else pose = this.S.stand(this.clock)
-    this.vy = Math.max(-20, this.vy - 24 * dt); if (g.ph.move(this.m, vx * dt, this.vy * dt, vz * dt, true)) this.vy = -1; this.rig.pose(pose, rate, dt)
+    this.vy = Math.max(-20, this.vy - 24 * dt); if (g.ph.move(this.m, vx * dt, this.vy * dt, vz * dt, true)) this.vy = -1; this.feel(pose, dt); this.rig.pose(pose, rate, dt)
     if (this.speed > 3 && Math.random() < 0.35) g.fx.burst(this.pos.x, this.pos.y + 0.12, this.pos.z, 1, 0.4, GLOW, { life: 0.7, g: -0.5, size: 0.1 })
+  }
+  /** 気配。視線、耳、しっぽが、体より先に動く */
+  private feel(p: Pose, dt: number) {
+    const g = this.g, P = g.player, n = g.playing ? g.nearest(9) : null, at = n ? n.pos : P.pos, off = Math.max(-0.85, Math.min(0.85, turn(0, Math.atan2(at.x - this.pos.x, at.z - this.pos.z) - this.yaw, 1))), still = this.state === 'follow' && this.speed < 0.8
+    this.gaze += ((still || n ? off : off * 0.35) * 57.3 - this.gaze) * (1 - Math.exp(-3.4 * dt)); this.perk += ((n ? 1 : this.hes > 0 && this.speed < 1 ? 0.6 : 0) - this.perk) * (1 - Math.exp(-7 * dt)); this.joy += ((still && !n && P.speed < 0.3 ? 1 : 0) - this.joy) * (1 - Math.exp(-2 * dt))
+    const h = p.head ?? [0, 0, 0], e = p.hair ?? [0, 0, 0], s = p.skirt ?? [0, 0, 0]; if (this.state === 'follow') { p.head = [h[0] - this.perk * 7, h[1] * (1 - this.perk) * 0.6 + this.gaze * 0.75, h[2] + this.gaze * 0.08]; p.hair = [e[0] - this.perk * 12 + Math.sin(this.clock * 13) * this.perk * 1.6, e[1] + this.gaze * 0.12, e[2]]; p.skirt = [s[0] - this.perk * 16, s[1] * (0.45 + this.joy * 0.75) * (1 - this.perk * 0.8), s[2]] }
+    const to = this.state === 'howl' ? 1 : Math.min(0.75, 0.16 + this.speed * 0.035 + (n ? 0.3 : 0)) + Math.sin(this.clock * 1.6) * 0.04; this.aura += (to - this.aura) * (1 - Math.exp(-4 * dt)); const u = this.rig.mesh.material.uniforms; u.uAura.value = this.aura; u.uFur.value = 1
   }
   private bite(e: Enemy, n: number) { const g = this.g, h = new Vector3(e.pos.x, e.pos.y + 1.2, e.pos.z).lerp(new Vector3(this.pos.x, this.pos.y + 0.9, this.pos.z), 0.3); this.bites++; e.hurt(n, false, this.pos); g.player.gain(3); g.snd.play('hit', 1.35); g.fx.sigil(SIGIL.hit, h, 1, 0.34); g.fx.sigil(SIGIL.arc, h, 1.1, 0.28, { q: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), this.yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.9)) }); g.fx.burst(h.x, h.y, h.z, 20, 5, GLOW, { size: 0.1 }) }
   settle() { const p = this.m.body.translation(); this.was.copy(this.pos); this.pos.set(p.x, p.y - 0.27, p.z); if (this.was.distanceToSquared(this.pos) > 4) this.was.copy(this.pos) }

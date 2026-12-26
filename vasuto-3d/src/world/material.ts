@@ -7,6 +7,8 @@ export const U: Record<string, IUniform> = {
   uFogA: { value: new Color() }, uFogB: { value: new Color() }, uLow: { value: new Color() }, uHigh: { value: new Color() }, uKey: { value: new Color() },
   uA: { value: new Color() }, uB: { value: new Color() }, uC: { value: new Color() }, uG: { value: new Color() }, uMir: { value: 0 }, uSh: { value: null }, uShM: { value: new Matrix4() }, uCap: { value: Array.from({ length: 10 }, () => new Vector4(0, -99, 0, 0)) },
   uMoonD: { value: new Vector3(0.14, 0.56, -0.82).normalize() }, uFogK: { value: 0.0062 }, uNoi: { value: null }, uEnv: { value: null }, uLit: { value: 1 }, uHero: { value: new Vector3() }, uBeamA: { value: new Vector4() }, uBeamB: { value: new Vector4() },
+  // 人物に乗る、まわりの灯りの色（左、右、上）。足の裏の場所。細かな質感を出すか
+  uRimL: { value: new Color(1, 0.42, 0.42) }, uRimR: { value: new Color(0.22, 0.75, 0.95) }, uRimT: { value: new Color(0.6, 0.55, 0.8) }, uFeet: { value: Array.from({ length: 8 }, () => new Vector4(0, -99, 0, 0)) }, uFine: { value: 1 },
 }
 
 export const NOISE = /* glsl */ `
@@ -17,7 +19,7 @@ float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n3(p); p=p*2.03+7
 mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }`
 
 export const COMMON = /* glsl */ `
-uniform float uTime,uBeat,uFlow,uCalm,uFogK; uniform vec3 uFogA,uFogB,uLow,uHigh,uKey,uA,uB,uC,uG,uMoonD,uHero; uniform float uMir; uniform vec4 uBeamA,uBeamB; uniform sampler2D uSh; uniform mat4 uShM; uniform vec4 uCap[10]; uniform samplerCube uEnv; uniform sampler2D uNoi; uniform float uLit;
+uniform float uTime,uBeat,uFlow,uCalm,uFogK; uniform vec3 uFogA,uFogB,uLow,uHigh,uKey,uA,uB,uC,uG,uMoonD,uHero; uniform float uMir; uniform vec4 uBeamA,uBeamB; uniform sampler2D uSh; uniform mat4 uShM; uniform vec4 uCap[10]; uniform samplerCube uEnv; uniform sampler2D uNoi; uniform float uLit; uniform vec4 uFeet[8]; uniform vec3 uRimL,uRimR,uRimT; uniform float uFine;
 // 焼いたむらを引く。n3 や fbm の代わりに使う
 float tn(vec2 p){ return texture2D(uNoi,p/64.).r; } float cloud(vec2 p){ return texture2D(uNoi,p/8.).g; }
 ${NOISE}
@@ -28,7 +30,10 @@ vec3 iris(float t){ t=fract(t)*3.; vec3 c=t<1.?mix(uC,uB,t):t<2.?mix(uB,uG,t-1.)
 // 建物の影は最初に一度だけ焼いた影絵を引く
 float shade(vec3 w,float nl){ vec4 q=uShM*vec4(w,1.); vec3 p=q.xyz*.5+.5; if(p.x<0.||p.x>1.||p.y<0.||p.y>1.) return 1.; float z=p.z-.0018-.002*(1.-nl); vec2 g=p.xy*2048.-.5,f=smoothstep(0.,1.,fract(g)),b=(floor(g)+.5)/2048.; float t=1./2048.; return mix(mix(step(z,texture2D(uSh,b).r),step(z,texture2D(uSh,b+vec2(t,0.)).r),f.x),mix(step(z,texture2D(uSh,b+vec2(0.,t)).r),step(z,texture2D(uSh,b+t).r),f.x),f.y); }
 // 人の影は、体を棒とみなしてその場で計算する
-float bodies(vec3 w){ float k=1.; vec3 l=uMoonD; for(int i=0;i<10;i++){ vec4 c=uCap[i]; if(c.w<=0.) break; vec3 a=vec3(c.x,c.y+.15,c.z)-w; if(dot(a.xz,a.xz)>30.) continue; float h=c.w*1.75; vec2 L=normalize(l.xz+1e-4); float al=dot(a.xz,L),ac=dot(a.xz,vec2(-L.y,L.x)); float y=max(al,0.)*l.y/length(l.xz); float reach=step(-.35,al)*smoothstep(h*1.5,h*.4,y); float side=smoothstep(.2+al*.09,.02,abs(ac)-.2*c.w); float foot=smoothstep(.75*c.w,.1,length(a.xz)); k*=1.-max(reach*side*.62,foot*.72)*smoothstep(1.2,.2,abs(a.y)); } return k; }
+float touch_=1.; // 足が触れている所の暗さ。映り込みにもかける
+float bodies(vec3 w){ float k=1.; vec3 l=uMoonD; for(int i=0;i<10;i++){ vec4 c=uCap[i]; if(c.w<=0.) break; vec3 a=vec3(c.x,c.y+.15,c.z)-w; if(dot(a.xz,a.xz)>30.) continue; float h=c.w*1.75; vec2 L=normalize(l.xz+1e-4); float al=dot(a.xz,L),ac=dot(a.xz,vec2(-L.y,L.x)); float y=max(al,0.)*l.y/length(l.xz); float reach=step(-.35,al)*smoothstep(h*1.5,h*.4,y); float side=smoothstep(.2+al*.09,.02,abs(ac)-.2*c.w); float foot=smoothstep(.75*c.w,.1,length(a.xz)); k*=1.-max(reach*side*.62,foot*.72)*smoothstep(1.2,.2,abs(a.y)); }
+  // 足の裏が触れている所だけ、濃く小さく
+  vec2 hd=w.xz-uHero.xz; if(dot(hd,hd)<36.) for(int i=0;i<8;i++){ vec4 f=uFeet[i]; if(f.w<=0.) continue; vec2 e=w.xz-f.xz; float up=max(f.y-w.y,0.); touch_*=1.-.9*exp(-dot(e,e)/(.05*f.w+up*.16))*smoothstep(.4,.03,abs(f.y-w.y)); } return k*touch_; }
 // 奥（月の側）ほど明るく、足もとには桃色の霧がたまる
 vec3 fogColor(vec3 d){ float m=pow(max(dot(d,vec3(0.,.12,-.993)),0.),4.); float hz=exp(-abs(d.y-.02)*4.); vec3 c=mix(uFogA,uFogB,(m*.62+.14)*hz); return c+mix(uB,uG,m)*.2*hz*hz*m; }
 vec3 fogged(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float f=1.-exp(-pow(L*uFogK,1.35)); float low=exp(-max(w.y,0.)*.32)*smoothstep(8.,46.,L)*(.12+.5*cloud(w.xz*.05+uTime*.012)); return mix(c,fogColor(d)+uFogB*low*.12,max(f,low*.55)); }
@@ -49,7 +54,7 @@ attribute vec4 aI;
 #endif
 varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS; uniform float uTime;
 #ifdef HERO
-uniform mat4 uBones[19]; uniform vec3 uWind;
+uniform mat4 uBones[19]; uniform vec3 uWind; uniform float uLoose,uSil;
 #ifndef HULL
 attribute vec3 aB;
 #endif
@@ -63,7 +68,7 @@ void main(){
   #ifdef HERO
   p+=aW*(uWind+vec3(sin(uTime*7.+p.y*3.+p.x*4.)*.05,cos(uTime*8.3+p.x*5.)*.035,sin(uTime*9.+p.y*5.)*.05));
   #ifdef THREAD
-  float q=uTime*1.7+aE.w*6.; p+=vec3(sin(q+p.y*5.),sin(q*1.3+p.x*6.)*.8,cos(q*.9+p.y*4.))*(.035+aW*.1);
+  float q=uTime*1.7+aE.w*6.; p+=vec3(sin(q+p.y*5.),sin(q*1.3+p.x*6.)*.8,cos(q*.9+p.y*4.))*(.035+aW*.1)*(1.+uLoose*2.4); p.y+=uLoose*(.06+aW*.3)*(.5+.5*sin(q*.6));
   #endif
   #else
   p+=aW*vec3(sin(uTime*.9+ph+p.y*.5),sin(uTime*.7+ph*2.+p.x*.4)*.5,cos(uTime*.8+ph+p.y*.4));
@@ -74,6 +79,7 @@ void main(){
   #endif
   #ifdef HERO
   #ifdef HULL
+  p+=uSil*vec3(sin(uTime*1.3+p.y*9.),0.,cos(uTime*1.1+p.y*8.))*.011*smoothstep(1.5,.2,p.y);
   mat4 B=uBones[int(aK.x+.5)]*aWt.x+uBones[int(aK.y+.5)]*aWt.y+uBones[int(aK.z+.5)]*aWt.z+uBones[int(aK.w+.5)]*aWt.w; B/=max(aWt.x+aWt.y+aWt.z+aWt.w,.001);
   #else
   mat4 B=uBones[int(aB.x+.5)]*(1.-aB.z)+uBones[int(aB.y+.5)]*aB.z;
@@ -94,7 +100,7 @@ void main(){
 }`
 
 const FRAG = /* glsl */ `
-varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS; uniform float uGlow,uHit,uDis,uSil,uFade; uniform vec3 uTint,uPx;
+varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS; uniform float uGlow,uHit,uDis,uSil,uFade; uniform float uLoose,uFur,uAura,uBlink; uniform vec4 uEyeL,uEyeR; uniform vec3 uTint,uPx;
 uniform sampler2D uTexC;
 ${COMMON}
 void main(){
@@ -114,6 +120,10 @@ void main(){
  
   vec2 gx=dFdx(vP.xy)*uPx.xy*vec2(.25,1.),gy=dFdy(vP.xy)*uPx.xy*vec2(.25,1.); float gl=max(length(gx),length(gy))+length(fwidth(vP.z))*uPx.x*.12; vec2 G=vec2(gl*.5,0.),H=vec2(0.,gl);
   vec3 t0=vec3(0.); if(k4.x>.004) t0+=textureGrad(uTexC,vec2(tx.x,ty),G,H).rgb*k4.x; if(k4.y>.004) t0+=textureGrad(uTexC,vec2(tx.y,ty),G,H).rgb*k4.y; if(k4.z>.004) t0+=textureGrad(uTexC,vec2(tx.z,ty),G,H).rgb*k4.z; if(k4.w>.004) t0+=textureGrad(uTexC,vec2(tx.w,ty),G,H).rgb*k4.w;
+  #ifdef FINE
+  // まばたき。目の上から、すぐ下の肌の色を引きおろす。絵そのものは描き変えない
+  if(uBlink>.01&&k4.x>.5) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; if(e.z<=0.) continue; vec2 q=(vec2(tx.x*4.,ty)-e.xy)/e.zw; float r=dot(q,q); if(r<1.){ float lid=mix(-1.1,.55,uBlink)-q.x*q.x*.25; vec3 sk=textureGrad(uTexC,vec2(tx.x,e.y+e.w*1.25),G,H).rgb; float in_=smoothstep(1.,.7,r)*smoothstep(lid+.12,lid-.12,q.y); t0=mix(t0,sk*.93,in_); t0*=1.-.62*smoothstep(.2,.04,abs(q.y-lid))*smoothstep(1.,.6,r)*uBlink; } }
+  #endif
   base=ink(t0); c=base*(.72+.3*form)*mix(vec3(.93,.92,1.06),vec3(1.06,1.,.95),form);
   #else
   // 壁の裏や柱。筆のむらをのせた、平らな塗り
@@ -122,6 +132,30 @@ void main(){
   if(vE.w>1.5&&vE.w<2.5){ float q=vUv.x,w=fwidth(q); float e=abs(fract(q)-.5); base*=(.75+.5*h21(vec2(floor(q),2.)))*mix(1.,.35,smoothstep(.5-.05-w,.5-.02,e)*smoothstep(1.,.3,w))*(.85+.3*tn(vec2(q*3.,vUv.y*40.))); em=vec3(0.); }
   c=base*(.55+.6*form)+base*uKey*max(dot(n,uMoonD),0.)*.7; c+=em*g*uGlow*mix(1.,uLit,step(.5,vE.w));
   #endif
+  #ifdef HERO
+  #ifdef FINE
+  float sheen=0.;
+  #ifdef HULL
+  if(uFur>.5){ // 毛並み。細い筋と、光が毛の中でにじむ明るさ
+    if(uFine>.5){ float st=tn(vec2((vP.x+vP.z*.8)*62.+sin(vP.y*30.)*1.2,vP.y*13.)); c*=.8+.4*st; }
+    float wr=pow(1.-nv,1.45); vec3 sc=mix(uRimL,uRimR,smoothstep(-.6,.6,side)); c+=(base*1.25+vec3(.02,.022,.05))*sc*wr*(.42+1.1*uAura); c+=base*uKey*pow(max(dot(-v,uMoonD),0.),2.)*(.35+.4*wr);
+    c+=mix(uC,uB,.5+.5*sin(uTime*1.7+vP.y*8.))*uAura*.05;
+    if(nv<.34&&dist<9.&&uMir<.5&&(1.-nv/.34)*.72*tn(vec2((vP.x-vP.z)*80.,vP.y*46.))>.27) discard;
+  } else {
+    float mx=max(base.r,max(base.g,base.b)),mn=min(base.r,min(base.g,base.b)),sat=(mx-mn)/max(mx,.02);
+    float skin=smoothstep(.1,.24,base.r-base.b)*smoothstep(.12,.3,base.g)*step(base.b,base.g),pale=smoothstep(.3,.5,mn),cloth=(1.-skin)*(1.-pale),metal=smoothstep(.55,.85,sat)*smoothstep(.22,.5,mx)*(1.-skin);
+    if(uFine>.5){ // 布の織り目。遠くではちらつかないように消える
+      vec2 q=vec2(vP.x+vP.z*.8,vP.y)*430.; float aa=1.-smoothstep(.5,1.5,max(fwidth(q.x),fwidth(q.y))); c*=1.+(sin(q.x)*sin(q.y)+.45*sin(q.x+q.y))*.085*aa*cloth*(1.-metal);
+      vec3 env=textureLod(uEnv,reflect(-v,n),mix(4.5,1.5,metal)).rgb; c+=env*(.02*cloth+.16*metal+.03*pale)*(.3+.7*fr); }
+    float hl=max(dot(n,normalize(v+uMoonD)),0.); sheen=.05*cloth*pow(hl,6.)+.55*metal*pow(hl,42.)+.16*pale*pow(hl,16.); c+=uKey*sheen*(base+.12)+base*metal*.22*(.8+.2*sin(uTime*1.9));
+  }
+  c+=base*uRimT*pow(max(n.y,0.),2.)*.34;
+  #endif
+  #ifdef THREAD
+  { float pu=.5+.5*sin(vP.y*6.-uTime*2.1+vE.w*6.3),fl=tn(vec2(vW.x+vW.z,vW.y)*2.6+vec2(uTime*.12,-uTime*.3)); c*=.62+.75*pu; c+=mix(uC,uG,pu)*pow(1.-nv,2.4)*(.22+.3*uLoose); if(uMir<.5&&smoothstep(.62,.28,fl)*(.42+.5*uLoose)>fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; }
+  #endif
+  #endif
+  #endif
   // ふちの光。月と水の青緑、灯りの桃と橙
   float rim=pow(1.-nv,2.6);
   #ifdef HERO
@@ -129,23 +163,33 @@ void main(){
   #ifdef HULL
   ed*=.62;
   #endif
-  c+=ed*(vec3(1.,.42,.42)*max(-side,0.)*.6+vec3(.22,.75,.95)*max(side,0.)*.6)*(base*1.5+.1);
+  c+=ed*(uRimL*max(-side,0.)*.6+uRimR*max(side,0.)*.6)*(base*1.5+.1);
   float back=pow(1.-nv,2.2)*smoothstep(-.35,.75,dot(-v,uMoonD)); c+=uKey*back*.5*(base+.06)*uGlow; vec3 wl=waveLight(vW); c+=base*wl*.55;
   #else
   c+=base*waveLight(vW)*.95+base*uKey*exp(-length(vW-uHero)*.3)*.35;
   #endif
   c+=uTint*(.12+.5*fr)*uGlow;
   if(uSil>0.) c=mix(c,vec3(.02,.016,.075)+mix(uC,uB,.5+.5*sin(vW.y*5.+uTime))*pow(1.-nv,2.6)*.6,uSil);
+  #ifdef FINE
+  #ifdef HULL
+  // 影の人。輪郭がほつれ、内がわで灯りがゆっくり明滅する
+  if(uSil>.02){ float fl=tn(vec2(vW.x+vW.z*.7,vW.y*.8)*4.+vec2(0.,-uTime*.22)); c+=uSil*mix(uC,uG,fl)*smoothstep(.62,.95,fl)*(.13+.08*sin(uTime*1.1+vW.y*3.)); if(uMir<.5&&uSil*(pow(1.-nv,1.8)*.7*smoothstep(.65,.3,fl))>fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; }
+  #endif
+  #endif
   c=mix(c,vec3(1.,.86,.78)*1.5,uHit*(.3+.6*fr));
   if(uDis>0.){ float q=tn(vec2(vW.x+vW.z,vW.y*1.2)*5.); if(q<uDis) discard; c+=mix(uB,uG,q)*smoothstep(.12,.0,q-uDis)*2.; }
   gl_FragColor=vec4(fogged(c,vW),1.);
 }`
 
 export const BONES = 19
-export const neon = (o: { hull?: boolean; inst?: boolean; hero?: boolean; thread?: boolean; glow?: number; tint?: Color } = {}) => new ShaderMaterial({
+/** 人物の細かな質感が使えない端末では、元の描き方へ戻す */
+let coarse = false; const people = new Set<ShaderMaterial>()
+export const plainPeople = () => { if (coarse) return false; coarse = true; for (const m of people) { delete m.defines.FINE; m.needsUpdate = true } return true }
+export const neon = (o: Parameters<typeof make>[0] = {}) => { const m = make(o); if (o.hero) people.add(m); return m }
+const make = (o: { hull?: boolean; inst?: boolean; hero?: boolean; thread?: boolean; glow?: number; tint?: Color } = {}) => new ShaderMaterial({
   vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide,
-  defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1 } : {}), ...(o.hull ? { HULL: 1 } : {}), ...(o.thread ? { THREAD: 1 } : {}) },
-  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uFade: { value: 0 }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
+  defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1, ...(coarse ? {} : { FINE: 1 }) } : {}), ...(o.hull ? { HULL: 1 } : {}), ...(o.thread ? { THREAD: 1 } : {}) },
+  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uFade: { value: 0 }, uLoose: { value: 0 }, uFur: { value: 0 }, uAura: { value: 0.2 }, uBlink: { value: 0 }, uEyeL: { value: new Vector4() }, uEyeR: { value: new Vector4() }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
 })
 export const raw = (p: ShaderMaterialParameters) => new ShaderMaterial({ ...p, uniforms: { ...U, ...p.uniforms } })
 export const light = (p: ShaderMaterialParameters) => raw({ transparent: true, depthWrite: false, blending: AdditiveBlending, ...p })

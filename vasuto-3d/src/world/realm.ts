@@ -21,7 +21,7 @@ const HOMES: C3[] = [[-9, 4, -106], [10, 3.4, -104], [-18.5, 5.4, -110], [19.5, 
 const PADS: [number, number][] = [[-2.4, -5], [2.6, -8.2], [-4.6, -25], [0.4, -28.5], [5, -32], [-2.6, -36.5], [0, -46.6]]
 /** 空と床と霧の色。feat は 星、渦、雲の帯、月の大きさ */
 type Look = { top: string; mid: string; low: string; f1: string; f2: string; sea: string; pat: number; feat: [number, number, number, number]; fogA: string; fogB: string; key: string; b: string; c: string; g: string; dim: number }
-const LOOK: Look[] = [
+export const LOOK: Look[] = [
   { top: '#3a2a78', mid: '#e0708a', low: '#ffb56e', f1: '#5a3f7a', f2: '#c77a62', sea: '#2b1c5c', pat: 0, feat: [0.15, 0, 0.55, 0.2], fogA: '#5a3578', fogB: '#e58a72', key: '#ffd0a0', b: '#ff8a90', c: '#8fd0e6', g: '#ffb066', dim: 0.5 },
   { top: '#0a0d33', mid: '#1d2766', low: '#5b3a8c', f1: '#1a1c4a', f2: '#2f3b7c', sea: '#0c1038', pat: 1, feat: [0.05, 0, 0.35, 0], fogA: '#12143f', fogB: '#3d3a86', key: '#b9c8ff', b: '#ff5fa8', c: '#4fe0f0', g: '#ffb066', dim: 0.1 },
   { top: '#8fb7a6', mid: '#f0b4bc', low: '#f6cfca', f1: '#e2b6b0', f2: '#c08f92', sea: '#9cc0b0', pat: 2, feat: [0, 0, 1, 0.16], fogA: '#dcb4b8', fogB: '#f3c4c4', key: '#fff0dc', b: '#f2a0a4', c: '#8cc8b0', g: '#f2c890', dim: 0.8 },
@@ -76,7 +76,7 @@ export class Realm {
         else if(uPat<5.5){ float r=length(p-vec2(0.,floor(p.y/20.)*20.+10.)); float s=sin(r*2.4-uTime*2.); c=mix(a,b,.4+.4*n); c=mix(c,iris(r*.09-uTime*.05)*.5,smoothstep(.75,1.,s)*.75); gl=smoothstep(.9,1.,s)*.3; wet=.35; for(int i=0;i<7;i++){ vec4 o=uPad[i]; float r=length(p-o.xy); float w=fwidth(r)+.03; vec3 h=iris(float(i)*.143+.05); c=mix(c,h*.5,smoothstep(1.02,.98,r)*(.35+.5*o.z)); c+=h*(smoothstep(w,0.,abs(r-1.))+smoothstep(w,0.,abs(r-.62))*.5)*(.5+o.z); float R=(1.-o.z)*9.; c+=h*smoothstep(1.1,0.,abs(r-R))*o.z*o.z*.9; } }
         else if(uPat<6.5){ vec2 o=p-vec2(0.,-58.); float r=length(o)+.01; float s=sin(atan(o.y,o.x)*2.+log(r)*9.); vec2 z=vec2(abs(fract(p.x*.7)-.5)*2.,p.y*.7); float zig=smoothstep(.12,.05,abs(fract(z.y+z.x*.5)-.5)); c=mix(a,b,smoothstep(-.1,.1,s)*.8*(.7+.5*n)); c=mix(c,vec3(.08,.42,.44),zig*.5*step(abs(abs(p.x)-6.),1.)); gl=smoothstep(.9,1.,s)*.18; wet=.15; }
         else { vec2 q=p/2.; float j=max(line(q.x+.5,.012),line(q.y+.5,.012)); c=mix(a,b,n)*(1.-.5*j)*(.85+.25*m); wet=.5*smoothstep(.45,.6,n)+.1; }
-        c*=.85+.3*m; if(vK<.5){ vec3 N=normalize(vec3((tn(p*3.)-.5)*.14,1.,(tn(p*3.+9.)-.5)*.2)); float fr=pow(clamp(1.-dot(N,v),0.,1.),3.); c+=dome(reflect(-v,N))*(.05+fr*.75)*wet; c*=mix(.42,1.,bodies(vW)); if(uPat>.5&&uPat<1.5){ float q=smoothstep(.55,.9,tn(vec2(p.x*1.4,p.y*.16+3.))); c+=mix(uB,uC,step(0.,sin(p.y*.35)))*q*wet*.22*(.4+uLit); } }
+        c*=.85+.3*m; if(vK<.5){ vec3 N=normalize(vec3((tn(p*3.)-.5)*.14,1.,(tn(p*3.+9.)-.5)*.2)); float fr=pow(clamp(1.-dot(N,v),0.,1.),3.); c+=dome(reflect(-v,N))*(.05+fr*.75)*wet; c*=mix(.42,1.,bodies(vW))*mix(.45,1.,touch_); if(uPat>.5&&uPat<1.5){ float q=smoothstep(.55,.9,tn(vec2(p.x*1.4,p.y*.16+3.))); c+=mix(uB,uC,step(0.,sin(p.y*.35)))*q*wet*.22*(.4+uLit); } }
         else c*=.45; c+=mix(uC,uB,.5+.5*sin(uTime+p.y*.2))*gl; c+=(c*2.+.03)*waveLight(vW)+c*uKey*exp(-length(vW-uHero)*.3)*.5; float ed=vK>.5?0.:1.; 
         float arc=length(p-vec2(0.,-58.)); float w=fwidth(arc)+.03; c+=mix(uG,uC,.4)*(smoothstep(w,0.,abs(arc-11.))+smoothstep(w,0.,abs(arc-10.5))*.5)*.35*ed;
         if(uWave.w>=0.){ float r=length(vW.xz-uWave.xy),R=uWave.w*22.; c+=mix(uC,uG,uWave.w)*smoothstep(1.8,0.,abs(r-R))*(1.-uWave.w)*uWave.z; }
