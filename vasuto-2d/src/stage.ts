@@ -3,7 +3,7 @@ import type { Look } from './doll'
 import { save } from './save'
 const ART = import.meta.glob('./art/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 export const url = (n: string) => ART[`./art/${n}.webp`] ?? ''
-export const load = async (p: Painter, n: string, o: { half?: boolean; wrap?: boolean; mip?: boolean } = {}): Promise<Tex> => { const im = new Image(); im.decoding = 'async'; im.src = url(n); await im.decode(); if (!o.half) return p.tex(im, o.wrap, o.mip); const b = await createImageBitmap(im, { resizeWidth: im.width >> 1, resizeHeight: im.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none' }); const t = p.tex(b, o.wrap, o.mip); b.close(); return t }
+export const load = async (p: Painter, n: string, o: { half?: boolean; wrap?: boolean; mip?: boolean } = {}): Promise<Tex> => { const im = new Image(); im.decoding = 'async'; im.crossOrigin = 'anonymous'; im.src = url(n); await im.decode(); if (!o.half) return p.tex(im, o.wrap, o.mip); const b = await createImageBitmap(im, { resizeWidth: im.width >> 1, resizeHeight: im.height >> 1, resizeQuality: 'high', premultiplyAlpha: 'none' }); const t = p.tex(b, o.wrap, o.mip); b.close(); return t }
 /** 場面ごとの、空、遠い街、中ほど、手前の重ね方。y=0 が建物の足もと、人は y=-150 に立つ */
 export type Scene = { id: string; sky: string; moon: [string, number, number, number, RGB]; cloud: string; far?: [string, number, number]; mid?: [string, number, number]; rail?: boolean; look: Look; fog: RGB; haze: number; dusk?: RGB; shine?: number; zones: [number, number][]; front: boolean; petal: RGB[]; lamps: [number, number, number, RGB][] }
 const WARM: RGB = [1, 0.62, 0.3], PINK: RGB = [1, 0.45, 0.65], TEAL: RGB = [0.25, 0.9, 0.9]
