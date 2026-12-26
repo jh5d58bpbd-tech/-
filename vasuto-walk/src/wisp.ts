@@ -1,0 +1,21 @@
+import type { Painter, RGB } from './gl'
+/** 怨霊。人の思いが糸のようにからまったもの。結び目がほどけると、糸が一本ずつ離れていく */
+export type Mood = 'knot' | 'murmur' | 'blank' | 'blame' | 'light'
+type Thread = { a: number; r: number; s: number; w: number; c: RGB; free: number; k: number }
+const HUE: Record<number, RGB[]> = { 0: [[0.45, 0.95, 0.95], [0.25, 0.55, 0.9], [0.9, 0.95, 1], [1, 0.72, 0.5]], 1: [[0.75, 0.5, 1], [1, 0.5, 0.8], [0.5, 0.45, 0.95], [1, 0.8, 0.6]], 2: [[0.85, 0.88, 1], [0.6, 0.7, 1], [1, 0.9, 0.7], [0.8, 0.6, 1]] }
+export class Wisp {
+  th: Thread[] = []; size: number; mood: Mood = 'knot'; shake = 0; fade = 0; gone = 0; private g = 0; seen = 0
+  constructor(public x: number, public y: number, public chap: number, public knots: number, big: boolean) { this.size = big ? 1.5 : 1; const n = big ? 34 : 24; for (let i = 0; i < n; i++) { const h = Math.sin(i * 91.7) * 0.5 + 0.5; this.th.push({ a: (i / n) * Math.PI * 2, r: 0.55 + h * 0.6, s: 0.5 + ((i * 37) % 10) / 9, w: 1.4 + ((i * 53) % 7) / 2.6, c: HUE[chap][i % 4], free: 0, k: Math.floor((i / n) * knots) }) } }
+  /** 残りの結び目に合わせて、糸を離す */
+  step(dt: number, left: number) { this.shake = Math.max(0, this.shake - dt * 2); this.fade += ((this.gone ? 0 : 1) - this.fade) * (1 - Math.exp(-dt * (this.gone ? 0.9 : 2.4))); this.g += dt; for (const t of this.th) if (t.k >= left) t.free = Math.min(1, t.free + dt * 0.55) }
+  draw(p: Painter, time: number, left: number, far = false) {
+    const m = this.mood, S = 120 * this.size, f = this.fade * (m === 'blank' ? 0.62 + Math.sin(time * 1.3) * 0.16 : 1), sh = this.shake * Math.sin(time * 60) * 10, x = this.x + sh, y = this.y + Math.sin(time * 0.9) * 12 + (m === 'blame' ? -18 : 0), beat = m === 'blame' ? 0.84 + 0.06 * Math.sin(time * 5) : m === 'knot' ? 1 + 0.03 * Math.sin(time * 9) : 1, sp = m === 'knot' ? 2.1 : m === 'blank' ? 0.4 : m === 'light' ? 0.5 : 1, tint: RGB = m === 'blame' ? [1.15, 0.6, 0.72] : m === 'light' ? [1.2, 1.1, 0.95] : [1, 1, 1]
+    p.glows(); p.glow(x, y, S * 2.5, m === 'blame' ? [0.5, 0.12, 0.25] : m === 'light' ? [0.9, 0.7, 0.45] : [0.16, 0.24, 0.5], 0.5 * f); p.glow(x, y + 6, S * 1.15 * beat, [0.05, 0.04, 0.16], -0.92 * f, S * 1.42 * beat); p.glow(x, y - S * 1.1, S * 0.7, [0.06, 0.05, 0.2], -0.6 * f, S)
+    p.flat(); const N = far ? 24 : 34
+    for (const [i, t] of this.th.entries()) { const e = t.free, o = e * e * (3 - 2 * e), al = f * (1 - o) * 0.85; if (al < 0.02) continue; let px = 0, py = 0; for (let j = 0; j <= N; j++) { const u = j / N, w = t.a + u * 5.2 * t.s + time * sp * 0.24 * (i % 2 ? 1 : -1), r = S * t.r * beat * (0.55 + 0.45 * Math.sin(u * 9 + time * sp * 0.7 + i)), tail = Math.max(0, u - 0.55) * S * 2.1; const X = x + Math.cos(w) * r * 0.86 + o * (Math.cos(t.a) * S * 3 + u * 160 * Math.sin(time * 0.7 + i)) + Math.sin(time * 0.9 + i + u * 4) * 5, Y = y + Math.sin(w) * r * 1.12 - tail * (i % 3 === 0 ? 1 : 0.15) + o * (S * 2.6 * (0.4 + t.s * 0.5) + Math.sin(u * 6 + time) * 30); if (j) p.seg(px, py, X, Y, t.w * (1.15 - u), t.w * (1.1 - u), [t.c[0] * tint[0], t.c[1] * tint[1], t.c[2] * tint[2]], al, al * 0.9); px = X; py = Y } }
+    p.glows(); const show = Math.ceil(left); for (let i = 0; i < show; i++) { const a = (i / Math.max(1, show)) * 6.28 + time * 0.22, q = S * (0.78 + 0.12 * Math.sin(time + i * 2)); p.glow(x + Math.cos(a) * q * 0.9, y + Math.sin(a) * q * 1.1, 15, [1, 0.82, 0.55], 0.95 * f); p.glow(x + Math.cos(a) * q * 0.9, y + Math.sin(a) * q * 1.1, 5, [1, 1, 0.92], f) }
+    const look = Math.sin(time * 0.5) * 6, cl = m === 'blank' ? 0.35 : m === 'light' ? 0.5 : Math.sin(time * 0.77) > 0.985 ? 0.1 : 1; for (const s of [-1, 1]) { p.glow(x + s * S * 0.24 + look - 8, y + S * 0.16, S * 0.15, [0.95, 0.95, 1], 0.95 * f, S * 0.21 * cl + 2); p.glow(x + s * S * 0.24 + look - 10, y + S * 0.16, S * 0.32, m === 'blame' ? [1, 0.4, 0.4] : [0.5, 0.75, 1], 0.32 * f) }
+    if (m === 'murmur') for (let i = 0; i < 7; i++) { const u = (time * 0.42 + i / 7) % 1; p.glow(x - S * 0.5 - u * 170, y + S * 0.2 + Math.sin(u * 9 + i * 2) * 26 + u * 60, 9 - u * 5, [0.8, 0.85, 1], (1 - u) * 0.8 * f) }
+    if (m === 'light') for (let i = 0; i < 12; i++) { const u = (time * 0.3 + i / 12) % 1, a = i * 2.4; p.glow(x + Math.cos(a) * S * (0.4 + u), y + u * 260 - 60 + Math.sin(a) * 40, 9 * (1 - u) + 3, [1, 0.88, 0.62], (1 - u) * f) }
+  }
+}

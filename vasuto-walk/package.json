@@ -1,0 +1,16 @@
+{
+  "name": "vasuto-walk",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build"
+  },
+  "devDependencies": {
+    "@fontsource/kaisei-decol": "*",
+    "@fontsource/zen-kaku-gothic-new": "*",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5"
+  }
+}

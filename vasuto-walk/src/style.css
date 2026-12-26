@@ -1,0 +1,23 @@
+@font-face{font-family:Kaisei;src:url('./font/kaisei.woff2') format('woff2');font-display:swap}
+@font-face{font-family:Zen;font-weight:500;src:url('./font/zen.woff2') format('woff2');font-display:swap}
+:root{--ink:#0b0a2a;--paper:#fff3e2;--lamp:#ffc27a;--sea:#8fe9e2;--glass:rgba(17,14,54,.72);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font:500 16px/1.7 Zen,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none;word-break:auto-phrase}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid var(--sea);outline-offset:3px}
+section,#play,#load,#fail{position:fixed;inset:0;display:none}[data-s=load] #load,[data-s=fail] #fail{display:grid;place-items:center;text-align:center;padding:24px;background:var(--ink)}
+[data-s=title] #title,[data-s=play] #play,[data-s=end] #end{display:block}
+#title{padding:calc(var(--st) + 9vh) calc(var(--sr) + 6vw) calc(var(--sb) + 28px) calc(var(--sl) + 6vw);pointer-events:none;background:linear-gradient(90deg,rgba(11,10,42,.62),rgba(11,10,42,0) 62%)}
+#title h1{font:400 clamp(46px,9vw,104px)/1 Kaisei,serif;text-shadow:0 2px 26px rgba(11,10,42,.8)}#title p{font:400 clamp(20px,2.6vw,30px)/1.5 Kaisei,serif;margin:10px 0 26px;text-shadow:0 1px 12px var(--ink)}
+#title button,#end button{pointer-events:auto;min-height:52px;padding:0 30px;border-radius:26px;background:var(--lamp);color:#2a1430;font-size:18px}
+#play{pointer-events:none}#goal{position:absolute;left:calc(var(--sl) + 18px);top:calc(var(--st) + 14px);font:400 20px/1.4 Kaisei,serif;text-shadow:0 1px 10px var(--ink),0 0 3px var(--ink)}
+#line,#help{position:absolute;left:50%;translate:-50% 0;width:max-content;max-width:min(88vw,560px);text-align:center;text-shadow:0 1px 8px var(--ink),0 0 3px var(--ink);transition:opacity .5s}
+#line{top:calc(var(--st) + 56px);font:400 20px/1.6 Kaisei,serif;opacity:0}#line.on{opacity:1}#help{bottom:calc(var(--sb) + 22px);font-size:15px}#help.off{opacity:0}.mouse{display:none}
+@media(hover:hover) and (pointer:fine){.mouse{display:inline}.touch{display:none}}
+#wave{position:absolute;right:calc(var(--sr) + 24px);bottom:calc(var(--sb) + 26px);width:92px;height:92px;border-radius:50%;background:var(--glass);pointer-events:auto;touch-action:none;transition:box-shadow .4s}#wave b{position:relative;font:400 21px/1 Kaisei,serif}
+#charge{--c:0;position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--sea) calc(var(--c)*360deg),rgba(255,255,255,.2) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
+.near #wave{box-shadow:0 0 26px 4px rgba(143,233,226,.6)}
+#nub{position:fixed;left:-52px;top:-52px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.1);opacity:0;pointer-events:none;transition:opacity .2s}#nub.on{opacity:1}#nub i{position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:rgba(255,243,226,.5)}
+#mute{position:fixed;right:calc(var(--sr) + 16px);top:calc(var(--st) + 12px);min-height:44px;padding:0 16px;border-radius:22px;background:var(--glass);font-size:14px}[data-s=load] #mute,[data-s=fail] #mute{display:none}
+#end{padding:calc(var(--st) + 12vh) 24px 24px;text-align:center;background:linear-gradient(rgba(11,10,42,.75),rgba(11,10,42,0) 75%)}#end h2{font:400 clamp(28px,5vw,48px)/1.3 Kaisei,serif}#end p{margin:8px 0 20px}#end div{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}#end button+button{background:var(--glass);color:var(--paper)}
+@media(max-width:600px) and (orientation:portrait){#line{top:calc(var(--st) + 74px)}#help{bottom:calc(var(--sb) + 136px)}}
