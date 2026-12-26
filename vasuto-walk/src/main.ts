@@ -10,7 +10,7 @@ const ART = import.meta.glob('./art/*.webp', { eager: true, query: '?url', impor
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const clamp = (a: number, b: number, x: number) => Math.min(b, Math.max(a, x)), mix = (a: number, b: number, t: number) => a + (b - a) * t, soft = (dt: number, r: number) => 1 - Math.exp(-dt * r), step = (a: number, b: number, x: number) => { const t = clamp(0, 1, (x - a) / (b - a)); return t * t * (3 - 2 * t) }
 /** 歩ける所（左、右、手前、奥）と、よける物（横、奥、半径） */
-const FLOOR = [[-12.2, 4.6, -5.3, -1.5], [4.3, 6.25, -5.3, -1.6], [6, 12.6, -5.3, -3.55], [-3.2, -2.0, -1.8, 1.0], [-1.0, 1.0, -1.8, 1.0], [2.0, 2.45, -1.8, 1.0], [-3.2, 3.2, 0.4, 1.0], [5.12, 6.08, -2.7, 13.3]], STONE = [[-5.1, -1.9, 0.42], [4.62, -2.2, 0.36]]
+const FLOOR = [[-10.8, 4.6, -5.3, -1.5], [4.3, 6.25, -5.3, -1.6], [6, 12.6, -5.3, -3.55], [-3.2, -2.0, -1.8, 1.0], [-1.0, 1.0, -1.8, 1.0], [2.0, 2.45, -1.8, 1.0], [-3.2, 3.2, 0.4, 1.0], [5.12, 6.08, -2.7, 13.3]], STONE = [[-5.1, -1.9, 0.42], [4.62, -2.2, 0.36]]
 const free = (x: number, y: number) => FLOOR.some(([a, b, c, d]) => x >= a && x <= b && y >= c && y <= d) && !STONE.some(([a, b, r]) => Math.hypot(x - a, y - b) < r)
 const floor = (x: number, y: number) => (x > 4.3 && x < 6.7 ? 0.115 * step(-2.6, -2.2, y) : 0)
 type Foe = { x: number; y: number; w: Wisp; left: number; done: boolean; say: string; after: string; light: Light; full: number }
@@ -85,7 +85,7 @@ const boot = async () => {
     const n = foes.find((f) => !f.done && Math.hypot(f.x - me.x, f.y - me.y) < 4.6) ?? null; if (n !== near && state === 'play') { near = n; if (n) { sound.scene('dive'); line('体の波動で、結び目をほどく。長く押すほど強い', 6000) } else if (!foes.some((f) => f.done && f.w.fade > 0.1)) sound.scene('town') } act += ((near ? 1 : 0) - act) * soft(dt, 1.3)
     // ---- 見る位置。小路では後ろから、向きあうとゆっくり回りこむ
     const lane = step(-2.2, 0.4, me.y) * step(4.4, 5, me.x), inside = me.x < 4 ? step(-1.2, 0.3, me.y) : 0, tall = innerWidth < innerHeight; D += (mix(mix(6.1, 4.9, lane), mix(4.7, 4.3, lane), act) + (tall ? 0.5 : 0) + inside * 0.4 - D) * soft(dt, 1.4); orbit = Math.sin(time * 0.33) * 0.2 * act * (1 - lane * 0.55) + Math.sin(time * 0.21) * 0.012
-    const lead = me.face === 0 ? me.dir * 0.55 * (1 - lane) : 0; let tx = mix(clamp(-9.4, 8.6, me.x + lead), clamp(5.2, 5.9, me.x * 0.6 + 2.24), lane), yaw = orbit + lane * 0.05 + (ended ? 0.1 : 0); if (inside) tx = mix(tx, clamp(-2.6, 1.6, me.x), inside); if (state === 'title') { tx = 2.4 + Math.sin(time * 0.12) * 1.5; yaw = 0.03 }
+    const lead = me.face === 0 ? me.dir * 0.55 * (1 - lane) : 0; let tx = mix(clamp(innerWidth > innerHeight ? -5.4 : -9, 8.2, me.x + lead), clamp(5.2, 5.9, me.x * 0.6 + 2.24), lane), yaw = orbit + lane * 0.05 + (ended ? 0.1 : 0); if (inside) tx = mix(tx, clamp(-2.6, 1.6, me.x), inside); if (state === 'title') { tx = 2.4 + Math.sin(time * 0.12) * 1.5; yaw = 0.03 }
     const cx = tx - Math.sin(yaw) * D * 0.9 * (1 - lane * 0.6), cy = state === 'title' ? -8.6 : clamp(-10.6, 7.8, me.y - D * Math.cos(yaw)), cz = 1.58 + floor(me.x, me.y) * 0.9, r = soft(dt, state === 'title' ? 0.8 : 2.6); cam.x += (cx - cam.x) * r; cam.y += (cy - cam.y) * r; cam.z += (cz - cam.z) * r + Math.sin(time * 41) * shake * 0.006; cam.yaw += (yaw - cam.yaw) * r
     $('#charge').style.setProperty('--c', String(charge)); document.body.classList.toggle('near', !!near)
     if (state === 'play' && moved > 5) $('#help').classList.add('off')

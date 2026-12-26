@@ -11,7 +11,7 @@ export type Cam = { x: number; y: number; z: number; yaw: number; kx: number; ky
 export type Light = { x: number; y: number; z: number; r: number }
 const VS = `#version 300 es
 precision highp float; layout(location=0) in vec2 q; layout(location=1) in vec2 b; layout(location=2) in float s; layout(location=3) in vec2 g; uniform vec3 E,C; uniform vec2 Y; uniform vec3 K; out vec3 P; flat out float f;
-void main(){ vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1), p=q+mix(vec2(-.55),vec2(b.x+.55),k), d=p-q-b.x*.5; float z=1./max(s/32768.+dot(g,d)/4e6,2e-4); f=b.y/255.;
+void main(){ vec2 k=vec2(gl_VertexID&1,gl_VertexID>>1), p=q+mix(vec2(-.7),vec2(b.x+.7),k), d=p-q-b.x*.5; float z=1./max(s/32768.+dot(g,d)/4e6,2e-4); f=b.y/255.;
   P=vec3(E.x+(p.x-${W / 2}.)/${F}.*z,E.y+z,E.z+(${UP}.-p.y)/${F}.*z); vec3 r=P-C; float x=r.x*Y.x-r.y*Y.y, w=r.x*Y.y+r.y*Y.x; gl_Position=vec4(x*K.x,r.z*K.y+K.z*w,${A.toFixed(7)}*w+${B.toFixed(7)},w); }`
 const FS = `#version 300 es
 precision highp float; in vec3 P; flat in float f; uniform sampler2D T0,T1; uniform vec3 E; uniform vec4 L[4]; uniform vec4 G; uniform float T; out vec4 o;
