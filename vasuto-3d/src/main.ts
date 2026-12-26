@@ -51,17 +51,20 @@ const boot = async () => {
   // 人物の一覧
   let at = chosen(); g.onWear = (c) => { $('#bAttack').textContent = c.key }; g.onWear(g.player.cast)
   const art = import.meta.glob<string>('./faces/*.webp', { eager: true, query: '?url', import: 'default' }), pic = (id: string) => { const m = document.createElement('img'); m.src = art[`./faces/${id}.webp`] ?? ''; m.alt = ''; m.draggable = false; return m }
-  const card = (c: { id: string; name: string }, ok: boolean, on: boolean, sub: string, f: () => void) => { const b = document.createElement('button'), n = document.createElement('b'), r = document.createElement('span'); n.textContent = ok ? c.name : '？？？'; r.textContent = ok ? sub : 'まだ会えない'; b.append(pic(c.id), n, r); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on)); b.classList.toggle('lock', !ok); b.addEventListener('click', f); return b }
+  const card = (c: { id: string; name: string }, ok: boolean, on: boolean, sub: string, f: () => void) => { const b = document.createElement('button'), n = document.createElement('b'), r = document.createElement('span'); n.textContent = ok ? c.name : '？？？'; r.textContent = ok ? sub : 'lock' in c && c.lock ? (c as { lock: { hint: string } }).lock.hint.replace(/「.*$/, 'で会える') : 'まだ会えない'; b.append(pic(c.id), n, r); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(on)); b.classList.toggle('lock', !ok); b.addEventListener('click', f); return b }
   /** 人物八人と相棒二匹の一覧。まだ会えない者は影で出し、選ぶと会い方がわかる */
   let say: (typeof CAST)[number] | (typeof MATES)[number] | null = null
   const list = (told?: typeof say) => {
     at = g.player.cast; say = told ?? at; const o = $('#kList'), q = $('#kMate'), me = say; o.textContent = q.textContent = ''
-    for (const c of CAST) o.append(card(c, free(c), c === at, c.role, () => { g.snd.play('ui'); if (c !== at) g.show(c); list(c); (o.children[CAST.indexOf(c)] as HTMLElement).focus({ preventScroll: true }) }))
+    const head = (t: string) => { const e = document.createElement('p'); e.textContent = t; return e }, now = CAST.filter((c) => free(c)), yet = CAST.filter((c) => !free(c)), row = [...now, ...yet]; o.append(head('いま歩ける人'))
+    for (const c of row) { if (c === yet[0]) o.append(head('物語のなかで会える人')); o.append(card(c, free(c), c === at, c.role, () => { g.snd.play('ui'); if (c !== at) g.show(c); list(c); (o.querySelectorAll('button')[row.indexOf(c)] as HTMLElement).focus({ preventScroll: true }) })) }
     for (const m of MATES) q.append(card(m, free(m), m === g.pal.mate, m === MATES[0] ? '相棒　足どめ' : '相棒　癒やし', () => { g.snd.play('ui'); g.pal.wear(m); list(m); (q.children[MATES.indexOf(m)] as HTMLElement).focus({ preventScroll: true }) }))
     const ok = free(me); $('#kName').textContent = ok ? me.name : '？？？'; $('#kHint').textContent = ok ? me.line : `${me.lock!.hint}。${me.lock!.now()}`; $('#kHint').classList.toggle('lock', !ok); const d = $('#kMark'); d.textContent = ''
     if (ok && 'mark' in me) (['速さ', '強さ', '広さ', '癒やし', '守り'] as const).forEach((t, i) => { const a = document.createElement('dt'), b = document.createElement('dd'), v = (me.mark as number[])[i]; a.textContent = t; b.setAttribute('aria-label', `5のうち${v}`); b.style.setProperty('--v', String(v)); d.append(a, b) })
     const go = $('#kGo') as HTMLButtonElement; go.disabled = !free(at) || !free(g.pal.mate); go.textContent = go.disabled ? 'まだ会えない' : 'この組で行く'
-  }; tap('#bPause,#resume', () => g.pause()); tap('.home', () => { g.snd.pause(false); g.input.enabled = false; title(g) })
+  }
+  const ACTS = ['待つ', '歩く', '走る', 'ほどく', '聞く', '見送る', '振り返る'], see = $('#kAct'), seen = () => { see.textContent = `動き：${g.motion}` }; see.addEventListener('click', () => { g.snd.play('ui'); g.move(ACTS[(ACTS.indexOf(g.motion) + 1) % ACTS.length]); seen() }); tap('.pick', seen); seen()
+  tap('#bPause,#resume', () => g.pause()); tap('.home', () => { g.snd.pause(false); g.input.enabled = false; title(g) })
   g.input.bind($('#bAttack'), 'attack'); g.input.bind($('#bDodge'), 'dodge'); g.input.bind($('#bGuard'), 'guard'); g.input.bind($('#bSpecial'), 'special'); g.input.bind($('#bPal'), 'pal')
   new Chat(g)
   const snd = $<HTMLInputElement>('#oSound'), calm = $<HTMLInputElement>('#oCalm'), sens = $<HTMLInputElement>('#oSens'), qual = $<HTMLSelectElement>('#oQual'); calm.checked = g.calm

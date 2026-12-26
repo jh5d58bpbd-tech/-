@@ -137,16 +137,18 @@ void main(){
   float sheen=0.;
   #ifdef HULL
   if(uFur>.5){ // 毛並み。細い筋と、光が毛の中でにじむ明るさ
-    if(uFine>.5){ float st=tn(vec2((vP.x+vP.z*.8)*62.+sin(vP.y*30.)*1.2,vP.y*13.)); c*=.8+.4*st; }
+    if(uFine>.5&&dist<14.){ float st=tn(vec2((vP.x+vP.z*.8)*62.+sin(vP.y*30.)*1.2,vP.y*13.)); c*=.8+.4*st; }
     float wr=pow(1.-nv,1.45); vec3 sc=mix(uRimL,uRimR,smoothstep(-.6,.6,side)); c+=(base*1.25+vec3(.02,.022,.05))*sc*wr*(.42+1.1*uAura); c+=base*uKey*pow(max(dot(-v,uMoonD),0.),2.)*(.35+.4*wr);
     c+=mix(uC,uB,.5+.5*sin(uTime*1.7+vP.y*8.))*uAura*.05;
     if(nv<.34&&dist<9.&&uMir<.5&&(1.-nv/.34)*.72*tn(vec2((vP.x-vP.z)*80.,vP.y*46.))>.27) discard;
   } else {
     float mx=max(base.r,max(base.g,base.b)),mn=min(base.r,min(base.g,base.b)),sat=(mx-mn)/max(mx,.02);
     float skin=smoothstep(.1,.24,base.r-base.b)*smoothstep(.12,.3,base.g)*step(base.b,base.g),pale=smoothstep(.3,.5,mn),cloth=(1.-skin)*(1.-pale),metal=smoothstep(.55,.85,sat)*smoothstep(.22,.5,mx)*(1.-skin);
-    if(uFine>.5){ // 布の織り目。遠くではちらつかないように消える
+    if(uFine>.5&&dist<14.){ // 布の織り目。遠くではちらつかないように消える
       vec2 q=vec2(vP.x+vP.z*.8,vP.y)*430.; float aa=1.-smoothstep(.5,1.5,max(fwidth(q.x),fwidth(q.y))); c*=1.+(sin(q.x)*sin(q.y)+.45*sin(q.x+q.y))*.085*aa*cloth*(1.-metal);
       vec3 env=textureLod(uEnv,reflect(-v,n),mix(4.5,1.5,metal)).rgb; c+=env*(.02*cloth+.16*metal+.03*pale)*(.3+.7*fr); }
+    // 白い髪。明るさの天井を下げ、束のあいだに藍の影を残す。絵の色みは変えない
+    float hair=smoothstep(.2,.42,mn)*(1.-smoothstep(.14,.3,sat))*(1.-skin); if(hair>.01){ vec2 q=vec2((vP.x+vP.z*.8)*58.+sin(vP.y*7.)*2.2,vP.y*3.); float st=tn(q)*.62+tn(q*vec2(2.7,1.6)+9.)*.38,lock=smoothstep(.3,.66,st); vec3 hc=c*mix(vec3(.4,.45,.64),vec3(.99,.98,1.),lock)*(.74+.26*nv); hc=hc/(1.+max(max(hc.r,hc.g),hc.b)*.34)*1.08; c=mix(c,hc,hair); pale*=1.-hair*.7; }
     float hl=max(dot(n,normalize(v+uMoonD)),0.); sheen=.05*cloth*pow(hl,6.)+.55*metal*pow(hl,42.)+.16*pale*pow(hl,16.); c+=uKey*sheen*(base+.12)+base*metal*.22*(.8+.2*sin(uTime*1.9));
   }
   c+=base*uRimT*pow(max(n.y,0.),2.)*.34;

@@ -3,6 +3,7 @@ import { Rig } from '../actors/rig'
 import { quiet } from './npc'
 import { moves, sample } from '../actors/moves'
 import type { Moves } from '../actors/moves'
+import { SEE, STYLE, TURN, cadence, gait, ground, lookback, mix, seeoff } from '../actors/gait'
 import type { Pose } from '../actors/rig'
 import { chosen, dress } from './cast'
 import type { Cast } from './cast'
@@ -31,7 +32,13 @@ export class Player {
   private S!: Moves; private hue: RGB3[] = []; private leaf: RGB3[] = PETAL; private lk: 0 | 1 = 1; private q = 1
   constructor(private g: Game, at: Vector3) { this.cast = chosen(); this.rig = new Rig(new BufferGeometry()); this.wear(this.cast); this.pos.copy(at); g.scene.add(this.rig.mesh); this.trail = new Trail(g.scene, false); this.wave = new Wave(g.scene); this.m = g.ph.mover(at, 0.28, 0.59) }
   /** 人物を着替える。動きと技はそのまま */
-  wear(c: Cast) { const d = dress(c); this.cast = c; const T = c.tune, bl = BLOOM.includes(c.id); this.S = moves(c.id, c.style); this.hue = T.hue; this.q = T.rate; this.leaf = bl ? PETAL : T.hue; this.lk = bl ? 1 : 0; this.max = T.tough; this.hp = Math.min(this.hp, this.max); this.rig.wear(d); this.rig.root.scale.setScalar(c.scale); this.wave?.clear() }
+  wear(c: Cast) { const d = dress(c); this.cast = c; const T = c.tune, bl = BLOOM.includes(c.id); this.S = moves(c.id, c.style); this.G = STYLE[c.id] ?? STYLE.yuki; this.hue = T.hue; this.q = T.rate; this.leaf = bl ? PETAL : T.hue; this.lk = bl ? 1 : 0; this.max = T.tough; this.hp = Math.min(this.hp, this.max); this.rig.wear(d); this.rig.root.scale.setScalar(c.scale); this.wave?.clear() }
+  private G = STYLE.yuki; private real = 0; private still = 0; private way = 1
+  /** 小さな芝居。see は見送り、turn はふり返り */
+  private act: '' | 'see' | 'turn' = ''; private actT = 0
+  see() { if (this.state !== 'move') this.set('move'); this.speed = 0; this.act = 'see'; this.actT = 0 }
+  /** 選ぶ画面で動きを見せる。姿勢と、足の追いつく速さを返す */
+  show(k: string, t: number): Pose { const S = this.S, B = this.rig.binds, v = k === '走る' ? this.cast.speed : 1.5, f = (q: Pose) => ground(B, q, this.G.robe); if (k === '歩く' || k === '走る') return gait(B, t * cadence(v / this.cast.scale, this.G) * Math.PI * 2, v / this.cast.scale, this.G); if (k === 'ほどく') { const c = S.hit[Math.floor(t / 1.15) % 3]; return f(sample(c, t % 1.15)) } if (k === '聞く') return f(S.listen(t, 0.5 + 0.5 * Math.sin(t))); if (k === '見送る') return f(seeoff(t % (SEE + 0.6))); if (k === '振り返る') return f(lookback(t % (TURN + 0.5), 1)); return f(S.idle(t)) }
   gain(n: number) { if (this.state !== 'special') this.ki = Math.min(100, this.ki + n) }
   reset(at: Vector3) { this.pos.copy(at); this.was.copy(at); this.view.copy(at); this.yaw0 = Math.PI; this.m.body.setTranslation({ x: at.x, y: at.y + 0.87, z: at.z }, true); this.yaw = Math.PI; this.hp = this.max; this.ki = 0; this.set('move'); this.wave.clear(); this.power = 0; this.vy = 0; this.hurtSum = 0; this.combos = 0 }
   private set(s: State) { this.state = s; this.t = 0 }
@@ -55,7 +62,7 @@ export class Player {
   private hear(c: number) { const g = this.g, r = (2.8 + 3.8 * c) * this.cast.tune.wide, at = new Vector3(this.pos.x, this.pos.y + 0.08, this.pos.z), n = this.within(at, r, 7 + 15 * c, c > 0.95); g.snd.play('listen', 1 + c * 0.2); g.fx.sigil(SIGIL.spiral, at, r * 1.2, 1.3, { flat: true }); g.fx.sigil(SIGIL.ring, at, r, 0.7, { flat: true }); g.fx.burst(at.x, at.y + 1, at.z, 24 + 30 * c, 6, this.hue, { life: 1, g: -0.8, size: 0.12 }); this.mend(Math.min(18, n * (3 + 5 * c))); if (c > 0.95) for (const e of g.enemies) if (e.alive && Math.hypot(e.pos.x - at.x, e.pos.z - at.z) < r) e.stun(1) }
   private sw = [0, 0, 0, 0]
   /** 選ぶ場面の立ち姿と、髪をなびかせる合図 */
-  rest(t: number): Pose { return this.S.idle(t) }
+  rest(t: number): Pose { return ground(this.rig.binds, this.S.idle(t), this.G.robe) }
   look(y: number) { this.yaw = this.yaw0 = y }
   /** 場所だけを移す。体力と、ためた灯は変えない */
   stand(at: Vector3) { const h = this.hp, k = this.ki, s = this.hurtSum; this.reset(at); this.hp = h; this.ki = k; this.hurtSum = s; this.speed = 0; this.glance = false }
@@ -63,11 +70,11 @@ export class Player {
   glance = false
   stir(k: number) { this.sw[1] += (Math.random() < 0.5 ? -1 : 1) * k * 8; this.sw[3] += k * 6 }
   /** 編み込みと帯は、体の動きに少し遅れて揺れる */
-  private lean = [0, 0, 0, 0]; private spd = 0
+  private gust = new Vector3(); private lean = [0, 0, 0, 0]; private spd = 0
   /** 体の慣性。走りだす前に沈み、止まるときは起き、曲がるときは内へ傾く */
   private sway(p: Pose, dt: number) {
     const L = this.lean, acc = (this.speed - this.spd) / dt; this.spd = this.speed; const on = this.state === 'move' ? 1 : 0, vy = turn(0, this.yaw - this.yaw0, 1) / dt, a = on * Math.max(-11, Math.min(12, acc * 0.42)), b = on * Math.max(-10, Math.min(10, -vy * this.speed * 0.42))
-    for (const [i, to] of [[0, a], [2, b]]) { L[i + 1] += ((to - L[i]) * 95 - L[i + 1] * 13) * dt; L[i] += L[i + 1] * dt } if (!on) return; const s = p.spine ?? [0, 0, 0], h = p.head ?? [0, 0, 0], q = p.hips ?? [0, 0, 0]; p.spine = [s[0] + L[0], s[1], s[2] + L[2] * 0.7]; p.hips = [q[0], q[1], q[2] + L[2] * 0.5]; p.head = [h[0] - L[0] * 0.7, h[1], h[2] - L[2] * 0.8]; p.y = (p.y ?? 0) - Math.min(0.045, Math.abs(L[0]) * 0.0036)
+    for (const [i, to] of [[0, a], [2, b]]) { L[i + 1] += ((to - L[i]) * 95 - L[i + 1] * 13) * dt; L[i] += L[i + 1] * dt } if (!on) return; const s = p.spine ?? [0, 0, 0], h = p.head ?? [0, 0, 0], q = p.hips ?? [0, 0, 0]; p.spine = [s[0] + L[0], s[1], s[2] + L[2] * 1.05]; p.hips = q; p.head = [h[0] - L[0] * 0.7, h[1], h[2] - L[2] * 0.8]; 
   }
   private trail2(p: Pose, dt: number) { this.sway(p, dt); const s = this.sw, vy = turn(0, this.yaw - this.yaw0, 1) / dt, sp = this.pos.distanceTo(this.was) / dt, a = Math.max(-34, Math.min(34, -vy * 5)), b = Math.min(30, sp * 3.2); for (const [i, to] of [[0, a], [2, b]]) { s[i + 1] += ((to - s[i]) * 70 - s[i + 1] * 8) * dt; s[i] += s[i + 1] * dt } const h = p.hair ?? [0, 0, 0]; p.hair = [h[0] * 0.6 + s[2] * 0.7, h[1] + s[0], s[0] * 0.35]; p.saya = [s[2] * 1.1 + Math.sin(this.clock * 2.1) * 2.5, 0, -s[0] * 0.5 + Math.sin(this.clock * 1.7) * 2] }
   /** 狙う向き。相手がいれば高さも合わせる */
@@ -80,9 +87,9 @@ export class Player {
   private sear(from: Vector3, len: number, rad: number, dmg: number, last: boolean) { const d = this.ray; for (const e of this.g.enemies) { if (!e.alive) continue; const x = e.pos.x - from.x, y = e.pos.y + 1.2 - from.y, z = e.pos.z - from.z, a = x * d.x + y * d.y + z * d.z; if (a < -0.6 || a > len + 0.5) continue; if (Math.hypot(x - d.x * a, z - d.z * a) < rad + 0.5 && Math.abs(y - d.y * a) < 1.9) { this.land(e, dmg, last, true); if (last) this.g.pal.follow(e) } } }
   step(dt: number) {
     const g = this.g, I = g.input; this.yaw0 = this.yaw; this.t += dt; this.clock += dt; this.rested += dt; this.lastHit += dt; if (this.lastHit > 2.4) this.combos = 0
-    const [ax, ay] = g.playing && this.alive ? I.axis() : [0, 0], c = g.cam.yaw; this.dir.set(-Math.sin(c) * ay + Math.cos(c) * ax, 0, -Math.cos(c) * ay - Math.sin(c) * ax); const mag = Math.min(1, this.dir.length())
+    const calm = this.act === 'see' && !!g.cine.now /* 正面から見送る間は、足を止める */, [ax, ay] = g.playing && this.alive && !calm ? I.axis() : [0, 0], c = g.cam.yaw; this.dir.set(-Math.sin(c) * ay + Math.cos(c) * ax, 0, -Math.cos(c) * ay - Math.sin(c) * ax); const mag = Math.min(1, this.dir.length())
     let vx = 0, vz = 0; const fwd = (v: number) => { vx += Math.sin(this.yaw) * v; vz += Math.cos(this.yaw) * v }, busy = this.state !== 'move' && this.state !== 'guard'
-    if (g.playing && this.alive && this.state !== 'special') {
+    if (g.playing && this.alive && !calm && this.state !== 'special') {
       const canCut = this.state === 'attack' ? this.t > 0.05 : this.state !== 'dodge' && this.state !== 'hurt'
       if (canCut && this.ki >= 100 && I.take('special')) this.special()
       else if (canCut && I.take('dodge')) { this.set('dodge'); if (mag > 0.1) this.yaw = Math.atan2(this.dir.x, this.dir.z); else this.yaw += 0; this.back = mag <= 0.1; g.snd.play('dodge'); g.fx.burst(this.pos.x, this.pos.y + 0.9, this.pos.z, 16, 2.4, this.leaf, { kind: this.lk, size: 0.2, life: 1.1, g: 0.5 }); g.fx.sigil(SIGIL.ring, new Vector3(this.pos.x, this.pos.y + 0.06, this.pos.z), 1.7, 0.4, { flat: true }) }
@@ -90,10 +97,14 @@ export class Player {
       else if (this.state === 'move' && I.held.has('guard')) { this.set('guard'); if (this.style === 'spiral') { g.snd.play('swirl', 1.5); for (const y of [0.1, 1.5]) g.fx.sigil(SIGIL.ring, new Vector3(this.pos.x, this.pos.y + y, this.pos.z), 1.9, 0.6, { flat: true }); g.fx.sigil(SIGIL.spiral, new Vector3(this.pos.x, this.pos.y + 0.09, this.pos.z), 1.9, 1.2, { flat: true, follow: this.view }) } else g.fx.sigil(SIGIL.charm, new Vector3(this.pos.x, this.pos.y + 0.08, this.pos.z), 1.9, 1.1, { flat: true, v: 0, follow: this.view }); const e = this.aim(9); if (e) this.yaw = Math.atan2(e.pos.x - this.pos.x, e.pos.z - this.pos.z) }
       else if (this.state === 'guard' && !I.held.has('guard') && this.t > 0.16) this.set('move')
     }
-    if (this.glance) this.yaw = turn(this.yaw, 0.42, 1 - Math.exp(-1.7 * dt)); let pose, rate = 14; const wv = this.style === 'wave', S = this.S, q = this.q, at_ = this.t / q
+    if (this.glance) this.yaw = turn(this.yaw, 0.42, 1 - Math.exp(-1.7 * dt)); let pose, rate = 14, step = 0; const wv = this.style === 'wave', S = this.S, q = this.q, at_ = this.t / q
     if (this.state !== 'charge') this.wave.hold(0); if (this.state !== 'beam' && this.state !== 'special') this.wave.beam(this.pos, this.ray, 0, 0, 0)
     if (this.state === 'move') {
-      const roam = this.cast.tune.roam > 1 && !g.nearest(13) ? this.cast.tune.roam : 1, want = mag * this.cast.speed * roam; if (this.cast.tune.roam > 1) this.seek(dt); const off = mag > 0.05 ? Math.abs(turn(0, Math.atan2(this.dir.x, this.dir.z) - this.yaw, 1)) : 0, go = want * (1 - 0.6 * Math.min(1, Math.max(0, off - 0.5) / 1.8)); /* 大きく向きを変えるときは、一度足がゆるむ */ this.speed += (go - this.speed) * (1 - Math.exp(-(go > this.speed ? 8.5 : 10) * dt)); if (mag > 0.05) this.yaw = turn(this.yaw, Math.atan2(this.dir.x, this.dir.z), 1 - Math.exp(-11.5 * dt)); fwd(this.speed); this.phase += this.speed * dt * 1.72; const k = Math.min(1, this.speed / 5); pose = k > 0.12 ? S.run(this.phase, Math.max(0.45, k)) : S.idle(this.clock); rate = 16
+      const roam = this.cast.tune.roam > 1 && !g.nearest(13) ? this.cast.tune.roam : 1, want = mag * this.cast.speed * roam; if (this.cast.tune.roam > 1) this.seek(dt); const off = mag > 0.05 ? Math.abs(turn(0, Math.atan2(this.dir.x, this.dir.z) - this.yaw, 1)) : 0, go = want * (1 - 0.88 * Math.min(1, Math.max(0, off - 0.5) / 1.5)); /* 大きく向きを変えるときは、一度足がゆるむ */ this.speed += (go - this.speed) * (1 - Math.exp(-(go > this.speed ? 8.5 : 10) * dt)); if (mag > 0.05) { const d = turn(0, Math.atan2(this.dir.x, this.dir.z) - this.yaw, 1) * (1 - Math.exp(-13 * dt)), top = 9.5 * dt; this.yaw += Math.max(-top, Math.min(top, d)) } fwd(this.speed)
+      // 足は、ほんとうに進んだ分だけ送る。壁で止まれば足も止まる
+      const gone = Math.hypot(this.pos.x - this.was.x, this.pos.z - this.was.z) / dt, v0 = Math.min(this.speed, gone + 1.2); this.real += (v0 - this.real) * (1 - Math.exp(-30 * dt)); const v = this.real / this.cast.scale, w = Math.min(1, this.real / 0.9); if (w < 0.02) this.phase = this.still % 2 < 1 ? 0.6 : 3.7; this.phase += cadence(v, this.G) * Math.PI * 2 * dt; const G = gait(this.rig.binds, this.phase, v, this.G)
+      if (mag > 0.05 || g.nearest(10) || !g.playing) { this.still = 0; if (this.act === 'turn' || mag > 0.05) this.act = '' } else this.still += dt; if (this.still > 7 && !this.act) { this.still = -9; this.act = 'turn'; this.actT = 0; this.way = Math.random() < 0.5 ? 1 : -1 }
+      pose = mix(S.idle(this.clock), G, w); rate = 16; step = 16 + 500 * w * Math.min(1, this.t / 0.18); if (this.act) { this.actT += dt; pose = this.act === 'see' ? seeoff(this.actT) : mix(S.idle(this.clock), lookback(this.actT, this.way), Math.min(1, this.actT * 4, (TURN - this.actT) * 2)); rate = 9; if (this.actT > (this.act === 'see' ? SEE : TURN)) this.act = '' } if (w < 1) pose = mix(ground(this.rig.binds, pose, this.G.robe), pose, w)
     } else if (this.state === 'attack' && wv) {
       const k = this.combo, cl = S.hit[k]; pose = sample(cl, at_); rate = 34; this.speed = 0; if (at_ > SHOT[k] && at_ < SHOT[k] + 0.1) fwd(k === 2 ? -2.6 : -1); if (!this.arced && at_ > SHOT[k]) { this.arced = true; this.shoot(k) }
       // 押したままなら、次の波をためる
@@ -127,8 +138,8 @@ export class Player {
     } else { pose = sample(S.fall, this.t); rate = 12 }
     if (this.state === 'move' || this.state === 'dodge') { const l = Math.hypot(vx, vz), gone = Math.hypot(this.pos.x - this.was.x, this.pos.z - this.was.z) / dt; if (l > 1.5 && gone < l * 0.5) { if (!this.slip || this.slipT <= 0) { this.slip = g.ph.round(this.pos, vx, vz, l); this.slipT = 0.12 } } else if (this.slipT <= 0) this.slip = 0; this.slipT -= dt; if (this.slip) { const k = this.slip * 0.95, x = vx, z = vz; vx = x * 0.45 + z * k; vz = z * 0.45 - x * k } }
     this.vy = Math.max(-20, this.vy - 24 * dt); if (g.ph.move(this.m, vx * dt, this.vy * dt, vz * dt, this.ghost)) this.vy = -1
-    if (this.g.state === 'talk' || this.g.state === 'verse' || this.g.state === 'clear') { pose = quiet(this.clock); rate = 7 } if (this.cast.id !== 'yuki') this.trail2(pose, dt)
-    this.rig.pose(pose, rate, dt); this.wave.step(dt, g)
+    if (this.g.state === 'talk' || this.g.state === 'verse' || this.g.state === 'clear') { pose = quiet(this.clock); rate = 7 } if (this.state !== 'move' || g.state !== 'play') pose = ground(this.rig.binds, pose, this.G.robe); this.trail2(pose, dt)
+    this.rig.pose(pose, rate, dt, step || rate); this.wave.step(dt, g)
   }
   /** 満灯の大波。最初のひと息で灯を結び、そのあと前へ放ち続ける */
   private great() { const g = this.g, t = this.t; if (t < 0.6) { this.wave.hold(Math.min(1, t / 0.5) * 0.85); return } this.wave.hold(0); const from = this.chest(0.75), d = this.point(this.target), far = Math.max(1.5, g.ph.sweep(this.chest(0), d, 24, 0.3) - 0.4); this.wave.beam(from, d, far, 1.25, t < 1.62 ? 1 : 0); if (t < 1.62 && t > this.tick) { this.tick = t + 0.14; this.sear(from, far, 1.5, 8, false); for (let i = 0; i < 4; i++) { const a = Math.random() * far; g.fx.burst(from.x + d.x * a, from.y + d.y * a, from.z + d.z * a, 3, 4, i % 2 ? this.leaf : CHARM, { kind: i % 2 ? this.lk : 2, size: 0.3, life: 1.8, g: 0.5, up: 0.8 }) } } }
@@ -141,7 +152,7 @@ export class Player {
   settle() { const p = this.m.body.translation(); this.was.copy(this.pos); this.pos.set(p.x, p.y - 0.87, p.z); if (this.was.distanceToSquared(this.pos) > 4) this.was.copy(this.pos) }
   /** 見た目を合わせる。k は計算と計算のあいだの割合 */
   sync(dt: number, k = 1) {
-    this.view.lerpVectors(this.was, this.pos, k); this.rig.root.position.copy(this.view); this.rig.root.rotation.y = turn(this.yaw0, this.yaw, k); this.rig.sync(k); this.hitGlow = Math.max(0, this.hitGlow - dt * 5); const u = this.rig.mesh.material.uniforms; u.uHit.value = this.hitGlow; const air = 0.012 + 0.011 * Math.sin(this.clock * 0.7) * Math.sin(this.clock * 1.9 + 1), w = this.state === 'move' ? air + this.speed * 0.045 : this.state === 'dodge' ? 0.4 : 0.1; u.uWind.value.set(-Math.sin(this.yaw) * w, 0.02 + w * 0.2, -Math.cos(this.yaw) * w)
+    this.view.lerpVectors(this.was, this.pos, k); this.rig.root.position.copy(this.view); this.rig.root.rotation.y = turn(this.yaw0, this.yaw, k); this.rig.sync(k); this.hitGlow = Math.max(0, this.hitGlow - dt * 5); const u = this.rig.mesh.material.uniforms; u.uHit.value = this.hitGlow; const air = 0.012 + 0.011 * Math.sin(this.clock * 0.7) * Math.sin(this.clock * 1.9 + 1), w = this.state === 'move' ? air + this.speed * 0.045 : this.state === 'dodge' ? 0.4 : 0.1; { const q = 1 - Math.exp(-7 * dt), W = this.gust; W.x += (-Math.sin(this.yaw) * w - W.x) * q; W.y += (0.02 + w * 0.2 - W.y) * q; W.z += (-Math.cos(this.yaw) * w - W.z) * q; (u.uWind.value as Vector3).copy(W) }
     if (this.style === 'wave') { this.rig.point('handR', 0, -0.07, 0.03, this.hand); this.rig.point('handL', 0, -0.07, 0.03, this.hand2); if (this.g.state === 'title') { this.wave.hold(0.42 + Math.sin(this.clock * 2) * 0.03); this.hand.y += 0.13 } else this.hand.lerp(this.hand2, 0.5); this.wave.sync(dt, k, this.hand); return }
     this.wave.sync(dt, k, this.hand); if (this.style === 'spiral') { this.trail.mesh.visible = false; return }
     { const n = this.cast.id === 'neo' ? (['handR', 'handL', 'footR'] as const)[this.combo] : 'handR'; this.rig.point(n, 0, 0.02, 0, this.blade); this.rig.point(n, 0, -0.16, 0.12, this.tip) } const at_ = this.t / this.q, on = (this.state === 'attack' && at_ > HIT[this.combo][0] - 0.03 && at_ < HIT[this.combo][1] + 0.06) || (this.state === 'special' && this.t > 0.55 && this.t < 1.4); this.trail.update(this.blade, this.tip, on, dt, this.pivot.set(this.pos.x, this.pos.y + 1.25, this.pos.z))

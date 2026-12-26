@@ -33,15 +33,19 @@ export class Rig {
     this.mesh.geometry = h.geo; [u.uEyeL, u.uEyeR].forEach((o, i) => { const e = h.eyes[i]; if (e) o.value.set(e[0] / 512, e[1] / 1024, e[2] / 512, (e[2] * 0.68) / 1024); else o.value.set(0, 0, 0, 0) }); u.uTexC.value = h.color; u.uPx.value.copy(h.px); this.mesh.material = this.flat
     if (this.bind !== b) { this.bind = b; NAMES.forEach((n, i) => { const par = PARENT[n], q = par ? b[par] : [0, 0, 0], v = b[n]; this.bones[i].position.set(v[0] - q[0], v[1] - q[1], v[2] - q[2]); this.inv[i].makeTranslation(-v[0], -v[1], -v[2]) }) }
   }
+  /** 四本足なら、腕も足として扱う */
+  four = false
   private lid = 2
   /** まばたき。二秒半から六秒に一度、ときどき二度つづけて */
   private blink(dt: number) { this.lid -= dt; const t = -this.lid; this.mesh.material.uniforms.uBlink.value = t < 0 ? 0 : t < 0.07 ? t / 0.07 : t < 0.11 ? 1 : Math.max(0, 1 - (t - 0.11) / 0.13); if (t > 0.24) this.lid = Math.random() < 0.15 ? 0.12 : 2.5 + Math.random() * 3.5 }
-  pose(p: Pose, rate: number, dt: number) {
+  get binds() { return this.bind }
+  /** step は足と腰の高さだけの追いつく速さ。歩いている間は遅らせない */
+  pose(p: Pose, rate: number, dt: number, step = rate) {
     this.blink(dt)
-    const k = 1 - Math.exp(-rate * dt), D = Math.PI / 180
-    NAMES.forEach((n, i) => { const v = p[n]; for (let a = 0; a < 3; a++) { const j = i * 3 + a; this.old[j] = this.cur[j]; this.cur[j] += ((v ? v[a] : 0) * D - this.cur[j]) * k } })
+    const k0 = 1 - Math.exp(-rate * dt), k1 = 1 - Math.exp(-step * dt), D = Math.PI / 180
+    NAMES.forEach((n, i) => { const v = p[n], k = (i >= 9 && i <= 14) || (this.four && i >= 3 && i <= 8) ? k1 : k0; for (let a = 0; a < 3; a++) { const j = i * 3 + a; this.old[j] = this.cur[j]; this.cur[j] += ((v ? v[a] : 0) * D - this.cur[j]) * k } })
     this.was[0] = this.off[0]; this.was[1] = this.off[1]
-    this.off[0] += ((p.y ?? 0) - this.off[0]) * k; this.off[1] += ((p.z ?? 0) - this.off[1]) * k
+    this.off[0] += ((p.y ?? 0) - this.off[0]) * k1; this.off[1] += ((p.z ?? 0) - this.off[1]) * k0
   }
   /** 計算は毎秒60回。画面に出すときは、前後の姿勢のあいだを k でつなぐ */
   sync(k = 1) { const c = this.cur, o = this.old, m = (i: number) => o[i] + (c[i] - o[i]) * k; for (let i = 0; i < BONES; i++) this.bones[i].rotation.set(m(i * 3), m(i * 3 + 1), m(i * 3 + 2)); this.bones[0].position.set(0, this.bind.hips[1] + this.was[0] + (this.off[0] - this.was[0]) * k, this.bind.hips[2] + this.was[1] + (this.off[1] - this.was[1]) * k); this.root.updateMatrixWorld(true); const u = this.mesh.material.uniforms.uBones.value as Matrix4[]; this.bones.forEach((b, i) => u[i].multiplyMatrices(b.matrixWorld, this.inv[i])) }

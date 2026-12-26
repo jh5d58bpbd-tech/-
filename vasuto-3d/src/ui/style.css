@@ -63,7 +63,7 @@ section{position:fixed;inset:0;display:none}
 
 #pad #bAttack{color:#2a1540;background:var(--cream)}
 #shout b,#shout i{background:linear-gradient(#fff3e2,var(--gold));-webkit-background-clip:text;background-clip:text}
-#kList button,#kMate button{border-radius:14px}#cast .lock img{filter:blur(5px) saturate(.5) brightness(.5)}
+#kList button,#kMate button{border-radius:14px}#kList p{grid-column:1/-1;margin:2px 0 -2px;font-size:13px;line-height:1.3;color:var(--dim)}#cast .lock span{color:var(--gold)}#kAct{position:absolute;right:calc(14px + var(--sr));top:calc(14px + var(--st));min-height:44px;padding:0 16px;border-radius:22px;background:var(--glass);font:400 15px/1 Kaisei,serif}#cast .lock img{filter:blur(5px) saturate(.5) brightness(.5)}
 #chat .box{border-radius:20px;border-top:0}#cSend{border-radius:14px}#cText{border-radius:14px}
 #feed{border-radius:0}
 #goal,.foe,#tip,#feed{text-shadow:0 0 4px var(--ink),0 0 10px var(--ink),0 1px 2px var(--ink)}
@@ -118,3 +118,5 @@ section{position:fixed;inset:0;display:none}
 .still #bAttack,.still #bGuard,.still #bDodge,.still #bSpecial,.still #bPal,.still #life{display:none!important}
 /* 案内は、余韻のあとに */
 [data-s=clear] #rNew{animation:late 1.6s 3s both}@keyframes late{from{opacity:0}}
+
+.see[data-s=play] #hud{opacity:0}.see[data-s=play] #hud button{pointer-events:none}

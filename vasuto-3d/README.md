@@ -63,6 +63,14 @@ npm run build    # dist/ に完成版
 - 序章から6章までの奥で会う。読み込めない時は、前の糸の姿のまま戦える。八体目「忘れられる怖さ」は、終章に戦いを置かないので出していない
 - 設定画にない横と背中は、同じ衣のしわを借りて補った
 
+## 人物の動きと持ち運び用のGLB
+
+- 歩く・走るは `src/actors/gait.ts`。足裏の行き先を先に決め、膝と足首を逆算する。足は実際に進んだ速さで送るので滑りにくい。相棒は対角の足が組になる四本足の歩き。
+- 選ぶ画面の「動き」を押すと、待つ・歩く・走る・ほどく・聞く・見送る・振り返る を順に見られる。物語で会える人には、会える章を出す。
+- 怨霊がほどけると、見送る人の顔を正面から映す（約3秒）。
+- `glb/people/` は8人と相棒2匹の書き出し（Blender などで開ける）。髪の陰影と月の光はゲーム側の描き方なので、GLB には入っていない。
+- 書き出し直し：`npx vite build --ssr tools/people/clips.ts --outDir /tmp/clips && node /tmp/clips/clips.js src/people > /tmp/clips.json && python3 tools/people/glb.py /tmp/clips.json glb/people`（numpy と Pillow が要る）
+
 ## 未確認
 - 実物のスマホでの動作と重さ
 - 設定画と参考画像を商用で使えるか
