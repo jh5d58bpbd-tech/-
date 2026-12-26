@@ -28,7 +28,7 @@ export class Player {
   cast: Cast; rig: Rig; pos = new Vector3(); view = new Vector3(); private was = new Vector3(); private yaw0 = Math.PI; yaw = Math.PI; hp = 100; max = 100; ki = 0; state: State = 'move'; t = 0; combo = 0; trail: Trail; m: Mover; speed = 0; hurtSum = 0; private vy = 0; private phase = 0; private clock = 0; private done = new Set<Enemy>(); private dir = new Vector3(); private hitGlow = 0; private rested = 9; private blade = new Vector3(); private tip = new Vector3(); private lastHit = 0; combos = 0; wave: Wave; power = 0; private tick = 0; private hand = new Vector3(); private hand2 = new Vector3(); private ray = new Vector3(0, 0, 1)
   get style() { return this.cast.style }
   private S!: Moves; private hue: RGB3[] = []; private leaf: RGB3[] = PETAL; private lk: 0 | 1 = 1; private q = 1
-  constructor(private g: Game, at: Vector3) { this.cast = chosen(); this.rig = new Rig(new BufferGeometry()); this.wear(this.cast); this.pos.copy(at); g.scene.add(this.rig.mesh); this.trail = new Trail(g.scene, false); this.wave = new Wave(g.scene); this.m = g.ph.mover(at, 0.32, 0.55) }
+  constructor(private g: Game, at: Vector3) { this.cast = chosen(); this.rig = new Rig(new BufferGeometry()); this.wear(this.cast); this.pos.copy(at); g.scene.add(this.rig.mesh); this.trail = new Trail(g.scene, false); this.wave = new Wave(g.scene); this.m = g.ph.mover(at, 0.28, 0.59) }
   /** 人物を着替える。動きと技はそのまま */
   wear(c: Cast) { const d = dress(c); this.cast = c; const T = c.tune, bl = BLOOM.includes(c.id); this.S = moves(c.id, c.style); this.hue = T.hue; this.q = T.rate; this.leaf = bl ? PETAL : T.hue; this.lk = bl ? 1 : 0; this.max = T.tough; this.hp = Math.min(this.hp, this.max); this.rig.wear(d); this.rig.root.scale.setScalar(c.scale); this.wave?.clear() }
   gain(n: number) { if (this.state !== 'special') this.ki = Math.min(100, this.ki + n) }
@@ -114,6 +114,7 @@ export class Player {
     } else if (this.state === 'hurt') { pose = sample(S.hurt, this.t); rate = 30; fwd(-5 * Math.max(0, 1 - this.t / 0.26)); this.speed = 0; if (this.t > 0.36) this.set('move')
     } else if (this.state === 'special') { pose = sample(S.manto, this.t); rate = 26; if (wv) this.great(); else if (this.t > 0.6 && this.t < 1.1) this.yaw += dt * 25; if (this.t > (this.style === 'spiral' ? S.manto.len : 2.1)) this.set('move')
     } else { pose = sample(S.fall, this.t); rate = 12 }
+    if (this.state === 'move' || this.state === 'dodge') { const l = Math.hypot(vx, vz), gone = Math.hypot(this.pos.x - this.was.x, this.pos.z - this.was.z) / dt; if (l > 1.5 && gone < l * 0.5) { if (!this.slip || this.slipT <= 0) { this.slip = g.ph.round(this.pos, vx, vz, l); this.slipT = 0.12 } } else if (this.slipT <= 0) this.slip = 0; this.slipT -= dt; if (this.slip) { const k = this.slip * 0.95, x = vx, z = vz; vx = x * 0.45 + z * k; vz = z * 0.45 - x * k } }
     this.vy = Math.max(-20, this.vy - 24 * dt); if (g.ph.move(this.m, vx * dt, this.vy * dt, vz * dt, this.ghost)) this.vy = -1
     if (this.cast.id !== 'yuki') this.trail2(pose, dt)
     this.rig.pose(pose, rate, dt); this.wave.step(dt, g)
@@ -125,6 +126,7 @@ export class Player {
   private seek(dt: number) { const g = this.g; this.ear -= dt; if (this.ear > 0 || !g.playing || g.nearest(13)) return; this.ear = 3.2; let e: Enemy | null = null, q = 1e9; for (const o of g.enemies) if (o.alive) { const d = Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z); if (d < q) { q = d; e = o } } if (!e) return; const dx = (e.pos.x - this.pos.x) / q, dz = (e.pos.z - this.pos.z) / q; g.snd.play('listen', 1.5); g.hud.note(`気配まで ${Math.round(q)}歩`, 1600); g.fx.sigil(SIGIL.ring, new Vector3(this.pos.x, this.pos.y + 0.07, this.pos.z), 2.6, 0.9, { flat: true }); for (let i = 1; i < 7; i++) g.fx.burst(this.pos.x + dx * i * 0.9, this.pos.y + 0.5, this.pos.z + dz * i * 0.9, 4, 0.5, [this.hue[i % this.hue.length]], { life: 0.9 + i * 0.16, g: -0.5, size: 0.14, dir: new Vector3(dx, 0, dz) }) }
   private back = false; private pivot = new Vector3()
   /** 物理の更新直後。前の位置を覚えておく */
+  private slip = 0; private slipT = 0
   settle() { const p = this.m.body.translation(); this.was.copy(this.pos); this.pos.set(p.x, p.y - 0.87, p.z); if (this.was.distanceToSquared(this.pos) > 4) this.was.copy(this.pos) }
   /** 見た目を合わせる。k は計算と計算のあいだの割合 */
   sync(dt: number, k = 1) {

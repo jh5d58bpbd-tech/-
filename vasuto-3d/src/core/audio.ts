@@ -1,16 +1,19 @@
 /** 音はすべてその場で合成する。太鼓・弦・鈴・低い電子音 */
 export class Sound {
-  on = true; heat = 0; private c: AudioContext | null = null; private out!: GainNode; private verb!: ConvolverNode; private mus!: GainNode; private nz!: AudioBuffer; private step = 0; private pno!: GainNode; private soft = false; private beat = 0; private at = 0; private next = 0
+  on = true; heat = 0; music = 0.7; se = 0.8; private bed!: GainNode; private fxo!: GainNode; private c: AudioContext | null = null; private out!: GainNode; private verb!: ConvolverNode; private mus!: GainNode; private nz!: AudioBuffer; private step = 0; private pno!: GainNode; private soft = false; private beat = 0; private at = 0; private next = 0
   start() {
     if (this.c) { void this.c.resume(); return } let c: AudioContext; try { c = new AudioContext() } catch { return } this.c = c
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.connect(c.destination); this.out = c.createGain(); this.out.gain.value = this.on ? 0.8 : 0; this.out.connect(lim); this.mus = c.createGain(); this.mus.gain.value = 0.5; this.mus.connect(this.out); this.pno = c.createGain(); this.pno.gain.value = 0; this.pno.connect(this.out)
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.connect(c.destination); this.out = c.createGain(); this.out.gain.value = this.on ? 0.8 : 0; this.out.connect(lim); this.bed = c.createGain(); this.bed.connect(this.out); this.fxo = c.createGain(); this.fxo.connect(this.out); this.mus = c.createGain(); this.mus.gain.value = 0; this.mus.connect(this.bed); this.pno = c.createGain(); this.pno.gain.value = 0; this.pno.connect(this.bed)
     const n = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.nz = n
-    const ir = c.createBuffer(2, c.sampleRate * 2.6, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3.2) } this.verb = c.createConvolver(); this.verb.buffer = ir; const vg = c.createGain(); vg.gain.value = 0.34; this.verb.connect(vg).connect(this.out); const ps = c.createGain(); ps.gain.value = 0.8; this.pno.connect(ps).connect(this.verb); this.next = c.currentTime + 0.1
+    const ir = c.createBuffer(2, c.sampleRate * 2.6, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3.2) } this.verb = c.createConvolver(); this.verb.buffer = ir; const vg = c.createGain(); vg.gain.value = 0.34; this.verb.connect(vg).connect(this.fxo); const v2 = c.createConvolver(); v2.buffer = ir; const g2 = c.createGain(); g2.gain.value = 0.34; v2.connect(g2).connect(this.bed); this.bedVerb = v2; const ps = c.createGain(); ps.gain.value = 0.8; this.pno.connect(ps).connect(v2); this.level(); this.next = c.currentTime + 0.1
   }
+  private bedVerb!: ConvolverNode
+  /** 音楽と効果音の大きさ。0から1 */
+  level(music = this.music, se = this.se) { this.music = music; this.se = se; const c = this.c; if (c) { this.bed.gain.setTargetAtTime((music / 0.7) ** 1.6, c.currentTime, 0.05); this.fxo.gain.setTargetAtTime((se / 0.8) ** 1.6, c.currentTime, 0.05) } }
   mute(m: boolean) { this.on = !m; if (this.c) this.out.gain.setTargetAtTime(m ? 0 : 0.8, this.c.currentTime, 0.05) }
   pause(p: boolean) { if (this.c) void (p ? this.c.suspend() : this.c.resume()) }
-  private tone(f: number, t: number, len: number, g: number, o: { type?: OscillatorType; to?: number; wet?: number; bus?: AudioNode; cut?: number; at?: number } = {}) { const c = this.c; if (!c) return; const s = c.createOscillator(), a = c.createGain(), l = c.createBiquadFilter(); s.type = o.type ?? 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + len); l.type = 'lowpass'; l.frequency.value = o.cut ?? 9000; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + (o.at ?? 0.004)); a.gain.exponentialRampToValueAtTime(0.0004, t + len); s.connect(l).connect(a); a.connect(o.bus ?? this.out); if (o.wet) { const w = c.createGain(); w.gain.value = o.wet; a.connect(w).connect(this.verb) } s.start(t); s.stop(t + len + 0.05) }
-  private noise(t: number, len: number, g: number, f: number, to: number, q = 1, bus?: AudioNode, wet = 0) { const c = this.c; if (!c) return; const s = c.createBufferSource(), a = c.createGain(), b = c.createBiquadFilter(); s.buffer = this.nz; s.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + len); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + len * 0.12); a.gain.exponentialRampToValueAtTime(0.0004, t + len); s.connect(b).connect(a); a.connect(bus ?? this.out); if (wet) { const w = c.createGain(); w.gain.value = wet; a.connect(w).connect(this.verb) } s.start(t, Math.random() * 0.5); s.stop(t + len + 0.05) }
+  private tone(f: number, t: number, len: number, g: number, o: { type?: OscillatorType; to?: number; wet?: number; bus?: AudioNode; cut?: number; at?: number } = {}) { const c = this.c; if (!c) return; const s = c.createOscillator(), a = c.createGain(), l = c.createBiquadFilter(); s.type = o.type ?? 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + len); l.type = 'lowpass'; l.frequency.value = o.cut ?? 9000; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + (o.at ?? 0.004)); a.gain.exponentialRampToValueAtTime(0.0004, t + len); s.connect(l).connect(a); a.connect(o.bus ?? this.fxo); if (o.wet) { const w = c.createGain(); w.gain.value = o.wet; a.connect(w).connect(o.bus ? this.bedVerb : this.verb) } s.start(t); s.stop(t + len + 0.05) }
+  private noise(t: number, len: number, g: number, f: number, to: number, q = 1, bus?: AudioNode, wet = 0) { const c = this.c; if (!c) return; const s = c.createBufferSource(), a = c.createGain(), b = c.createBiquadFilter(); s.buffer = this.nz; s.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + len); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + len * 0.12); a.gain.exponentialRampToValueAtTime(0.0004, t + len); s.connect(b).connect(a); a.connect(bus ?? this.fxo); if (wet) { const w = c.createGain(); w.gain.value = wet; a.connect(w).connect(bus ? this.bedVerb : this.verb) } s.start(t, Math.random() * 0.5); s.stop(t + len + 0.05) }
   /** 効果音 */
   play(n: 'swing' | 'hit' | 'heavy' | 'guard' | 'just' | 'dodge' | 'warn' | 'hurt' | 'die' | 'charge' | 'special' | 'clear' | 'over' | 'ui' | 'seal' | 'memory' | 'howl' | 'pulse' | 'gather' | 'beam' | 'swirl' | 'listen', p = 1) {
     if (!this.c || !this.on) return; const t = this.c.currentTime + 0.003
@@ -39,12 +42,12 @@ export class Sound {
     if (n === 'listen') [294, 440, 587, 740].forEach((f, i) => this.tone(f * p, t + i * 0.1, 1.5, 0.075, { wet: 1, at: 0.12 }))
     if (n === 'ui') { this.tone(1175, t, 0.12, 0.1, { type: 'triangle' }); this.tone(1760, t + 0.05, 0.3, 0.07, { type: 'triangle', wet: 0.6 }) }
   }
-  /** 帰り道の曲。ピアノと弦だけで小さく始まり、最初の戦いが近づくと街の曲へ溶ける */
-  home() { this.start(); const c = this.c; if (!c) return; const t = c.currentTime; this.soft = true; this.beat = 0; this.at = t + 0.12; this.pno.gain.cancelScheduledValues(t); this.pno.gain.setValueAtTime(0.0001, t); this.pno.gain.linearRampToValueAtTime(0.62, t + 5); this.mus.gain.cancelScheduledValues(t); this.mus.gain.setValueAtTime(0, t) }
+  /** 帰り道の曲。ピアノと弦だけで小さく始まり、街を歩くあいだ続く */
+  home() { this.start(); const c = this.c; if (!c) return; const t = c.currentTime; this.soft = true; this.deep = false; this.beat = 0; this.at = t + 0.12; this.pno.gain.cancelScheduledValues(t); this.pno.gain.setValueAtTime(0.0001, t); this.pno.gain.linearRampToValueAtTime(0.62, t + 5); this.mus.gain.cancelScheduledValues(t); this.mus.gain.setValueAtTime(0, t) }
+  /** 曲が止まっていれば始める */
+  keep() { if (this.soft && this.c) this.start(); else this.home() }
   /** 曲を止める。題字へ戻ったとき */
   hush() { this.soft = false; const c = this.c; if (c) for (const g of [this.pno, this.mus]) { g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, 0.4) } }
-  /** 街の曲へ渡す */
-  town(slow = 2) { this.soft = false; const c = this.c; if (!c) return; this.pno.gain.cancelScheduledValues(c.currentTime); this.pno.gain.setTargetAtTime(0, c.currentTime, slow); this.mus.gain.cancelScheduledValues(c.currentTime); this.mus.gain.setTargetAtTime(0.5, c.currentTime, slow * 0.6) }
   private key(f: number, t: number, g: number, len: number) { for (const [k, a, l] of [[1, 1, 1], [2.001, 0.38, 0.62], [3.004, 0.15, 0.42], [4.01, 0.06, 0.28]]) this.tone(f * k, t, len * l, g * a, { bus: this.pno, wet: 0, cut: 3200, at: 0.006 }); this.tone(f, t, len, g * 0.5, { bus: this.pno, type: 'triangle', cut: 900, at: 0.03 }) }
   private walk(c: AudioContext) {
     // 八小節でひとめぐり。数は半音（0＝レ）、旋律は拍の半分きざみ。null は休み
@@ -58,20 +61,19 @@ export class Sound {
       this.at += (60 / 58 / 2) * (bar === 7 && b > 4 ? 1.12 : 1)
     }
   }
-  /** 曲。戦いが近いほど太鼓が増える（都節音階） */
+  private deep = false
+  /** 曲を進める。街ではピアノと弦、怨霊と向き合うあいだは音を減らし、鼓動の間だけを残す */
   tick() {
-    const c = this.c; if (!c || !this.on || c.state !== 'running') return; if (this.soft) { if (this.heat > 0.4) this.town(); else { if (this.at < c.currentTime - 0.5) this.at = c.currentTime + 0.05; this.walk(c); this.next = c.currentTime; return } }
-    if (this.next < c.currentTime - 0.5) this.next = c.currentTime + 0.05
-    while (this.next < c.currentTime + 0.14) {
-      const t = this.next, s = this.step++, b = s % 16, bar = Math.floor(s / 16) % 8, h = this.heat, root = [146.8, 146.8, 116.5, 130.8, 146.8, 174.6, 155.6, 146.8][bar], m = this.mus, S = [1, 1.0667, 1.3333, 1.5, 1.6, 2, 2.1333, 2.6667]
-      if (b === 0) { for (const f of [0.5, 1, 1.5, 2.005]) this.tone(root * f, t, 2.4, 0.055, { type: 'sawtooth', cut: 420 + h * 900, at: 0.7, bus: m, wet: 0.5 }) }
-      if (b % 4 === 0 && (h > 0.3 || b === 0)) this.tone(root / 2, t, 0.3, 0.3, { type: 'triangle', to: root / 2.02, bus: m }); if (h > 0.4 && b % 2 === 1) this.tone(root / 2 * (b % 8 === 7 ? 1.5 : 1), t, 0.12, 0.16, { type: 'square', cut: 500, bus: m })
-      if (b === 0 || (h > 0.35 && (b === 6 || b === 10)) || (h > 0.7 && b === 14)) { this.tone(105, t, 0.42, 0.75, { to: 42, bus: m, wet: 0.25 }); this.noise(t, 0.05, 0.22, 1500, 500, 1, m) } if (h > 0.35 && (b === 4 || b === 12)) this.noise(t, 0.16, 0.26, 2600, 1300, 0.8, m, 0.3); if (h > 0.5) this.noise(t, 0.035, b % 2 ? 0.05 : 0.09, 9000, 8000, 2, m)
-      if ([0, 3, 6, 8, 11, 14][(s * 7 + bar) % 6] === b || (b === 0 && bar % 2 === 0)) { const f = root * 2 * S[(s * 5 + bar * 3) % S.length]; this.tone(f, t, 0.7, 0.11, { type: 'triangle', bus: m, wet: 0.7, cut: 3600 }); this.tone(f * 2.01, t, 0.18, 0.035, { type: 'square', bus: m, cut: 4200 }) }
-      this.next += 60 / 112 / 4
+    const c = this.c; if (!c || !this.on || c.state !== 'running' || !this.soft) return; const t0 = c.currentTime; if (this.at < t0 - 0.5) this.at = t0 + 0.05
+    const deep = this.deep ? this.heat > 0.25 : this.heat > 0.55; if (deep !== this.deep) { this.deep = deep; this.next = t0 + 0.4; this.step = 0; this.pno.gain.cancelScheduledValues(t0); this.pno.gain.setTargetAtTime(deep ? 0 : 0.62, t0, deep ? 0.7 : 1.8); this.mus.gain.cancelScheduledValues(t0); this.mus.gain.setTargetAtTime(deep ? 0.8 : 0, t0, deep ? 0.5 : 1.2) }
+    if (!deep) { this.walk(c); return } this.at = t0 + 0.6
+    while (this.next < t0 + 0.2) { // ひとつの鼓動。どくん、と二つ打って、長く黙る
+      const t = this.next, s = this.step++, m = this.mus; this.tone(64, t, 0.34, 0.85, { to: 38, bus: m }); this.tone(58, t + 0.27, 0.42, 0.55, { to: 34, bus: m })
+      if (s % 4 === 0) for (const f of [73.4, 73.7, 110]) this.tone(f, t, 6.4, 0.05, { type: 'sawtooth', cut: 260, at: 2.2, bus: m })
+      const n = [587, null, null, 523, null, null, 466, null, null, null, 440, null][s % 12]; if (n) { this.tone(n, t + 0.6, 3.6, 0.075, { bus: m, wet: 1, at: 0.008 }); this.tone(n * 2.001, t + 0.6, 1.6, 0.02, { bus: m, wet: 1, at: 0.008 }) }
+      this.next += 1.3
     }
   }
 }
-
 /** 題字を押した瞬間に鳴らせるよう、ひとつを使い回す */
 export const sound = new Sound()

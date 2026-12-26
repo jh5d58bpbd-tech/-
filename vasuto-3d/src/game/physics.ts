@@ -20,6 +20,13 @@ export class Physics {
   /** 地形にだけ触れ、人や敵とは重なれるようにする */
   phantom(m: Mover) { m.col.setCollisionGroups(groups(8, STATIC)) }
   move(m: Mover, x: number, y: number, z: number, ghost = false) { m.ctl.computeColliderMovement(m.col, { x, y, z }, undefined, groups(CHAR, ghost ? STATIC : STATIC | CHAR)); const d = m.ctl.computedMovement(), p = m.body.translation(); m.body.setNextKinematicTranslation({ x: p.x + d.x, y: p.y + d.y, z: p.z + d.z }); return m.ctl.computedGrounded() }
+  /** 角や柱に引っかかったとき、すぐ横があいていれば、そちらへ回りこむ向きを返す。平らな壁では動かない */
+  round(p: Vector3, x: number, z: number, l: number) {
+    const o = { x: p.x, y: p.y + 0.95, z: p.z }, dx = x / l, dz = z / l, hit = (a: { x: number; y: number; z: number }, vx: number, vz: number, len: number) => this.world.castShape(a, { x: 0, y: 0, z: 0, w: 1 }, { x: vx, y: 0, z: vz }, new RAPIER.Ball(0.29), 0, len, true, undefined, groups(CHAR, STATIC))
+    if (!hit(o, dx, dz, 0.3)) return 0
+    for (const w of [0.4, 0.8]) for (const s of [1, -1]) { const sx = dz * s, sz = -dx * s; if (hit(o, sx, sz, w)) continue; if (!hit({ x: o.x + sx * w, y: o.y, z: o.z + sz * w }, dx, dz, 0.95)) return s }
+    return 0
+  }
   /** 視線の途中に壁があるか。あれば距離を返す */
   sweep(from: Vector3, dir: Vector3, len: number, r: number) { const h = this.world.castShape(from, { x: 0, y: 0, z: 0, w: 1 }, dir, new RAPIER.Ball(r), 0, len, true, undefined, groups(CHAR, STATIC)); return h ? h.time_of_impact : len }
   shard(r: number) { const b = this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, -90, 0).setAngularDamping(0.6)); this.world.createCollider(RAPIER.ColliderDesc.cuboid(r, r * 0.4, r).setRestitution(0.35).setCollisionGroups(groups(DEBRIS, STATIC)), b); b.setEnabled(false); return b }

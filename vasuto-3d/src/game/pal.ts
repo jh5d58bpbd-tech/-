@@ -32,7 +32,7 @@ export class Pal {
   howl(delay = 0) { this.set('howl'); this.t = -delay; this.done = false }
   step(dt: number) {
     const g = this.g, P = g.player; this.yaw0 = this.yaw; this.t += dt; this.clock += dt; this.cool -= dt; let vx = 0, vz = 0, pose, rate = 14
-    if (g.state === 'title' || g.state === 'clear') { this.rig.pose(this.S.sit(this.clock), 8, dt); g.ph.move(this.m, 0, -2 * dt, 0, true); return }
+    if (g.state === 'title' || g.state === 'intro' || g.state === 'clear') { this.rig.pose(this.S.sit(this.clock), 8, dt); g.ph.move(this.m, 0, -2 * dt, 0, true); return }
     if (this.call < 1) { this.call = Math.min(1, this.call + dt / (this.mate.id === 'cat' ? 12 : 9)); if (this.call === 1) this.g.fx.burst(this.pos.x, this.pos.y + 0.8, this.pos.z, 14, 1.6, GLOW, { g: -1, life: 0.7 }) }
     if (g.playing && P.alive && this.call >= 1 && this.state !== 'howl' && g.input.take('pal')) { this.call = 0; this.howl() }
     const go = (a: number, v: number, k = 12) => { this.yaw = turn(this.yaw, a, 1 - Math.exp(-k * dt)); vx = Math.sin(this.yaw) * v; vz = Math.cos(this.yaw) * v }

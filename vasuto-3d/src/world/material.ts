@@ -32,6 +32,8 @@ float bodies(vec3 w){ float k=1.; vec3 l=uMoonD; for(int i=0;i<10;i++){ vec4 c=u
 // 奥（月の側）ほど明るく、足もとには桃色の霧がたまる
 vec3 fogColor(vec3 d){ float m=pow(max(dot(d,vec3(0.,.12,-.993)),0.),4.); float hz=exp(-abs(d.y-.02)*4.); vec3 c=mix(uFogA,uFogB,(m*.62+.14)*hz); return c+mix(uB,uG,m)*.2*hz*hz*m; }
 vec3 fogged(vec3 c,vec3 w){ vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float f=1.-exp(-pow(L*uFogK,1.35)); float low=exp(-max(w.y,0.)*.32)*smoothstep(8.,46.,L)*(.12+.5*cloud(w.xz*.05+uTime*.012)); return mix(c,fogColor(d)+uFogB*low*.12,max(f,low*.55)); }
+// カメラと人物のあいだに入った物と、カメラに触れそうな物は、細かな点で透かす。人物の足もとより奥は透かさない
+bool veil(vec3 w){ if(uMir>.5) return false; vec3 b=uHero-cameraPosition,p=w-cameraPosition; float L=length(b); if(L>9.) return false; float h=dot(p,b)/max(L,.01),e=length(p-b*(h/max(L,.01))),k=max((1.-smoothstep(.34,.78,e))*step(.05,h)*(1.-smoothstep(L-1.05,L-.6,h)),1.-smoothstep(.25,.6,length(p))); return k*1.02>fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); }
 // 絵の色を光の量へ戻す。明るい所はすこし強めて、灯りとしてにじませる
 vec3 ink(vec3 t){ return pow(t,vec3(2.2)); }`
 
@@ -92,11 +94,16 @@ void main(){
 }`
 
 const FRAG = /* glsl */ `
-varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS; uniform float uGlow,uHit,uDis,uSil; uniform vec3 uTint,uPx;
+varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS; uniform float uGlow,uHit,uDis,uSil,uFade; uniform vec3 uTint,uPx;
 uniform sampler2D uTexC;
 ${COMMON}
 void main(){
   if(uMir>.5&&vW.y<.0) discard;
+  #ifdef HERO
+  if(uFade>.01&&uMir<.5&&uFade>fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard;
+  #else
+  if(veil(vW)) discard;
+  #endif
   vec3 v=normalize(cameraPosition-vW), n=dot(vN,vN)>1e-6?normalize(vN):v;
   if(dot(n,v)<0.) n=-n;
   float dist=length(cameraPosition-vW), nv=max(dot(n,v),0.), fr=pow(clamp(1.-nv,1e-4,1.),4.), form=n.y*.5+.5; vec3 c,base;
@@ -138,7 +145,7 @@ export const BONES = 19
 export const neon = (o: { hull?: boolean; inst?: boolean; hero?: boolean; thread?: boolean; glow?: number; tint?: Color } = {}) => new ShaderMaterial({
   vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide,
   defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1 } : {}), ...(o.hull ? { HULL: 1 } : {}), ...(o.thread ? { THREAD: 1 } : {}) },
-  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
+  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uFade: { value: 0 }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
 })
 export const raw = (p: ShaderMaterialParameters) => new ShaderMaterial({ ...p, uniforms: { ...U, ...p.uniforms } })
 export const light = (p: ShaderMaterialParameters) => raw({ transparent: true, depthWrite: false, blending: AdditiveBlending, ...p })
