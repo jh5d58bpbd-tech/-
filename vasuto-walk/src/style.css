@@ -7,7 +7,7 @@ html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--paper);f
 button{font:inherit;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid var(--sea);outline-offset:3px}
 section,#play,#load,#fail{position:fixed;inset:0;display:none}[data-s=load] #load,[data-s=fail] #fail{display:grid;place-items:center;text-align:center;padding:24px;background:var(--ink)}
 [data-s=title] #title,[data-s=play] #play,[data-s=end] #end{display:block}
-#title{padding:calc(var(--st) + 9vh) calc(var(--sr) + 6vw) calc(var(--sb) + 28px) calc(var(--sl) + 6vw);pointer-events:none;background:linear-gradient(90deg,rgba(11,10,42,.62),rgba(11,10,42,0) 62%)}
+#title{padding:calc(var(--st) + 9vh) calc(var(--sr) + 6vw) calc(var(--sb) + 28px) calc(var(--sl) + 6vw);pointer-events:none;background:linear-gradient(90deg,rgba(11,10,42,.5),rgba(11,10,42,0) 55%)}
 #title h1{font:400 clamp(46px,9vw,104px)/1 Kaisei,serif;text-shadow:0 2px 26px rgba(11,10,42,.8)}#title p{font:400 clamp(20px,2.6vw,30px)/1.5 Kaisei,serif;margin:10px 0 26px;text-shadow:0 1px 12px var(--ink)}
 #title button,#end button{pointer-events:auto;min-height:52px;padding:0 30px;border-radius:26px;background:var(--lamp);color:#2a1430;font-size:18px}
 #play{pointer-events:none}#goal{position:absolute;left:calc(var(--sl) + 18px);top:calc(var(--st) + 14px);font:400 20px/1.4 Kaisei,serif;text-shadow:0 1px 10px var(--ink),0 0 3px var(--ink)}
