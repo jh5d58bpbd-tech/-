@@ -21,6 +21,7 @@ import { REALM, Realm } from '../world/realm'
 import { STORY } from './story'
 import type { Chapter, Line } from './story'
 import type { BoneName } from '../actors/rig'
+import { Spirit, loadSpirit } from '../actors/spirit'
 import { Pal } from './pal'
 import { Player } from './player'
 import { CAST, MATES, chosen, free, partner } from './cast'
@@ -92,8 +93,8 @@ export class Game {
   /** 次の章。終章の門は、ほかの七つを見送ると開く */
   get next(): Chapter | null { return STORY.find((_, i) => !save.done.includes(i)) ?? null }
   fell(e: Enemy) {
-    this.snd.play('die'); this.player.heal(e.boss ? 40 : 12); this.stop = 0.08; this.slow = 0.34; this.loose.play(new Vector3(e.pos.x, e.pos.y + 0.05, e.pos.z), e.boss ? 1.75 : 1.25, e.boss ? 3.4 : 2.4); this.cam.breathe(e.boss ? 3.4 : 1.8); const c = new Vector3(e.pos.x, e.pos.y + 1.5, e.pos.z); this.fx.sigil(6, new Vector3(c.x, e.pos.y + 0.08, c.z), 3, 1.8, { flat: true, v: 1 }); this.fx.burst(c.x, c.y, c.z, 40, 5, [[1.6, 0.9, 0.4], [1.5, 0.4, 0.7], [0.4, 1.1, 1.5]], { life: 1.2, g: -1.5, size: 0.11 }); this.fx.burst(c.x, c.y, c.z, 30, 3, [[1.4, 0.5, 0.72], [1.4, 0.78, 0.62]], { ring: 0.9, kind: 1, life: 2.6, g: -0.5, size: 0.25 }); this.fx.burst(c.x, c.y, c.z, 1, 0.1, [[1.7, 0.85, 0.35]], { kind: 3, life: 6, g: -1.5, size: 1.5 })
-    if (e.boss) { this.fx.burst(c.x, c.y, c.z, 9, 1.4, [[1.6, 0.75, 0.35]], { kind: 3, life: 6, g: -1.8, size: 0.6 }); this.snd.play('memory'); this.snd.bright = 1; this.realm.settle(); this.hud.goal('ほどけた', STORY[this.at].mind); this.hud.arrow(null); this.later(3.2, () => this.part2()) }
+    this.snd.play('die'); this.player.heal(e.boss ? 40 : 12); this.stop = 0.08; this.slow = 0.34; this.loose.play(new Vector3(e.pos.x, e.pos.y + 0.05, e.pos.z), e.boss ? 1.75 : 1.25, e.boss ? 3.4 : 2.4); this.cam.breathe(e.boss ? 3.4 : 1.8); const c = new Vector3(e.pos.x, e.pos.y + 1.5, e.pos.z); this.fx.sigil(6, new Vector3(c.x, e.pos.y + 0.08, c.z), 3, 1.8, { flat: true, v: 1 }); this.fx.burst(c.x, c.y, c.z, 40, 5, [[1.6, 0.9, 0.4], [1.5, 0.4, 0.7], [0.4, 1.1, 1.5]], { life: 1.2, g: -1.5, size: 0.11 }); this.fx.burst(c.x, c.y, c.z, 30, 3, [[1.4, 0.5, 0.72], [1.4, 0.78, 0.62]], { ring: 0.9, kind: 1, life: 2.6, g: -0.5, size: 0.25 }); this.fx.burst(c.x, c.y, c.z, 1, 0.1, [[1.7, 0.85, 0.35]], { kind: 3, life: 6, g: -1.5, size: e.body ? 0.7 : 1.5 })
+    if (e.boss) { this.fx.burst(c.x, c.y + (e.body ? 0.8 : 0), c.z, e.body ? 5 : 9, e.body ? 2.6 : 1.4, [[1.6, 0.75, 0.35]], { kind: 3, life: 6, g: -1.8, size: 0.6 }); this.snd.play('memory'); this.snd.bright = 1; this.realm.settle(); this.hud.goal('ほどけた', STORY[this.at].mind); this.hud.arrow(null); this.later(3.2, () => this.part2()) }
   }
   wave(p: Vector3) { this.waveT = 0; this.stage.floor.uniforms.uWave.value = [p.x, p.z, 0.75, 0] }
   /** 決めた時間のあとに起こすこと。やり直すと、まとめて消える */
@@ -113,18 +114,21 @@ export class Game {
   /** 光の門をくぐる。和紙が閉じるあいだに、世界を入れ替える */
   dive(i: number) {
     const c = STORY[i]; this.hold('shift', 'shift'); this.hud.paper(c.no, c.name, c.sub, this.calm); this.snd.play('special'); this.snd.bright = 0
-    this.later(1, () => {
+    this.call(i); this.later(1, () => {
       this.at = i; this.snd.air(i); this.town.forEach((o) => { o.visible = false }); this.realm.enter(i); U.uFogK.value = 0.0045; this.player.stand(REALM.start); this.pal.reset(REALM.start); this.cam.snap(REALM.start); this.room = 0; this.stage.lamps(save.done); if (i === 7) { this.room = 2; this.crew = []; this.enemies.forEach((e) => e.away()); this.still(true); this.realm.lock(0, false); this.realm.lock(1, false) } else this.fill()
       const me = this.player.cast.id, who = i === 7 ? me : c.who, twin = who === me; this.npc.show(who, REALM.who, twin || !!c.shade); if (i === 7) this.npc.place(REALM.who, Math.PI); else this.npc.face(REALM.hero); if (c.cat) void loadPerson('cat')
     })
     this.later(3.4, () => { this.free(); this.hud.goal(c.name, i === 7 ? '影のとなりへ' : '奥へ進む') })
   }
+  /** 奥で待つ怨霊を、門をくぐる間に呼んでおく。終章は戦わないので呼ばない */
+  private soul: Spirit | null = null
+  private call(i: number) { this.soul?.dispose(); this.soul = null; if (i === 7) return; const run = this.run; loadSpirit(i).then((d) => { if (run !== this.run) return; const s = (this.soul = new Spirit(d, i)), old = this.r.getRenderTarget(); this.r.setRenderTarget(this.ref); this.r.initTexture(d.tex); this.r.compile(s.mesh, this.cam.cam, this.scene); this.r.setRenderTarget(old) }).catch((e: unknown) => console.warn('糸の姿で続けます', e)) }
   /** 間に、思いのかけらを置く */
   private fill() { const c = STORY[this.at], n = c.rooms[this.room]; this.crew = this.enemies.slice(0, n); REALM.spots[this.room].slice(0, n).forEach(([x, z], k) => this.enemies[k].put(new Vector3(x, 0.02, REALM.z + z), { name: `${c.mind}のかけら`, tint: c.tint, hp: 34 + this.at * 4 + this.room * 6 })) }
   /** 奥で向き合う。先に話を聞く */
   private meet() {
     const c = STORY[this.at]; this.player.stand(REALM.hero); this.player.look(this.toward(REALM.hero, REALM.who)); this.pal.reset(new Vector3(REALM.hero.x + 0.2, 0.05, REALM.hero.z + 0.7), this.player.yaw); this.talk(c.open, c.choice, () => {
-      this.free(); this.npc.place(REALM.aside, 0); this.npc.face(REALM.boss); this.fx.burst(REALM.who.x, 1.2, REALM.who.z, 24, 2, [[1.2, 0.9, 0.6]], { life: 1, g: -1 }); const b = this.enemies[3]; b.put(REALM.boss, { name: c.mind, tint: c.tint, hp: c.hp }); this.crew = [b]; b.wake(); this.player.stand(new Vector3(0, 0.05, REALM.boss.z + 7.5)); this.cam.snap(this.player.pos); this.cam.shake(0.5); this.hud.goal(c.mind, 'ほどいて、見送る'); this.snd.play('howl', 0.5); this.fx.sigil(7, new Vector3(REALM.boss.x, 0.1, REALM.boss.z), 5, 2.4, { flat: true })
+      this.free(); this.npc.place(REALM.aside, 0); this.npc.face(REALM.boss); this.fx.burst(REALM.who.x, 1.2, REALM.who.z, 24, 2, [[1.2, 0.9, 0.6]], { life: 1, g: -1 }); const b = this.enemies[3]; b.put(REALM.boss, { name: c.mind, tint: c.tint, hp: c.hp }); b.don(this.soul?.id === this.at ? this.soul : null); this.soul = null; this.crew = [b]; b.wake(); this.player.stand(new Vector3(0, 0.05, REALM.boss.z + 7.5)); this.cam.snap(this.player.pos); this.cam.shake(0.5); this.hud.goal(c.mind, 'ほどいて、見送る'); this.snd.play('howl', 0.5); this.fx.sigil(7, new Vector3(REALM.boss.x, 0.1, REALM.boss.z), 5, 2.4, { flat: true })
     })
   }
   /** 終章。影のとなりに立ち、ならんで街を見る。選んできた返事が、影の口から返ってくる */
