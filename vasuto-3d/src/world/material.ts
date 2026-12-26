@@ -95,13 +95,13 @@ uniform sampler2D uTexC,uTexN,uTexR;
 ${COMMON}
 void main(){
   if(uMir>.5&&vW.y<.0) discard;
-  vec3 v=normalize(cameraPosition-vW), n=normalize(vN);
+  vec3 v=normalize(cameraPosition-vW), n=dot(vN,vN)>1e-6?normalize(vN):v;
   #ifdef SCAN
   // 絵から細かな凹凸を起こす。r=すきまの暗さ、g=粗さ、b=髪(1)・肌(.5)・布(0)
   vec3 orm=texture2D(uTexR,vUv).rgb; if(uMir<.5){ vec3 q0=dFdx(vW),q1=dFdy(vW); vec2 a=dFdx(vUv),b=dFdy(vUv); a.y=-a.y; b.y=-b.y; vec3 c1=cross(q1,n),c0=cross(n,q0),T=c1*a.x+c0*b.x,Bt=c1*a.y+c0*b.y; float dt=max(dot(T,T),dot(Bt,Bt)); vec3 m=texture2D(uTexN,vUv).xyz*2.-1.; if(dt>0.) n=normalize((T*m.x+Bt*m.y)*inversesqrt(dt)+n*m.z); }
   #endif
   if(dot(n,v)<0.) n=-n;
-  float dist=length(cameraPosition-vW), nv=max(dot(n,v),0.), fr=pow(1.-nv,4.), form=n.y*.5+.5; vec3 c,base;
+  float dist=length(cameraPosition-vW), nv=max(dot(n,v),0.), fr=pow(clamp(1.-nv,1e-4,1.),4.), form=n.y*.5+.5; vec3 c,base;
   vec3 rt=normalize(cross(vec3(0.,1.,0.),v)); float side=dot(n,rt);
   #ifdef HULL
   // 設定画を、前・右・後ろ・左の四方から、元の立ち姿の位置のまま写す。描き直しはしない

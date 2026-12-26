@@ -10,7 +10,7 @@ export const AURA: RGB3[] = [[0.35, 1.35, 1.7], [1.6, 0.45, 0.9], [1.7, 1, 0.4],
 const Z = new Vector3(0, 0, 1)
 /** 手の先に灯る、花の形をした光の玉 */
 const orbMat = () => light({ uniforms: { uPow: { value: 1 }, uSeed: { value: Math.random() * 9 } }, vertexShader: `varying vec3 vN,vP,vW; uniform float uTime,uSeed; void main(){ vec3 n=normalize(position); float a=atan(n.y,n.x); vP=n; vec3 p=position*(1.+.09*sin(a*8.+uTime*5.+uSeed)*(1.-abs(n.z))+.05*sin(uTime*23.+n.y*7.)); vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*n); gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `varying vec3 vN,vP,vW; uniform float uPow,uSeed; ${COMMON} void main(){ vec3 v=normalize(cameraPosition-vW); float f=max(dot(normalize(vN),v),0.); float a=atan(vP.y,vP.x),r=length(vP.xy); float s=.5+.5*sin(a*8.+r*9.-uTime*9.+uSeed); float w=tn(vec2(a*1.6,r*6.-uTime*2.)+uSeed); vec3 c=iris(r*.6+w*.35-uTime*.3+uSeed)*(pow(f,1.4)*.32+pow(f,2.)*s*.6+pow(1.-f,2.)*.5)+vec3(1.,.9,.96)*pow(f,9.)*1.1; gl_FragColor=vec4(c*uPow*.72,1.); }` })
+  fragmentShader: `varying vec3 vN,vP,vW; uniform float uPow,uSeed; ${COMMON} void main(){ vec3 v=normalize(cameraPosition-vW); float f=max(dot(normalize(vN),v),0.); float a=atan(vP.y,vP.x),r=length(vP.xy); float s=.5+.5*sin(a*8.+r*9.-uTime*9.+uSeed); float w=tn(vec2(a*1.6,r*6.-uTime*2.)+uSeed); vec3 c=iris(r*.6+w*.35-uTime*.3+uSeed)*(pow(f,1.4)*.32+pow(f,2.)*s*.6+pow(max(1.-f,1e-4),2.)*.5)+vec3(1.,.9,.96)*pow(f,9.)*1.1; gl_FragColor=vec4(c*uPow*.72,1.); }` })
 const tube = () => { const S = 28, L = 26, p: number[] = [], id: number[] = []; for (let j = 0; j <= L; j++) for (let i = 0; i <= S; i++) { const a = (i / S) * Math.PI * 2; p.push(Math.cos(a), Math.sin(a), Math.pow(j / L, 1.4)) } for (let j = 0; j < L; j++) for (let i = 0; i < S; i++) { const a = j * (S + 1) + i; id.push(a, a + 1, a + S + 2, a, a + S + 2, a + S + 1) } const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(p, 3)); g.setIndex(id); return g }
 /** 太い波の筋。内は白く、外は花弁の筋がねじれて流れる */
 const beamMat = (core: number) => light({ side: DoubleSide, uniforms: { uDim: { value: new Vector3(1, 1, 0) }, uAx: { value: new Vector3(0, 0, 1) } }, defines: core ? { CORE: 1 } : {},
@@ -21,7 +21,7 @@ const beamMat = (core: number) => light({ side: DoubleSide, uniforms: { uDim: { 
     vec3 c=mix(vec3(1.,.72,.9),vec3(1.,.98,1.),f)*pow(f,1.6)*.62*(.8+.35*sin(z*5.-uTime*46.));
     #else
     float tw=vU.x*8.+z*.5-uTime*3.2; float pe=pow(.5+.5*cos(6.28318*tw),5.); float st=tn(vec2(vU.x*18.,z*.55-uTime*11.)); float ring=pow(.5+.5*cos(z*2.6-uTime*24.),12.);
-    vec3 c=iris(z*.055+vU.x-uTime*.5)*(pe*.8+st*st*.42)*(.35+.65*f)+mix(uC,uB,.5+.5*sin(z*.6-uTime*4.))*(pow(1.-f,3.)*.5+ring*.5);
+    vec3 c=iris(z*.055+vU.x-uTime*.5)*(pe*.8+st*st*.42)*(.35+.65*f)+mix(uC,uB,.5+.5*sin(z*.6-uTime*4.))*(pow(max(1.-f,1e-4),3.)*.5+ring*.5);
     #endif
     gl_FragColor=vec4(c*end*uDim.z,1.); }` })
 

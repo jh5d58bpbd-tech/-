@@ -13,7 +13,7 @@ const wave: Moves = { ...WAVE, hit: WAVE.push, listen: SPIRAL.listen } as unknow
 const grip = (c: Clip): Clip => ({ ...c, keys: c.keys.map(([t, p]) => { const { handR: _h, saya: _s, ...q } = p; return [t, q] }) })
 const stand: Pose = { legL: [-6, 0, 4], shinL: [9, 0, 0], legR: [5, 0, -5], shinR: [5, 0, 0], y: -0.008 }
 
-/* 青い髪のひと。たもとを大きく回し、絵の具を流すように舞う */
+/* ミナワ。たもとを大きく回し、絵の具を流すように舞う */
 const aya: Moves = { ...tint(spiral, { head: [0, 0, 4] }, { guard: { armR: [10, 0, 14], armL: [10, 0, -14] } }), idle: (t) => { const b = Math.sin(t * 1.2); return { ...stand, spine: [1 + b, 8, 1], head: [-2 - b, -10, 5], armR: [-34 + b * 2, 14, -6], foreR: [-84, 26, 0], handR: [-10, 0, 0], armL: [-10 - b * 2, 0, 12], foreL: [-26, -20, 0], handL: [-22, 0, 0], hair: [2 + b * 3, b * 2, 0] } },
   hit: [bend(SPIRAL.slash[0], { armL: [-24, 0, 18], head: [0, 0, 8] }), bend(SPIRAL.slash[1], { armR: [-24, 0, -18], head: [0, 0, -8] }), { len: 0.78, keys: [[0, { ...stand, spine: [6, -50, 0], armR: [-40, 0, -30], foreR: [-60, 0, 0], armL: [-40, 0, 30], foreL: [-60, 0, 0], y: -0.08 }], [0.2, { ...stand, spine: [-8, 40, 6], head: [-6, -20, 0], armR: [-88, 0, -70], foreR: [-10, 0, 0], armL: [-88, 0, 70], foreL: [-10, 0, 0], hair: [16, -40, 0], y: 0.01 }], [0.36, { ...stand, spine: [16, 70, -6], head: [-8, -40, 0], armR: [-120, 30, -10], foreR: [-20, 0, 0], armL: [10, 0, 62], foreL: [-16, 0, 0], hair: [20, 40, 0], y: -0.12 }], [0.78, { ...stand, spine: [2, 8, 0], armR: [-30, 0, -14], foreR: [-50, 0, 0], armL: [-14, 0, 16], foreL: [-30, 0, 0] }]] }] }
 /* 夜灯の少女。低くかまえ、左右の手のひらと回し蹴り。止まらない */
