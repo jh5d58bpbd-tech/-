@@ -1,0 +1,19 @@
+{
+  "name": "vasuto-2d",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "build:net": "tsc && vite build --mode net"
+  },
+  "devDependencies": {
+    "@fontsource/kaisei-decol": "*",
+    "@fontsource/zen-kaku-gothic-new": "*",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}

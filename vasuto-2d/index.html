@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0a2a" />
+    <meta name="description" content="思い出を集める配達人の、横に歩く絵本のような物語。雨上がりの夜の街で、人の心の結び目をほどいて、灯りを戻していく。" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <title>VASUTO 灯りを届ける</title>
+    <meta name="claude:search" content="VASUTO 灯りを届けるは、絵本のように一枚一枚を描いた2D横スクロールの物語ゲーム。大きな月と濡れた石畳の夜の街を、白い長い髪の配達人ユキと紫の犬モクが歩く。夕方の駅、雨上がりの商店街、屋上の月の三章。人の心の中へ入り、ほどく、聞く、思い出す、許す、見送るの五つの行動で、怨霊になった思いを倒さずに鎮め、街の灯りをひとつずつ戻す。スマホとPCで遊べる。" />
+  </head>
+  <body data-s="load">
+    <canvas id="view"></canvas>
+    <div id="play">
+      <div id="goal"><b></b><span></span></div><div id="place" aria-live="polite"></div>
+      <div id="way" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4L16 12L8 20"/></svg><span></span></div>
+      <button id="left" aria-label="左へ歩く"><svg viewBox="0 0 24 24"><path d="M15 5L8 12L15 19"/></svg></button><button id="right" aria-label="右へ歩く"><svg viewBox="0 0 24 24"><path d="M9 5L16 12L9 19"/></svg></button>
+      <button id="act"><small></small><b></b></button><p id="tip"></p><div id="feed" aria-live="polite"></div>
+    </div>
+    <div id="fight">
+      <div id="heart" role="meter" aria-label="心の灯" aria-valuemin="0" aria-valuemax="100"><span>心の灯</span><i></i></div>
+      <div id="foe"><div id="mood"></div><div id="knots" role="img"></div><div id="peek"></div></div>
+      <div id="say" aria-live="polite"></div><p id="hint"></p>
+      <div id="acts"></div><button id="fMate"><img alt="" /><b></b></button>
+    </div>
+    <div id="pop"></div>
+    <div id="note" role="status"><img alt="" /><div><b></b><span></span></div></div>
+    <div id="tools"><button class="talk" aria-label="会話をひらく"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V17H11L6 21V17H3Z"/></svg></button><button id="bMenu" aria-label="メニュー"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7H20M4 12H20M4 17H20"/></svg></button></div>
+    <div id="talk" aria-live="polite"><div><p id="tkName"></p><p id="tkText"></p><div id="tkAsk"></div><i aria-hidden="true"></i></div></div>
+    <section id="card"><p id="cdHead"></p><h2 id="cdA"></h2><p id="cdB"></p><small>さわると続く</small></section>
+    <section id="gate"><h2 id="gName"></h2><p id="gDesc"></p><p id="gNote"></p><div class="row"><button id="gYes" class="main">入る</button><button id="gNo">やめる</button></div></section>
+    <section id="load"><p>街に、灯りをともしています</p></section>
+    <section id="title"><h1>VASUTO</h1><p class="sub">灯りを届ける</p><div class="row"><button id="go" class="main">はじめる</button><button id="goPick">人物</button><button class="talk">会話</button></div><p id="tNow"></p></section>
+    <section id="menu" class="sheet"><div>
+      <h2>ひとやすみ</h2>
+      <div class="row"><button id="mBack" class="main">戻る</button><button id="mCast">人物</button><button id="mTitle">題字へ</button></div>
+      <label><span>曲</span><input id="oMusic" type="range" min="0" max="1" step="0.05" /></label><label><span>音</span><input id="oSound" type="range" min="0" max="1" step="0.05" /></label><label><span>音をすべて消す</span><input id="oMute" type="checkbox" /></label>
+      <label><span>画質</span><select id="oSharp"><option value="0">自動</option><option value="1">きれい</option><option value="2">軽い</option></select></label>
+      <h3 id="mBits"></h3><ul id="bits"></ul>
+      <dl class="keys"><dt>← →</dt><dd>歩く</dd><dt>Shift</dt><dd>走る</dd><dt>E</dt><dd>話す、調べる</dd><dt>1〜5</dt><dd>五つの行動</dd><dt>Space</dt><dd>輪を合わせる</dd><dt>T</dt><dd>会話</dd></dl>
+      <button id="mWipe" class="plain">はじめからにする</button>
+    </div></section>
+    <section id="cast" class="sheet"><div>
+      <h2>だれと歩く</h2><div id="kList" role="radiogroup" aria-label="人物"></div><div id="kMate" role="radiogroup" aria-label="相棒"></div>
+      <div id="kInfo" aria-live="polite"><p><b id="kName"></b><span id="kRole"></span></p><p id="kHint"></p><dl id="kMark"></dl></div>
+      <div class="row"><button id="kGo" class="main">この人で歩く</button><button id="kBack">戻る</button></div>
+    </div></section>
+    <section id="chat" aria-label="会話"><div class="box">
+      <header><h2>灯の輪</h2><span id="cCount"></span><span id="cState" aria-live="polite"></span><button id="cClose">閉じる</button></header>
+      <p id="cWhere"></p>
+      <ul id="cRule" class="first"><li><b>住所、電話番号、LINE ID</b>などは送らない</li><li>傷つける言葉、会う約束はしない。くり返すと送れなくなる</li><li>いやな人は「隠す」、あぶない文は「通報」</li></ul>
+      <button id="cJoin" class="first">わかった、入る</button>
+      <ul id="cLog" class="on" aria-live="polite"></ul>
+      <button id="cName" class="on">名前 <b></b><u>変える</u></button>
+      <p id="cWarn" class="on" role="status"></p>
+      <form id="cForm" class="on"><input id="cText" autocomplete="off" enterkeyhint="send" aria-label="送る文" placeholder="住所や電話番号は書かないでください" /><button id="cSend">送る</button></form>
+    </div></section>
+    <section id="fail"><h2>開けませんでした</h2><p></p></section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
