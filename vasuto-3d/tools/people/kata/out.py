@@ -3,6 +3,8 @@ import sys,json,zlib,pickle; from ko import *; from spec import SP; from PIL imp
 from scipy.spatial import cKDTree
 k=sys.argv[1]; dst=sys.argv[2]; c=SP[k]; z=np.load(D+f'low_{k}.npz'); P,N,F,uv,W,K,wind,part=[z[a] for a in('P','N','F','uv','W','K','wind','part')]; names=[str(a) for a in z['names']]; tx=cv2.imread(D+f'col_{k}.png')
 E=pickle.load(open(D+f'vol_{k}.pkl','rb'))['EYE']; print('目',E); n=len(P); hd={'v':n,'i':int(F.size),'bind':json.loads(str(z['bind'])),'px':[1,1,0],'uv':1}
+TW_=pickle.load(open(D+f'vol_{k}.pkl','rb')).get('TW')
+if TW_: hd['turn']=round(TW_['th'],4)
 if 'splay' in c: hd['splay']=round(float(np.radians(c['splay'])),4)
 if E is not None and len(E)==2 and not c.get('noblink'):
     hv=np.where(part==names.index('head'))[0]; hv=hv[N[hv,2]>.3]; u=1.72/2400; o=[]

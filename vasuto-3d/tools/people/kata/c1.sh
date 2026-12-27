@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/068880560709/scratchpad; cvv/bin/python n9/bake.py $1 | grep 届; cvv/bin/python n9/look3.py $1 head $2 $3 && cp ev/P.jpg ev/L_$1.jpg; cvv/bin/python n9/look3.py $1 && cp ev/P.jpg ev/Q.jpg; cvv/bin/python n9/out.py $1 /home/user/-/vasuto-3d/src/people | tail -1

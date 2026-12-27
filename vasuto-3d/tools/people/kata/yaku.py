@@ -9,7 +9,7 @@ def smooth(p,f,it):
     for i in range(it):
         for l in(.5,-.52): p=p+l*(A@p/dg-p)
     return p
-TG=dict(phones=3600,specs=2600,bun=1200,pine=6500,city=7500,ant=9999,head=9000,hair=7000,core=9000,armR=3000,armL=3000,orn=1200,legR=1600,legL=1600); TG.update(c.get('tris',{})); SM=dict(head=0,hair=12,core=14,orn=4,city=0,ant=0,pine=0,specs=0,phones=3,bun=6); DN=dict(head=2.3,orn=1.6,specs=2,phones=1.4); DN.update(c.get('dens',{}))
+TG=dict(phones=3600,specs=2600,bun=1200,bow=2400,lock=900,drops=1400,charm=1600,palmR=900,palmL=900,pine=6500,city=7500,ant=9999,head=9000,hair=7000,core=9000,armR=3000,armL=3000,orn=1200,legR=1600,legL=1600); TG.update(c.get('tris',{})); SM=dict(head=0,hair=12,core=14,orn=4,city=0,ant=0,pine=0,specs=0,phones=3,bun=6,bow=8,lock=2,drops=2,charm=0,palmR=2,palmL=2); DN=dict(head=2.3,orn=1.6,specs=2,phones=1.4); DN.update(c.get('dens',{}))
 J=c['joints']; X=lambda p:(p-C[0])*u; za,zb=d['za'],d['zb']; zm=lambda py:float((za[int(py/4)]+zb[int(py/4)])/2); az=lambda py,s:zm(py)
 nk,hp_,ws,kn,an=[J[i] for i in('neck','hip','waist','knee','ank')]; hip=float(Y(hp_)); neck=float(Y(nk)); wst=float(Y(ws)); knee=float(Y(kn)); ank=float(Y(an)); lx=J.get('lx',.085)
 bind={'hips':(0,float(Y(hp_-90)),zm(hp_-90)*.5),'spine':(0,wst,zm(ws)*.5),'head':(0,neck,zm(nk)),'skirt':(0,hip,-.06),'hair':(0,T-.103,-.08),'saya':(.15,float(Y(hp_-120)),0)}
@@ -27,15 +27,25 @@ for pi,n in enumerate(names):
     p,f=M[n]; f=big(p,f) if n not in('head','ant') else f; p,f,_=compact(p,f)
     if n!='head': p=smooth(p,f,0 if n=='orn' and c.get('orn')=='cross' else SM.get(n,8))
     hiN=vnorm(p,f); hp=p.copy(); tg=TG.get(n,2000)
-    if len(f)>tg: p,f=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=tg,agg=2 if n in('head','city') else 5); p=p.astype(float); f=np.asarray(f)
+    if n=='head' and len(f)>tg: # 顔の前側（目鼻口あご）は、軽くするとき細かさを多めに残す
+        hz=np.load(D+f'head_{k}.npz'); L_=hz['LM']; ky=Y(np.array([L_[152,1]+40,L_[152,1]+6,L_[2,1]-22,L_[9,1],L_[9,1]-60])); py_=np.array([-1.,ky[0],ky[1],ky[2],ky[3],ky[4],3.]); gy_=np.cumsum(np.r_[0,np.diff(py_)*np.array([1,1.4,2.2,1.6,1.2,1.])]); z0_=float(np.quantile(p[:,2],.55)); pz_=np.array([-2.,z0_,z0_+.03,2.]); gz_=np.cumsum(np.r_[0,np.diff(pz_)*np.array([1,1.6,2.4])])
+        p=np.c_[p[:,0]*1.15,np.interp(p[:,1],py_,gy_),np.interp(p[:,2],pz_,gz_)]; p,f=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=int(tg),agg=2); p=p.astype(float); f=np.asarray(f); p=np.c_[p[:,0]/1.15,np.interp(p[:,1],gy_,py_),np.interp(p[:,2],gz_,pz_)]
+    elif len(f)>tg: p,f=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=tg,agg=2 if n in('head','city') else 5); p=p.astype(float); f=np.asarray(f)
+    if n=='head' and c.get('mouth',1): # 唇のすき間の奥に、うすい当て布を入れて、向こう側が透けないように
+        hz=np.load(D+f'head_{k}.npz'); L_=hz['LM']; hv=hz['V'][:int(hz['ne'])]; xs_=np.linspace(L_[78,0]+1.5,L_[308,0]-1.5,15); ly_=np.interp(xs_,[L_[78,0],(L_[13,0]+L_[14,0])/2,L_[308,0]],[L_[78,1],(L_[13,1]+L_[14,1])/2,L_[308,1]]); X_=(xs_-C[0])*u; Y_=Y(ly_)
+        zz_=np.array([hv[(np.abs(hv[:,0]-x_)<.003)&(np.abs(hv[:,1]-y_)<.006)&(hv[:,2]>0)][:,2].max() for x_,y_ in zip(X_,Y_)])-.0022; zz_=np.minimum(zz_,np.r_[zz_[1:],zz_[-1]]); zz_=np.minimum(zz_,np.r_[zz_[0],zz_[:-1]])
+        b_=len(p); r_=np.vstack([np.c_[X_,Y_+.0035,zz_-.001],np.c_[X_,Y_-.0035,zz_-.001]]); q_=np.array([t_ for i_ in range(14) for t_ in((i_+15,i_+16,i_),(i_+16,i_+1,i_))])+b_; p=np.vstack([p,r_]); f=np.vstack([f,q_])
     p,f,_=compact(p,f); nn=hiN[cKDTree(hp).query(p)[1]]; x,y,z=p.T; w=np.zeros((len(p),19)); wind=np.zeros(len(p))
     # 重なる所の向きを、くっつけた形の向きにそろえる
     grp=('core','armR','armL')+(('legR','legL') if 'autolegs' in c else ())
     if n in grp:
         ot=[VV[m] for m in grp if m!=n]; O=gaussian_filter(np.maximum.reduce(ot),2.5); U=gaussian_filter(np.maximum.reduce(ot+[VV[n]]),4.0); q=np.stack([(T-y)/h-.5,z/h+W-.5,x/h+W-.5]); near=np.clip((map_coordinates(O,q,order=1)-.02)*5,0,1); G=np.stack([-map_coordinates(gu,q,order=1) for gu in np.gradient(U)],1)[:,[2,0,1]]*[1,-1,1]; G/=np.linalg.norm(G,axis=1,keepdims=True)+1e-9; up=ss(Y(c.get('sh0',900)),Y(c.get('sh0',900)-150),y); up=np.maximum(up,(np.abs(y-Y(c['autolegs']['top']))<.075)*1.) if 'autolegs' in c else up; near=(near*up)[:,None]; nn=nn*(1-near)+G*near; nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9
-    if n in('armR','armL'):
+    if n in('palmR','palmL'):
+        s=n[-1]; a=A[s]; d2=a[2]-a[1]; f2=ss(-.02,.035,((p[:,:2]-a[2])@d2)/np.linalg.norm(d2)); w[:,ix['fore'+s]]=1-f2; w[:,ix['hand'+s]]=f2
+    elif n in('armR','armL'):
         s=n[-1]; a=A[s]; d1=a[1]-a[0]; L1=np.linalg.norm(d1); t1=((p[:,:2]-a[1])@d1)/L1; d2=a[2]-a[1]; t2=((p[:,:2]-a[2])@d2)/np.linalg.norm(d2); f1=ss(-.07,.07,t1); f2=ss(-.02,.035,t2); t_=((p[:,:2]-a[0])@d1)/L1; sp=1-ss(-.07,.03,t_); w[:,1]=sp*.65; r=1-w[:,1]; w[:,ix['arm'+s]]=r*(1-f1); w[:,ix['fore'+s]]=r*f1*(1-f2); w[:,ix['hand'+s]]=r*f1*f2
-    elif n in('head','orn','city','ant','specs','specs','phones','bun','pine') or n in c.get('headparts',()): hd=ss(neck-.05,neck+.03,y); w[:,2]=hd; w[:,1]=1-hd
+        if n in c.get('tail',{}): a_,b_=c['tail'][n]; tl=(1-ss(float(Y(b_)),float(Y(a_)),y))[:,None]; bk_=((1-ss(-.03,.012,z-c.get('tailz',0)))*(1-ss(float(Y(1300)),float(Y(1060)),y)))[:,None]; tl=np.maximum(tl,bk_); w*=1-tl; w[:,ix['arm'+s]]+=tl[:,0]*.55; w[:,ix['spine']]+=tl[:,0]*.45; wind=tl[:,0]*.3 # 腕から垂れた布の先
+    elif n in('head','orn','city','ant','specs','specs','phones','bun','pine','drops','lock','charm') or n in c.get('headparts',()): hd=ss(neck-.05,neck+.03,y); w[:,2]=hd; w[:,1]=1-hd
     elif n=='hair':
         hd=ss(neck-.10,neck+.03,y); dn=1-hd; w[:,2]=np.maximum(hd,.0); lo=ss(hip+.05,wst+.1,y); w[:,1]=dn*lo; w[:,0]=dn*(1-lo); wind=dn*.35*c.get('hairwind',1)
     elif n in('legR','legL') and 'autolegs' in c:
