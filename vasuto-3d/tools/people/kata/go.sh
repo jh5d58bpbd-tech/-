@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/068880560709/scratchpad; cvv/bin/python n9/kata.py $1 vol 2>&1 | grep -v "INFO\|WARN\|差\|ばら" && cvv/bin/python n9/yaku.py $1 && cvv/bin/python n9/bake.py $1 && cvv/bin/python n9/look3.py $1 2>/dev/null && cp ev/P.jpg ev/Q.jpg && cvv/bin/python n9/look3.py $1 head ${2:-1.45} ${3:-1800} 2>/dev/null

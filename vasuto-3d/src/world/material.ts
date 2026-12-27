@@ -117,7 +117,7 @@ const FRAG = /* glsl */ `
 #else
 #define k_weave .085
 #endif
-varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS,vH; uniform float uGlow,uHit,uDis,uSil,uFade; uniform float uLoose,uFur,uAura,uBlink; uniform vec4 uEyeL,uEyeR; uniform vec2 uGaze; uniform vec3 uTint,uPx;
+varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS,vH; uniform float uGlow,uHit,uDis,uSil,uFade; uniform float uLoose,uFur,uAura,uBlink; uniform vec4 uEyeL,uEyeR,uLidL,uLidR; uniform vec2 uGaze; uniform vec3 uTint,uPx;
 uniform sampler2D uTexC;
 #ifdef MAP
 varying vec2 vT;
@@ -141,7 +141,7 @@ void main(){
   if(vS<.98&&vS<.08+.9*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; // 毛先だけ透かす
   vec3 t0=texture2D(uTexC,vT).rgb;
   #ifdef FINE
-  if(uBlink>.01&&dist<9.) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; vec2 d=vP.xz-e.xz; if(abs(d.x)>.06||abs(d.y)>.05) continue; vec2 q=vec2(d.x,e.y-vP.y+(i==0?0.:d.x*.5))/vec2(e.w,e.w*.72); float r=dot(q,q); if(r<1.){ float lid=mix(-1.1,.52,uBlink)-q.x*q.x*.3,in_=smoothstep(1.,.62,r)*smoothstep(lid+.1,lid-.1,q.y); t0=mix(t0,(i==0?vec3(.74,.46,.38):vec3(.90,.65,.55))*(1.-.1*q.y),in_); t0*=1.-.72*smoothstep(.17,.03,abs(q.y-lid))*smoothstep(1.,.6,r)*uBlink; } }
+  if(uBlink>.01&&dist<9.) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; vec2 d=vP.xz-e.xz; if(abs(d.x)>.06||abs(d.y)>.05) continue; vec2 q=vec2(d.x,e.y-vP.y+d.x*(i==0?uLidL.w:uLidR.w))/vec2(e.w,e.w*.72); float r=dot(q,q); if(r<1.){ float lid=mix(-1.1,.52,uBlink)-q.x*q.x*.3,in_=smoothstep(1.,.62,r)*smoothstep(lid+.1,lid-.1,q.y); t0=mix(t0,(i==0?uLidL.rgb:uLidR.rgb)*(1.-.1*q.y),in_); t0*=1.-.72*smoothstep(.17,.03,abs(q.y-lid))*smoothstep(1.,.6,r)*uBlink; } }
   #endif
   #else
   // 設定画を、前・右・後ろ・左の四方から、元の立ち姿の位置のまま写す。描き直しはしない
@@ -252,7 +252,7 @@ export const neon = (o: Parameters<typeof make>[0] = {}) => { const m = make(o);
 const make = (o: { hull?: boolean; map?: boolean; inst?: boolean; hero?: boolean; thread?: boolean; glow?: number; tint?: Color } = {}) => new ShaderMaterial({
   vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide,
   defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1, ...(coarse ? {} : { FINE: 1 }) } : {}), ...(o.hull ? { HULL: 1 } : {}), ...(o.map ? { MAP: 1 } : {}), ...(o.thread ? { THREAD: 1 } : {}) },
-  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uFade: { value: 0 }, uLoose: { value: 0 }, uFur: { value: 0 }, uAura: { value: 0.2 }, uBlink: { value: 0 }, uGaze: { value: new Vector2() }, uDroop: { value: 0 }, uEyeL: { value: new Vector4() }, uEyeR: { value: new Vector4() }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
+  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uFade: { value: 0 }, uLoose: { value: 0 }, uFur: { value: 0 }, uAura: { value: 0.2 }, uBlink: { value: 0 }, uGaze: { value: new Vector2() }, uDroop: { value: 0 }, uEyeL: { value: new Vector4() }, uEyeR: { value: new Vector4() }, uLidL: { value: new Vector4(0.74, 0.46, 0.38, 0) }, uLidR: { value: new Vector4(0.9, 0.65, 0.55, 0.5) }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
 })
 export const raw = (p: ShaderMaterialParameters) => new ShaderMaterial({ ...p, uniforms: { ...U, ...p.uniforms } })
 export const light = (p: ShaderMaterialParameters) => raw({ transparent: true, depthWrite: false, blending: AdditiveBlending, ...p })

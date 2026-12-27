@@ -49,7 +49,7 @@ for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, (e) => { 
 addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') yaw -= 0.2; if (e.key === 'ArrowRight') yaw += 0.2 })
 let last = 0, clock = 0
 const step = (dt: number) => {
-  clock += dt; hold += dt; U.uTime.value = clock; const m = ALL[at], w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, 2); rig.pose(pose(hold), sheet || bind ? 60 : 16, dt, 60); rig.sync(1)
+  clock += dt; hold += dt; U.uTime.value = clock; const m = ALL[at], w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, 2); rig.asDrawn = bind || (sheet && act === '立つ'); rig.pose(pose(hold), sheet || bind ? 60 : 16, dt, 60); rig.sync(1)
   const by = moku && m.id === 'yuki' && !sheet && !bind; dog.mesh.visible = by
   if (by) { const v = act === '走る' ? 8 : 2.2, B = dog.binds; dog.root.position.set(-Math.cos(yaw) * 0.44, 0, Math.sin(yaw) * 0.44); dog.root.rotation.y = 0.2; dog.pose(act === '歩く' || act === '走る' ? gait4(B, hold * cadence4(v, 0) * 6.2832, v, 0) : act === '聞く' || act === '見送る' ? DOG.sit(clock) : DOG.stand(clock), 16, dt, 60); dog.sync(1) }
   if (cv.width !== Math.round(w * pr) || cv.height !== Math.round(h * pr)) { r.setPixelRatio(pr); r.setSize(w, h, false) }
