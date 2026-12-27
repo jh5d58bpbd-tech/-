@@ -337,6 +337,8 @@ for n in ('hair',)+tuple(c.get('facecarve',())) if not c.get('nohead') else ():
     if n in PT: carve(n,c.get('carvel',(1,4)),(0,1,3),[head],c.get('eps',.003))
 if 'city' in c: carve('hair',(4,),(0,1,2,3),[head],-.004)
 for n,l,vs,inn in c.get('carve',[]): carve(n,(l,),vs,[mesh(i) for i in inn])
+if c.get('fuse'): # 胴と足を一枚の皮につなぐ。つけ根のまわりだけ上下になじませ、左右の足の間はくっつけない
+    R_,L_=PT.pop('legR')['V'],PT.pop('legL')['V']; Co=PT['core']['V']; cut=int((AU['top']+16)/4); gap=np.clip(np.minimum(gaussian_filter(R_,(0,1.5,1.5)),gaussian_filter(L_,(0,1.5,1.5)))*6,0,1); gap[:cut]=0; Vf=np.maximum(Co,np.maximum(R_,L_))*(1-gap); Sv=gaussian_filter(Vf,(c['fuse'],2,2)); kf=np.exp(-((np.arange(len(Vf))*4-AU['top']+20)/75.)**4)[:,None,None]; PT['core']['V']=Vf*(1-kf)+Sv*kf*(1-gap)
 M={n:mesh(n) for n in PT}; m=HV[:,1]>Y(c['cut']+c.get('headin',60)); f=HF[m[HF].all(1)] if not c.get('nohead') else HF; hv,hf,_=compact(HV,f); M['head']=(hv,hf); [(M.__setitem__(n,q),PT.__setitem__(n,dict(l=(9 if n=='specs' else 4,)))) for n,q in XM.items()]; PT['head']=dict(l=(1,)); print({n:(len(p),len(f)) for n,(p,f) in M.items()})
 import pickle; pickle.dump(dict(M=M,PTl={n:PT[n]['l'] for n in PT},V={n:PT[n]['V'] for n in PT if 'V' in PT[n]},C=C,TW=TWP,EYE=EYE,za=za,zb=zb,g=g),open(D+f'vol_{k}.pkl','wb'))
 if 'sticks' in c: # 細い棒（アンテナなど）

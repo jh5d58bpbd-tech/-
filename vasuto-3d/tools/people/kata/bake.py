@@ -26,11 +26,12 @@ for v,inp in [(0,0),(1,0),(2,0),(3,0),(1,1),(3,1)]:
         am=(np.isin(LB[v],(5,6))).astype(np.uint8); am=cv2.dilate(am,np.ones((9,9))); sm=cv2.resize(IM[v][...,:3],(500,600),interpolation=cv2.INTER_AREA); ms=cv2.resize(am,(500,600),interpolation=cv2.INTER_NEAREST); ms|=(cv2.resize(LB[v],(500,600),interpolation=cv2.INTER_NEAREST)==0).astype(np.uint8)*0; im=cv2.resize(cv2.inpaint(sm,ms,5,cv2.INPAINT_TELEA),(2000,2400),interpolation=cv2.INTER_CUBIC).astype(np.float32)
     for i,n in enumerate(names):
         s=pq==i
-        if inp and n not in('core','legR','legL'): continue
+        if inp and (n not in('core','legR','legL') or n in c.get('wrapfb',{})): continue
         if not s.any(): continue
         ok=np.isin(LB[v],AL.get(n,(3,))) if not inp else am>0; sk=None
         for vv,pp in c.get('skip',{}).get(n,[]):
             if vv==v: mk=np.zeros(ok.shape,np.uint8); cv2.fillPoly(mk,[np.array(pp,np.int32)],1); sk=np.minimum(sk,cv2.distanceTransform((mk==0).astype(np.uint8),cv2.DIST_L2,5)) if sk is not None else cv2.distanceTransform((mk==0).astype(np.uint8),cv2.DIST_L2,5)
+        if n=='core' and n in c.get('wrapfb',{}) and v in(1,3): sk=cv2.distanceTransform((~np.isin(LB[v],(5,6,10))).astype(np.uint8),cv2.DIST_L2,5)*.42
         if n=='core' and v in(1,3): ok[:c.get('capy',560)]|=np.isin(LB[v],(5,6))[:c.get('capy',560)]
         ob=ok
         if c.get('wide') and not inp and n in('core','armR','armL') and v in(0,2): ok=np.isin(LB[v],(1,3,5,6) if n=='core' else (3,5) if n=='armR' else (3,6)); ok[c.get('widey',2400):]=np.isin(LB[v],(1,3))[c.get('widey',2400):] if n=='core' else ok[c.get('widey',2400):] # 境目は、実際に見えている方の絵
@@ -55,6 +56,13 @@ for v,inp in [(0,0),(1,0),(2,0),(3,0),(1,1),(3,1)]:
         if v==0 and n=='hair' and 'hairfront' in c: a_,b_,lo_,x0_,x1_=c['hairfront']; zz_=Pq[s][:,2]/u+C[1]; w=w*(lo_+(1-lo_)*ss(a_,b_,zz_)*(1-ss(x0_,x1_,np.abs(Pq[s][:,0]-TWP['px'])/u))) 
         if v==0 and 'facebias' in c and n=='core': a_,b_,x_,zf_,k_=c['facebias']; yp=2400-Pq[s][:,1]/u; w=w*(1+k_*ss(a_-40,a_+20,yp)*(1-ss(b_-20,b_+40,yp))*(1-ss(x_-40,x_+60,np.abs(Pq[s][:,0])/u))*ss(zf_-80,zf_,Pq[s][:,2]/u))
         cl=at(col,p); lw=at(low,p); idx=np.where(s)[0]; Lo[idx]+=lw*(w**1.3)[:,None]; wl[idx]+=w**1.3; Hi[idx]+=(cl-lw)*(w**5)[:,None]; wh[idx]+=w**5
+for n,ls in c.get('wrapfb',{}).items(): # 横の絵で腕に隠れた所：正面と後ろの絵の模様を、横まで回しこむ
+    if n not in names: continue
+    s=np.where(pq==names.index(n))[0]; Q=Pq[s]; py=2400-Q[:,1]/u; yi=np.clip((py/8).astype(int),0,299); zlo=np.full(300,9.); zhi=np.full(300,-9.); np.minimum.at(zlo,yi,Q[:,2]); np.maximum.at(zhi,yi,Q[:,2]); zlo=np.where(zlo>8,0,zlo); zhi=np.where(zhi<-8,0,zhi); t=(Q[:,2]-(zlo+zhi)[yi]/2)/np.maximum((zhi-zlo)[yi]/2,.004); acc=np.zeros((len(Q),3)); wa=np.zeros(len(Q))
+    for v in(0,2):
+        ok=np.isin(LB[v],ls); r_=ok.any(1); xa=np.where(r_,ok.argmax(1),0).astype(float); xb=np.where(r_,1999-ok[:,::-1].argmax(1),0).astype(float); rr=np.where(r_)[0]; xa=np.interp(np.arange(2400),rr,xa[rr]); xb=np.interp(np.arange(2400),rr,xb[rr]); xa,xb=[cv2.blur(e.reshape(-1,1).astype(np.float32),(1,15)).ravel() for e in(xa,xb)]
+        okf=(cv2.distanceTransform(ok.astype(np.uint8),cv2.DIST_L2,5)>5).astype(np.float32); im=IM[v][...,:3].astype(np.float32); b1=cv2.GaussianBlur(im*okf[...,None],(0,0),7); w1=cv2.GaussianBlur(okf,(0,0),7); fil=np.where(okf[...,None]>0,im,b1/np.maximum(w1,1e-3)[...,None]); pp=proj(Q,v)[0]; Y_=np.clip(py.astype(int),0,2399); A_,B_=xa[Y_],xb[Y_]; mid=(A_+B_)/2; hf=(B_-A_)/2; tt=np.clip(t if v==0 else -t,-.3,1); dx=pp[:,0]-mid; e_=np.clip(np.abs(dx)/np.maximum(hf,1),0,1); lim=np.maximum(hf*(.72+.23*np.clip(1-tt,0,1))-6,4); x_=mid+np.sign(dx)*np.minimum(np.abs(dx),lim); cc=at(fil,np.stack([x_,pp[:,1]],1),cv2.INTER_LINEAR); g_=ss(-.22,.22,t if v==0 else -t); acc+=cc*g_[:,None]; wa+=g_
+    k_=.10*(1-ss(.02,.16,wl[s])); Lo[s]+=acc/np.maximum(wa,1e-6)[:,None]*k_[:,None]; wl[s]+=k_; wh[s]+=k_**3
 good=wl>.012
 if 'hairdark' in c: # 髪の内側に写りこんだ首の肌色は使わない
     hd_=c['hairdark']; c0_=Lo/np.maximum(wl,1e-9)[:,None]; h_=(pq==names.index('hair'))&(2400-Pq[:,1]/u>hd_[0])&(np.abs(Pq[:,0]-(TWP['px'] if TWP else 0))/u<hd_[1])&(c0_[:,2]>c0_[:,0]*.8); good&=~h_; print('髪の内側',h_.sum())

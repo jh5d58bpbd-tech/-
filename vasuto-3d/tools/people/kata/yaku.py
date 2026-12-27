@@ -38,6 +38,7 @@ for pi,n in enumerate(names):
     p,f,_=compact(p,f); nn=hiN[cKDTree(hp).query(p)[1]]; x,y,z=p.T; w=np.zeros((len(p),19)); wind=np.zeros(len(p))
     # 重なる所の向きを、くっつけた形の向きにそろえる
     grp=('core','armR','armL')+(('legR','legL') if 'autolegs' in c else ())
+    grp=tuple(m for m in grp if m in VV)
     if n in grp:
         ot=[VV[m] for m in grp if m!=n]; O=gaussian_filter(np.maximum.reduce(ot),2.5); U=gaussian_filter(np.maximum.reduce(ot+[VV[n]]),4.0); q=np.stack([(T-y)/h-.5,z/h+W-.5,x/h+W-.5]); near=np.clip((map_coordinates(O,q,order=1)-.02)*5,0,1); G=np.stack([-map_coordinates(gu,q,order=1) for gu in np.gradient(U)],1)[:,[2,0,1]]*[1,-1,1]; G/=np.linalg.norm(G,axis=1,keepdims=True)+1e-9; up=ss(Y(c.get('sh0',900)),Y(c.get('sh0',900)-150),y); up=np.maximum(up,(np.abs(y-Y(c['autolegs']['top']))<.075)*1.) if 'autolegs' in c else up; near=(near*up)[:,None]; nn=nn*(1-near)+G*near; nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9
     if n in('palmR','palmL'):
