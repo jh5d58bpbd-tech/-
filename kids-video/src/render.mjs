@@ -150,9 +150,9 @@ function cam(t,sec){const w=(a,b,z,x,y,d=.45)=>{const k=Math.min(ease((t-a)/d),1
  if(EP==3){for(const c of['ver1','ver2']){const r=w(C[c]+17.3,C[c]+25.6,1.28,900,440,1.8);if(r)return r}if(kuu&&sec=='story')return w(kuu[0]-.3,kuu[0]+1.6,1.22,1400,620,.6)}
  return w(C.feel,C.bye-.3,1.22,1000,470,.8)}
 function frame(t){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';const sec=secAt(t);const cm=cam(t,sec);if(cm){const[z,x,y]=cm,ox=cl(x-W/2/z,0,W-W/z),oy=cl(y-H/2/z,0,H-H/z);g.setTransform(z,0,0,z,-ox*z,-oy*z)}
- if(t<C.gend+.5)opening(t);else{if(sec=='end')ending(t);[0,ep1,ep2,ep3][EP](t,sec=='open'?'song0':sec);if(sec!='end'&&t<C.gend+1.1){g.fillStyle=`rgba(255,255,255,${cl(1-(t-C.gend-.5)/.6)})`;g.fillRect(0,0,W,H)}if(t<C.hello)title(t)}
+ if(t<C.gend+.5)opening(t);else{if(sec=='end')ending(t);[0,ep1,ep2,ep3][EP](t,sec=='open'?'song0':sec);if(sec!='end'&&t<C.gend+1.1){g.fillStyle=`rgba(${EP==3?'30,28,86':'255,255,255'},${cl(1-(t-C.gend-.5)/.6)})`;g.fillRect(0,0,W,H)}if(t<C.hello)title(t)}
  g.setTransform(1,0,0,1,0,0);
- if(t>C.gend&&t<C.gend+.5){g.fillStyle=`rgba(255,255,255,${(t-C.gend)/.5})`;g.fillRect(0,0,W,H)}
+ if(t>C.gend&&t<C.gend+.5){g.fillStyle=`rgba(${EP==3?'30,28,86':'255,255,255'},${(t-C.gend)/.5})`;g.fillRect(0,0,W,H)}
  sub(t,EP==3&&t>C.gend);
  if(t>TL.end-2.6){g.save();g.globalAlpha=cl((t-TL.end+2.6)*3)*.95;g.font='24px M';g.textAlign='right';g.textBaseline='top';g.lineJoin='round';const s='うた・こえ：HTS Voice "Mei" © Nagoya Institute of Technology（CC BY 3.0）';g.strokeStyle='rgba(40,30,80,.8)';g.lineWidth=7;g.strokeText(s,W-30,24);g.fillStyle='#fff';g.fillText(s,W-30,24);g.restore()}
  const f=cl((t-TL.end+1)/.95);if(f>0){g.fillStyle=EP==3?`rgba(12,10,44,${f})`:`rgba(255,255,255,${f})`;g.fillRect(0,0,W,H)}}
