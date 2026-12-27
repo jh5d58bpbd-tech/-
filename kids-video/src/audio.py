@@ -176,11 +176,11 @@ def say(show,text,t,cue=None,gap=.55,**kw):
     TL['subs'].append(dict(a=round(t,3),b=round(t+d+gap-.1,3),t=show))
     if cue:TL['cues'][cue]=round(t,3)
     return t+d+gap
-def moku(t,kind='wan',n=1,show=None,gap=.5):
+def bibi(t,kind='wan',n=1,show=None,gap=.5):
     x=bark(kind);x=x/np.abs(x).max()*(.5 if kind=='wan' else .33)
     for i in range(n):put(V,x,t+i*.42,.9,.25 if kind!='nya' else -.25);TL['bark'].append([round(t+i*.42,3),kind])
     d=len(x)/SR+(n-1)*.42
-    if show:TL['subs'].append(dict(a=round(t,3),b=round(t+d+gap,3),t=show,who='neko' if kind=='nya' else 'moku'))
+    if show:TL['subs'].append(dict(a=round(t,3),b=round(t+d+gap,3),t=show,who='neko' if kind=='nya' else 'bibi'))
     return t+d+gap
 def fx(k,t,g=1.):put(X,sfx(k),t,g)
 def sec(n,t):TL['sections'].append([n,round(t,3)])
