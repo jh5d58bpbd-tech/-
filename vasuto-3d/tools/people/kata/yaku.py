@@ -27,11 +27,11 @@ for pi,n in enumerate(names):
     p,f=M[n]; f=big(p,f) if n not in('head','ant') else f; p,f,_=compact(p,f)
     if n!='head': p=smooth(p,f,0 if n=='orn' and c.get('orn')=='cross' else SM.get(n,8))
     hiN=vnorm(p,f); hp=p.copy(); tg=TG.get(n,2000)
-    if n=='head' and len(f)>tg: # 顔の前側（目鼻口あご）は、軽くするとき細かさを多めに残す
+    if n=='head' and len(f)>tg and not c.get('nohead'): # 顔の前側（目鼻口あご）は、軽くするとき細かさを多めに残す
         hz=np.load(D+f'head_{k}.npz'); L_=hz['LM']; ky=Y(np.array([L_[152,1]+40,L_[152,1]+6,L_[2,1]-22,L_[9,1],L_[9,1]-60])); py_=np.array([-1.,ky[0],ky[1],ky[2],ky[3],ky[4],3.]); gy_=np.cumsum(np.r_[0,np.diff(py_)*np.array([1,1.4,2.2,1.6,1.2,1.])]); z0_=float(np.quantile(p[:,2],.55)); pz_=np.array([-2.,z0_,z0_+.03,2.]); gz_=np.cumsum(np.r_[0,np.diff(pz_)*np.array([1,1.6,2.4])])
         p=np.c_[p[:,0]*1.15,np.interp(p[:,1],py_,gy_),np.interp(p[:,2],pz_,gz_)]; p,f=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=int(tg),agg=2); p=p.astype(float); f=np.asarray(f); p=np.c_[p[:,0]/1.15,np.interp(p[:,1],gy_,py_),np.interp(p[:,2],gz_,pz_)]
     elif len(f)>tg: p,f=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=tg,agg=2 if n in('head','city') else 5); p=p.astype(float); f=np.asarray(f)
-    if n=='head' and c.get('mouth',1): # 唇のすき間の奥に、うすい当て布を入れて、向こう側が透けないように
+    if n=='head' and c.get('mouth',1) and not c.get('nohead'): # 唇のすき間の奥に、うすい当て布を入れて、向こう側が透けないように
         hz=np.load(D+f'head_{k}.npz'); L_=hz['LM']; hv=hz['V'][:int(hz['ne'])]; xs_=np.linspace(L_[78,0]+1.5,L_[308,0]-1.5,15); ly_=np.interp(xs_,[L_[78,0],(L_[13,0]+L_[14,0])/2,L_[308,0]],[L_[78,1],(L_[13,1]+L_[14,1])/2,L_[308,1]]); X_=(xs_-C[0])*u; Y_=Y(ly_)
         zz_=np.array([hv[(np.abs(hv[:,0]-x_)<.003)&(np.abs(hv[:,1]-y_)<.006)&(hv[:,2]>0)][:,2].max() for x_,y_ in zip(X_,Y_)])-.0022; zz_=np.minimum(zz_,np.r_[zz_[1:],zz_[-1]]); zz_=np.minimum(zz_,np.r_[zz_[0],zz_[:-1]])
         b_=len(p); r_=np.vstack([np.c_[X_,Y_+.0035,zz_-.001],np.c_[X_,Y_-.0035,zz_-.001]]); q_=np.array([t_ for i_ in range(14) for t_ in((i_+15,i_+16,i_),(i_+16,i_+1,i_))])+b_; p=np.vstack([p,r_]); f=np.vstack([f,q_])
@@ -65,7 +65,7 @@ seen=np.zeros(len(F),bool); rg=np.random.default_rng(1); dirs=[(a,e) for e in(-5
 keep=np.isin(part[F[:,0]],[names.index(n) for n in names if n in('ant','core','armR','armL','legR','legL')])
 for a,e in dirs:
     a,e=np.radians([a,e]); r=np.array([np.cos(a),0,-np.sin(a)]); fw=np.array([np.sin(a)*np.cos(e),np.sin(e),np.cos(a)*np.cos(e)]); up=np.cross(fw,r); fb,_,_=raster(np.stack([600+P@r*620,650-(P@up-.86*up[1])*620],1),P@fw,F,1200,1300); seen[np.unique(fb[fb>=0])]=True
-F=F[seen|keep]; print('見える面',len(F))
+hf_=part[F[:,0]]==names.index('head') if 'head' in names else np.zeros(len(F),bool); hf_&=(P[F].mean(1)[:,2]>np.quantile(P[part==names.index('head')][:,2],.6)) if hf_.any() else hf_; print('顔の前で残す面',int((hf_&~seen).sum())); F=F[seen|keep|hf_]; print('見える面',len(F))
 # 4 展開
 sc=np.array([DN.get(names[i],1.0) for i in part]); sc=np.where((part==names.index('head'))&(P[:,1]<neck-.02),1.0,sc); at=xatlas.Atlas(); 
 at.add_mesh((P*sc[:,None]).astype(np.float32),F.astype(np.uint32),Nn.astype(np.float32)); co=xatlas.ChartOptions(); co.max_iterations=2; co.normal_deviation_weight=1.6; co.max_cost=2.5; po=xatlas.PackOptions(); po.resolution=RES; po.padding=4; po.bilinear=True; po.create_image=False; po.bruteForce=False if hasattr(po,'bruteForce') else None

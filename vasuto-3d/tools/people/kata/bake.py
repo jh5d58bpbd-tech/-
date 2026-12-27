@@ -4,7 +4,7 @@ k=sys.argv[1]; RES=int(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2].isdigit()
 AL=dict(head=(1,2),hair=(2,),core=(3,),armR=(5,),armL=(6,),legR=(7,),legL=(7,),orn=(4,),city=(4,),specs=(9,),phones=(4,),bun=(8,),pine=(4,),bow=(8,),drops=(4,),lock=(2,),charm=(4,),palmR=(10,),palmL=(10,)); AL.update(c.get('al',{}))
 fb,bc,_=raster(uv*RES,np.zeros(len(uv)),F,RES,RES); m=fb>=0; f=F[fb[m]]; b=bc[m][...,None]; Pq=(P[f]*b).sum(1); Nq=(N[f]*b).sum(1); Nq/=np.linalg.norm(Nq,axis=1,keepdims=True)+1e-9; pq=part[f[:,0]]; print('texels',m.sum())
 yaw=np.radians(c.get('headyaw',0)); piv=np.array(c.get('piv',(0,0,0)),float); RY=lambda a:np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]])
-TWP=pickle.load(open(D+f'vol_{k}.pkl','rb')).get('TW'); TN=('head','hair','drops','lock','orn')
+TWP=pickle.load(open(D+f'vol_{k}.pkl','rb')).get('TW'); TN=('head','hair','drops','lock','orn','plock')
 def twist(P):
     a=TWP['th']*ss(TWP['y0'],TWP['y1'],P[...,1]); x,z=P[...,0]-TWP['px'],P[...,2]-TWP['pz']; return np.stack([TWP['px']+x*np.cos(a)+z*np.sin(a),P[...,1],TWP['pz']-x*np.sin(a)+z*np.cos(a)],-1)
 def proj(Q,v): return np.stack([[Q[:,0]/u+C[0],Q[:,2]/u+C[1],-Q[:,0]/u+C[2],-Q[:,2]/u+C[3]][v],2400-Q[:,1]/u],1),[Q[:,2],-Q[:,0],-Q[:,2],Q[:,0]][v]
@@ -33,12 +33,12 @@ for v,inp in [(0,0),(1,0),(2,0),(3,0),(1,1),(3,1)]:
             if vv==v: mk=np.zeros(ok.shape,np.uint8); cv2.fillPoly(mk,[np.array(pp,np.int32)],1); sk=np.minimum(sk,cv2.distanceTransform((mk==0).astype(np.uint8),cv2.DIST_L2,5)) if sk is not None else cv2.distanceTransform((mk==0).astype(np.uint8),cv2.DIST_L2,5)
         if n=='core' and v in(1,3): ok[:c.get('capy',560)]|=np.isin(LB[v],(5,6))[:c.get('capy',560)]
         ob=ok
-        if c.get('wide') and not inp and n in('core','armR','armL') and v in(0,2): ok=np.isin(LB[v],(1,3,5,6) if n=='core' else (3,5) if n=='armR' else (3,6)) # 境目は、実際に見えている方の絵
+        if c.get('wide') and not inp and n in('core','armR','armL') and v in(0,2): ok=np.isin(LB[v],(1,3,5,6) if n=='core' else (3,5) if n=='armR' else (3,6)); ok[c.get('widey',2400):]=np.isin(LB[v],(1,3))[c.get('widey',2400):] if n=='core' else ok[c.get('widey',2400):] # 境目は、実際に見えている方の絵
         if ok.sum()<50 or n in c.get('flat',{}): continue
         Q,Nn=Pq[s],Nq[s]; zz=zb
         if i in hid and v in(1,3): Q=(Q-piv)@RY(-yaw).T+piv; Nn=Nn@RY(-yaw).T; zz=zb3
         if MIR and v==0 and n in('head','hair'): # 絵で向こうを向いた半分は、手前の半分を鏡にうつす
-            sg=-np.sign(TWP['th']); xx_=(Q[:,0]-TWP['px'])*sg; fl=xx_<0; Q=Q.copy(); Nn=Nn.copy(); Q[fl,0]=2*TWP['px']-Q[fl,0]; Nn[fl,0]*=-1
+            sg=-np.sign(TWP['th']); xx_=(Q[:,0]-TWP['px'])*sg; fl=xx_<(-c.get('hairmir',0)*u*ss(125,150,2400-Q[:,1]/u) if n=='hair' else 0); Q=Q.copy(); Nn=Nn.copy(); Q[fl,0]=2*TWP['px']-Q[fl,0]; Nn[fl,0]*=-1
         if TWP and v==0 and n in TN: q1=twist(Q+Nn*1e-3); Q=twist(Q); Nn=(q1-Q)*1e3
         p,dd=proj(Q,v); nd=[Nn[:,2],-Nn[:,0],-Nn[:,2],Nn[:,0]][v]; ok8=ok.astype(np.uint8); dist=np.minimum(cv2.distanceTransform(ok8,cv2.DIST_L2,5),np.maximum(cv2.distanceTransform((LB[v]>0).astype(np.uint8),cv2.DIST_L2,5)-c.get('edge',4),0) if n!='orn' else 99)
         # 塗り分けの外へは色を持ち出さない：外側は近くの色で延ばしておく
@@ -47,7 +47,7 @@ for v,inp in [(0,0),(1,0),(2,0),(3,0),(1,1),(3,1)]:
         sg=9; low=cv2.GaussianBlur(a,(0,0),sg)/np.maximum(cv2.GaussianBlur(okf,(0,0),sg),1e-3)[...,None]
         if n=='orn' and c.get('orn')=='cross':
             face=np.abs(Nn[:,2])>.5; nd=np.where(face,float(v==0),float(v==(1 if False else 3))*(Q[:,0]>0)+float(v==1)*(Q[:,0]<=0)); p=proj(np.c_[np.abs(Q[:,0]),Q[:,1:]],v)[0] if v==0 else p; dd=dd+9
-        gi=np.clip(p.astype(int),0,[1999,2399]); er=c.get('tol',{}).get(n,.03 if 'autolegs' in c and n in('core','legR','legL') else .010); nm=c.get('nmin',.06) if n!='head' else {0:.18}.get(v,.1); vis=ss(-er*1.6,-er,dd-zz[gi[:,1],gi[:,0]]); vis=vis if n in c.get('noxray',('head','hair','orn')) else np.maximum(vis,.08*(at(ob.astype(np.float32),p,cv2.INTER_LINEAR) if ob is not ok else 1)); di=at(dist,p,cv2.INTER_LINEAR); lb=ss(.3,4.,di)*(ss(0,20.,at(sk,p,cv2.INTER_LINEAR)) if sk is not None else 1); w=vis*lb*ss(nm,max(.55,nm+.3),nd)*nd.clip(0,1)
+        gi=np.clip(p.astype(int),0,[1999,2399]); er=c.get('tol',{}).get(n,.03 if 'autolegs' in c and n in('core','legR','legL') else .010); nm=c.get('nmin',.06) if n!='head' else c.get('nminh',{0:.18}).get(v,.1); vis=ss(-er*1.6,-er,dd-zz[gi[:,1],gi[:,0]]); vis=vis if n in c.get('noxray',('head','hair','orn')) else np.maximum(vis,.08*(at(ob.astype(np.float32),p,cv2.INTER_LINEAR) if ob is not ok else 1)); di=at(dist,p,cv2.INTER_LINEAR); lb=ss(.3,4.,di)*(ss(0,20.,at(sk,p,cv2.INTER_LINEAR)) if sk is not None else 1); w=vis*lb*ss(nm,max(.55,nm+.3),nd)*nd.clip(0,1)
         vis=vis*.05 if inp else vis; w=w*(.05 if inp else 1); bias=c.get('bias',{}).get(n,{0:4.} if n=='head' else {0:1.5,2:1.3} if n not in('armR','armL') else {}); w=w*bias.get(v,1.)
         if v==0 and n=='hair' and 'hairfront' in c: a_,b_,lo_,x0_,x1_=c['hairfront']; zz_=Pq[s][:,2]/u+C[1]; w=w*(lo_+(1-lo_)*ss(a_,b_,zz_)*(1-ss(x0_,x1_,np.abs(Pq[s][:,0]-TWP['px'])/u))) 
         cl=at(col,p); lw=at(low,p); idx=np.where(s)[0]; Lo[idx]+=lw*(w**1.3)[:,None]; wl[idx]+=w**1.3; Hi[idx]+=(cl-lw)*(w**5)[:,None]; wh[idx]+=w**5
@@ -55,15 +55,18 @@ good=wl>.012
 if 'hairdark' in c: # 髪の内側に写りこんだ首の肌色は使わない
     hd_=c['hairdark']; c0_=Lo/np.maximum(wl,1e-9)[:,None]; h_=(pq==names.index('hair'))&(2400-Pq[:,1]/u>hd_[0])&(np.abs(Pq[:,0]-(TWP['px'] if TWP else 0))/u<hd_[1])&(c0_[:,2]>c0_[:,0]*.8); good&=~h_; print('髪の内側',h_.sum())
 print('絵の色が届いた割合 %.3f'%good.mean(),{n:round(float(good[pq==i].mean()),3) for i,n in enumerate(names) if (pq==i).any()}); col=Lo/np.maximum(wl,1e-9)[:,None]+Hi/np.maximum(wh,1e-30)[:,None]
-LMK=np.load(D+f'klm_{k}.npy') if 'head' in names else None
+LMK=np.load(D+f'klm_{k}.npy') if 'head' in names and not c.get('nohead') else None
 for i in range(len(names)): # 届かない所は、同じ部位の近くの色
     s=pq==i; a=np.where(s&good)[0]; q=np.where(s&~good)[0]
     if names[i] in c.get('flat',{}): col[s]=c['flat'][names[i]]; continue
     mq=[]
     if names[i]=='head' and len(q) and not c.get('noblink'): # 唇のすき間は、絵の口の線の色
         pp=proj(twist(Pq[q]) if TWP else Pq[q],0)[0]; ly=np.interp(pp[:,0],LMK[[78,13,308],0],LMK[[78,13,308],1]); mo=(np.abs(pp[:,1]-ly)<9)&(pp[:,0]>LMK[78,0]-4)&(pp[:,0]<LMK[308,0]+4)&(Pq[q][:,2]>Pq[np.where(s)[0]][:,2].max()-.06); y_=int((LMK[13,1]+LMK[14,1])/2); ml=IM[0][y_-1:y_+2,int(LMK[78,0])+8:int(LMK[308,0])-8,:3].reshape(-1,3); mq=q[mo]; mcol=np.percentile(ml,25,axis=0) if len(ml) else np.array([30,25,70.])
-    if len(q) and len(a): nn_=150000 if names[i]=='head' else 9000; a=a if len(a)<nn_ else np.random.default_rng(3).choice(a,nn_,False); fo_=(lambda e:np.c_[np.abs(e[:,0]-TWP['px']),e[:,1:]]) if TWP and names[i]=='head' else (lambda e:e); dd,ix=cKDTree(fo_(Pq[a])).query(fo_(Pq[q]),k=16,workers=4); w=1/(dd+(.002 if names[i]=='head' else .008))**2; w/=w.sum(1,keepdims=True); col[q]=(col[a][ix]*w[...,None]).sum(1)*c.get('shadow',.95 if 'autolegs' in c else .8)
+    if len(q) and len(a): nn_=150000 if names[i]=='head' else 9000; a=a if len(a)<nn_ else np.random.default_rng(3).choice(a,nn_,False); fo_=(lambda e:np.c_[np.abs(e[:,0]-TWP['px']),e[:,1:]]) if TWP and names[i]=='head' else (lambda e:e); dd,ix=cKDTree(fo_(Pq[a])).query(fo_(Pq[q]),k=16,workers=4); w=1/(dd+(.002 if names[i]=='head' else .008))**2; w/=w.sum(1,keepdims=True); col[q]=(col[a][ix]*w[...,None]).sum(1)*(1. if names[i]=='head' else c.get('shadow',.95 if 'autolegs' in c else .8))
+    if names[i] in c.get('fillc',{}) and len(q): col[q]=c['fillc'][names[i]]
     if len(mq): col[mq]=mcol
+    if names[i]=='head' and 'scalp' in c: # 髪にかくれる頭の地は、髪の暗い色
+        q_=c['scalp']; yp_=2400-Pq[s][:,1]/u; zp_=Pq[s][:,2]/u+C[1]; xp_=np.abs(Pq[s][:,0]-(TWP['px'] if TWP else 0))/u; b_=np.maximum.reduce([1-ss(q_['top']-4,q_['top']+4,yp_),(1-ss(q_['back'][0]-14,q_['back'][0]-4,zp_))*(1-ss(q_['back'][1]-10,q_['back'][1]+4,yp_)),ss(q_['side'][0]-4,q_['side'][0]+4,xp_)*(1-ss(q_['side'][1]-6,q_['side'][1],yp_))])[:,None]; col[s]=col[s]*(1-b_)+np.array(q_['c'],float)*b_
 img=np.zeros((RES,RES,3),np.float32); img[m]=np.where(good[:,None],col,[255,0,255]).clip(0,255) if 'dbg' in sys.argv else col.clip(0,255); fill=m.copy()
 dd,ix=cv2.distanceTransformWithLabels((~fill).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); lut=np.zeros((ix.max()+1,3),np.float32); lut[ix[fill]]=img[fill]; img=lut[ix]
 if 'post' in c: img=c['post'](img)

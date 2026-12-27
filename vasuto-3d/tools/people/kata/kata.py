@@ -1,5 +1,5 @@
 # 四方向の絵の部位分けから、頭（本物の凹凸）・髪・体・腕を起こす
-import sys; from ko import *; from spec import SP; from scipy.ndimage import gaussian_filter,gaussian_filter1d,map_coordinates; from scipy.interpolate import RBFInterpolator; from skimage.measure import marching_cubes; import fast_simplification as fs; from scipy.spatial.distance import cdist
+import sys; from ko import *; from spec import SP; from scipy.ndimage import gaussian_filter,gaussian_filter1d,map_coordinates; from scipy.interpolate import RBFInterpolator,CubicSpline; from skimage.measure import marching_cubes; import fast_simplification as fs; from scipy.spatial.distance import cdist
 k=sys.argv[1]; c=SP[k]; T=1.72; u=T/2400; N=600; h=T/N; W=150; ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 Y=lambda py:(2400-np.asarray(py,float))*u
 # 1 部位の地図
@@ -29,7 +29,7 @@ if c.get('autoshift'): # 左右の横の絵の、高さごとの前後のずれ�
 wx=[lambda p:(p-C[0])*u,lambda p:(p-C[1])*u,lambda p:-(p-C[2])*u,lambda p:-(p-C[3])*u]   # 正面x 横z 後ろx 横z
 np.savez(D+f'lab_{k}.npz',L=np.stack(LB),C=np.array(C)); [cv2.imwrite(f'{D}W{k}_{v}.png',IM[v]) for v in range(4)]
 if 'lab' in sys.argv:
-    COL=np.array([[60,40,60],[120,180,255],[255,120,60],[90,220,90],[60,60,255],[255,255,0],[255,0,255],[0,255,255],[200,200,200],[0,160,255],[160,200,255]],np.uint8); cv2.imwrite(S+'ev/P.jpg',np.hstack([cv2.resize((IM[v][...,:3]*.5+COL[LB[v]]*.5).astype(np.uint8)[:,550:1450],None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA) for v in range(4)])); sys.exit()
+    COL=np.array([[60,40,60],[120,180,255],[255,120,60],[90,220,90],[60,60,255],[255,255,0],[255,0,255],[0,255,255],[200,200,200],[0,160,255],[160,200,255],[180,0,255]],np.uint8); cv2.imwrite(S+'ev/P.jpg',np.hstack([cv2.resize((IM[v][...,:3]*.5+COL[LB[v]]*.5).astype(np.uint8)[:,550:1450],None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA) for v in range(4)])); sys.exit()
 # 2 部位ごとの帯の幅
 def rows(m,cx,sg): # 行ごとの (左,右) メートル。帯は離れた塊ごと
     o=[]
@@ -121,7 +121,7 @@ def earpts(t,Ry,s1,off):
     for s,g_ in(('R',-1),('L',1)):
         p=v[(a>.6)&(v[:,0]*g_>.03)]; back=p[(np.abs(p[:,1]-np.median(p[:,1]))<.012)]; j=[p[p[:,1].argmax()],back[(back[:,2]-back[:,0]*g_*.5).argmin()],p[p[:,1].argmin()]]; o[s]=np.array(j)@Ry.T*s1+off
     return o
-HV,HF,HNE,LM,EYE=headfit(); print('向き',TWP); np.savez(D+f'head_{k}.npz',V=HV,F=HF,ne=HNE,LM=LM,eye=np.array(EYE))
+if not c.get('nohead'): HV,HF,HNE,LM,EYE=headfit(); print('向き',TWP); np.savez(D+f'head_{k}.npz',V=HV,F=HF,ne=HNE,LM=LM,eye=np.array(EYE))
 if 'head' in sys.argv:
     o=[]; Nn=vnorm(HV,HF); s=1/u*1.6; cy=Y(330)
     HS=HV; HT=twist(HV)
@@ -184,16 +184,26 @@ for y in range(N):
         w=(b-a)/2; dz=tk*(zb[y]-za[y])/2*(ck[y] if AU else 1); cz=(za[y]+zb[y])/2; t=y/N; d=dz
         if not(a<=0<=b) and t<=c.get('low',.86): d=min(dz,1.35*w+.012 if t>.5 else 1.2*w+.012)
         se(V,y,a,b,cz-d,cz+d,2.25 if y>top/4+12 else 2.05)
+if 'hemcut' in c: # すその高さを、前後左右の絵から向きごとに読む
+    H_=c['hemcut']; y0_=H_['y']//4; hx,hz_=[],[]; V[y0_:]=0; a,b=fr[y0_-3][0][0],fr[y0_-3][-1][1]; w=(b-a)/2; mx_=(a+b)/2; d=(zb[y0_-3]-za[y0_-3])/2; cz=(zb[y0_-3]+za[y0_-3])/2
+    a2,b2=fr[y0_-60][0][0],fr[y0_-60][-1][1]; gr=(w-(b2-a2)/2)/57; gd=(d-(zb[y0_-60]-za[y0_-60])/2)/57; X_,Z_=np.meshgrid(g,g); nx,nz=(X_-mx_)/w,(Z_-cz)/d; q_=np.hypot(nx,nz)+1e-6; nx,nz=nx/q_,nz/q_
+    tb=lambda t,x:np.interp(x,*np.array(sorted(t),float).T); hf=np.where(nz>0,tb(H_['F'],X_/u+C[0]),tb(H_['B'],-X_/u+C[2])); hs=np.where(nx<0,tb(H_['S1'],Z_/u+C[1]),tb(H_['S3'],-Z_/u+C[3])); wf=nz**2; hem_=hf*wf+hs*(1-wf)
+    for y in range(y0_,N-1):
+        k_=y-y0_; se(V,y,mx_-w-gr*k_*.6,mx_+w+gr*k_*.6,cz-d-gd*k_*.6,cz+d+gd*k_*.6,2.25); V[y]*=np.clip((hem_-(y*4+2))/4+.5,0,1)
 put('core',V,l=(3,))
 if AU: # 足：正面の左右の塊 × 横の絵。くつは表の奥行き
-    m7=clean(lab(0,3,7),9); m7[:AU['top']-60]=False; xc=AU.get('xc',C[0]); s7=[clean(lab(1,3,5,7),9),clean(lab(3,3,6,7),9)]
+    m7=clean(lab(0,7) if 'hold' in AU else lab(0,3,7),9); m7[:AU['top']-60]=False; xc=AU.get('xc',C[0]); s7=[clean(lab(1,3,5,7),9),clean(lab(3,3,6,7),9)]
     for s_ in s7: s_[:AU['top']-60]=False
     a1,b1,o1=span(rows(biggest(s7[0]),C[1],1),3); a3,b3,o3=span(rows(biggest(s7[1]),C[3],-1),3); la,lb_=(a1+a3)/2,(b1+b3)/2; Zt=np.array(AU['Z'],float); py=yy*4+2.
     for n,g_ in(('legR',-1),('legL',1)):
-        m=m7.copy(); m[:,(slice(int(xc),None) if g_<0 else slice(0,int(xc)))]=False; m=biggest(m); xa,xb,ox=span(rows(m,C[0],1),2); V=new(); tb=np.clip((py-Zt[0,0]+80)/80,0,1); da=(np.interp(py,Zt[:,0],Zt[:,1])-C[1])*u; db=(np.interp(py,Zt[:,0],Zt[:,2])-C[1])*u
-        for y in range(int(AU['top']/4)-15,599):
+        m=m7.copy(); m[:,(slice(int(xc),None) if g_<0 else slice(0,int(xc)))]=False; m=biggest(m)
+        if 'hold' in AU: m[:AU['hold']]=False
+        xa,xb,ox=span(rows(m,C[0],1),2)
+        if 'hold' in AU: ox=ox|(yy*4<AU['hold']+8)
+        V=new(); tb=np.clip((py-Zt[0,0]+80)/80,0,1); da=(np.interp(py,Zt[:,0],Zt[:,1])-C[1])*u; db=(np.interp(py,Zt[:,0],Zt[:,2])-C[1])*u
+        for y in range(int(AU.get('from',AU['top']-60)/4),599):
             if not ox[y]: continue
-            tp=.8+.2*ss(AU['top']-60,AU['top'],y*4.); z0=la[y]*(1-tb[y])+da[y]*tb[y]; z1=lb_[y]*(1-tb[y])+db[y]*tb[y]; mx=(xa[y]+xb[y])/2; mz=(z0+z1)/2; se(V,y,mx+(xa[y]-mx)*tp,mx+(xb[y]-mx)*tp,mz+(z0-mz)*tp,mz+(z1-mz)*tp,2.3)
+            tp=.8+.2*ss(AU.get('from',AU['top']-60),AU.get('from',AU['top']-60)+60,y*4.); z0=la[y]*(1-tb[y])+da[y]*tb[y]; z1=lb_[y]*(1-tb[y])+db[y]*tb[y]; mx=(xa[y]+xb[y])/2; mz=(z0+z1)/2; se(V,y,mx+(xa[y]-mx)*tp,mx+(xb[y]-mx)*tp,mz+(z0-mz)*tp,mz+(z1-mz)*tp,2.3)
         put(n,V,l=(7,3))
 if 'city' in c: # 街の冠：前後の輪郭 × 左右の輪郭。棟ごとの高低がそのまま立つ
     F4=(lab(0,4)|lab(2,4)[:,::-1] if False else lab(0,4)); G4=cv2.warpAffine(lab(2,4).astype(np.uint8),np.float32([[-1,0,C[0]+C[2]],[0,1,0]]),(2000,2400))>0; S1=lab(1,4); S3=cv2.warpAffine(lab(3,4).astype(np.uint8),np.float32([[-1,0,C[1]+C[3]],[0,1,0]]),(2000,2400))>0
@@ -256,6 +266,9 @@ elif (LB[0]==4).any():
     put('orn',V,l=(4,))
 for n,s_ in c.get('solid',{}).items(): # 正面（または後ろ）の輪郭 × 横の輪郭
     fv=s_.get('front',0); fr=rows(biggest(clean(lab(fv,s_['l']),3),.03),C[fv],1 if fv==0 else -1); si=[span(rows(biggest(clean(lab(v,s_['l']),3),.03),C[v],1 if v==1 else -1),s_.get('sm',1.5)) for v in s_.get('side',(1,3))]; V=new()
+    if 'hold' in s_: # 正面の絵で見えない下の丸みを、横の絵の深さまで続ける
+        l_=max(y for y in range(N) if fr[y]); e_=s_['hold']//4
+        for y in range(l_+1,e_+1): k_=1-.35*((y-l_)/(e_-l_))**2; fr[y]=[((a+b)/2-(b-a)/2*k_,(a+b)/2+(b-a)/2*k_) for a,b in fr[l_]]
     for y in range(N):
         z_=[(q[0][y],q[1][y]) for q in si if q[2][y]]
         if not z_: continue
@@ -264,9 +277,11 @@ for n,s_ in c.get('solid',{}).items(): # 正面（または後ろ）の輪郭 ×
 for pn_,(pl_,sps_) in ({'pine':(4,c['sprig'])} if 'sprig' in c else {}|c.get('strands',{})).items(): # 枝：点をつないだ、ふさふさの筒
     rg=np.random.default_rng(7); ns=gaussian_filter(rg.normal(size=(N,2*W,2*W)).astype(np.float32),(1.0,.8,.8)); ns/=ns.std(); V=new(); GY=(np.arange(N)*4+2.)[:,None,None]; GX=(g/u+C[0])[None,None,:]; GZ=(g/u+C[1])[None,:,None]
     for sp in sps_:
-        Q=np.array(sp['p'],float); ry_,rh_=sp['r']; am=sp.get('n',.16); lo=int(max(0,(Q[:,1].min()-ry_*1.6)//4)); hi=int(min(N,(Q[:,1].max()+ry_*1.6)//4+1)); xi=np.where(np.abs(GX[0,0]-Q[:,0].mean())<np.ptp(Q[:,0])/2+rh_*1.6)[0]; zi=np.where(np.abs(GZ[0,:,0]-Q[:,2].mean())<np.ptp(Q[:,2])/2+rh_*1.6)[0]; sl=np.s_[lo:hi,zi[0]:zi[-1]+1,xi[0]:xi[-1]+1]; gy,gz,gx=np.broadcast_arrays(GY[lo:hi],GZ[:,zi[0]:zi[-1]+1],GX[:,:,xi[0]:xi[-1]+1]); best=np.full(gy.shape,9.)
-        for a_,b_ in zip(Q[:-1],Q[1:]):
-            d_=b_-a_; t_=np.clip(((gx-a_[0])*d_[0]+(gy-a_[1])*d_[1]+(gz-a_[2])*d_[2])/(d_@d_),0,1); dy_=(gy-a_[1]-t_*d_[1])/ry_; dh_=np.hypot(gx-a_[0]-t_*d_[0],gz-a_[2]-t_*d_[2])/rh_; best=np.minimum(best,np.hypot(dy_,dh_))
+        Q=np.array(sp['p'],float); rs0_=np.array(sp.get('rs',[1]*len(Q)),float)
+        if sp.get('sm') and len(Q)>2: tt_=np.linspace(0,len(Q)-1,(len(Q)-1)*4+1); Q=CubicSpline(np.arange(len(Q)),Q)(tt_); rs0_=np.interp(tt_,np.arange(len(rs0_)),rs0_)
+        ry_,rh_=sp['r']; am=sp.get('n',.16); lo=int(max(0,(Q[:,1].min()-ry_*1.6)//4)); hi=int(min(N,(Q[:,1].max()+ry_*1.6)//4+1)); xi=np.where(np.abs(GX[0,0]-Q[:,0].mean())<np.ptp(Q[:,0])/2+rh_*1.6)[0]; zi=np.where(np.abs(GZ[0,:,0]-Q[:,2].mean())<np.ptp(Q[:,2])/2+rh_*1.6)[0]; sl=np.s_[lo:hi,zi[0]:zi[-1]+1,xi[0]:xi[-1]+1]; gy,gz,gx=np.broadcast_arrays(GY[lo:hi],GZ[:,zi[0]:zi[-1]+1],GX[:,:,xi[0]:xi[-1]+1]); rs=rs0_; best=np.full(gy.shape,9.)
+        for a_,b_,s0_,s1_ in zip(Q[:-1],Q[1:],rs[:-1],rs[1:]):
+            d_=b_-a_; t_=np.clip(((gx-a_[0])*d_[0]+(gy-a_[1])*d_[1]+(gz-a_[2])*d_[2])/(d_@d_),0,1); dy_=(gy-a_[1]-t_*d_[1])/ry_; dh_=np.hypot(gx-a_[0]-t_*d_[0],gz-a_[2]-t_*d_[2])/rh_; best=np.minimum(best,np.hypot(dy_,dh_)/(s0_+(s1_-s0_)*t_))
         V[sl]=np.maximum(V[sl],np.clip((1+am*ns[sl]-best)*min(ry_,rh_)/4*.7+.5,0,1))
     put(pn_,V,l=(pl_,),s=(.6,.6,.6))
 for n,L_ in c.get('charms',{}).items(): # 絵の形の薄い飾り（耳飾り、房）
@@ -316,12 +331,13 @@ def carve(name,lb_,views,inner,eps=.004):
             hit=mm&(d>-1); 
             if v in(0,2): V[y][:,hit]=np.where(dep[:,hit]>d[hit][None]-eps,0,V[y][:,hit])
             else: V[y][hit]=np.where(dep[hit]>d[hit][:,None]-eps,0,V[y][hit])
-head=(HV,HF)
-for n in ('hair',)+tuple(c.get('facecarve',())):
+head=(HV,HF) if not c.get('nohead') else None
+if c.get('nohead'): HV,HF=mesh('helm'); PT.pop('helm'); EYE=None
+for n in ('hair',)+tuple(c.get('facecarve',())) if not c.get('nohead') else ():
     if n in PT: carve(n,c.get('carvel',(1,4)),(0,1,3),[head],c.get('eps',.003))
 if 'city' in c: carve('hair',(4,),(0,1,2,3),[head],-.004)
 for n,l,vs,inn in c.get('carve',[]): carve(n,(l,),vs,[mesh(i) for i in inn])
-M={n:mesh(n) for n in PT}; m=HV[:,1]>Y(c['cut']+c.get('headin',60)); f=HF[m[HF].all(1)]; hv,hf,_=compact(HV,f); M['head']=(hv,hf); [(M.__setitem__(n,q),PT.__setitem__(n,dict(l=(9 if n=='specs' else 4,)))) for n,q in XM.items()]; PT['head']=dict(l=(1,)); print({n:(len(p),len(f)) for n,(p,f) in M.items()})
+M={n:mesh(n) for n in PT}; m=HV[:,1]>Y(c['cut']+c.get('headin',60)); f=HF[m[HF].all(1)] if not c.get('nohead') else HF; hv,hf,_=compact(HV,f); M['head']=(hv,hf); [(M.__setitem__(n,q),PT.__setitem__(n,dict(l=(9 if n=='specs' else 4,)))) for n,q in XM.items()]; PT['head']=dict(l=(1,)); print({n:(len(p),len(f)) for n,(p,f) in M.items()})
 import pickle; pickle.dump(dict(M=M,PTl={n:PT[n]['l'] for n in PT},V={n:PT[n]['V'] for n in PT if 'V' in PT[n]},C=C,TW=TWP,EYE=EYE,za=za,zb=zb,g=g),open(D+f'vol_{k}.pkl','wb'))
 if 'sticks' in c: # 細い棒（アンテナなど）
     P_,F_=[],[]
