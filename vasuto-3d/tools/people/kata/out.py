@@ -13,6 +13,7 @@ if E is not None and len(E)==2 and not c.get('noblink'):
     for e in E:
         q=np.array(e[:3])+[0,.0165,.004]; fr=hp[N[hp,2]>.2]; d,i=cKDTree(P[fr]).query(q,k=10); t=uv[fr[i]]*tx.shape[0]; s=np.median([tx[min(int(b),tx.shape[0]-1),min(int(a),tx.shape[1]-1)] for a,b in t],axis=0)[::-1]/255; lid.append([round(float(v),3) for v in s]+[c.get('tilt',(0,0))[len(lid)]])
     hd["eye"]=[[round(float(v),4) for v in e[:3]] for e in E]; hd['lid']=lid; hd['er']=c.get('er',.0215); print('まぶた',lid)
+if 'eyes' in c: hd['eye']=c['eyes']
 if 'scale' in c: P=P*c['scale']; hd['bind']={a_:[round(t*c['scale'],4) for t in b_] for a_,b_ in hd['bind'].items()}
 q=np.zeros(n,dtype=[('p','<i2',3),('n','i1',3),('s','u1'),('k','u1',4),('w','u1',4),('a','u1'),('z','u1')]); assert abs(P).max()<2,abs(P).max()
 q['p']=np.round(P/2*32767); q['n']=np.round(N*127); q['s']=128; w=np.round(W*255).astype(int); w[:,0]+=255-w.sum(1); q['k']=K; q['w']=w; q['a']=np.round(wind.clip(0,1)*255)

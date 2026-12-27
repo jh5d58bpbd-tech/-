@@ -17,7 +17,11 @@ def warpv(v,im,L):
     if not kn: return im,L
     a=np.array(kn,float); y=np.arange(2400,dtype=np.float32); yv=np.interp(y,a[:,0],a[:,1]); yv=np.where(y>a[-1,0],y+a[-1,1]-a[-1,0],yv); dx=np.interp(y,a[:,0],a[:,2]); mx=(np.arange(2000)[None]+dx[:,None]).astype(np.float32); my=np.repeat(yv[:,None],2000,1).astype(np.float32); return cv2.remap(im,mx,my,cv2.INTER_CUBIC),cv2.remap(L,mx,my,cv2.INTER_NEAREST)
 IM,LB=[],[]
-for v in range(4): a,b=warpv(v,*labels(v)); IM.append(a); LB.append(b)
+LC_=[]
+for v in range(4):
+    if c.get('ylab'):
+        import yl; a,b,q_=yl.lab(v); IM.append(a); LB.append(b); LC_.append(q_); continue
+    a,b=warpv(v,*labels(v)); IM.append(a); LB.append(b)
 C=list(c['c'])
 if C[3] is None: # 左向きの絵のまん中を、右向きの絵の鏡うつしに合わせる
     r=LB[1]>0; b=(0,0)
@@ -27,7 +31,7 @@ if C[3] is None: # 左向きの絵のまん中を、右向きの絵の鏡うつ�
 if c.get('autoshift'): # 左右の横の絵の、高さごとの前後のずれをそろえる
     mid=lambda v,y:(lambda q:(q[0]+q[-1])/2 if len(q)>20 else np.nan)(np.where(LB[v][y]>0)[0]); ys_=np.arange(0,2400,4); d=np.array([mid(3,y)-(C[3]-(mid(1,y)-C[1])) for y in ys_]); o_=~np.isnan(d); d=gaussian_filter1d(np.interp(ys_,ys_[o_],d[o_]),c['autoshift']); d*=1-ss(1950,2100,ys_); print('高さごとのずれ',np.round(d[::50])); dx=np.interp(np.arange(2400),ys_,d); mx=(np.arange(2000)[None]+dx[:,None]).astype(np.float32); my=np.repeat(np.arange(2400,dtype=np.float32)[:,None],2000,1); IM[3]=cv2.remap(IM[3],mx,my,cv2.INTER_CUBIC); LB[3]=cv2.remap(LB[3],mx,my,cv2.INTER_NEAREST)
 wx=[lambda p:(p-C[0])*u,lambda p:(p-C[1])*u,lambda p:-(p-C[2])*u,lambda p:-(p-C[3])*u]   # 正面x 横z 後ろx 横z
-np.savez(D+f'lab_{k}.npz',L=np.stack(LB),C=np.array(C)); [cv2.imwrite(f'{D}W{k}_{v}.png',IM[v]) for v in range(4)]
+np.savez(D+f'lab_{k}.npz',L=np.stack(LC_ or LB),C=np.array(C)); [cv2.imwrite(f'{D}W{k}_{v}.png',IM[v]) for v in range(4)]
 if 'lab' in sys.argv:
     COL=np.array([[60,40,60],[120,180,255],[255,120,60],[90,220,90],[60,60,255],[255,255,0],[255,0,255],[0,255,255],[200,200,200],[0,160,255],[160,200,255],[180,0,255]],np.uint8); cv2.imwrite(S+'ev/P.jpg',np.hstack([cv2.resize((IM[v][...,:3]*.5+COL[LB[v]]*.5).astype(np.uint8)[:,550:1450],None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA) for v in range(4)])); sys.exit()
 # 2 部位ごとの帯の幅
@@ -121,7 +125,8 @@ def earpts(t,Ry,s1,off):
     for s,g_ in(('R',-1),('L',1)):
         p=v[(a>.6)&(v[:,0]*g_>.03)]; back=p[(np.abs(p[:,1]-np.median(p[:,1]))<.012)]; j=[p[p[:,1].argmax()],back[(back[:,2]-back[:,0]*g_*.5).argmin()],p[p[:,1].argmin()]]; o[s]=np.array(j)@Ry.T*s1+off
     return o
-if not c.get('nohead'): HV,HF,HNE,LM,EYE=headfit(); print('向き',TWP); np.savez(D+f'head_{k}.npz',V=HV,F=HF,ne=HNE,LM=LM,eye=np.array(EYE))
+if c.get('headmesh'): import yh; HV,HF,XH_=yh.parts(); HNE=len(HV); LM=None; EYE=None
+elif not c.get('nohead'): HV,HF,HNE,LM,EYE=headfit(); print('向き',TWP); np.savez(D+f'head_{k}.npz',V=HV,F=HF,ne=HNE,LM=LM,eye=np.array(EYE))
 if 'head' in sys.argv:
     o=[]; Nn=vnorm(HV,HF); s=1/u*1.6; cy=Y(330)
     HS=HV; HT=twist(HV)
@@ -192,14 +197,18 @@ if 'hemcut' in c: # すその高さを、前後左右の絵から向きごとに
         k_=y-y0_; se(V,y,mx_-w-gr*k_*.6,mx_+w+gr*k_*.6,cz-d-gd*k_*.6,cz+d+gd*k_*.6,2.25); V[y]*=np.clip((hem_-(y*4+2))/4+.5,0,1)
 put('core',V,l=(3,))
 if AU: # 足：正面の左右の塊 × 横の絵。くつは表の奥行き
-    m7=clean(lab(0,7) if 'hold' in AU else lab(0,3,7),9); m7[:AU['top']-60]=False; xc=AU.get('xc',C[0]); s7=[clean(lab(1,3,5,7),9),clean(lab(3,3,6,7),9)]
+    m7=clean(lab(0,7) if 'hold' in AU else lab(0,3,7),9); m7[:AU['top']-60]=False; xc=AU.get('xc',C[0]); s7=[clean(lab(1,3,5,7),9),clean(lab(3,3,6,7),9)] if not AU.get('own') else [clean(lab(1,5,7)&(np.arange(2400)[:,None]>AU['own']),9),clean(lab(3,6,7)&(np.arange(2400)[:,None]>AU['own']),9)]
     for s_ in s7: s_[:AU['top']-60]=False
-    a1,b1,o1=span(rows(biggest(s7[0]),C[1],1),3); a3,b3,o3=span(rows(biggest(s7[1]),C[3],-1),3); la,lb_=(a1+a3)/2,(b1+b3)/2; Zt=np.array(AU['Z'],float); py=yy*4+2.
+    a1,b1,o1=span(rows(biggest(s7[0]),C[1],1),3); a3,b3,o3=span(rows(biggest(s7[1]),C[3],-1),3); la,lb_=(a1+a3)/2,(b1+b3)/2; PS_={-1:(a1,b1),1:(a3,b3)}; Zt=np.array(AU['Z'],float); py=yy*4+2.
     for n,g_ in(('legR',-1),('legL',1)):
-        m=m7.copy(); m[:,(slice(int(xc),None) if g_<0 else slice(0,int(xc)))]=False; m=biggest(m)
+        m=m7.copy(); xs_=np.interp(np.arange(2400),*np.array(AU['xcs'],float).T) if 'xcs' in AU else np.full(2400,xc); m&=(np.arange(2000)[None]<xs_[:,None]) if g_<0 else (np.arange(2000)[None]>=xs_[:,None]); m=biggest(m)
         if 'hold' in AU: m[:AU['hold']]=False
         xa,xb,ox=span(rows(m,C[0],1),2)
         if 'hold' in AU: ox=ox|(yy*4<AU['hold']+8)
+        if 'ZL' in AU: la,lb_=PS_[g_]; Zt=np.array(AU['Z'] if g_<0 else AU['ZL'],float) # 右足と左足で前後の位置が違う
+        if 'sole' in AU: # 靴の底：いちばん広い所の幅を床まで
+            ks=int(AU['sole']/4); a0_,b0_=xa[ks-6:ks+6].min(),xb[ks-6:ks+6].max(); f_=1-.10*ss(AU['sole'],2400,py); m_=(a0_+b0_)/2; h_=(b0_-a0_)/2; kk=(yy>=ks)&(py<2397); xa=np.where(kk,np.minimum(np.where(ox,xa,9),m_-h_*f_),xa); xb=np.where(kk,np.maximum(np.where(ox,xb,-9),m_+h_*f_),xb); ox=np.where(kk,True,ox)
+        if g_>0 and 'outL' in AU: lx=(np.interp(py,*np.array(AU['outL'],float).T)-C[0])*u; kk=(py>AU['outL'][0][0]-70)&(py<AU['outL'][-1][0]); xb=np.where(kk,lx,xb)
         V=new(); tb=np.clip((py-Zt[0,0]+80)/80,0,1); da=(np.interp(py,Zt[:,0],Zt[:,1])-C[1])*u; db=(np.interp(py,Zt[:,0],Zt[:,2])-C[1])*u
         for y in range(int(AU.get('from',AU['top']-60)/4),599):
             if not ox[y]: continue
@@ -308,6 +317,7 @@ if 'glasses' in c: # 眼鏡：正面の絵の形の板と、耳へ伸びるつ�
     for x0_,x1_,y_ in q['bridge']: bar((x0_,y_,fz_(x0_,y_)),(x1_,y_,fz_(x1_,y_)),2,q.get('bt',4.5))
     for x_,s_ in q['arms']: bar((x_,q['ay'],fz_(x_,q['ay'])),(x_,q['ay'],(q['az']-C[1])*u),1.8,3.6)
     XM['specs']=(np.vstack(P_),np.vstack(F_))
+if c.get('headmesh'): XM['hair']=XH_
 def mesh(name,lev=.42):
     V=fin(np.pad(PT[name]['V'],((8,8),(0,0),(0,0))),PT[name].get('s',(2.0,1.1,1.1) if name in('core','hair') else (1.4,1,1))); v,f,_,_=marching_cubes(np.pad(V,1),lev); v-=[9,1,1]; p=np.stack([(v[:,2]-W+.5)*h,T-(v[:,0]+.5)*h,(v[:,1]-W+.5)*h],1); f=f[:,::-1]; n=vnorm(p,f)
     vol=(p[f[:,0]]*np.cross(p[f[:,1]],p[f[:,2]])).sum(); f=f if vol>0 else f[:,::-1]; return p,f
@@ -334,7 +344,9 @@ def carve(name,lb_,views,inner,eps=.004):
 head=(HV,HF) if not c.get('nohead') else None
 if c.get('nohead'): HV,HF=mesh('helm'); PT.pop('helm'); EYE=None
 for n in ('hair',)+tuple(c.get('facecarve',())) if not c.get('nohead') else ():
-    if n in PT: carve(n,c.get('carvel',(1,4)),(0,1,3),[head],c.get('eps',.003))
+    if n in PT:
+        V0_=PT[n]['V'].copy(); carve(n,c.get('carvel',(1,4)),(0,1,3),[head],c.get('eps',.003))
+        if 'carvez' in c: bk=g<c['carvez']; PT[n]['V'][:,bk]=V0_[:,bk]
 if 'city' in c: carve('hair',(4,),(0,1,2,3),[head],-.004)
 for n,l,vs,inn in c.get('carve',[]): carve(n,(l,),vs,[mesh(i) for i in inn])
 if c.get('fuse'): # 胴と足を一枚の皮につなぐ。つけ根のまわりだけ上下になじませ、左右の足の間はくっつけない

@@ -27,11 +27,11 @@ for pi,n in enumerate(names):
     p,f=M[n]; f=big(p,f) if n not in('head','ant') else f; p,f,_=compact(p,f)
     if n!='head': p=smooth(p,f,0 if n=='orn' and c.get('orn')=='cross' else SM.get(n,8))
     hiN=vnorm(p,f); hp=p.copy(); tg=TG.get(n,2000)
-    if n=='head' and len(f)>tg and not c.get('nohead'): # 顔の前側（目鼻口あご）は、軽くするとき細かさを多めに残す
+    if n=='head' and len(f)>tg and not c.get('nohead') and not c.get('headmesh'): # 顔の前側（目鼻口あご）は、軽くするとき細かさを多めに残す
         hz=np.load(D+f'head_{k}.npz'); L_=hz['LM']; ky=Y(np.array([L_[152,1]+40,L_[152,1]+6,L_[2,1]-22,L_[9,1],L_[9,1]-60])); py_=np.array([-1.,ky[0],ky[1],ky[2],ky[3],ky[4],3.]); gy_=np.cumsum(np.r_[0,np.diff(py_)*np.array([1,1.4,2.2,1.6,1.2,1.])]); z0_=float(np.quantile(p[:,2],.55)); pz_=np.array([-2.,z0_,z0_+.03,2.]); gz_=np.cumsum(np.r_[0,np.diff(pz_)*np.array([1,1.6,2.4])])
         p=np.c_[p[:,0]*1.15,np.interp(p[:,1],py_,gy_),np.interp(p[:,2],pz_,gz_)]; p,f=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=int(tg),agg=2); p=p.astype(float); f=np.asarray(f); p=np.c_[p[:,0]/1.15,np.interp(p[:,1],gy_,py_),np.interp(p[:,2],gz_,pz_)]
     elif len(f)>tg: p,f=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=tg,agg=2 if n in('head','city') else 5); p=p.astype(float); f=np.asarray(f)
-    if n=='head' and c.get('mouth',1) and not c.get('nohead'): # 唇のすき間の奥に、うすい当て布を入れて、向こう側が透けないように
+    if n=='head' and c.get('mouth',1) and not c.get('nohead') and not c.get('headmesh'): # 唇のすき間の奥に、うすい当て布を入れて、向こう側が透けないように
         hz=np.load(D+f'head_{k}.npz'); L_=hz['LM']; hv=hz['V'][:int(hz['ne'])]; xs_=np.linspace(L_[78,0]+1.5,L_[308,0]-1.5,15); ly_=np.interp(xs_,[L_[78,0],(L_[13,0]+L_[14,0])/2,L_[308,0]],[L_[78,1],(L_[13,1]+L_[14,1])/2,L_[308,1]]); X_=(xs_-C[0])*u; Y_=Y(ly_)
         zz_=np.array([hv[(np.abs(hv[:,0]-x_)<.003)&(np.abs(hv[:,1]-y_)<.006)&(hv[:,2]>0)][:,2].max() for x_,y_ in zip(X_,Y_)])-.0022; zz_=np.minimum(zz_,np.r_[zz_[1:],zz_[-1]]); zz_=np.minimum(zz_,np.r_[zz_[0],zz_[:-1]])
         b_=len(p); r_=np.vstack([np.c_[X_,Y_+.0035,zz_-.001],np.c_[X_,Y_-.0035,zz_-.001]]); q_=np.array([t_ for i_ in range(14) for t_ in((i_+15,i_+16,i_),(i_+16,i_+1,i_))])+b_; p=np.vstack([p,r_]); f=np.vstack([f,q_])
