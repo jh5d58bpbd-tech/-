@@ -112,7 +112,7 @@ P=np.vstack(P_).astype(np.float32); I=np.vstack(I_).astype(np.uint32); K=np.vsta
 # 絵。四方向を横にならべる。ふちの外へ色をのばす
 AW,AH=512,1024; A=np.zeros((AH,AW*4,3),np.uint8); sc=(AH-24)/1000
 def spread(m):
-    a=m[...,3]/255.; f=m[...,:3].astype(np.float32); d=a>.93; o=f.copy(); acc=f*d[...,None]; ww=d.astype(np.float32)
+    a=m[...,3]/255.; f=m[...,:3].astype(np.float32); d=cv2.erode((a>.93).astype(np.uint8),np.ones((5,5)))>0; o=f.copy(); acc=f*d[...,None]; ww=d.astype(np.float32)
     for s in(1.2,2.5,6,16,50): b=cv2.GaussianBlur(acc,(0,0),s); cc=cv2.GaussianBlur(ww,(0,0),s); u=(~d)&(cc>.004); o[u]=(b/np.maximum(cc,1e-5)[...,None])[u]; d=d|u
     return o
 for v in range(4):

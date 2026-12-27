@@ -20,6 +20,8 @@ for f in sorted((root / 'src/people').glob('*.bin')):
     for _ in range(10): s_ = face.copy(); np.add.at(s_, pr[:,0], face[pr[:,1]] * .6); np.add.at(s_, pr[:,1], face[pr[:,0]] * .6); face = s_ / s_.sum(1, keepdims=True).clip(1e-6)
     v4 = face.argmax(1); key = (idx.astype(np.int64) * 4 + v4[:, None]).ravel(); uq, inv = np.unique(key, return_inverse=True); vi, vw = uq // 4, uq % 4; F = inv.reshape(-1, 3)
     u = np.choose(vw, [Q[vi,0], Q[vi,2], -Q[vi,0], -Q[vi,2]]) * px[0] + .5; twin = ((fl[vi] & 2) > 0) & (vw == 3); col = np.where(twin, 1, vw); u = np.where(twin, -Q[vi,2] * px[0] + .5, u); uv = np.stack([(np.clip(u, .004, .996) + col) / 4, 1 - (1 - px[2] - Q[vi,1] * px[1]) if 0 else px[2] + (1 - px[2] - Q[vi,1] * px[1]) - px[2]], 1)
+    if h.get('uv'): # 一枚の絵を巻いた体（ユキ）
+        vi = np.arange(V); F = idx.astype(np.int64); o_ = V * 20 + I * 2; o_ += -o_ % 4; uv = np.frombuffer(d, '<u2', V * 2, o_).reshape(-1, 2) / 65535
     buf = bytearray(); vs, ac = [], []
     def add(a, ct, ty, tgt=None, mm=False):
         while len(buf) % 4: buf.append(0)

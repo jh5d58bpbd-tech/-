@@ -6,9 +6,9 @@ export const U: Record<string, IUniform> = {
   uTime: { value: 0 }, uBeat: { value: 0 }, uFlow: { value: 0 }, uCalm: { value: 0 },
   uFogA: { value: new Color() }, uFogB: { value: new Color() }, uLow: { value: new Color() }, uHigh: { value: new Color() }, uKey: { value: new Color() },
   uA: { value: new Color() }, uB: { value: new Color() }, uC: { value: new Color() }, uG: { value: new Color() }, uMir: { value: 0 }, uSh: { value: null }, uShM: { value: new Matrix4() }, uCap: { value: Array.from({ length: 10 }, () => new Vector4(0, -99, 0, 0)) },
-  uMoonD: { value: new Vector3(0.14, 0.56, -0.82).normalize() }, uFogK: { value: 0.0062 }, uNoi: { value: null }, uEnv: { value: null }, uLit: { value: 1 }, uHero: { value: new Vector3() }, uBeamA: { value: new Vector4() }, uBeamB: { value: new Vector4() },
+  uMoonD: { value: new Vector3(0.14, 0.56, -0.82).normalize() }, uFogK: { value: 0.0062 }, uNoi: { value: null }, uEnv: { value: null }, uLit: { value: 1 }, uHero: { value: new Vector3() }, uBeamA: { value: new Vector4(0, 0, 0, 0) }, uBeamB: { value: new Vector4() },
   // 人物に乗る、まわりの灯りの色（左、右、上）。足の裏の場所。細かな質感を出すか
-  uRimL: { value: new Color(1, 0.42, 0.42) }, uRimR: { value: new Color(0.22, 0.75, 0.95) }, uRimT: { value: new Color(0.6, 0.55, 0.8) }, uFeet: { value: Array.from({ length: 8 }, () => new Vector4(0, -99, 0, 0)) }, uFine: { value: 1 },
+  uRimL: { value: new Color(1, 0.42, 0.42) }, uRimR: { value: new Color(0.22, 0.75, 0.95) }, uRimT: { value: new Color(0.6, 0.55, 0.8) }, uFeet: { value: Array.from({ length: 8 }, () => new Vector4(0, -99, 0, 0)) }, uFine: { value: 1 }, uRimK: { value: 1 },
   // 街を墨と藍へ寄せる強さ。人物と灯りには、かけない
   uSumi: { value: 1 },
 }
@@ -21,7 +21,7 @@ float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n3(p); p=p*2.03+7
 mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }`
 
 export const COMMON = /* glsl */ `
-uniform float uTime,uBeat,uFlow,uCalm,uFogK; uniform vec3 uFogA,uFogB,uLow,uHigh,uKey,uA,uB,uC,uG,uMoonD,uHero; uniform float uMir; uniform vec4 uBeamA,uBeamB; uniform sampler2D uSh; uniform mat4 uShM; uniform vec4 uCap[10]; uniform samplerCube uEnv; uniform sampler2D uNoi; uniform float uLit; uniform vec4 uFeet[8]; uniform vec3 uRimL,uRimR,uRimT; uniform float uFine,uSumi;
+uniform float uTime,uBeat,uFlow,uCalm,uFogK; uniform vec3 uFogA,uFogB,uLow,uHigh,uKey,uA,uB,uC,uG,uMoonD,uHero; uniform float uMir; uniform vec4 uBeamA,uBeamB; uniform sampler2D uSh; uniform mat4 uShM; uniform vec4 uCap[10]; uniform samplerCube uEnv; uniform sampler2D uNoi; uniform float uLit; uniform vec4 uFeet[8]; uniform vec3 uRimL,uRimR,uRimT; uniform float uFine,uSumi,uRimK;
 float keep_=0.; // 1 なら、色を寄せない（人物と怨霊）
 // 墨・藍・深紫へ寄せる。灯り、夕焼け、行灯の暖かい色は残す
 vec3 sumi(vec3 c){ float l=dot(c,vec3(.25,.6,.15)),mx=max(c.r,max(c.g,c.b)),k=max(smoothstep(.3,.95,mx),smoothstep(.05,.45,(c.r-c.b)/max(mx,.01))*.75); return mix(mix(vec3(l)*vec3(.82,.86,1.5),c,.42)*.7,c,k); }
@@ -41,7 +41,7 @@ float bodies(vec3 w){ float k=1.; vec3 l=uMoonD; for(int i=0;i<10;i++){ vec4 c=u
   vec2 hd=w.xz-uHero.xz; if(dot(hd,hd)<36.) for(int i=0;i<8;i++){ vec4 f=uFeet[i]; if(f.w<=0.) continue; vec2 e=w.xz-f.xz; float up=max(f.y-w.y,0.); touch_*=1.-.9*exp(-dot(e,e)/(.05*f.w+up*.16))*smoothstep(.4,.03,abs(f.y-w.y)); } return k*touch_; }
 // 奥（月の側）ほど明るく、足もとには桃色の霧がたまる
 vec3 fogColor(vec3 d){ float m=pow(max(dot(d,vec3(0.,.12,-.993)),0.),4.); float hz=exp(-abs(d.y-.02)*4.); vec3 c=mix(uFogA,uFogB,(m*.62+.14)*hz); return c+mix(uB,uG,m)*.2*hz*hz*m; }
-vec3 fogged(vec3 c,vec3 w){ if(keep_<.5) c=mix(c,sumi(c),uSumi); vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float f=1.-exp(-pow(L*uFogK,1.35)); float low=exp(-max(w.y,0.)*.32)*smoothstep(8.,46.,L)*(.12+.5*cloud(w.xz*.05+uTime*.012)); return mix(c,fogColor(d)+uFogB*low*.12,max(f,low*.55)); }
+vec3 fogged(vec3 c,vec3 w){ if(keep_<.5) c=mix(c,sumi(c),uSumi); vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float f=1.-exp(-pow(L*uFogK,1.35)); float low=exp(-max(w.y,0.)*.32)*smoothstep(8.,46.,L)*(.12+.5*cloud(w.xz*.05+uTime*.012)); return mix(c,fogColor(d)+uFogB*low*.12,max(f,low*.55*step(1e-5,uFogK))); }
 // カメラと人物のあいだに入った物と、カメラに触れそうな物は、細かな点で透かす。人物の足もとより奥は透かさない
 bool veil(vec3 w){ if(uMir>.5) return false; vec3 b=uHero-cameraPosition,p=w-cameraPosition; float L=length(b); if(L>9.) return false; float h=dot(p,b)/max(L,.01),e=length(p-b*(h/max(L,.01))),k=max((1.-smoothstep(.34,.78,e))*step(.05,h)*(1.-smoothstep(L-1.05,L-.6,h)),1.-smoothstep(.25,.6,length(p))); return k*1.02>fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); }
 // 絵の色を光の量へ戻す。明るい所はすこし強めて、灯りとしてにじませる
@@ -50,6 +50,9 @@ vec3 ink(vec3 t){ return pow(t,vec3(2.2)); }`
 const VERT = /* glsl */ `
 #ifdef HULL
 attribute vec4 aK,aWt; attribute float aS;
+#ifdef MAP
+attribute vec2 aT; varying vec2 vT;
+#endif
 #else
 attribute vec3 aC; attribute vec4 aE;
 #endif
@@ -96,6 +99,9 @@ void main(){
   vN=n; vW=w.xyz; vI=I; vUv=uv; vP=position; vM=normal;
   #ifdef HULL
   vC=vec3(0.); vE=vec4(0.); vS=aS*2.;
+  #ifdef MAP
+  vT=aT;
+  #endif
   { vec4 e=1.-min(abs(aK-17.),1.); vH=dot(e,aWt); float d=max(uDroop>=0.?1.62-position.y:0.,0.); w.xyz+=vH*(vec3(0.,-1.,0.)*d*d*uDroop+vec3(sin(uTime*2.3-d*5.),0.,cos(uTime*1.9-d*4.))*d*d*(.02+.1*max(uDroop,0.))); } // 髪は一枚板でなく、先ほど垂れて、うねる
   // ユキの右腕は、髪に隠れていない左腕の絵を鏡うつしで写す
   if(uv.x>.5){ vP.x=-vP.x; vM.x=-vM.x; }
@@ -108,6 +114,9 @@ void main(){
 const FRAG = /* glsl */ `
 varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS,vH; uniform float uGlow,uHit,uDis,uSil,uFade; uniform float uLoose,uFur,uAura,uBlink; uniform vec4 uEyeL,uEyeR; uniform vec2 uGaze; uniform vec3 uTint,uPx;
 uniform sampler2D uTexC;
+#ifdef MAP
+varying vec2 vT;
+#endif
 ${COMMON}
 void main(){
   if(uMir>.5&&vW.y<.0) discard;
@@ -122,8 +131,16 @@ void main(){
   float dist=length(cameraPosition-vW), nv=max(dot(n,v),0.), fr=pow(clamp(1.-nv,1e-4,1.),4.), form=n.y*.5+.5; vec3 c,base;
   vec3 rt=normalize(cross(vec3(0.,1.,0.),v)); float side=dot(n,rt);
   #ifdef HULL
+  #ifdef MAP
+  // 設定画を焼きつけた一枚を、そのまま巻く
+  vec3 t0=texture2D(uTexC,vT).rgb;
+  #ifdef FINE
+  if(uBlink>.01&&dist<9.) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; vec2 q=vec2(length(vP.xz-e.xz)*sign(dot(vP.xz-e.xz,vec2(.92,.39))),e.y-vP.y)/vec2(e.w,e.w*.62); q.y-=q.x*(.12); float r=dot(q,q); if(r<1.){ float lid=mix(-1.1,.6,uBlink)-q.x*q.x*.25,in_=smoothstep(1.,.7,r)*smoothstep(lid+.12,lid-.12,q.y); t0=mix(t0,vec3(.93,.70,.61),in_); t0*=1.-.6*smoothstep(.2,.04,abs(q.y-lid))*smoothstep(1.,.6,r)*uBlink; } }
+  #endif
+  #else
   // 設定画を、前・右・後ろ・左の四方から、元の立ち姿の位置のまま写す。描き直しはしない
-  vec3 m=normalize(vM); vec4 k4=pow(vec4(max(m.z,0.),max(-m.x,0.)*vS,max(-m.z,0.),max(m.x,0.)*vS)+1e-3,vec4(7.)); k4/=dot(k4,vec4(1.)); float ty=1.-uPx.z-vP.y*uPx.y; vec4 tx=(clamp(vec4(vP.x,vP.z,-vP.x,-vP.z)*uPx.x+.5,.004,.996)+vec4(0.,1.,2.,3.))*.25; if(vUv.y>.5) tx.w=tx.y; // ユキの胴は、腕のない側の絵を両わきに使う
+  vec3 m=normalize(vM); // 顔は正面の絵を広めに使い、境目は細くして、二重に写らないようにする
+  vec4 k4=pow(vec4(max(m.z,0.)*(1.+.55*smoothstep(1.38,1.5,vP.y)*(1.-step(.5,uFur))),max(-m.x,0.)*vS,max(-m.z,0.),max(m.x,0.)*vS)+1e-3,vec4(mix(12.,8.,step(.5,uFur)))); k4/=dot(k4,vec4(1.)); float ty=1.-uPx.z-vP.y*uPx.y; vec4 tx=(clamp(vec4(vP.x,vP.z,-vP.x,-vP.z)*uPx.x+.5,.004,.996)+vec4(0.,1.,2.,3.))*.25; if(vUv.y>.5) tx.w=tx.y; // ユキの胴は、腕のない側の絵を両わきに使う
  
   vec2 gx=dFdx(vP.xy)*uPx.xy*vec2(.25,1.),gy=dFdy(vP.xy)*uPx.xy*vec2(.25,1.); float gl=max(length(gx),length(gy))+length(fwidth(vP.z))*uPx.x*.12; vec2 G=vec2(gl*.5,0.),H=vec2(0.,gl);
   #ifdef FINE
@@ -135,14 +152,17 @@ void main(){
   // まばたき。目の上から、すぐ下の肌の色を引きおろす。絵そのものは描き変えない
   if(uBlink>.01&&k4.x>.5) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; if(e.z<=0.) continue; vec2 q=(vec2(tx.x*4.,ty)-e.xy)/e.zw; float r=dot(q,q); if(r<1.){ float lid=mix(-1.1,.55,uBlink)-q.x*q.x*.25; vec3 sk=textureGrad(uTexC,vec2(tx.x,e.y+e.w*1.25),G,H).rgb; float in_=smoothstep(1.,.7,r)*smoothstep(lid+.12,lid-.12,q.y); t0=mix(t0,sk*.93,in_); t0*=1.-.62*smoothstep(.2,.04,abs(q.y-lid))*smoothstep(1.,.6,r)*uBlink; } }
   #endif
+  // 髪の束が、絵の上着や背負い袋に重なる所は、髪の色で描く
+  if(vH>.02&&uFur<.5){ float mn=min(t0.r,min(t0.g,t0.b)),st=tn(vec2((vP.x+vP.z*.8)*90.,vP.y*3.)); float lk=clamp((vS-.7)/.6,0.,1.); vec3 hc=mix(vec3(.60,.59,.74),vec3(.96,.94,.98),lk*.75+st*.25); hc*=mix(vec3(1.),vec3(1.,.93,.985),smoothstep(1.2,.85,vP.y)); t0=mix(hc,t0*mix(.8,1.04,lk),smoothstep(.45,.66,mn)*.5); }
+  #endif
   base=ink(t0);
   float skin0=smoothstep(.1,.24,base.r-base.b)*smoothstep(.12,.3,base.g)*step(base.b,base.g)*smoothstep(1.2,1.4,vP.y)*(1.-step(.5,uFur));
   // 絵のような光。月と、横から差す行灯。影は黒にせず、藍と深紫へ落とす
   vec3 lamp=normalize(v*.42+rt*.95+vec3(0.,.6,0.)); float lit=smoothstep(-.2,.78,max(dot(n,lamp),dot(n,uMoonD)*.8)); lit=mix(lit,.5+.5*lit,skin0);
-  vec3 dark=mix(vec3(.36,.33,.66),vec3(.74,.5,.6),skin0),glow_=vec3(1.12,1.03,.94); c=base*mix(dark,glow_,lit);
+  vec3 dark=mix(vec3(.36,.33,.66),vec3(.74,.5,.6),skin0),glow_=mix(vec3(1.02,1.02,1.04),vec3(1.12,1.03,.94),uRimK); dark=mix(mix(dark,vec3(.7,.68,.8),.6),dark,uRimK); c=base*mix(dark,glow_,lit);
   c+=base*vec3(.2,.045,.05)*skin0*lit*(1.-lit)*2.; // 光と影の境ににじむ、肌の赤み
-  c*=mix(.7,1.06,smoothstep(.0,1.45,vP.y)); // 顔へ目が行くよう、足もとへ静かに沈める
-  #ifdef FINE
+  c*=mix(1.3,mix(.7,1.06,smoothstep(.0,1.45,vP.y)),smoothstep(.1,1.,uRimK)); // 顔へ目が行くよう、足もとへ静かに沈める
+  #if defined(FINE) && !defined(MAP)
   if(k4.x>.5&&dist<7.) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; if(e.z<=0.) continue; vec2 q=(vec2(tx.x*4.,ty)-e.xy)/e.zw; float op=1.-smoothstep(.1,.5,uBlink); vec2 h=q-vec2(.2,-.3)-uGaze*.2,h2=q-vec2(-.2,.24)-uGaze*.2; c+=vec3(1.,.95,.88)*smoothstep(.17,.07,length(h))*op*.8+vec3(.5,.62,.9)*smoothstep(.26,.05,length(h2))*op*.16; c*=1.-.4*smoothstep(.16,.03,abs(q.y+.62-q.x*q.x*.42))*smoothstep(1.15,.7,abs(q.x))*op; vec2 b=q-vec2(i==0?-.35:.35,2.35); c*=mix(vec3(1.),vec3(1.05,.9,.92),exp(-dot(b,b)*vec2(1.).x*.75)*skin0*.75); }
   #endif
   #else
@@ -158,7 +178,7 @@ void main(){
   #ifdef HULL
   if(uFur>.5){ // 毛並み。細い筋と、光が毛の中でにじむ明るさ
     if(uFine>.5&&dist<14.){ float st=tn(vec2((vP.x+vP.z*.8)*62.+sin(vP.y*30.)*1.2,vP.y*13.)); c*=.8+.4*st; }
-    float wr=pow(1.-nv,1.45); vec3 sc=mix(uRimL,uRimR,smoothstep(-.6,.6,side)); c+=(base*1.25+vec3(.02,.022,.05))*sc*wr*(.42+1.1*uAura); c+=base*uKey*pow(max(dot(-v,uMoonD),0.),2.)*(.35+.4*wr);
+    float wr=pow(1.-nv,1.45); vec3 sc=mix(uRimL,uRimR,smoothstep(-.6,.6,side)); c+=(base*1.25+vec3(.02,.022,.05))*sc*wr*(.42+1.1*uAura)*uRimK; c+=base*uKey*pow(max(dot(-v,uMoonD),0.),2.)*(.35+.4*wr);
     c+=mix(uC,uB,.5+.5*sin(uTime*1.7+vP.y*8.))*uAura*.05;
     if(nv<.34&&dist<9.&&uMir<.5&&(1.-nv/.34)*.72*tn(vec2((vP.x-vP.z)*80.,vP.y*46.))>.27) discard;
   } else {
@@ -168,12 +188,18 @@ void main(){
       vec2 q=vec2(vP.x+vP.z*.8,vP.y)*430.; float aa=1.-smoothstep(.5,1.5,max(fwidth(q.x),fwidth(q.y))); c*=1.+(sin(q.x)*sin(q.y)+.45*sin(q.x+q.y))*.085*aa*cloth*(1.-metal);
       vec3 env=textureLod(uEnv,reflect(-v,n),mix(4.5,1.5,metal)).rgb; c+=env*(.02*cloth+.16*metal+.03*pale)*(.3+.7*fr); }
     // 白い髪。明るさの天井を下げ、束のあいだに藍の影を残す。絵の色みは変えない
-    float hair=smoothstep(.2,.42,mn)*(1.-smoothstep(.14,.3,sat))*(1.-skin); if(hair>.01){ float u=(vP.x+vP.z*.8)+sin(vP.y*7.)*.03; float wide=tn(vec2(u*44.,vP.y*2.2)),st=tn(vec2(u*150.,vP.y*3.4)+9.)*.6+tn(vec2(u*330.,vP.y*5.)+31.)*.4,lock=smoothstep(.22,.74,wide*.42+st*.58),ring=exp(-pow((n.y-.42+(st-.5)*.3)*4.2,2.)); vec3 hc=c*mix(vec3(.42,.42,.66),vec3(1.02,1.,1.),lock)*(.78+.22*nv)*(1.+ring*st*.5); hc=hc/(1.+max(max(hc.r,hc.g),hc.b)*.34)*1.08; c=mix(c,hc,hair); pale*=1.-hair*.7; }
+    float hair=smoothstep(.2,.42,mn)*(1.-smoothstep(.14,.3,sat))*(1.-skin); if(hair>.01){ float u=(vP.x+vP.z*.8)+sin(vP.y*7.)*.03; float wide=tn(vec2(u*44.,vP.y*2.2)),st=tn(vec2(u*150.,vP.y*3.4)+9.)*.6+tn(vec2(u*330.,vP.y*5.)+31.)*.4,lock=smoothstep(.22,.74,wide*.42+st*.58),ring=exp(-pow((n.y-.42+(st-.5)*.3)*4.2,2.)); 
+    #ifdef MAP
+    vec3 low_=vec3(.74,.73,.84); // 束の形は立体が持っているので、影は淡く
+    #else
+    vec3 low_=vec3(.42,.42,.66);
+    #endif
+    vec3 hc=c*mix(low_,vec3(1.02,1.,1.),lock)*(.78+.22*nv)*(1.+ring*st*.5); hc=hc/(1.+max(max(hc.r,hc.g),hc.b)*.34)*1.08; c=mix(c,hc,hair); pale*=1.-hair*.7; }
     float hl=max(dot(n,normalize(v+uMoonD)),0.); sheen=.05*cloth*pow(hl,6.)+.55*metal*pow(hl,42.)+.16*pale*pow(hl,16.); c+=uKey*sheen*(base+.12)+base*metal*.22*(.8+.2*sin(uTime*1.9));
   }
   c+=base*uRimT*pow(max(n.y,0.),2.)*.34;
   // 毛先。うしろの光が透け、輪郭は細い束にほどける
-  if(vH>.15&&uFur<.5){ float tr=pow(1.-nv,1.4)*smoothstep(-.3,.8,dot(-v,uMoonD)); c+=(base*1.5+.03)*mix(uKey,uRimL,.35)*tr*vH*.8; if(uMir<.5&&dist<10.&&nv<.42&&(1.-nv/.42)*vH*tn(vec2((vP.x+vP.z)*120.,vP.y*3.))>.34) discard; }
+  if(vH>.15&&uFur<.5){ float tr=pow(1.-nv,1.4)*smoothstep(-.3,.8,dot(-v,uMoonD)); c+=(base*1.5+.03)*mix(uKey,uRimL,.35)*tr*vH*.8*uRimK; if(uMir<.5&&dist<10.&&nv<.42&&(1.-nv/.42)*vH*tn(vec2((vP.x+vP.z)*120.,vP.y*3.))>.34) discard; }
   #endif
   #ifdef THREAD
   { float pu=.5+.5*sin(vP.y*6.-uTime*2.1+vE.w*6.3),fl=tn(vec2(vW.x+vW.z,vW.y)*2.6+vec2(uTime*.12,-uTime*.3)); c*=.62+.75*pu; c+=mix(uC,uG,pu)*pow(1.-nv,2.4)*(.22+.3*uLoose); if(uMir<.5&&smoothstep(.62,.28,fl)*(.42+.5*uLoose)>fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; }
@@ -187,10 +213,10 @@ void main(){
   #ifdef HULL
   ed*=.8;
   // 夕方の逆光。髪と肩に、細く強い縁をのせる
-  { float e=smoothstep(.5,.93,1.-nv),bk=smoothstep(-.45,.6,dot(-v,uMoonD)),up=.3+.7*smoothstep(-.5,.6,n.y); c+=mix(vec3(1.,.66,.42),uRimL,.4)*e*up*(.42+1.05*bk)*(base*.8+.17)*(1.-skin0*.5)*uGlow; }
+  { float e=smoothstep(.5,.93,1.-nv),bk=smoothstep(-.45,.6,dot(-v,uMoonD)),up=.3+.7*smoothstep(-.5,.6,n.y); c+=mix(vec3(1.,.66,.42),uRimL,.4)*e*up*(.42+1.05*bk)*(base*.8+.17)*(1.-skin0*.5)*uGlow*uRimK; }
   #endif
-  c+=ed*(uRimL*max(-side,0.)*.6+uRimR*max(side,0.)*.6)*(base*1.5+.1);
-  float back=pow(1.-nv,2.2)*smoothstep(-.35,.75,dot(-v,uMoonD)); c+=uKey*back*.5*(base+.06)*uGlow; vec3 wl=waveLight(vW); c+=base*wl*.55;
+  c+=ed*(uRimL*max(-side,0.)*.6+uRimR*max(side,0.)*.6)*(base*1.5+.1)*uRimK;
+  float back=pow(1.-nv,2.2)*smoothstep(-.35,.75,dot(-v,uMoonD)); c+=uKey*back*.5*(base+.06)*uGlow*uRimK; vec3 wl=waveLight(vW); c+=base*wl*.55;
   #else
   c+=base*waveLight(vW)*.95+base*uKey*exp(-length(vW-uHero)*.3)*.35;
   #endif
@@ -213,9 +239,9 @@ export const BONES = 19
 let coarse = false; const people = new Set<ShaderMaterial>()
 export const plainPeople = () => { if (coarse) return false; coarse = true; for (const m of people) { delete m.defines.FINE; m.needsUpdate = true } return true }
 export const neon = (o: Parameters<typeof make>[0] = {}) => { const m = make(o); if (o.hero) people.add(m); return m }
-const make = (o: { hull?: boolean; inst?: boolean; hero?: boolean; thread?: boolean; glow?: number; tint?: Color } = {}) => new ShaderMaterial({
+const make = (o: { hull?: boolean; map?: boolean; inst?: boolean; hero?: boolean; thread?: boolean; glow?: number; tint?: Color } = {}) => new ShaderMaterial({
   vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide,
-  defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1, ...(coarse ? {} : { FINE: 1 }) } : {}), ...(o.hull ? { HULL: 1 } : {}), ...(o.thread ? { THREAD: 1 } : {}) },
+  defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1, ...(coarse ? {} : { FINE: 1 }) } : {}), ...(o.hull ? { HULL: 1 } : {}), ...(o.map ? { MAP: 1 } : {}), ...(o.thread ? { THREAD: 1 } : {}) },
   uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uFade: { value: 0 }, uLoose: { value: 0 }, uFur: { value: 0 }, uAura: { value: 0.2 }, uBlink: { value: 0 }, uGaze: { value: new Vector2() }, uDroop: { value: 0 }, uEyeL: { value: new Vector4() }, uEyeR: { value: new Vector4() }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
 })
 export const raw = (p: ShaderMaterialParameters) => new ShaderMaterial({ ...p, uniforms: { ...U, ...p.uniforms } })

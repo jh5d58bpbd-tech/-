@@ -28,10 +28,10 @@
       #w { position: fixed; inset: 0; display: grid; place-items: center; color: var(--mist); letter-spacing: .2em; pointer-events: none }
       #w[hidden] { display: none }
       @media (orientation: portrait) and (max-width: 700px) {
-        nav { left: 10px; right: 10px; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); transform: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 }
+        nav { left: 10px; right: 10px; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); transform: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 }
         nav button { text-align: center; font-size: 13px; letter-spacing: .02em; padding: 0 2px }
-        footer { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 144px); flex-wrap: nowrap }
-        footer button { padding: 0 9px; letter-spacing: .02em; white-space: nowrap }
+        footer { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 96px); row-gap: 0 }
+        footer button { padding: 0 11px; letter-spacing: .02em; white-space: nowrap }
       }
       @media (max-height: 460px) { nav { flex-flow: column wrap; max-height: 92vh } nav button { min-height: 40px } }
     </style>

@@ -25,12 +25,12 @@ export class Rig {
     this.root.scale.setScalar(public_.scale ?? 1)
     this.mesh = new Mesh(geo, neon({ hero: true, thread: public_.thread, glow: public_.glow, tint: public_.tint })); this.mesh.frustumCulled = false; this.mesh.layers.enable(1)
   }
-  private plain: ShaderMaterial | null = null; private flat: ShaderMaterial | null = null
+  private plain: ShaderMaterial | null = null; private flat: ShaderMaterial | null = null; private wrap: ShaderMaterial | null = null
   /** 人物の体に着替える。まだ読めていなければ隠す。光や被弾の値は同じものを使い続ける */
   wear(h: Hull | null) {
     this.mesh.visible = !!h; if (!h) return
-    const b = h.bind; this.plain ??= this.mesh.material; const u = this.plain.uniforms; if (!this.flat) { this.flat = neon({ hero: true, hull: true }); this.flat.uniforms = u }
-    this.mesh.geometry = h.geo; [u.uEyeL, u.uEyeR].forEach((o, i) => { const e = h.eyes[i]; if (e) o.value.set(e[0] / 512, e[1] / 1024, e[2] / 512, (e[2] * 0.68) / 1024); else o.value.set(0, 0, 0, 0) }); u.uTexC.value = h.color; u.uPx.value.copy(h.px); this.mesh.material = this.flat
+    const b = h.bind; this.plain ??= this.mesh.material; const u = this.plain.uniforms; const mat = h.map ? (this.wrap ??= neon({ hero: true, hull: true, map: true })) : (this.flat ??= neon({ hero: true, hull: true })); mat.uniforms = u
+    this.mesh.geometry = h.geo; [u.uEyeL, u.uEyeR].forEach((o, i) => { const e = h.eyes[i], a = h.at?.[i]; if (a) o.value.set(a[0], a[1], a[2], 0.0165); else if (e) o.value.set(e[0] / 512, e[1] / 1024, e[2] / 512, (e[2] * 0.68) / 1024); else o.value.set(0, 0, 0, 0) }); u.uTexC.value = h.color; u.uPx.value.copy(h.px); this.mesh.material = mat
     if (this.bind !== b) { this.bind = b; NAMES.forEach((n, i) => { const par = PARENT[n], q = par ? b[par] : [0, 0, 0], v = b[n]; this.bones[i].position.set(v[0] - q[0], v[1] - q[1], v[2] - q[2]); this.inv[i].makeTranslation(-v[0], -v[1], -v[2]) }) }
   }
   /** 四本足なら、腕も足として扱う */

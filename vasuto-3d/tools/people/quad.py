@@ -19,10 +19,16 @@ else:
         L=lambda x:cv2.cvtColor(x[...,:3],cv2.COLOR_BGR2LAB).astype(np.float32); a,r=L(m),L(ref); ma,mr=m[...,3]>200,ref[...,3]>200
         for c in range(3): a[...,c]=(a[...,c]-a[ma][:,c].mean())*(min(1.35,r[mr][:,c].std()/a[ma][:,c].std()) if c==0 else 1)+(r[mr][:,c].mean()*.85+a[ma][:,c].mean()*.15)
         return np.dstack([cv2.cvtColor(a.clip(0,255).astype(np.uint8),cv2.COLOR_LAB2BGR),m[...,3]])
-    im[0],im[2]=tone_(im[0],im[1]),tone_(im[2],im[1]); cv2.imwrite(S+'qj.png',np.hstack([m[...,:3]*(m[...,3:]>120) for m in im])); wide=(im[2][...,3]>120)[:,::-1]; r=np.where(wide[350:600].any(0))[0]; cw=(r.min()+r.max())/2; cb=wide.shape[1]-cw; r=np.where(im[0][...,3][150:330].max(0)>120)[0]; cf=(r.min()+r.max())/2-8; cs=440
+    hd_=cv2.resize(t[585:755,832:989],None,fx=6,fy=6,interpolation=cv2.INTER_CUBIC); am=isn(hd_); hv=cv2.cvtColor(hd_,cv2.COLOR_BGR2HSV); am=np.where((hv[...,1]>95)&(hv[...,2]>70),np.maximum(am,.9),am*(hv[...,2]>26)); am=(cv2.GaussianBlur(am.astype(np.float32),(0,0),2)*255).clip(0,255).astype(np.uint8); hd_=np.dstack([hd_,am])
+    im[0],im[2]=tone_(im[0],im[1]),tone_(im[2],im[1]); hd_=tone_(hd_,im[1])
+    k_=.63*1000/175/6; nx,ny=(901.5-832)*6*k_,(677-585)*6*k_; BX=322; hh,ww_=im[0].shape[:2]; ww_=max(ww_,760); base_=np.zeros((1000,ww_,4),np.uint8); base_[:,:im[0].shape[1]]=im[0]; hw=cv2.warpAffine(hd_,np.float32([[k_,0,BX-nx],[0,k_,318-ny]]),(ww_,1000),flags=cv2.INTER_AREA)
+    def calm(m): # 額より上の、灯りで白くとんだ毛先をしずめる
+        q=cv2.cvtColor(m[...,:3],cv2.COLOR_BGR2LAB).astype(np.float32); lim=np.percentile(q[...,0][m[...,3]>200],62); q[...,0]=np.where(q[...,0]>lim,lim+(q[...,0]-lim)*.35,q[...,0]); md=[np.median(q[...,c][m[...,3]>200]) for c in(1,2)]; q[...,1]=q[...,1]*.45+md[0]*.55; q[...,2]=q[...,2]*.45+md[1]*.55; return np.dstack([cv2.cvtColor(q.clip(0,255).astype(np.uint8),cv2.COLOR_LAB2BGR),m[...,3]])
+    yg=np.arange(1000)[:,None]; m_=(np.clip((610-yg)/120,0,1)*np.ones((1,ww_)))*(hw[...,3]/255.); top=(yg<470)&(hw[...,3]<200); base_=np.where((top)[...,None],hw,base_); im[0]=np.dstack([(base_[...,:3]*(1-m_[...,None])+hw[...,:3]*m_[...,None]).astype(np.uint8),np.where(yg<470,hw[...,3],np.maximum(base_[...,3],hw[...,3]*(m_>.2))).astype(np.uint8)])
+    cv2.imwrite(S+'qj.png',np.hstack([m[...,:3]*(m[...,3:]>120) for m in im])); hf=np.clip((250-np.arange(1000)[:,None,None])/70,0,1); im=[(calm(m)*hf+m*(1-hf)).astype(np.uint8) if j==0 else calm(m) for j,m in enumerate(im)]; wide=(im[2][...,3]>120)[:,::-1]; r=np.where(wide[350:600].any(0))[0]; cw=(r.min()+r.max())/2; cb=wide.shape[1]-cw; r=np.where(im[0][...,3][150:330].max(0)>120)[0]; cf=BX; cs=440
     tail=[(0,270),(250,270),(250,420),(215,470),(165,500),(120,520),(0,520)]; legF=([(700,515),(1000,530)],[(700,850),(790,742),(1000,745)]); legH=([(700,0),(1000,0)],[(700,340),(790,205),(1000,190)]); belly=770; neck=(620,420); ear=(700,120); tl=(150,455); fx,hx=(640,100); lx=.13
 if k=='cat': cw=cf
-h=T/N; W=130; pt=lambda P:np.array([[a*q,b*q] for a,b in P],np.int32)
+h=T/N; W=130 if k=='cat' else 210; pt=lambda P:np.array([[a*q,b*q] for a,b in P],np.int32)
 sd=im[1][...,3]>120; yy,xx=np.mgrid[0:1000,0:sd.shape[1]]; tm=np.zeros(sd.shape,np.uint8); cv2.fillPoly(tm,[pt(tail)],1); tail_=sd&(tm>0)
 ln=lambda P:np.interp(np.arange(1000),[a*q for a,b in P],[b*q for a,b in P])[:,None]
 by=belly*q; Lf=sd&(yy>by-40)&(xx>=ln(legF[0]))&(xx<=ln(legF[1])); Lh=sd&(yy>by-40)&(xx>=ln(legH[0]))&(xx<=ln(legH[1])); body=sd&~tail_&(yy<by+12)
@@ -40,8 +46,11 @@ def fld(sm,legs=False):
             if len(a)<2: a=[(-lx/h,.075/h),(lx/h,.075/h)]
             a=[(np.sign(c)*max(abs(c),lx/h*.8),min(w,.095/h)) for c,w in a]; fs_=a
         for m,w in fs_:
+            mz=0 if legs or k=='cat' else np.exp(-((y/N*1000-345)/95)**2)
             for c,d in ss:
                 w2,d2=w,d
+                if mz>.03 and c+d>40:
+                    e=.115*mz/h; mw=(.13*T/h)*(.45+.55*mz); md=.2/h; P=2.1; u=np.abs((g-m)/mw)**P; v=np.abs((g-(c+d-md))/md)**P; V[y]=np.maximum(V[y],np.clip((1-(u[None,:]+v[:,None]))*mw*.5+.5,0,1)); c,d2=c-e/2,d-e/2
                 if not legs and y<N*(.15 if k=='cat' else 0): d2=min(d,w*1.0) 
                 if not legs and k=='cat' and y>N*.40: w2=min(w,.17/h)
                 P=2.3; u=np.abs((g-m)/max(w2,.8))**P; v=np.abs((g-c)/max(d2,.8))**P; V[y]=np.maximum(V[y],np.clip((1-(u[None,:]+v[:,None]))*min(w2,d2)*.5+.5,0,1))
@@ -49,18 +58,29 @@ def fld(sm,legs=False):
 def infl(sm,R):
     D=distance_transform_edt(sm); R=max(D.max(),1); t=np.sqrt(np.clip(D*(2*R-D),0,None)); V=np.clip(t[:,:,None]-np.abs(g)[None,None,:]+.5,0,1).astype(np.float32); return gaussian_filter(V,.8)
 out=[]
-for V,tg,kd in((fld(pad(body,cs)),13000,'body'),(fld(pad(Lf,cs),True),3600,'F'),(fld(pad(Lh,cs),True),3600,'H'),(infl(pad(tail_,cs),0),3000,'tail')):
+for V,tg,kd in((fld(pad(body,cs)),13000 if k=='cat' else 11000,'body'),(fld(pad(Lf,cs),True),3600,'F'),(fld(pad(Lh,cs),True),3600,'H'),(infl(pad(tail_,cs),0),3000,'tail')):
     v,fc,_,_=marching_cubes(np.pad(V,((2,2),(0,0),(0,0))),.42); v[:,0]-=2; p=np.stack([(v[:,2]-W+.5)*h,(N-v[:,0]-.5)*h,(v[:,1]-W+.5)*h],1); p,fc=fs.simplify(p.astype(np.float32),fc[:,::-1].astype(np.int32),target_count=min(tg,len(fc)-1)); out.append((p,fc,kd))
 NM=['hips','spine','head','armL','foreL','handL','armR','foreR','handR','legL','shinL','footL','legR','shinR','footR','blade','skirt','hair','saya']; ix={n:i for i,n in enumerate(NM)}
 Z=lambda x:(x*q-cs)/1000*T; Y=lambda y:(1-y*q/1000)*T; nk=(0,Y(neck[1]),Z(neck[0])); u=belly*q
 b={'hips':(0,(1-(u-120)/1000)*T,Z(hx)+.1),'spine':(0,(1-(u-140)/1000)*T,Z((fx+hx)/2)),'head':nk,'hair':(0,Y(ear[1]),Z(ear[0])),'skirt':(0,Y(tl[1]),Z(tl[0])),'blade':(0,nk[1],nk[2]+.2),'saya':(0,.6,0)}
 for s,g_ in(('L',1),('R',-1)):
     for a,z,n in(('arm',Z(fx),('arm','fore','hand')),('leg',Z(hx),('leg','shin','foot'))): b[n[0]+s]=(g_*lx,.40*T,z); b[n[1]+s]=(g_*lx,.22*T,z); b[n[2]+s]=(g_*lx,.07*T,z)
+if k=='moku':
+    rg=np.random.default_rng(4); nb=[]
+    for p,fc,kd in out:
+        A_,B_,C_=p[fc[:,0]],p[fc[:,1]],p[fc[:,2]]; fn=np.cross(B_-A_,C_-A_); ar=np.linalg.norm(fn,axis=1); ctr=p.mean(0); fn/=ar[:,None]+1e-9
+        if (fn*(A_-ctr)*ar[:,None]).sum()<0: fn=-fn
+        n_=dict(body=3400,F=520,H=520,tail=420)[kd]; i_=rg.choice(len(fc),n_,p=ar/ar.sum()); a_,b_=rg.random((2,n_,1)); f_=a_+b_>1; a_=np.where(f_,1-a_,a_); b_=np.where(f_,1-b_,b_); q0=A_[i_]*(1-a_-b_)+B_[i_]*a_+C_[i_]*b_; nn_=fn[i_]; vn=np.zeros_like(p); [np.add.at(vn,fc[:,j],fn*ar[:,None]) for j in range(3)]; vn/=np.linalg.norm(vn,axis=1,keepdims=True)+1e-9; nn_=vn[fc[i_,0]]*(1-a_-b_)+vn[fc[i_,1]]*a_+vn[fc[i_,2]]*b_; nn_/=np.linalg.norm(nn_,axis=1,keepdims=True)+1e-9
+        head=(q0[:,1]>nk[1]-.02)&(q0[:,2]>nk[2]-.2)&(kd=='body'); face=head&(np.hypot(q0[:,0]/.15,(q0[:,1]-.655)/.12)<1)&(nn_[:,2]>.2)
+        flow=np.where(head[:,None],np.stack([q0[:,0]*2.2,np.where(q0[:,1]>.82,.35,-1.)*np.ones(n_),(q0[:,2]-nk[2])*.3],1),np.stack([q0[:,0]*.6,-np.ones(n_),-.5*np.ones(n_)],1)); flow=flow+rg.normal(0,.55,(n_,3)); flow-=nn_*(flow*nn_).sum(1,keepdims=True); flow/=np.linalg.norm(flow,axis=1,keepdims=True)+1e-9
+        L_=(np.where(head,.095,.055)*np.clip(q0[:,1]/.16,.3,1)*rg.uniform(.6,1.25,n_)*np.where(face,.16,1))[:,None]; sd_=np.cross(nn_,flow)*np.where(head,.0125,.0105)[:,None]; q0=q0-nn_*.006; mid=q0+flow*L_*.5+nn_*L_*.3; tip=q0+flow*L_+nn_*L_*.26-np.float32([[0,.12,0]])*L_; mid[:,1]=np.maximum(mid[:,1],.004); tip[:,1]=np.maximum(tip[:,1],.002)
+        vs=np.stack([q0-sd_,q0+sd_,mid-sd_*.75,mid+sd_*.75,tip],1).reshape(-1,3).astype(np.float32); o_=(np.arange(n_)*5)[:,None]; fs_=np.concatenate([o_+[[0,1,3]],o_+[[0,3,2]],o_+[[2,3,4]]]).astype(np.int32); nb.append((p,fc,vs,fs_,np.repeat(nn_,5,0)))
+    out=[(np.vstack([p,vs]),np.vstack([fc,f2+len(p)]),kd,(len(p),nv)) for (p,fc,kd),(_,_,vs,f2,nv) in zip(out,nb)]
 st=lambda a,b_,x:np.clip((x-a)/(b_-a),0,1)**2*(3-2*np.clip((x-a)/(b_-a),0,1)); o=0; Ps,Is,Ks,Ws=[],[],[],[]
-for p,fc,kd in out:
+for p,fc,kd,*tf in out:
     x,y,z=p.T; w=np.zeros((len(p),19)); side=np.ones(len(p)); wind=np.zeros(len(p))
     if kd=='body': 
-        r=(z-nk[2])*.55+(y-nk[1])*.85; hd=st(-.09,.07,r); hp=st(.12,-.16,-(-z-0)) if 0 else 1-st(Z(hx)+.05,Z(fx)-.12,z); w[:,2]=hd; w[:,0]=(1-hd)*hp; w[:,1]=(1-hd)*(1-hp); side=np.where((y<nk[1]-.05)&(z<Z(fx)),1.8,1.)
+        r=(z-nk[2])*.55+(y-nk[1])*.85; hd=st(-.09,.07,r); hp=st(.12,-.16,-(-z-0)) if 0 else 1-st(Z(hx)+.05,Z(fx)-.12,z); w[:,2]=hd; w[:,0]=(1-hd)*hp; w[:,1]=(1-hd)*(1-hp); side=np.where((y<nk[1]-.05)&(z<Z(fx)),1.8,1.); side=np.where((k=='moku')&(z>nk[2]+.05)&(y>nk[1]-.1),.62,side)
     elif kd=='tail': w[:,ix['skirt']]=1; wind=np.clip((y-b['skirt'][1])*.25,0,.2)
     else:
         n=('arm','fore','hand') if kd=='F' else ('leg','shin','foot'); up=st(.42*T,.52*T,y); e=st(.27*T,.17*T,-(-y)) if 0 else 1-st(.17*T,.27*T,y); f_=1-st(.05*T,.10*T,y)
@@ -69,16 +89,19 @@ for p,fc,kd in out:
     od=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,od,1); ww/=ww.sum(1,keepdims=True)+1e-9
     fnn=np.cross(p[fc[:,1]]-p[fc[:,0]],p[fc[:,2]]-p[fc[:,0]]); nn=np.zeros_like(p); [np.add.at(nn,fc[:,j],fnn) for j in range(3)]; nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9
     if (nn*(p-p.mean(0))).sum()<0: fc=fc[:,::-1]; nn=-nn
+    if tf: nn[tf[0][0]:]=tf[0][1]; nn[:tf[0][0]]/=np.linalg.norm(nn[:tf[0][0]],axis=1,keepdims=True)+1e-9
     Ps.append(np.hstack([p,nn,(side/2)[:,None],wind[:,None]])); Is.append(fc+o); Ks.append(od); Ws.append(ww); o+=len(p)
 P=np.vstack(Ps).astype(np.float32); I=np.vstack(Is); K=np.vstack(Ks).astype(np.uint8); Wt=np.round(np.vstack(Ws)*255).astype(np.uint8)
 AW,AH=1024,1024 ; sc=.62 if k=='moku' else (AH-24)/1000; sc=(AW-20)/max(m.shape[1] for m in im); sc=min(sc,(AH-24)/1000); AH=round(1000*sc+24)
+def solid(b): # 目や鼻のような内がわの暗い所を、穴にしない
+    b=b.astype(np.uint8); c,_=cv2.findContours(b,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); o=np.zeros_like(b); cv2.drawContours(o,[q for q in c if cv2.contourArea(q)>9000],-1,1,-1); return o
 def spread(m):
-    a=m[...,3]/255.; f=m[...,:3].astype(np.float32); d=a>.93; o=f.copy(); acc=f*d[...,None]; ww=d.astype(np.float32)
+    a=m[...,3]/255.; f=m[...,:3].astype(np.float32); d=cv2.erode(solid(a>.93),np.ones((5,5) if k=='cat' else (31,31)))>0; o=f.copy(); acc=f*d[...,None]; ww=d.astype(np.float32)
     for s in(1.2,2.5,6,16,50): bb=cv2.GaussianBlur(acc,(0,0),s); cc=cv2.GaussianBlur(ww,(0,0),s); u_=(~d)&(cc>.004); o[u_]=(bb/np.maximum(cc,1e-5)[...,None])[u_]; d=d|u_
     return o
 A=np.zeros((AH,AW*4,3),np.uint8); CX=[cf,cs,cb,im[3].shape[1]-cs]
 for v in range(4): A[:,v*AW:(v+1)*AW]=cv2.warpAffine(spread(im[v]),np.float32([[sc,0,AW/2-CX[v]*sc],[0,sc,12]]),(AW,AH),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE)
-A=cv2.resize(A,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA); Image.fromarray(A[...,::-1]).save(S+f'hull/out/{k}.webp',quality=88,method=5)
+A=cv2.resize(A,None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA) if k=='cat' else A; Image.fromarray(A[...,::-1]).save(S+f'hull/out/{k}.webp',quality=88,method=5)
 qz=np.zeros(len(P),dtype=[('p','<i2',3),('n','i1',3),('s','u1'),('k','u1',4),('w','u1',4),('a','u1'),('z','u1')]); qz['p']=np.round(P[:,:3]/2*32767); qz['n']=np.round(P[:,3:6]*127); qz['s']=np.round(np.clip(P[:,6],0,1)*255); qz['k']=K; qz['w']=Wt; qz['a']=np.clip(P[:,7]*255,0,255)
 hd=json.dumps({'v':len(P),'i':len(I)*3,'bind':{n:[round(float(t_),4) for t_ in b[n]] for n in NM},'px':[1000*sc/T/AW,1000*sc/T/AH,12/AH]}).encode(); hd+=b' '*(-len(hd)%4)
-open(S+f'hull/out/{k}.bin','wb').write(np.uint32(len(hd)).tobytes()+hd+zlib.compress(qz.tobytes()+I.astype('<u2').tobytes(),9)); print(k,len(P),len(I),A.shape,[tuple(np.round(p.min(0),2))+tuple(np.round(p.max(0),2)) for p,_,_ in out])
+open(S+f'hull/out/{k}.bin','wb').write(np.uint32(len(hd)).tobytes()+hd+zlib.compress(qz.tobytes()+I.astype('<u2').tobytes(),9)); print(k,len(P),len(I),A.shape,[tuple(np.round(p.min(0),2))+tuple(np.round(p.max(0),2)) for p,*_ in out])

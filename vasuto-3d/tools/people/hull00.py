@@ -76,11 +76,24 @@ if YK:
     def hair():
         V=np.zeros((N,2*W,2*W),np.float32); g=np.arange(-W,W)+.5
         for y in np.where(ok_)[0]:
-            e_=min(1,(480-t_[y])/60)**.6*min(1,(t_[y]-44)/60)**.5; q1=np.clip((t_[y]-200)/250,0,1); m_,w=hx[y].mean(),np.ptp(hx[y])/2*(.35+.65*e_)
-            cz,dz=hz[y].mean(),np.ptp(hz[y])/2*(.35+.65*e_)
+            e_=np.clip((455-t_[y])/170,0,1)**.6*min(1,(t_[y]-44)/60)**.5; q1=np.clip((t_[y]-200)/250,0,1); m_,w=hx[y].mean(),np.ptp(hx[y])/2*(.35+.65*e_)*.84
+            cz,dz=hz[y].mean(),np.ptp(hz[y])/2*(.35+.65*e_)*.84
             # 房の筋：ふちを波うたせる
             an=np.arctan2((g[:,None]-cz)/max(dz,1),(g[None,:]-m_)/max(w,1)); rr=np.sqrt(((g[None,:]-m_)/max(w,1))**2+((g[:,None]-cz)/max(dz,1))**2); k_=1+(.05+.13*q1)*np.sin(an*8+y*.05)+(.03+.07*q1)*np.sin(an*15-y*.08); V[y]=np.clip((k_-rr)*min(w,dz)*.8+.5,0,1)
         return gaussian_filter(V,(1.5,.7,.7))
+    def locks(n=176,J=15):
+        rg=np.random.default_rng(7); P=[]; F=[]; NR=[]; SD=[]; o=0
+        for i in range(n):
+            a=2*np.pi*(i*.618034%1); rad=.62+.42*rg.random(); t0=rg.uniform(62,190); t1=rg.uniform(410,548) if rg.random()<.72 else rg.uniform(290,430); u=np.linspace(0,1,J); T_=t0+(t1-t0)*u; yy_=T_*N/1000
+            I_=lambda A,c:np.interp(yy_,np.arange(N),A[:,c]); mx,wx=(I_(hx,0)+I_(hx,1))/2,(I_(hx,1)-I_(hx,0))/2; mz_,wz=(I_(hz,0)+I_(hz,1))/2,(I_(hz,1)-I_(hz,0))/2
+            ph=rg.uniform(0,6.28); fine=i>=n-26; fl=(rg.uniform(.15,.42) if fine else rg.uniform(-.06,.2))*u**1.7; r_=(rad*(.93+.1*u)+fl); an=a+(.2*np.sin(u*5+ph)+.16*np.sin(u*3+1))*u; tone=rg.uniform(.35,1)
+            x=mx+np.cos(an)*wx*r_; z=mz_+np.sin(an)*wz*r_; c_=np.stack([x*h,(N-yy_)*h,z*h],1); tn_=np.gradient(c_,axis=0); tn_/=np.linalg.norm(tn_,axis=1,keepdims=True); ou=np.stack([np.cos(an)*np.maximum(wz,1),0*u,np.sin(an)*np.maximum(wx,1)],1); ou-=tn_*(ou*tn_).sum(1,keepdims=True); ou/=np.linalg.norm(ou,axis=1,keepdims=True); sd_=np.cross(tn_,ou)
+            wd=rg.uniform(.011,.021)*np.minimum(1,(u+.03)*7)**.6*(1-u**2.2)**.8*(.28 if fine else 1.12)+.0006
+            for q_,(e1,e2) in enumerate(((-1,0),(0,.42),(1,0),(0,-.3))): SD.append(np.full(J,np.clip(tone+(.22 if e1==0 and e2>0 else -.3),0,1)*.6+.7)); P.append(c_+sd_*(e1*wd)[:,None]+ou*(e2*wd)[:,None]); NR.append(ou*.75+sd_*e1*.65+ou*e2*.3)
+            for q_ in range(4):
+                for j in range(J-1): a0,a1,b0,b1=o+q_*J+j,o+q_*J+j+1,o+(q_+1)%4*J+j,o+(q_+1)%4*J+j+1; F+=[[a0,b0,a1],[b0,b1,a1]]
+            o+=4*J
+        nr=np.vstack(NR); return np.vstack(P).astype(np.float32),np.int32(F),nr/np.linalg.norm(nr,axis=1,keepdims=True),np.concatenate(SD)
 def field(mask,kind):
     V=np.zeros((N,2*W,2*W),np.float32) # y,z,x
     tz=None
@@ -103,7 +116,8 @@ out=[]
 if YK: YA=1
 for mk,kind in zip(F+[None]*YK,('core','armL_','armR_','hair')):
     if YK and kind=='armL_': continue
-    V=np.pad(hair() if kind=='hair' else field(mk,kind),((2,2),(0,0),(0,0))); v,fc,_,_=marching_cubes(V,.42); v[:,0]-=2; p=np.stack([(v[:,2]-W+.5)*h,(N-v[:,0]-.5)*h,(v[:,1]-W+.5)*h],1); fc=fc[:,::-1]; tgt=15000 if kind=='core' else 6500 if kind=='hair' else 4200; p,fc=fs.simplify(p.astype(np.float32),fc.astype(np.int32),target_count=min(tgt,len(fc)-1)); out.append((p,fc,kind))
+    V=np.pad(hair() if kind=='hair' else field(mk,kind),((2,2),(0,0),(0,0))); v,fc,_,_=marching_cubes(V,.42); v[:,0]-=2; p=np.stack([(v[:,2]-W+.5)*h,(N-v[:,0]-.5)*h,(v[:,1]-W+.5)*h],1); fc=fc[:,::-1]; tgt=15000 if kind=='core' else 4500 if kind=='hair' else 4200; p,fc=fs.simplify(p.astype(np.float32),fc.astype(np.int32),target_count=min(tgt,len(fc)-1)); out.append((p,fc,kind))
+if YK: LK=locks(); out.append((LK[0],LK[1],'lock'))
 if YK: p,fc,_=out[1]; out.insert(1,(p*np.float32([-1,1,1]),fc[:,::-1],'armL_'))
 # 骨。人物の左＝+x（正面の絵では右）
 Y=lambda t:(1-t/1000)*T; X=lambda x:(x*N/1000-cx)*h; zm=lambda y:float((za[int(np.clip((1-y/T)*N,0,N-1))]+zb[int(np.clip((1-y/T)*N,0,N-1))])/2*h)
@@ -125,7 +139,7 @@ st=lambda a,b,x:np.clip((x-a)/(b-a),0,1)**2*(3-2*np.clip((x-a)/(b-a),0,1))
 G_=[]; P_,I_,W_,K_=[],[],[],[]; o=0
 for p,fc,kind in out:
     w=np.zeros((len(p),19)); x,y,z=p.T
-    if kind=='hair':
+    if kind in('hair','lock'):
         t_1=st(neck+.06,neck-.35,y); w[:,2]=1-t_1; w[:,ix['hair']]=t_1*.42; w[:,1]=t_1*.58; side=np.ones(len(p))
     elif kind=='core':
         hd=st(neck-.05,neck+.03,y); hd=np.where((z<zm(neck)-.05)&(y<neck),hd*.5,hd); lg=1-st(hip-.13,hip+.05,y); sp=st(wst-.10,wst+.05,y); s_=.022+.075*c['dress']; l=1/(1+np.exp(-np.clip(x/s_*2.2,-30,30))); body=1-lg; w[:,2]=hd; r_=1-hd; w[:,1]=r_*sp*body; w[:,0]=r_*(1-sp)*body
@@ -140,7 +154,8 @@ for p,fc,kind in out:
     e1=p[fc[:,1]]-p[fc[:,0]]; e2=p[fc[:,2]]-p[fc[:,0]]; fnn=np.cross(e1,e2); nn=np.zeros_like(p); [np.add.at(nn,fc[:,j],fnn) for j in range(3)]; nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9
     if (nn*(p-p.mean(0))).sum()<0: fc=fc[:,::-1]; nn=-nn
     wind=(st(.55,.0,-(y-1.2)) if 0 else np.clip((hip-y)/hip,0,1)*c['dress']*.6 if kind=='core' else np.zeros(len(p))); wind=np.where((kind=='core')&(z<-.09)&(y>hip)&(y<neck+.1),.35,wind)
-    if kind=='hair': wind=st(neck,neck-.55,y)*.55
+    if kind=='lock': nn=LK[2]; side=LK[3]
+    if kind in('hair','lock'): wind=st(neck,neck-.55,y)*.55
     G_.append(np.full(len(p),1) if kind=='armL_' else np.where((kind=='core')&(y<neck-.02),2,0))
     if kind=='core': side=np.ones(len(p))
     P_.append(np.hstack([p,nn,side[:,None],wind[:,None] if np.ndim(wind) else np.zeros((len(p),1))])); I_.append(fc+o); W_.append(ww); K_.append(od); o+=len(p)
@@ -148,7 +163,7 @@ P=np.vstack(P_).astype(np.float32); I=np.vstack(I_).astype(np.uint32); K=np.vsta
 # 絵。四方向を横にならべる。ふちの外へ色をのばす
 AW,AH=512,1024; A=np.zeros((AH,AW*4,3),np.uint8); sc=(AH-24)/1000
 def spread(m):
-    a=m[...,3]/255.; f=m[...,:3].astype(np.float32); d=a>.93; o=f.copy(); acc=f*d[...,None]; ww=d.astype(np.float32)
+    a=m[...,3]/255.; f=m[...,:3].astype(np.float32); d=cv2.erode((a>.93).astype(np.uint8),np.ones((4,4)))>0; o=f.copy(); acc=f*d[...,None]; ww=d.astype(np.float32)
     for s in(1.2,2.5,6,16,50): b=cv2.GaussianBlur(acc,(0,0),s); cc=cv2.GaussianBlur(ww,(0,0),s); u=(~d)&(cc>.004); o[u]=(b/np.maximum(cc,1e-5)[...,None])[u]; d=d|u
     return o
 for v in range(4):

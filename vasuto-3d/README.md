@@ -23,7 +23,7 @@ npm run build    # dist/ に完成版
 
 ## 仕組み
 - 店、壁、駅（`src/town`）：正面の絵に、奥行きから起こした起伏をつけた面。わきと屋根は形で補う
-- 人物（`src/people`）：設定画の四方向の輪郭から立体を起こし、絵をそのまま貼ったもの。ユキの右腕は、髪に隠れていない左腕の絵を鏡うつしにしている
+- 人物（`src/people`）：設定画の四方向の輪郭から立体を起こし、絵をそのまま貼ったもの。ユキだけは、本人が Tripo（無料版）で作った立体の形に、設定画の四方向の絵を焼きつけている（`tools/people/yuki/bake.py`、`tripo.py`）。無料版の立体は公開・非商用の条件があるので、売る前に有料版で作り直す
 - 配置は `src/world/stage.ts`、床と水面は `ground.ts`、空は `sky.ts`、思いの形は `src/actors/omoi.ts`、技の光は `src/fx`
 
 ## 物語
@@ -59,6 +59,7 @@ npm run build    # dist/ に完成版
 本人の設定画（八体横並び）から起こした立体。`glb/` は Blender などで開ける持ち運び用（絵は PNG）、`src/spirits/` はゲーム用の軽い版（絵は WebP）。動きは idle / move / attack / unravel / light の五つ。
 
 - 作り直す：`python3 tools/spirits/build.py 設定画 切り抜き置き場 出力先 [番号] [png]`（形は `spec.py`、動きは `motion.py`）
+- 人物図鑑：`npx vite build --mode kao` で `dist-kao/` にできる（設定画と同じ角度で見くらべる）
 - 図鑑：`npx vite build --mode zukan` で `dist-zukan/` にできる
 - 序章から6章までの奥で会う。読み込めない時は、前の糸の姿のまま戦える。八体目「忘れられる怖さ」は、終章に戦いを置かないので出していない
 - 設定画にない横と背中は、同じ衣のしわを借りて補った
