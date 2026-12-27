@@ -112,6 +112,11 @@ void main(){
 }`
 
 const FRAG = /* glsl */ `
+#ifdef MAP
+#define k_weave .03
+#else
+#define k_weave .085
+#endif
 varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS,vH; uniform float uGlow,uHit,uDis,uSil,uFade; uniform float uLoose,uFur,uAura,uBlink; uniform vec4 uEyeL,uEyeR; uniform vec2 uGaze; uniform vec3 uTint,uPx;
 uniform sampler2D uTexC;
 #ifdef MAP
@@ -133,6 +138,7 @@ void main(){
   #ifdef HULL
   #ifdef MAP
   // 設定画を焼きつけた一枚を、そのまま巻く
+  if(vS<.98&&vS<.08+.9*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; // 毛先だけ透かす
   vec3 t0=texture2D(uTexC,vT).rgb;
   #ifdef FINE
   if(uBlink>.01&&dist<9.) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; vec2 q=vec2(length(vP.xz-e.xz)*sign(dot(vP.xz-e.xz,vec2(.92,.39))),e.y-vP.y)/vec2(e.w,e.w*.62); q.y-=q.x*(.12); float r=dot(q,q); if(r<1.){ float lid=mix(-1.1,.6,uBlink)-q.x*q.x*.25,in_=smoothstep(1.,.7,r)*smoothstep(lid+.12,lid-.12,q.y); t0=mix(t0,vec3(.93,.70,.61),in_); t0*=1.-.6*smoothstep(.2,.04,abs(q.y-lid))*smoothstep(1.,.6,r)*uBlink; } }
@@ -159,7 +165,11 @@ void main(){
   float skin0=smoothstep(.1,.24,base.r-base.b)*smoothstep(.12,.3,base.g)*step(base.b,base.g)*smoothstep(1.2,1.4,vP.y)*(1.-step(.5,uFur));
   // 絵のような光。月と、横から差す行灯。影は黒にせず、藍と深紫へ落とす
   vec3 lamp=normalize(v*.42+rt*.95+vec3(0.,.6,0.)); float lit=smoothstep(-.2,.78,max(dot(n,lamp),dot(n,uMoonD)*.8)); lit=mix(lit,.5+.5*lit,skin0);
-  vec3 dark=mix(vec3(.36,.33,.66),vec3(.74,.5,.6),skin0),glow_=mix(vec3(1.02,1.02,1.04),vec3(1.12,1.03,.94),uRimK); dark=mix(mix(dark,vec3(.7,.68,.8),.6),dark,uRimK); c=base*mix(dark,glow_,lit);
+  vec3 dark=mix(vec3(.36,.33,.66),vec3(.74,.5,.6),skin0),glow_=mix(vec3(1.02,1.02,1.04),vec3(1.12,1.03,.94),uRimK); dark=mix(mix(dark,vec3(.7,.68,.8),.6),dark,uRimK); 
+  #ifdef MAP
+  { float hr=smoothstep(.02,.2,vH)*(1.-skin0); dark=mix(dark,vec3(.62,.62,.76),hr*.75); glow_*=mix(vec3(1.),vec3(.84,.78,.76),skin0); dark*=mix(vec3(1.),vec3(.88,.86,.84),skin0); }
+  #endif
+  c=base*mix(dark,glow_,lit);
   c+=base*vec3(.2,.045,.05)*skin0*lit*(1.-lit)*2.; // 光と影の境ににじむ、肌の赤み
   c*=mix(1.3,mix(.7,1.06,smoothstep(.0,1.45,vP.y)),smoothstep(.1,1.,uRimK)); // 顔へ目が行くよう、足もとへ静かに沈める
   #if defined(FINE) && !defined(MAP)
@@ -185,12 +195,12 @@ void main(){
     float mx=max(base.r,max(base.g,base.b)),mn=min(base.r,min(base.g,base.b)),sat=(mx-mn)/max(mx,.02);
     float skin=smoothstep(.1,.24,base.r-base.b)*smoothstep(.12,.3,base.g)*step(base.b,base.g),pale=smoothstep(.3,.5,mn),cloth=(1.-skin)*(1.-pale),metal=smoothstep(.55,.85,sat)*smoothstep(.22,.5,mx)*(1.-skin);
     if(uFine>.5&&dist<14.){ // 布の織り目。遠くではちらつかないように消える
-      vec2 q=vec2(vP.x+vP.z*.8,vP.y)*430.; float aa=1.-smoothstep(.5,1.5,max(fwidth(q.x),fwidth(q.y))); c*=1.+(sin(q.x)*sin(q.y)+.45*sin(q.x+q.y))*.085*aa*cloth*(1.-metal);
+      vec2 q=vec2(vP.x+vP.z*.8,vP.y)*430.; float aa=1.-smoothstep(.5,1.5,max(fwidth(q.x),fwidth(q.y))); c*=1.+(sin(q.x)*sin(q.y)+.45*sin(q.x+q.y))*(k_weave)*aa*cloth*(1.-metal);
       vec3 env=textureLod(uEnv,reflect(-v,n),mix(4.5,1.5,metal)).rgb; c+=env*(.02*cloth+.16*metal+.03*pale)*(.3+.7*fr); }
     // 白い髪。明るさの天井を下げ、束のあいだに藍の影を残す。絵の色みは変えない
     float hair=smoothstep(.2,.42,mn)*(1.-smoothstep(.14,.3,sat))*(1.-skin); if(hair>.01){ float u=(vP.x+vP.z*.8)+sin(vP.y*7.)*.03; float wide=tn(vec2(u*44.,vP.y*2.2)),st=tn(vec2(u*150.,vP.y*3.4)+9.)*.6+tn(vec2(u*330.,vP.y*5.)+31.)*.4,lock=smoothstep(.22,.74,wide*.42+st*.58),ring=exp(-pow((n.y-.42+(st-.5)*.3)*4.2,2.)); 
     #ifdef MAP
-    vec3 low_=vec3(.74,.73,.84); // 束の形は立体が持っているので、影は淡く
+    vec3 low_=vec3(.93,.93,.96); // 束の筋は絵に描いてあるので、ここでは足さない
     #else
     vec3 low_=vec3(.42,.42,.66);
     #endif

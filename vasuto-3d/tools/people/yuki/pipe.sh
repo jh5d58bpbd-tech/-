@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/068880560709/scratchpad; P="cvv/bin/python -W ignore"; $P y4/d.py | grep こぶ; ($P y4/ao.py & $P y4/g.py | tail -1; wait) && $P y4/h2.py 900 2048 .60 | tail -1 && rm -f y4/lic.npy && $P y4/k.py && echo OK

@@ -22,6 +22,8 @@ const r = new WebGLRenderer({ canvas: cv, antialias: true }), scene = new Scene(
 const back = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ depthWrite: false, depthTest: false, uniforms: { uA: { value: 1 } }, vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,.999,1.); }', fragmentShader: 'varying vec2 v; uniform float uA; void main(){ vec2 p=vec2(v.x*uA,v.y-.1); gl_FragColor=vec4(mix(vec3(.05,.055,.085),vec3(.105,.115,.17),exp(-dot(p,p)*1.2)),1.); }' })); back.frustumCulled = false; back.renderOrder = -9; scene.add(back)
 const pad = new Mesh(new PlaneGeometry(4, 4), new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uFeet: U.uFeet, uK: { value: 1 } }, vertexShader: 'varying vec3 w; void main(){ vec4 q=modelMatrix*vec4(position,1.); w=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }', fragmentShader: 'varying vec3 w; uniform vec4 uFeet[8]; uniform float uK; void main(){ float d=length(w.xz),a=.5*smoothstep(.75*uK,.05,d); for(int i=0;i<8;i++){ vec4 f=uFeet[i]; if(f.w<=0.) continue; vec2 e=w.xz-f.xz; float u=max(f.y,0.); a=max(a,.9*exp(-dot(e,e)/(.03*f.w+u*.16))*smoothstep(.4,.03,u)); } gl_FragColor=vec4(vec3(.02,.02,.045),a); }' })); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.002; scene.add(pad)
 const rig = new Rig(new BufferGeometry()); scene.add(rig.mesh); const u = rig.mesh.material.uniforms
+// ユキのとなりには、いつもモクがいる。どちらから見ても脚に重ならないよう、画面の左どなり、設定画と同じ側に立つ
+const dog = new Rig(new BufferGeometry()); scene.add(dog.mesh); dog.mesh.visible = false; let moku = false; void loadPerson('moku').then((h) => { dog.wear(h); dog.four = true; dog.root.scale.setScalar(0.5); dog.mesh.material.uniforms.uFur.value = 1; moku = true })
 let at = 0, yaw = 0, tilt = 0.02, zoom = 1, act = '立つ', turn = 0, hold = 0, sheet = false, bind = false
 const list = $('#l'), acts = $('#a'), art = $('#s')
 const add = (to: HTMLElement, t: string, f: () => void, c = '') => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = c; b.addEventListener('click', f); to.append(b); return b }
@@ -48,6 +50,8 @@ addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') yaw -= 0.2; if (
 let last = 0, clock = 0
 const step = (dt: number) => {
   clock += dt; hold += dt; U.uTime.value = clock; const m = ALL[at], w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, 2); rig.pose(pose(hold), sheet || bind ? 60 : 16, dt, 60); rig.sync(1)
+  const by = moku && m.id === 'yuki' && !sheet && !bind; dog.mesh.visible = by
+  if (by) { const v = act === '走る' ? 8 : 2.2, B = dog.binds; dog.root.position.set(-Math.cos(yaw) * 0.44, 0, Math.sin(yaw) * 0.44); dog.root.rotation.y = 0.2; dog.pose(act === '歩く' || act === '走る' ? gait4(B, hold * cadence4(v, 0) * 6.2832, v, 0) : act === '聞く' || act === '見送る' ? DOG.sit(clock) : DOG.stand(clock), 16, dt, 60); dog.sync(1) }
   if (cv.width !== Math.round(w * pr) || cv.height !== Math.round(h * pr)) { r.setPixelRatio(pr); r.setSize(w, h, false) }
   const F = U.uFeet.value as Vector4[]; F.forEach((o) => o.set(0, -99, 0, 0)); (m.beast ? ['handL', 'handR', 'footL', 'footR'] as const : ['footL', 'footR'] as const).forEach((n, i) => { const p = rig.bones[{ handL: 5, handR: 8, footL: 11, footR: 14 }[n]].matrixWorld.elements; F[i].set(p[12], Math.max(0, p[13] - rig.binds[n][1] * m.scale), p[14], m.beast ? 0.5 : 1) })
   // 人の高さが、画面の決まった割合になるように引く。設定画と並べるときは左右に分ける
