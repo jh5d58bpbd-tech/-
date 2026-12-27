@@ -141,7 +141,7 @@ void main(){
   if(vS<.98&&vS<.08+.9*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; // 毛先だけ透かす
   vec3 t0=texture2D(uTexC,vT).rgb;
   #ifdef FINE
-  if(uBlink>.01&&dist<9.) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; vec2 q=vec2(length(vP.xz-e.xz)*sign(dot(vP.xz-e.xz,vec2(.92,.39))),e.y-vP.y)/vec2(e.w,e.w*.62); q.y-=q.x*(.12); float r=dot(q,q); if(r<1.){ float lid=mix(-1.1,.6,uBlink)-q.x*q.x*.25,in_=smoothstep(1.,.7,r)*smoothstep(lid+.12,lid-.12,q.y); t0=mix(t0,vec3(.93,.70,.61),in_); t0*=1.-.6*smoothstep(.2,.04,abs(q.y-lid))*smoothstep(1.,.6,r)*uBlink; } }
+  if(uBlink>.01&&dist<9.) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; vec2 d=vP.xz-e.xz; if(abs(d.x)>.06||abs(d.y)>.05) continue; vec2 q=vec2(d.x,e.y-vP.y+(i==0?0.:d.x*.5))/vec2(e.w,e.w*.72); float r=dot(q,q); if(r<1.){ float lid=mix(-1.1,.52,uBlink)-q.x*q.x*.3,in_=smoothstep(1.,.62,r)*smoothstep(lid+.1,lid-.1,q.y); t0=mix(t0,(i==0?vec3(.74,.46,.38):vec3(.90,.65,.55))*(1.-.1*q.y),in_); t0*=1.-.72*smoothstep(.17,.03,abs(q.y-lid))*smoothstep(1.,.6,r)*uBlink; } }
   #endif
   #else
   // 設定画を、前・右・後ろ・左の四方から、元の立ち姿の位置のまま写す。描き直しはしない

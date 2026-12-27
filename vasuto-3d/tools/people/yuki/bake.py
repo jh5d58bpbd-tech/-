@@ -1,4 +1,4 @@
-import sys,time; sys.path.insert(0,'/tmp/claude-0/s/068880560709/scratchpad/y3')
+import sys,time; sys.path[:0]=['/tmp/claude-0/s/068880560709/scratchpad/y3','/tmp/claude-0/s/068880560709/scratchpad/y4']
 from lib import *; from scipy.spatial import cKDTree; t0=time.time()
 RES=int(sys.argv[1]); z=np.load(S+'y4/mesh.npz'); O,Q,N,C,F,lab,pr=[z[k] for k in ['O','Q','N','C','F','lab','pr']]; ao=np.load(S+'y4/ao.npy')
 P0,N0,UV0,FF0=load(); T1=cv2.imread(S+'in8/tex1.jpeg').astype(np.float32); ss=lambda a,b,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
@@ -78,7 +78,7 @@ def fill(img,m,it=10):
     for _ in range(it):
         kb=cv2.blur(k,(3,3)); o=cv2.blur(out*k[...,None],(3,3)); o=o.reshape(out.shape); e=(k==0)&(kb>0); out[e]=o[e]/kb[e][:,None]; k[e]=1
     lo=cv2.resize(cv2.GaussianBlur(out*k[...,None],(0,0),24)/(cv2.GaussianBlur(k,(0,0),24)[...,None]+1e-4),m.shape[::-1]).reshape(out.shape); out[k==0]=lo[k==0]; return out
-tex=fill(np.clip(col,0,255),m); cv2.imwrite(S+'y4/col.png',tex.astype(np.uint8)); g1=near&(LW[:,SKIN]>.3)&fvis; print('目の点',[(g1&(np.hypot(gx_-a,gy_-b)<20)).sum() for a,b in((330,292),(680,292))]); json.dump([[float(v) for v in np.median(Qq[g1&(np.hypot(gx_-a,gy_-b)<20)],0)*1.72] for a,b in((330,292),(680,292),(426,310),(229,268))],open(S+'y4/eyes.json','w'))
+tex=fill(np.clip(col,0,255),m); cv2.imwrite(S+'y4/col.png',tex.astype(np.uint8)); E4=((430,302),(568,255),(466,300),(399,300)); g1=near&(LW[:,SKIN]>.3)&hvis; sel=[g1&(np.hypot(tp[:,0]-a,tp[:,1]-b_)<7) for a,b_ in E4]; print('目の点',[v.sum() for v in sel]); json.dump([[float(v) for v in np.median(Qq[s],0)*1.72] for s in sel],open(S+'y4/eyes.json','w'))
 # 法線。表示側とおなじ、面ごとの uv の向きから作る
 p=Q[src][FL]; u_=uv[FL]*[1,-1]; e1,e2=p[:,1]-p[:,0],p[:,2]-p[:,0]; d1,d2=u_[:,1]-u_[:,0],u_[:,2]-u_[:,0]; det=d1[:,0]*d2[:,1]-d2[:,0]*d1[:,1]; det=np.where(np.abs(det)<1e-14,1e-14,det); T_=(e1*d2[:,1:]-e2*d1[:,1:])/det[:,None]; B_=(e2*d1[:,:1]-e1*d2[:,:1])/det[:,None]; T_=T_[fb[m]]; B_=B_[fb[m]]
 nrm=lambda a:a/(np.linalg.norm(a,axis=1,keepdims=True)+1e-12); T_=nrm(T_-Nl*(T_*Nl).sum(1)[:,None]); B_=nrm(B_-Nl*(B_*Nl).sum(1)[:,None]); tn=np.stack([(Nh*T_).sum(1),(Nh*B_).sum(1),(Nh*Nl).sum(1).clip(.2)],1); tn=nrm(tn); tn[lb==SKIN]=nrm(tn[lb==SKIN]*[.6,.6,1])

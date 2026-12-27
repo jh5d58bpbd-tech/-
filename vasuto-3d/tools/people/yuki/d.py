@@ -60,8 +60,6 @@ ss=lambda a,b,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
 z2=np.load(S+'y4/ff2.npz'); q2=(P-np.array([.034,.905,.09]))@z2['R'].T; u2,v2=(q2[:,0]-z2['x0'])*9000+500,480-(q2[:,1]+.018)*9000; mk=(lab==SKIN)*np.clip(1.6-np.hypot(u2-835,(v2-235)*1.1)/75,0,1)*(q2[:,2]>-.06); P0_=P.copy()
 for _ in range(400): P=P+(L_@P-P)*(mk*.6)[:,None]
 print('こぶ',(mk>0).sum(),np.linalg.norm(P-P0_,axis=1).max())
-import PR4
-P[:,:]+=(PR4.slim(q2[:,0],q2[:,1],q2[:,2],z2['x0'])*smooth((lab==SKIN).astype(float),25))[:,None]*z2['R'][0][None]
 O=P.copy(); ph=np.arctan2(.122,.243); c,s_=np.cos(ph),np.sin(ph); ctr=np.array([.0325,.043])
 rot=lambda p,c,s_:np.stack([p[:,0]*c+p[:,2]*s_,p[:,1],-p[:,0]*s_+p[:,2]*c],1)
 Q=P-np.array([ctr[0],0,ctr[1]]); Q=rot(Q,c,s_); NN=rot(N,c,s_)

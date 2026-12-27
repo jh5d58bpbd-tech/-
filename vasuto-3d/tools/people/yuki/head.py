@@ -1,16 +1,15 @@
 # 5 肌と顔。設定画の「05 HEAD CLOSE-UP」を、立体の目・鼻・口・あごへ合わせて写す
 from scipy.interpolate import RBFInterpolator
-from PR4 import PR,POLY; import PR4 as PR4_
-hd_=cv2.resize(cv2.imread(S+'up/sheet4.png')[2040:2600,240:800],(2000,2000),interpolation=cv2.INTER_CUBIC).astype(np.float32); PR=np.array(PR,float)
 ff_=np.load(S+'y4/ff2.npz'); R2=ff_['R']
 def fr2(p): q=(p-np.array([.034,.905,.09]))@R2.T; return (q[:,0]-ff_['x0'])*9000+500,480-(q[:,1]+.018)*9000,q[:,2]
 gx_,gy_,gz_=fr2(Oq); ox_,oy_,oz_=fr2(O); Fs=F[(lab[F]==1).all(1)]; _,_,zs=raster(np.stack([ox_,oy_],1),oz_,Fs,1000,1000); i_=np.clip(np.stack([gx_,gy_],1).astype(int),0,999); fvis=gz_>zs[i_[:,1],i_[:,0]]-.0025
-near=(Oq[:,1]>.84)&(gx_>0)&(gx_<1000)&(gy_>-250)&(gy_<900); c2=np.zeros((len(x),3),np.float32); inF=np.zeros(len(x)); c2[near],inF[near]=PR4_.paint(hd_,gx_[near],gy_[near])
-_,_,FM2=faceframe(Oq[:1])[1:4] if False else (0,0,FM); n0f=N0[n0]@R2.T; ws=ss(.35,.65,LW[:,SKIN]); isS=LW[:,SKIN]>.5
+import fh; near=(Oq[:,1]>.80); tp=fh.px(Qq); _,_,zh=raster(fh.px(Q),Q[:,2],F,1000,900); ih=np.clip(tp.astype(int),0,[999,899]); hvis=(Qq[:,2]>zh[ih[:,1],ih[:,0]]-.0035); nq=Nh; IL=refs['front']; c2=at(IL,tp[:,0]+560,tp[:,1]+132); am=cv2.morphologyEx((cv2.GaussianBlur((IL.max(2)>95).astype(np.float32),(0,0),3)>.45).astype(np.uint8),cv2.MORPH_CLOSE,np.ones((61,61))); al2=at(cv2.GaussianBlur(cv2.erode(am,np.ones((13,13))).astype(np.float32),(0,0),4),tp[:,0]+560,tp[:,1]+132)
+pm=np.zeros((900,1000),np.uint8); cv2.fillPoly(pm,[np.array(fh.SKINP,np.int32)],1); pm=cv2.GaussianBlur(cv2.erode(pm,np.ones((13,13))).astype(np.float32),(0,0),5); inF=at(pm,tp[:,0],tp[:,1])*near; fvis=hvis
+_,_,FM2=faceframe(Oq[:1])[1:4] if False else (0,0,FM); n0f=np.stack([Nh[:,0],Nh[:,1],ss(-.05,.55,Nh[:,2])],1); ws=ss(.35,.65,LW[:,SKIN]); isS=LW[:,SKIN]>.5
 wv=inF*fvis*ss(.10,.40,n0f[:,2])*(LW[:,SKIN]>.3)
 def soften(v,sg):
     im=np.zeros((RES,RES),np.float32); im[m]=v; return (cv2.GaussianBlur(im,(0,0),sg)/(cv2.GaussianBlur(m.astype(np.float32),(0,0),sg)+1e-5))[m]
-wv=np.minimum(wv,soften(wv,2.)); g=isS&(wv>.9)&(c2.min(1)>95)&(c2[:,2]>175)
+wv=np.minimum(wv,soften(wv,2.)); g=isS&(wv>.9)&(c2[:,2]>135)&(c2[:,2]>c2[:,0]*1.35)
 # 写らない頬・耳・首は、近くの肌の色をなめらかに延ばす
 idx_=np.where(g)[0]; idx_=idx_[::max(1,len(idx_)//5000)]; tone=np.median(c2[g],0); print('肌',tone,g.sum()); si=np.where(LW[:,SKIN]>.2)[0]; ext_=np.zeros((len(si),3)); T_c=cKDTree(Oq[idx_]); dd,ii=T_c.query(Oq[si],k=60,workers=4); w_=np.exp(-(dd-dd[:,:1])/.006); ext_=(c2[idx_][ii]*w_[...,None]).sum(1)/w_.sum(1)[:,None]; far=ss(.0,.012,dd[:,0])[:,None]; ext_=ext_*(1-far)+tone*far
 sh_=.74+.26*np.clip(A[si]*1.15,0,1); ext_*=(sh_[:,None]**np.array([1.35,1.15,.8])); bl=ss(.30,.6,n0f[si][:,2]*0+soften(isS*1.,1.)[si]); sk=np.zeros_like(col); sk[si]=ext_
@@ -34,7 +33,10 @@ else:
 print('髪',len(hi_),time.time()-t0)
 s_=np.clip(.42*fine+.38*mid+.20*big,0,1); s_=ss(.10,.78,s_); ah=np.clip(A[hi_],0,1); cv_=soften((LW[:,HAIR]>.5)*A,6)[hi_]; s_=s_*(.35+.65*ss(.15,.75,ah))
 sh0,sh1,sh2=np.array([164,146,148.]),np.array([222,212,211.]),np.array([240,236,236.]); hcol=np.where(s_[:,None]<.55,sh0+(sh1-sh0)*(s_/.55)[:,None],sh1+(sh2-sh1)*((s_-.55)/.45)[:,None])
-hx,hy_,hz=X0.T; pk=.62*ss(.88,.60,hy_)*ss(.03,-.13,hx)*(.45+.55*big); hcol=hcol*(1-pk[:,None])+hcol*np.array([.99,.80,.985])*pk[:,None]; cy=ss(-.03,-.10,hz)*ss(-.02,.08,hx)*.8*(.4+.6*mid); hcol=hcol*(1-cy[:,None])+hcol*np.array([1.06,1.0,.80])*cy[:,None]
+hx,hy_,hz=X0.T; pk=.78*ss(.93,.74,hy_)*ss(.03,-.13,hx)*(.45+.55*big); hcol=hcol*(1-pk[:,None])+hcol*np.array([.99,.80,.985])*pk[:,None]; cy=ss(-.03,-.10,hz)*ss(-.02,.08,hx)*.8*(.4+.6*mid); hcol=hcol*(1-cy[:,None])+hcol*np.array([1.06,1.0,.80])*cy[:,None]
 wh=ss(.3,.7,LW[hi_,HAIR])[:,None]; col[hi_]=col[hi_]*(1-wh)+hcol*wh
-# 生え際の影
-nrS=isS&near; hE=cKDTree(Oq[(LW[:,HAIR]>.5)&(Oq[:,1]>.86)&(fz>-.02)][::7]); ns_=np.where(nrS)[0]; dh=hE.query(Oq[ns_],workers=4)[0]; k_=(.24*np.exp(-dh/.0045))[:,None]*np.array([1.15,1.05,.75]); col[ns_]*=1-k_
+# 7 頭の正面。イラストの生え際、髪、耳まで、そのまま写す
+isH=LW[:,HAIR]>.5; wi=hvis*al2*np.where(isH,ss(-.02,.26,Nh[:,2]),np.where((tp[:,0]>630)&(tp[:,1]<385),ss(-.45,-.15,Nh[:,2]),ss(.03,.30,Nh[:,2])))*near*np.where(isH,ss(.79,.86,y),ss(.83,.845,y))*(LW[:,HAIR]+LW[:,SKIN]>.5); 
+lm2=c2.mean(1); sd=isS*ss(.42,.2,Nh[:,2])*ss(600,618,tp[:,0])*ss(175,130,lm2); c2=c2*(1-.8*sd[:,None])+np.array([200,186,190.])*.8*sd[:,None]; pk_=at(cv2.dilate(pm,np.ones((25,25))),tp[:,0],tp[:,1])>.2; earz=np.hypot((tp[:,0]-673)/26,(tp[:,1]-258)/56)<1; wi=np.where(isH&~pk_&~earz&(c2[:,2]>c2[:,0]*1.45)&(c2[:,1]<c2[:,2]*.86)&(c2[:,2]>c2[:,0]+45),0,wi); wi=np.minimum(wi,soften(wi,2.5))
+dk=isS*ss(596,640,tp[:,0])*ss(300,325,tp[:,1]); col=col*(1-dk[:,None]*np.array([.46,.44,.36])) # 耳の下からうなじは、髪の影に沈む
+col=col*(1-wi[:,None])+c2*wi[:,None]
