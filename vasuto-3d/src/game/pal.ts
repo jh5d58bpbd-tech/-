@@ -2,7 +2,7 @@ import { BufferGeometry, Quaternion, Vector3 } from 'three'
 import { Rig } from '../actors/rig'
 import { CAT, DOG, sample } from '../actors/poses'
 import type { Pose } from '../actors/rig'
-import { cadence4, gait4, mix } from '../actors/gait'
+import { cadence4, gait4, mix, seat } from '../actors/gait'
 import { loadPerson, person } from '../actors/people'
 import { MATES, free, partner } from './cast'
 import type { Mate } from './cast'
@@ -34,7 +34,7 @@ export class Pal {
   howl(delay = 0) { this.set('howl'); this.t = -delay; this.done = false }
   step(dt: number) {
     const g = this.g, P = g.player; this.yaw0 = this.yaw; this.t += dt; this.clock += dt; this.cool -= dt; let vx = 0, vz = 0, pose: Pose, rate = 14; this.rig.mesh.material.uniforms.uFur.value = 1
-    if (g.state === 'title' || g.state === 'intro' || g.state === 'clear') { this.rig.pose(this.S.sit(this.clock), 8, dt); g.ph.move(this.m, 0, -2 * dt, 0, true); return }
+    if (g.state === 'title' || g.state === 'intro' || g.state === 'clear') { this.rig.pose(seat(this.rig.binds, this.S.sit(this.clock)), 8, dt); g.ph.move(this.m, 0, -2 * dt, 0, true); return }
     if (this.call < 1) { this.call = Math.min(1, this.call + dt / (this.mate.id === 'cat' ? 12 : 9)); if (this.call === 1) this.g.fx.burst(this.pos.x, this.pos.y + 0.8, this.pos.z, 14, 1.6, GLOW, { g: -1, life: 0.7 }) }
     if (g.playing && P.alive && this.call >= 1 && this.state !== 'howl' && g.input.take('pal')) { this.call = 0; this.howl() }
     const go = (a: number, v: number, k = 12) => { this.yaw = turn(this.yaw, a, 1 - Math.exp(-k * dt)); vx = Math.sin(this.yaw) * v; vz = Math.cos(this.yaw) * v }
@@ -56,7 +56,7 @@ export class Pal {
       if (this.t > 1.05) { this.cool = 0.6; this.set('follow') }
     }
     const size = SCALE[this.mate.id], soft = this.mate.id === 'cat' ? 1 : 0, gone = Math.hypot(this.pos.x - this.was.x, this.pos.z - this.was.z) / dt; this.real += (Math.min(Math.max(this.speed, 0), gone + 1) - this.real) * (1 - Math.exp(-30 * dt)); const v = this.real / size; this.phase += cadence4(v, soft) * Math.PI * 2 * dt; let step = 0
-    if (this.state === 'leap') { pose = sample(this.S.leap, this.t); rate = 34 } else if (this.state === 'howl') { pose = this.S.howl(Math.max(0, this.t)); rate = 16 } else { const w = Math.min(1, this.real / 0.8); pose = mix(this.S.stand(this.clock), gait4(this.rig.binds, this.phase, v, soft), w); step = 14 + 500 * w * Math.min(1, this.t / 0.15) }
+    if (this.state === 'leap') { pose = sample(this.S.leap, this.t); rate = 34 } else if (this.state === 'howl') { pose = seat(this.rig.binds, this.S.howl(Math.max(0, this.t))); rate = 16 } else { const w = Math.min(1, this.real / 0.8); pose = mix(this.S.stand(this.clock), gait4(this.rig.binds, this.phase, v, soft), w); step = 14 + 500 * w * Math.min(1, this.t / 0.15) }
     this.vy = Math.max(-20, this.vy - 24 * dt); if (g.ph.move(this.m, vx * dt, this.vy * dt, vz * dt, true)) this.vy = -1; this.feel(pose, dt); this.rig.pose(pose, rate, dt, step || rate)
     if (this.speed > 3 && Math.random() < 0.35) g.fx.burst(this.pos.x, this.pos.y + 0.12, this.pos.z, 1, 0.4, GLOW, { life: 0.7, g: -0.5, size: 0.1 })
   }

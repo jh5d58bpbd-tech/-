@@ -2,7 +2,7 @@ import { BufferGeometry, Color, Mesh, PerspectiveCamera, PlaneGeometry, Scene, S
 import { loadPerson } from './actors/people'
 import { Rig } from './actors/rig'
 import type { Pose } from './actors/rig'
-import { STYLE, SEE, TURN, cadence, cadence4, gait, gait4, ground, lookback, seeoff } from './actors/gait'
+import { STYLE, SEE, TURN, cadence, cadence4, gait, gait4, ground, lookback, seat, seeoff } from './actors/gait'
 import { moves, sample } from './actors/moves'
 import { CAT, DOG } from './actors/poses'
 import { CAST, MATES } from './game/cast'
@@ -38,7 +38,7 @@ const show = async (i: number) => { const my = ++turn; $('#w').hidden = false; a
 ALL.forEach((m, i) => add(list, m.name, () => void show(i)))
 const pose = (t: number): Pose => {
   const m = ALL[at], B = rig.binds; if (bind || (sheet && act === '立つ')) return {}
-  if (m.beast) { const S = m.id === 'cat' ? CAT : DOG, soft = m.id === 'cat' ? 1 : 0, v = act === '走る' ? 8 : 2.2; return act === '歩く' || act === '走る' ? gait4(B, t * cadence4(v, soft) * 6.2832, v, soft) : act === '座る' ? S.sit(t) : act === '遠吠え' ? S.howl(t % 2) : S.stand(t) }
+  if (m.beast) { const S = m.id === 'cat' ? CAT : DOG, soft = m.id === 'cat' ? 1 : 0, v = act === '走る' ? 8 : 2.2; return act === '歩く' || act === '走る' ? gait4(B, t * cadence4(v, soft) * 6.2832, v, soft) : act === '座る' ? seat(B, S.sit(t)) : act === '遠吠え' ? seat(B, S.howl(t % 2)) : S.stand(t) }
   const c = CAST[at], S = moves(c.id, c.style), G = STYLE[c.id] ?? STYLE.yuki, f = (p: Pose) => ground(B, p, G.robe), v = act === '走る' ? c.speed : 1.5
   return act === '歩く' || act === '走る' ? gait(B, t * cadence(v, G) * 6.2832, v, G) : act === 'ほどく' ? f(sample(S.hit[Math.floor(t / 1.15) % 3], t % 1.15)) : act === '聞く' ? f(S.listen(t, 0.5 + 0.5 * Math.sin(t))) : act === '見送る' ? f(seeoff(t % (SEE + 0.6))) : act === '振り返る' ? f(lookback(t % (TURN + 0.5), 1)) : f(S.idle(t))
 }
@@ -51,7 +51,7 @@ let last = 0, clock = 0
 const step = (dt: number) => {
   clock += dt; hold += dt; U.uTime.value = clock; const m = ALL[at], w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio, 2); rig.asDrawn = bind || (sheet && act === '立つ'); rig.pose(pose(hold), sheet || bind ? 60 : 16, dt, 60); rig.sync(1)
   const by = moku && m.id === 'yuki' && !sheet && !bind; dog.mesh.visible = by
-  if (by) { const v = act === '走る' ? 8 : 2.2, B = dog.binds; dog.root.position.set(-Math.cos(yaw) * 0.44, 0, Math.sin(yaw) * 0.44); dog.root.rotation.y = 0.2; dog.pose(act === '歩く' || act === '走る' ? gait4(B, hold * cadence4(v, 0) * 6.2832, v, 0) : act === '聞く' || act === '見送る' ? DOG.sit(clock) : DOG.stand(clock), 16, dt, 60); dog.sync(1) }
+  if (by) { const v = act === '走る' ? 8 : 2.2, B = dog.binds; dog.root.position.set(-Math.cos(yaw) * 0.44, 0, Math.sin(yaw) * 0.44); dog.root.rotation.y = 0.2; dog.pose(act === '歩く' || act === '走る' ? gait4(B, hold * cadence4(v, 0) * 6.2832, v, 0) : act === '聞く' || act === '見送る' ? seat(B, DOG.sit(clock)) : DOG.stand(clock), 16, dt, 60); dog.sync(1) }
   if (cv.width !== Math.round(w * pr) || cv.height !== Math.round(h * pr)) { r.setPixelRatio(pr); r.setSize(w, h, false) }
   const F = U.uFeet.value as Vector4[]; F.forEach((o) => o.set(0, -99, 0, 0)); (m.beast ? ['handL', 'handR', 'footL', 'footR'] as const : ['footL', 'footR'] as const).forEach((n, i) => { const p = rig.bones[{ handL: 5, handR: 8, footL: 11, footR: 14 }[n]].matrixWorld.elements; F[i].set(p[12], Math.max(0, p[13] - rig.binds[n][1] * m.scale), p[14], m.beast ? 0.5 : 1) })
   // 人の高さが、画面の決まった割合になるように引く。設定画と並べるときは左右に分ける

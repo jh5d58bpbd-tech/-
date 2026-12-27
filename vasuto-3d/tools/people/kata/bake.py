@@ -1,6 +1,6 @@
 # 四方向の絵を、見えている面へ焼く。粗い色はなだらかに、細かい筆致は一枚の絵だけから取る
 import sys,json,time,pickle; from ko import *; from spec import SP; from scipy.spatial import cKDTree; t0=time.time()
-k=sys.argv[1]; RES=int(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2].isdigit() else 2048; c=SP[k]; z=np.load(D+f'low_{k}.npz'); P,N,F,uv,part=[z[a] for a in('P','N','F','uv','part')]; names=[str(a) for a in z['names']]; lz=np.load(D+f'lab_{k}.npz'); LB,C=lz['L'],lz['C']; IM=[cv2.imread(f'{D}W{k}_{v}.png',-1) for v in range(4)]; T=1.72; u=T/2400; ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+k=sys.argv[1]; RES=int(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2].isdigit() else 2048; c=SP[k]; z=np.load(D+f'low_{k}.npz'); P,N,F,uv,part=[z[a] for a in('P','N','F','uv','part')]; F=F[~z['tuft'][F[:,0]]] if 'tuft' in z.files else F; names=[str(a) for a in z['names']]; lz=np.load(D+f'lab_{k}.npz'); LB,C=lz['L'],lz['C']; IM=[cv2.imread(f'{D}W{k}_{v}.png',-1) for v in range(4)]; T=1.72; u=T/2400; ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 AL=dict(head=(1,2),hair=(2,),core=(3,),armR=(5,),armL=(6,),legR=(7,),legL=(7,),orn=(4,),city=(4,),specs=(9,),phones=(4,),bun=(8,),pine=(4,),bow=(8,),drops=(4,),lock=(2,),charm=(4,),palmR=(10,),palmL=(10,)); AL.update(c.get('al',{}))
 fb,bc,_=raster(uv*RES,np.zeros(len(uv)),F,RES,RES); m=fb>=0; f=F[fb[m]]; b=bc[m][...,None]; Pq=(P[f]*b).sum(1); Nq=(N[f]*b).sum(1); Nq/=np.linalg.norm(Nq,axis=1,keepdims=True)+1e-9; pq=part[f[:,0]]; print('texels',m.sum())
 yaw=np.radians(c.get('headyaw',0)); piv=np.array(c.get('piv',(0,0,0)),float); RY=lambda a:np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]])
@@ -47,9 +47,13 @@ for v,inp in [(0,0),(1,0),(2,0),(3,0),(1,1),(3,1)]:
         sg=9; low=cv2.GaussianBlur(a,(0,0),sg)/np.maximum(cv2.GaussianBlur(okf,(0,0),sg),1e-3)[...,None]
         if n=='orn' and c.get('orn')=='cross':
             face=np.abs(Nn[:,2])>.5; nd=np.where(face,float(v==0),float(v==(1 if False else 3))*(Q[:,0]>0)+float(v==1)*(Q[:,0]<=0)); p=proj(np.c_[np.abs(Q[:,0]),Q[:,1:]],v)[0] if v==0 else p; dd=dd+9
+        if n in c.get('pull',{}) and v in(1,3): # しっぽ：輪郭の内がわの毛並みを、ふちの裏まで回す
+            sk_=pickle.load(open(D+f'vol_{k}.pkl','rb'))['SK']; j_=cKDTree(sk_).query(Q[:,1:],k=8)[1]; c_=sk_[j_].mean(1); Qp=Q.copy(); Qp[:,1:]=c_+(Q[:,1:]-c_)*c['pull'][n]; p=proj(Qp,v)[0]; dd=dd+9*(nd>-.12); nd=np.where(nd>-.12,(nd+.12)/1.12+c.get('nmin',.06)+.03,-1)
+        if 'inset' in c and n not in c.get('pull',{}) and n!='whisk': q_=1-ss(.02,.5,nd); p=proj(Q-Nn*(c['inset']*u*q_)[:,None],v)[0]; up_=ss(.45,.75,Nn[:,1])*(1 if v in(1,3) else ((2400-Q[:,1]/u<c.get('crown',0))&(Q[:,2]>0))); dd=dd+q_*c.get('insd',.04)+9*up_; nd=np.where(nd>-.2-.2*up_,np.maximum(nd,-.0)+(c.get('nmin',.06)+.06)*q_,nd) # ふちは、少し内がわの毛並みを回す
         gi=np.clip(p.astype(int),0,[1999,2399]); er=c.get('tol',{}).get(n,.03 if 'autolegs' in c and n in('core','legR','legL') else .010); nm=c.get('nmin',.06) if n!='head' else c.get('nminh',{0:.18}).get(v,.1); vis=ss(-er*1.6,-er,dd-zz[gi[:,1],gi[:,0]]); vis=vis if n in c.get('noxray',('head','hair','orn')) else np.maximum(vis,.08*(at(ob.astype(np.float32),p,cv2.INTER_LINEAR) if ob is not ok else 1)); di=at(dist,p,cv2.INTER_LINEAR); lb=ss(.3,4.,di)*(ss(0,20.,at(sk,p,cv2.INTER_LINEAR)) if sk is not None else 1); w=vis*lb*ss(nm,max(.55,nm+.3),nd)*nd.clip(0,1)
         vis=vis*.05 if inp else vis; w=w*(.05 if inp else 1); bias=c.get('bias',{}).get(n,{0:4.} if n=='head' else {0:1.5,2:1.3} if n not in('armR','armL') else {}); w=w*bias.get(v,1.)
         if v==0 and n=='hair' and 'hairfront' in c: a_,b_,lo_,x0_,x1_=c['hairfront']; zz_=Pq[s][:,2]/u+C[1]; w=w*(lo_+(1-lo_)*ss(a_,b_,zz_)*(1-ss(x0_,x1_,np.abs(Pq[s][:,0]-TWP['px'])/u))) 
+        if v==0 and 'facebias' in c and n=='core': a_,b_,x_,zf_,k_=c['facebias']; yp=2400-Pq[s][:,1]/u; w=w*(1+k_*ss(a_-40,a_+20,yp)*(1-ss(b_-20,b_+40,yp))*(1-ss(x_-40,x_+60,np.abs(Pq[s][:,0])/u))*ss(zf_-80,zf_,Pq[s][:,2]/u))
         cl=at(col,p); lw=at(low,p); idx=np.where(s)[0]; Lo[idx]+=lw*(w**1.3)[:,None]; wl[idx]+=w**1.3; Hi[idx]+=(cl-lw)*(w**5)[:,None]; wh[idx]+=w**5
 good=wl>.012
 if 'hairdark' in c: # 髪の内側に写りこんだ首の肌色は使わない

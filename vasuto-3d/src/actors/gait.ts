@@ -72,3 +72,13 @@ export const seeoff = (t: number): Pose => { const k = bow(t, 0.9, SEE - 0.7), b
 /** ふり返る。頭、肩の順に、うしろへ顔を向ける。way は向く側 */
 export const TURN = 3.2
 export const lookback = (t: number, way = 1): Pose => { const h = bow(t, 0.7, TURN - 1), s = bow(t - 0.12, 1, TURN - 1.05), b = Math.sin(t * 1.6); return { legL: [-4 - way * 3 * s, 0, 4], shinL: [8, 0, 0], legR: [4 + way * 3 * s, 0, -5], shinR: [6, 0, 0], spine: [2 + b * 0.8, way * 48 * s, 0], head: [-3 - b * 0.6, way * 64 * h, way * 5 * h], armL: [-4 - way * 10 * s, 0, 9 + 3 * s], foreL: [-20, 0, 0], armR: [-4 + way * 10 * s, 0, -9 - 3 * s], foreR: [-20, 0, 0], hair: [4 + b * 2, -way * 26 * h, 0], y: -0.004 } }
+/** 四本足が座る。体を起こす角度と足の曲げを、その子の骨の長さから決めて、足の裏を床にそろえる */
+export const seat = (B: Bind, p: Pose, drop = 0.2): Pose => {
+  const k = Math.min(1, Math.abs(p.hips?.[0] ?? 0) / 40); if (k < 0.02) return p
+  const s = p.spine?.[0] ?? 0, C = B.hips, S = B.spine, A = B.armL, L = B.legL, N = B.shinL, F = B.footL, up = (y: number, z: number, d: number) => y * Math.cos(d / D) - z * Math.sin(d / D)
+  const y = -drop, high = (h: number) => C[1] + y + up(S[1] - C[1], S[2] - C[2], h) + up(A[1] - S[1], A[2] - S[2], h + s) - A[1] * 0.99
+  let a = -65, b = 0; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (high(m) > 0) a = m; else b = m }
+  const h = (a + b) / 2, base = C[1] + y + up(L[1] - C[1], L[2] - C[2], h), w = 38, T = -Math.acos(Math.max(-0.25, Math.min(1, (base - F[1] - (N[1] - F[1]) * Math.cos(w / D)) / (L[1] - N[1])))) * D, o: Pose = { ...p, y: y * k, hips: [h * k, 0, 0] }
+  for (const [n, v] of [['armL', -h - s], ['armR', -h - s], ['foreL', 0], ['foreR', 0], ['handL', 0], ['handR', 0], ['legL', T - h], ['legR', T - h], ['shinL', w - T], ['shinR', w - T], ['footL', -w], ['footR', -w]] as [BoneName, number][]) { const q = p[n] ?? [0, 0, 0]; o[n] = [v * k, q[1], q[2]] }
+  return o
+}

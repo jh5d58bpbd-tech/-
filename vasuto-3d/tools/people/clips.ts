@@ -1,6 +1,6 @@
 /** 書き出し用。ゲームと同じ動きを毎秒24枚で読みとり、JSON にする： npx vite build --ssr tools/people/clips.ts --outDir 置き場 && node 置き場/clips.js 人物の置き場 > 動き.json */
 import { readFileSync, readdirSync } from 'node:fs'
-import { SEE, STYLE, TURN, cadence, cadence4, gait, gait4, ground, lookback, seeoff } from '../../src/actors/gait'
+import { SEE, STYLE, TURN, cadence, cadence4, gait, gait4, ground, lookback, seat, seeoff } from '../../src/actors/gait'
 import { moves, sample } from '../../src/actors/moves'
 import { CAT, DOG } from '../../src/actors/poses'
 import type { Pose, BoneName } from '../../src/actors/rig'
@@ -15,6 +15,6 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith('.bin'))) {
   if (KIND[id]) {
     const S = moves(id, KIND[id]), G = STYLE[id], g = (p: Pose) => ground(bind, p, G.robe), step = (v: number) => bake(1 / cadence(v, G), (t) => gait(bind, t * cadence(v, G) * Math.PI * 2, v, G), 24)
     out[id] = { idle: loop(4, (t) => g(S.idle(t))), walk: step(WALK), run: step(RUN[id]), unravel: bake(S.hit[2].len + 0.3, (t) => g(sample(S.hit[2], t))), listen: loop(3.2, (t) => g(S.listen(t, 0.7))), seeoff: bake(SEE, (t) => g(seeoff(t))), lookback: bake(TURN, (t) => g(lookback(t, 1))) }
-  } else { const S = id === 'cat' ? CAT : DOG, soft = id === 'cat' ? 1 : 0, step = (v: number) => bake(1 / cadence4(v, soft), (t) => gait4(bind, t * cadence4(v, soft) * Math.PI * 2, v, soft), 24); out[id] = { idle: loop(4, S.stand), walk: step(2.4), run: step(8.5), sit: loop(3.6, S.sit), howl: bake(1.2, S.howl) } }
+  } else { const S = id === 'cat' ? CAT : DOG, soft = id === 'cat' ? 1 : 0, step = (v: number) => bake(1 / cadence4(v, soft), (t) => gait4(bind, t * cadence4(v, soft) * Math.PI * 2, v, soft), 24); out[id] = { idle: loop(4, S.stand), walk: step(2.4), run: step(8.5), sit: loop(3.6, (t) => seat(bind, S.sit(t))), howl: bake(1.2, (t) => seat(bind, S.howl(t))) } }
 }
 process.stdout.write(JSON.stringify(out))
