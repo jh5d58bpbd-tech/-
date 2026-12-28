@@ -21,6 +21,8 @@ export const GHOST = [[0, 1], [5, 2], [6, 3], [4, 7]]
 type Bolt = { o: Blow | null; p: Vector3; yaw: number; v: number; w: number; dmg: number; kb: number; up: number; t: number; l: number; el: El; hit: Set<Foe> }
 type Shot = { p: Vector3; vx: number; vz: number; t: number; mine: boolean; c: C3 }
 type Wave = [Sort, number][]
+/** だれの技か。二人が同じ相手に交互に当てるほど、きずなが深まる */
+export type Who = 'yuki' | 'moku'
 export type Run = { c: [number, number]; r: number; waves: Wave[]; i: number; wait: number; key: string; boss?: boolean; tide: number; done: () => void }
 type Shock = { p: Vector3; r: number; max: number; hit: boolean }
 const amp = (p: Pose, k: number, tw: number): Pose => { const o: Pose = { ...p }; for (const n of ['spine', 'armR', 'armL', 'foreR', 'foreL', 'hair', 'skirt'] as const) { const a = p[n]; if (a) o[n] = [a[0] * k, a[1] * k, a[2] * k] } const s = o.spine ?? [0, 0, 0], h = o.head ?? [0, 0, 0]; o.spine = [s[0], s[1] + tw, s[2]]; o.head = [h[0], h[1] - tw * 0.6, h[2]]; return o }
@@ -31,10 +33,11 @@ export class Battle {
   n = 0; best = 0; since = 9; sore = 0; tier = 0; gauge = 0; hearts = 5; stop = 0; slow = 0; shake = 0; zoom = 0; cd = 0; dashCd = 0; dash = 0; edge = 0
   private chain = -1; private ct = 9; private len = 0.4; private el: El = 'light'; private last: El = 'light'; private lastHit: El | '' = ''; private dir = new Vector3(); private well: { p: Vector3; t: number; dmg: number } | null = null; private later: { t: number; f: () => void }[] = []; private burst = -1; private bt = 0; private tick = 0; private song = 0; private said = 0; private word = 0; private flip = 0; down = 0; private healed = 0
   constructor(private g: Game) { this.blaze = new Blaze(g.view.scene) }
-  get busy() { return this.burst >= 0 || this.down > 0 }
+  get busy() { return this.burst >= 0 || this.down > 0 || this.g.spirit.together }
+  private who: Who = 'yuki'; private met = new Map<Foe, Who>()
   get mult() { return 1 + this.tier * 0.4 }
   get fighting() { return !!this.run || this.foes.some((f) => f.live) }
-  clear() { this.foes.forEach((f) => f.drop()); this.foes = []; this.bolts = []; this.shots = []; this.shocks = []; this.later = []; this.run = null; this.n = this.tier = 0; this.burst = -1; this.well = null; this.stop = this.slow = this.dash = this.down = 0; this.hearts = 5; this.blaze.clear(); this.g.ui.boss(null); this.g.me.spin = this.g.me.lift = this.g.me.tilt = 0 }
+  clear() { this.met.clear(); this.foes.forEach((f) => f.drop()); this.foes = []; this.bolts = []; this.shots = []; this.shocks = []; this.later = []; this.run = null; this.n = this.tier = 0; this.burst = -1; this.well = null; this.stop = this.slow = this.dash = this.down = 0; this.hearts = 5; this.blaze.clear(); this.g.ui.boss(null); this.g.me.spin = this.g.me.lift = this.g.me.tilt = 0 }
   // ---- 敵を出す
   spawn(sort: Sort, x: number, z: number) {
     const g = this.g, id = g.land!.id, v = new Vector3(x, 0, z); g.fit(v, 0.6); const a: Shell[] = this.flip++ % 2 ? ['gold', 'ink'] : ['ink', 'gold'], sh: Shell[] = sort === 'red' ? ['gold', 'gold'] : sort === 'blue' ? ['ink', 'ink'] : sort === 'chibi' ? [a[0]] : sort === 'big' ? [...a, ...a] : a
@@ -46,7 +49,7 @@ export class Battle {
   // ---- 当たり
   private aim(far = 13) { const p = this.g.me.pos, yaw = this.g.me.yaw; let b: Foe | null = null, m = 1e9; for (const s of this.foes) if (s.live) { const dx = s.pos.x - p.x, dz = s.pos.z - p.z, d = Math.hypot(dx, dz), a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw))), q = d + a * 1.7 + (s.shells[0] === (this.el === 'light' ? 'ink' : 'gold') ? 0 : 2.5); if (d < far && q < m) { m = q; b = s } } return b }
   private strike(f: Foe, el: El, dmg: number, dx: number, dz: number, kb: number, up = 0, both = false) {
-    const g = this.g, sharp = this.edge > 0 ? 2 : 1, r = f.touch(el, dmg * this.mult * sharp, dx * kb, dz * kb, up, both); if (r === 'no') return; const mix = this.lastHit && this.lastHit !== el; this.lastHit = el
+    const g = this.g, sharp = this.edge > 0 ? 2 : 1, r = f.touch(el, dmg * this.mult * sharp, dx * kb, dz * kb, up, both); if (r === 'no') return; const mix = this.lastHit && this.lastHit !== el; this.lastHit = el; if (r !== 'weak' && !both) { this.g.spirit.gain(this.met.has(f) && this.met.get(f) !== this.who ? 0.09 : 0.012); this.met.set(f, this.who); if (r === 'calm') this.met.delete(f) }
     if (r !== 'weak') this.n += mix ? 2 : 1; this.best = Math.max(this.best, this.n); if (r !== 'weak') this.since = 0; if (!both && r !== 'weak') this.gauge = Math.min(1, this.gauge + 0.017 + (mix ? 0.035 : 0)); const [a, b] = COL2(el), p = f.pos.clone(); p.y += f.air + 0.8 * f.k.size
     const big = dmg > 2; this.stop = Math.max(this.stop, r === 'pop' || r === 'calm' ? 0.085 : big ? 0.07 : 0.03); this.shake = Math.min(1.3, this.shake + (big ? 0.4 : 0.13) + this.tier * 0.03)
     g.dots.burst(new Vector3(p.x, p.y - 0.7, p.z), r === 'weak' ? 4 : 7 + this.tier * 2, 5 + this.tier, r === 'weak' ? [0.6, 0.6, 0.7] : a, 0.34, 2); this.blaze.lamp(p, 1.6 + this.tier * 0.4, a, 0.25)
@@ -55,6 +58,12 @@ export class Battle {
     if (r === 'calm') { f.t = 0; if (f.big) { this.slow = 1.2; for (const q of this.foes) if (q !== f && q.live) { q.shells = []; q.st = 'calm'; q.t = 0 } this.shots = []; this.shocks = [] } else if (g.land!.id === 2 && f.sort === 'mid') for (const s of [-1, 1]) this.later.push({ t: 0.35, f: () => { if (this.run) this.spawn('chibi', f.pos.x + s, f.pos.z) } }) }
     const t = TIER.filter((q) => this.n >= q).length - 1; if (t > this.tier) { this.tier = t; g.ui.tier(TNAME[t]); this.blaze.ring(g.me.pos, 3 + t * 1.2, SUN, YAMI, 0.7); sound.play('seal'); g.dots.burst(g.me.pos, 24, 5, SNOW, 0.4, 3) }
   }
+  /** モクのひと噛み。モクが今まとっている側の技として、連にも陰陽にも数える */
+  bite(f: Foe, el: El, dx: number, dz: number) { this.who = 'moku'; this.strike(f, el, 2.4, dx, dz, 5, 4.5); this.who = 'yuki' }
+  /** ふたりの技。光と闇を続けて重ねるので、どちらの色の殻もほどける */
+  duo(f: Foe, dx: number, dz: number) { for (const el of ['light', 'dark'] as const) this.strike(f, el, f.big ? 14 : 9, dx, dz, 7, 6, true) }
+  /** ふたりの技の始まり。敵の時間をゆるめ、灯をひとつ取りもどす */
+  join() { this.slow = Math.max(this.slow, 1.9); this.dash = 0; this.shots = this.shots.filter((q) => q.mine); this.shocks = []; if (this.hearts < 5) this.hearts++; this.g.ui.tier('ふたり') }
   private around(p: Vector3, r: number, f: (s: Foe, dx: number, dz: number, d: number) => void) { for (const s of [...this.foes]) if (s.live) { const dx = s.pos.x - p.x, dz = s.pos.z - p.z, d = Math.hypot(dx, dz); if (d < r + s.k.r * 0.6) f(s, dx / (d || 1), dz / (d || 1), d) } }
   // ---- 光の技。三日月の波動を放つ
   private crescent(yaw: number, w: number, dmg: number, o: { v?: number; kb?: number; up?: number; l?: number; el?: El; roll?: number; off?: number } = {}) {
@@ -83,14 +92,14 @@ export class Battle {
   input(play: boolean) {
     const g = this.g, P = g.pad, me = g.me; if (!play || !g.land || this.busy) return
     if (this.dashCd <= 0 && P.take('dash')) { const l = Math.hypot(P.x, P.y); this.dir.set(l > 0.2 ? P.x / l : Math.sin(me.yaw), 0, l > 0.2 ? P.y / l : Math.cos(me.yaw)); me.yaw = Math.atan2(this.dir.x, this.dir.z); this.dash = 0.27; this.dashCd = 0.5; g.safe = Math.max(g.safe, 0.32); this.ct = 9; this.cd = 0.12; sound.play('dodge'); const near = this.foes.some((f) => f.live && (f.st === 'leap' || (f.st === 'wind' && f.t > f.k.wind * 0.45)) && f.pos.distanceTo(me.pos) < f.k.r + 3.2) || this.shots.some((s) => !s.mine && s.p.distanceTo(me.pos) < 2.6) || this.shocks.some((s) => Math.abs(me.pos.distanceTo(s.p) - s.r) < 1.6); if (near) this.see() ; return }
-    if (this.gauge >= 1 && P.take('ult')) { this.gauge = 0; this.burst = 0; this.bt = 0; g.safe = 4; const t = this.aim(16); if (t) me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); sound.play('charge'); g.ui.tier('陰陽'); this.slow = 1; return }
+    if (this.gauge >= 1 && P.take('ult')) { this.gauge = 0; this.burst = 0; this.bt = 0; g.safe = 4; const t = this.aim(16); if (t) me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); sound.play('charge'); g.howl = 0; g.ui.tier('陰陽'); this.slow = 1; return }
     if (this.cd > 0) return; const el: El | null = P.take('wave') ? 'light' : P.take('dark') ? 'dark' : null; if (!el) return
-    const T = this.tier; this.chain = this.ct < this.len + 0.42 ? (this.chain + 1) % 4 : 0; const s = this.chain; this.el = this.last = el; this.ct = 0; const sp = 1 + T * 0.11; this.len = (s === 3 ? 0.56 : 0.34) / sp; this.cd = (s === 3 ? 0.46 : [0.23, 0.21, 0.27][s]) / sp; const t = this.aim(); if (t) { me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); const d = t.pos.distanceTo(me.pos), far = el === 'dark' ? 2.2 : 3.4; g.kick.set(Math.sin(me.yaw), 0, Math.cos(me.yaw)).multiplyScalar(d > far ? Math.min(13, (d - far) * 3 + 4) : d < 1.6 ? -3 : 1.5) } else g.kick.set(Math.sin(me.yaw) * 4, 0, Math.cos(me.yaw) * 4); if (el === 'light') this.light(s, me.yaw); else this.dark(s, me.yaw)
+    const T = this.tier; this.chain = this.ct < this.len + 0.42 ? (this.chain + 1) % 4 : 0; const s = this.chain; this.el = this.last = el; g.pair(el); this.ct = 0; const sp = 1 + T * 0.11; this.len = (s === 3 ? 0.56 : 0.34) / sp; this.cd = (s === 3 ? 0.46 : [0.23, 0.21, 0.27][s]) / sp; const t = this.aim(); if (t) { me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); const d = t.pos.distanceTo(me.pos), far = el === 'dark' ? 2.2 : 3.4; g.kick.set(Math.sin(me.yaw), 0, Math.cos(me.yaw)).multiplyScalar(d > far ? Math.min(13, (d - far) * 3 + 4) : d < 1.6 ? -3 : 1.5) } else g.kick.set(Math.sin(me.yaw) * 4, 0, Math.cos(me.yaw) * 4); if (el === 'light') this.light(s, me.yaw); else this.dark(s, me.yaw)
   }
   /** 見切り。ぎりぎりでよけると、敵の時間がゆるみ、つぎの技が倍になる */
   private see() { const calm = this.g.land!.id === 1; this.slow = calm ? 1.7 : 1.1; this.edge = calm ? 2.4 : 1.7; this.n += 5; this.since = 0; this.gauge = Math.min(1, this.gauge + 0.12); this.g.ui.tier('見切り'); sound.play('just'); this.blaze.ring(this.g.me.pos, 4.5, SNOW, YAMI, 0.6); this.g.dots.burst(this.g.me.pos, 20, 6, SNOW, 0.35, 2) }
   hurt(dx: number, dz: number) {
-    const g = this.g; if (g.safe > 0 || this.busy) return; g.safe = 1.1; this.sore = 0.7; g.kick.set(dx * 10, 0, dz * 10); sound.play('hurt'); g.ui.flash(); this.hearts--; this.stop = 0.1; this.shake = 1; this.n = Math.floor(this.n / 2); this.tier = TIER.filter((q) => this.n >= q).length - 1; this.ct = 9; this.chain = -1
+    const g = this.g; if (g.safe > 0 || this.busy) return; if (g.shielded(dx, dz)) { this.edge = 1.4; this.stop = 0.08; return } g.safe = 1.1; this.sore = 0.7; g.kick.set(dx * 10, 0, dz * 10); sound.play('hurt'); g.ui.flash(); this.hearts--; this.stop = 0.1; this.shake = 1; this.n = Math.floor(this.n / 2); this.tier = TIER.filter((q) => this.n >= q).length - 1; this.ct = 9; this.chain = -1
     if (this.hearts <= 0) { this.down = 3; this.n = this.tier = 0; this.slow = 0; sound.play('over'); g.pad.clear(); g.ui.say('', '闇に包まれて、少しだけ休む。……まだ、歩ける。', 3) }
   }
   /** 倒れたら、その波のはじめからやり直す */

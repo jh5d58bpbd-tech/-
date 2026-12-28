@@ -18,7 +18,7 @@ export class UI {
   goal(t: string) { $('#goal').textContent = t }
   lamps(lit: number, hold: number) { const e = $('#lamps'); e.replaceChildren(); for (let i = 0; i < 12; i++) e.append(el('u', i < lit ? 'on' : i < lit + hold ? 'hold' : '')); e.setAttribute('aria-label', `街の灯り ${lit}、手もとの灯り ${hold}、全部で12`) }
   action(t: string | null) { if (t === this.last) return; this.last = t ?? ''; this.act.hidden = !t; if (t) this.act.textContent = t }
-  dogReady(r: boolean, w: boolean) { this.dog.classList.toggle('wait', !r && !w); const t = w ? 'おいで' : 'モク'; if (this.dog.textContent !== t) this.dog.textContent = t }
+  dogReady(r: boolean, w: boolean, both = false) { this.dog.classList.toggle('wait', !r && !w); this.dog.classList.toggle('both', both && !w); const t = w ? 'おいで' : both ? 'ふたり' : 'モク'; if (this.dog.textContent !== t) this.dog.textContent = t }
   /** 連の数、段、陰陽のたまり、心 */
   fight(n: number, tier: number, gauge: number, hearts: number, on: boolean, left: number) {
     const k = `${n}|${tier}|${Math.round(gauge * 40)}|${hearts}|${on}|${Math.round(left * 20)}`; if (k === this.was) return; const old = +this.was.split('|')[0] || 0; this.was = k; const c = $('#combo'); c.hidden = n < 2; c.className = `t${tier}`; if (n > 1) { $('#combo b').textContent = String(n); if (n > old) $('#combo b').animate([{ transform: `scale(${1.35 + tier * 0.12}) rotate(${(n % 2 ? -1 : 1) * (2 + tier)}deg)` }, { transform: 'none' }], 170); $('#combo i').style.transform = `scaleX(${left})` }
