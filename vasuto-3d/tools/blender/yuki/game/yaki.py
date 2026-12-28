@@ -29,6 +29,7 @@ for i,n in enumerate(names):
         if n=='torso':
             for vw,g in(('f',Nq[s][:,2]>0),('b',Nq[s][:,2]<=0)):
                 im=cv2.imread(S+f'f1/c_{vw}.png')[...,::-1]/255.; hh=cv2.imread(S+f'f1/h_{vw}.png').astype(np.float32)[...,:1]/255.; sx,sy=im.shape[1]/820,im.shape[0]/950; x,y=(px[s][g,0]-640)*sx-.5,(px[s][g,1]-320)*sy-.5; hq=at_(hh,x,y); ln=(1-np.clip((cf[g]-.35)/.4,0,1))*np.clip((abs(hq-.5)-.05)*6,0,.75)*np.where(hq<.5,.50,.62)*np.clip((abs(Nq[s][g,2:])-.45)/.25,0,1); d_=at_(im,x,y); e_=at_(cv2.GaussianBlur(im,(0,0),9*sx),x,y); a=.30*(1-cf[g]); b0=c[g]*(1-a)+e_*a; c[g]=b0*(1-ln)+d_*ln
+            c=J_.mune(q,Nq[s],c)
             c=__import__('sode').waki2(q,Nq[s],z['torso_v'],c)
     elif n[:4]=='boot': c=__import__('kutsu').iro(q,Nq[s],n[4])
     elif n[:3]=='leg': c=__import__('ashi').iro(q,Nq[s],n[3])

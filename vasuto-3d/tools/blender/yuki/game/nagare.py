@@ -79,8 +79,19 @@ bk=np.where(np.isin(ga,['BK','NK','YK']))[0]
 # ふくらみ：設定画は頭の左右で髪が外へ張り出す（正面の輪郭から測った）
 for i in bk:
     P=G[i]; y=P[:,1]; f=np.interp(y,[20,90,170,250,330,410,520],[0,.10,.24,.34,.28,.10,0]); fl_=np.interp(y,[20,90,170,230,300,370,430],[0,.12,.18,.17,.10,.03,0]); P[:,0]*=1+np.where(P[:,0]>0,fl_,f*.75)*np.clip(abs(P[:,0])/70,0,1); P[:,2]-=np.interp(y,[20,100,200,320,420],[0,10,18,12,0])*np.clip(-P[:,2]/60,0,1)
-tabane(bk,12,(44,66),(-.55,-.8),.35,.38,.56,.13)
+tabane(bk,12,(22,44),(-.55,-.8),.35,.55,.56,.13)
 tabane(np.where(ga=='FR')[0],5,(26,46),(-.9,.35),.3,.35,.5); tabane(np.where(ga=='FL')[0],3,(14,30),(.8,.5),.2,.0,.5)
+# 外の縁を、設定画の輪郭から測った数字へ高さごとに合わせる（saiten.py で測る）。内がわの縁は動かさない
+from scipy.ndimage import gaussian_filter1d as g1
+YY=np.arange(300,1201,20.); MX=np.interp(YY,[300,400,500,600,700,800,900,1000,1100,1200],[233,300,405,445,470,502,508,490,440,400]); MZ=np.interp(YY,[300,400,500,600,700,800,900,1000,1100,1200],[264,345,430,500,535,562,560,520,450,400])
+for it in range(3):
+    Pb=G[bk].reshape(-1,3); r_=[]
+    for y in YY: m=abs(Pb[:,1]-y)<26; q=Pb[m] if m.sum()>20 else None; r_.append([np.nan]*4 if q is None else [np.percentile(-q[:,0],97),np.percentile(-q[:,0],6),np.percentile(-q[:,2],97),np.percentile(-q[:,2],6)])
+    r_=np.array(r_); ok=~np.isnan(r_[:,0]); r_=np.stack([g1(np.interp(YY,YY[ok],r_[ok,k]),1.2) for k in range(4)],1)
+    for i in bk:
+        P=G[i]; y=P[:,1]; f=np.clip((y-300)/90,0,1)
+        for d,o,n_,M_ in((0,0,1,MX),(2,2,3,MZ)): hi,lo,to=np.interp(y,YY,r_[:,o]),np.interp(y,YY,r_[:,n_]),np.interp(y,YY,M_); t=np.clip((-P[:,d]-lo)/np.maximum(hi-lo,40),0,1.15); P[:,d]-=(to-hi)*t*f
+        for _ in range(3): P[2:-1]=(P[1:-2]+2*P[2:-1]+P[3:])/4
 np.save('taba.npy',TB); w=G.copy(); w[...,0]*=U; w[...,1]=1.72-G[...,1]*U; w[...,2]*=U
 CT={'YK':lambda P: LV['BK'](P[:,1].clip(250,1120)),'NK':lambda P: LV['BK'](P[:,1].clip(250,1120)),'BK':lambda P: LV['BK'](P[:,1].clip(250,1120))}
 for k in('FR','FL'): CT[k]=(lambda k: (lambda P,A=[rs(p,64) for p in GD[k]]: (lambda m: np.c_[np.interp(P[:,1],m[:,1],m[:,0]),np.interp(P[:,1],m[:,1],m[:,2])-14,np.full(len(P),45.),np.full(len(P),40.)])((A[0]+A[1])/2)))(k)

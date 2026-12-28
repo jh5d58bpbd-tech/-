@@ -5,6 +5,15 @@ at=lambda m,X,Y: np.stack([map_coordinates(m[...,c],[Y,X],order=1,mode='nearest'
 def _ke(v): # 服にかかった髪（明るく色のない画素）
     a=im[v]; mn,mx=a.min(2),a.max(2); m=((mn>.43)&(mx-mn<.30)).astype(np.uint8); m[1000:]=0; m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((2,2))); n,l,st,_=cv2.connectedComponentsWithStats(m); k=np.isin(l,1+np.where(st[1:,4]>60)[0]).astype(np.uint8); return cv2.GaussianBlur(cv2.dilate(k,np.ones((9,9))).astype(np.float32),(0,0),1.5)[...,None]
 KE=[_ke(v)*(v in(0,1,3)) for v in range(4)]
+def _mune(): # 正面の胸：長い髪がかかった所を広めに外し、布の色だけを四方からのばして埋める
+    a=im[0]; mn,mx=a.min(2),a.max(2); m=((mn>.44)&(mx-mn<.22)).astype(np.uint8); m[:395]=0; m[830:]=0; m[:,:800]=0; m[:,1165:]=0; n,l,st,_=cv2.connectedComponentsWithStats(m); m=np.isin(l,1+np.where(st[1:,4]>40)[0]).astype(np.uint8); m=cv2.dilate(m,np.ones((9,9))); m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((13,13))).astype(np.float32); cv2.fillPoly(m,[np.array([(1098,735),(1098,715),(1160,672),(1175,672),(1175,745)],np.int32)],0) # 金の縁取りは絵のまま残す
+   
+    g=1-m; g[:,:790]=0; g[:,1175:]=0; g[:385]=0; r=a[...,0]>a[...,2]*1.05; g[r]=0; f=np.zeros_like(a); w=np.zeros(m.shape,np.float32)
+    for s in(6,14,30,70): b=cv2.GaussianBlur(g,(0,0),s*.55,sigmaY=s*1.5); c=cv2.GaussianBlur(a*g[...,None],(0,0),s*.55,sigmaY=s*1.5)/(b[...,None]+1e-6); t=(1-w)*np.clip(b*5,0,1); f+=c*t[...,None]; w+=t
+    f=cv2.GaussianBlur(f/(w[...,None]+1e-6),(0,0),5); rn=np.random.default_rng(3).normal(size=m.shape).astype(np.float32); f*=(1+.02*cv2.GaussianBlur(rn,(0,0),1)*3)[...,None]; return f,cv2.GaussianBlur(m,(0,0),5)[...,None]
+MU=_mune(); cv2.imwrite(S+'ev/mune.jpg',np.hstack([im[0],im[0]*(1-MU[1])+MU[0]*MU[1]])[330:900,:,::-1]*255)
+def mune(q,n,c):
+    x,y=q[:,0]/U+1000,(1.72-q[:,1])/U; g=(np.clip((n[:,2]-.15)/.3,0,1)*np.clip((y-395)/20,0,1)*np.clip((835-y)/20,0,1))*at1(MU[1],x,y); return c*(1-g[:,None])+at(MU[0],x,y)*g[:,None]
 FX=[lambda x,z:x/U+1000,lambda x,z:z/U+944,lambda x,z:830-x/U,lambda x,z:701-z/U]
 at1=lambda m,X,Y: map_coordinates(m[...,0],[Y,X],order=1,mode='nearest')
 def utsusu(q,V,wv,mx,cf,old,P=2.2,ke=0):
