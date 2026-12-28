@@ -2,7 +2,7 @@
 import sys,json,zlib,numpy as np,cv2,xatlas,time; from scipy.spatial import cKDTree; from scipy.ndimage import map_coordinates,gaussian_filter
 S=__import__('os').environ['YUKI_WORK'].rstrip('/')+'/'; sys.path.insert(0,S+'h5'); from ko import raster,vnorm; from PIL import Image
 t0=time.time(); U=1.72/2400; RES=3072; HT=3840; BO=RES+4; z=np.load('buhin.npz'); names=[str(a) for a in z['names']]; I=np.load(S+'f1/iro.npz'); K=np.load(S+'f1/katachi.npz'); H=__import__('kubi').atama(S+'h5/yuki_head.npz'); hm=np.load(S+'f1/himo.npz')
-big=dict(head=2.1,eye=3.2,torso=1.1,slL=1.,slR=1.,pack=1.,legR=1.,legL=1.,bootR=1.25,bootL=1.25,hands=1.1,himo=.7,collar=.8,hood=.8,hair=.85,loose=.9)
+big=dict(head=2.1,eye=3.2,torso=1.1,slL=1.,slR=1.,pack=1.,legR=1.,legL=1.,bootR=1.25,bootL=1.25,hands=1.5,himo=.7,collar=.8,hood=.8,hair=.85,loose=.9)
 at=xatlas.Atlas()
 for n in names[:-1]: at.add_mesh((z[n+'_v']*big[n]).astype(np.float32),z[n+'_f'].astype(np.uint32),(z[n+'_n']).astype(np.float32))
 co=xatlas.ChartOptions(); co.max_cost=3.; co.max_iterations=1; po=xatlas.PackOptions(); po.resolution=2048; po.padding=3; po.bilinear=True; po.create_image=False; at.generate(co,po); print('絵',at.width,at.height,at.atlas_count,'%.0fs'%(time.time()-t0))
@@ -76,11 +76,11 @@ for sg in(1,2,4,8,20): # 縁の外へ色をのばす
 rg=np.random.default_rng(9); AL=np.ones((HT,RES),np.float32); AL[BO:]=0; NS=12; SW=RES//NS; q2=3; hh=744
 im[BO:]=[.80,.79,.83]
 for k_ in range(NS):
-    y_=(np.arange(hh)/(hh-1))[:,None]; X_=((np.arange(SW)+.5)/SW)[None]; thin_=k_>=NS-2; und=k_<4; lum=np.full((hh,SW),.80,np.float32); al=np.zeros((hh,SW),np.float32); nl=5 if thin_ else rg.integers(1,3)
+    y_=(np.arange(hh)/(hh-1))[:,None]; X_=((np.arange(SW)+.5)/SW)[None]; thin_=k_>=NS-2; und=k_<4; lum=np.full((hh,SW),.80,np.float32); al=np.zeros((hh,SW),np.float32); nl=5 if thin_ else (1 if k_%3 else 2)
     base=np.sort(np.linspace(.13,.87,nl+2)[1:-1]+rg.normal(0,.03,nl)); hub=.5+rg.normal(0,.10); od=rg.permutation(nl)
-    for e in list(od)+([] if thin_ else [None]*2):
-        thr=e is None; x0=rg.uniform(.08,.92) if thr else base[e]; ln_=rg.uniform(.90,.995) if not thr else rg.uniform(.70,.90); w0=(.026 if thin_ else .012) if (thr or thin_) else rg.uniform(.80,.95)/nl; tt=np.clip(y_/ln_,0,1); g_=.86*tt**1.9 if not thin_ else .15*tt; cx=x0*(1-g_)+hub*g_+.035*np.sin(tt*rg.uniform(4,7)+rg.uniform(0,6))*tt; hw_=w0*(1-tt**4.6)**.8*(1+.25*(1-tt))+1e-4
-        u_=(X_-cx)/hw_; ng_=np.interp(np.arange(80)/8.,np.arange(11),rg.random(11)); fi=np.interp(np.clip(u_*.5+.5,0,1).ravel(),np.linspace(0,1,46),rg.normal(0,1,46)).reshape(u_.shape); fw=np.interp(np.clip(u_*.5+.5,0,1).ravel(),np.linspace(0,1,9),rg.normal(0,1,9)).reshape(u_.shape); a_=np.clip((1-np.abs(u_))*hw_*SW/1.3+.12,0,1)*(tt<1)*(1-np.clip((np.abs(fi)-1.5)*.8,0,1)*np.clip((tt-.55)/.3,0,1)*(not thr))
+    for e in list(od)+([] if thin_ or k_%3 else [None]):
+        thr=e is None; x0=rg.uniform(.08,.92) if thr else base[e]; ln_=rg.uniform(.90,.995) if not thr else rg.uniform(.70,.90); w0=(.026 if thin_ else .012) if (thr or thin_) else rg.uniform(.80,.95)/nl; tt=np.clip(y_/ln_,0,1); g_=.86*tt**1.9 if not thin_ else .15*tt; cx=x0*(1-g_)+hub*g_+.035*np.sin(tt*rg.uniform(4,7)+rg.uniform(0,6))*tt; hw_=w0*(1-tt**3.4)**.9*(1+.25*(1-tt))+1e-4
+        u_=(X_-cx)/hw_; ng_=np.interp(np.arange(80)/8.,np.arange(11),rg.random(11)); fi=np.interp(np.clip(u_*.5+.5,0,1).ravel(),np.linspace(0,1,46),rg.normal(0,1,46)).reshape(u_.shape); fw=np.interp(np.clip(u_*.5+.5,0,1).ravel(),np.linspace(0,1,9),rg.normal(0,1,9)).reshape(u_.shape); a_=np.clip((1-np.abs(u_))*hw_*SW/1.3+.12,0,1)*(tt<1)
         L_=(.965 if not thr else rg.choice([.80,1.0]))-(0 if thr else (.16+.14*np.clip((tt-.3)/.4,0,1))*np.abs(u_)**2.4)+(.030*fi+.035*fw)*(not thr); lum=lum*(1-a_)+L_*a_; al=np.maximum(al,a_)
     top_=np.clip(1-y_/.30,0,1); al=al if thin_ else np.maximum(al,np.clip(top_*3,0,1)*(np.abs(X_-.5)<.46)); dk_=.90+.028*k_ if und else 1.; rt_=np.clip(1-(y_-.10)/.30,0,1); lum=((lum*(1-rt_*.72)+.90*rt_*.72)*(1-(1-dk_)*(1-rt_))).clip(0,1.03); a2=al; f_=cv2.GaussianBlur(lum*a2,(0,0),6)/(cv2.GaussianBlur(a2,(0,0),6)+1e-3); lo_=np.where(a2>.3,lum,np.maximum(f_,.84)); x0=k_*SW; im[BO+4:BO+4+hh,x0:x0+SW]=lo_[...,None]; AL[BO+4:BO+4+hh,x0:x0+SW]=a2
 im[BO+4:BO+38,RES-36:RES-2]=[.88,.87,.91]; AL[BO+4:BO+38,RES-36:RES-2]=1

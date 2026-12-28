@@ -186,7 +186,7 @@ void main(){
   if(vH>.02&&uFur<.5){ float mn=min(t0.r,min(t0.g,t0.b)),st=tn(vec2((vP.x+vP.z*.8)*90.,vP.y*3.)); float lk=clamp((vS-.7)/.6,0.,1.); vec3 hc=mix(vec3(.60,.59,.74),vec3(.96,.94,.98),lk*.75+st*.25); hc*=mix(vec3(1.),vec3(1.,.93,.985),smoothstep(1.2,.85,vP.y)); t0=mix(hc,t0*mix(.8,1.04,lk),smoothstep(.45,.66,mn)*.5); }
   #endif
   base=ink(t0);
-  float skin0=smoothstep(.1,.24,base.r-base.b)*smoothstep(.12,.3,base.g)*step(base.b,base.g)*smoothstep(1.2,1.4,vP.y)*(1.-step(.5,uFur));
+  float skin0=smoothstep(.1,.24,base.r-base.b)*smoothstep(.12,.3,base.g)*step(base.b,base.g)*max(smoothstep(1.2,1.4,vP.y),smoothstep(.96,.92,vP.y)*smoothstep(.64,.70,vP.y)*smoothstep(.2,.32,base.g/(base.r+.01)))*(1.-step(.5,uFur)); skin0=max(skin0,step(vP.y,.845)*step(.64,vP.y)*step(.155,abs(vP.x))*step(base.b,base.g)*(1.-step(.5,uFur))); // 顔・首と、手
   // 絵のような光。月と、横から差す行灯。影は黒にせず、藍と深紫へ落とす
   vec3 lamp=normalize(v*.42+rt*.95+vec3(0.,.6,0.)); float lit=smoothstep(-.2,.78,max(dot(n,lamp),dot(n,uMoonD)*.8)); lit=mix(lit,.5+.5*lit,skin0);
   vec3 dark=mix(vec3(.36,.33,.66),vec3(.74,.5,.6),skin0),glow_=mix(vec3(1.02,1.02,1.04),vec3(1.05,1.02,.97),uRimK); dark=mix(mix(dark,vec3(.7,.68,.8),.6),dark,uRimK); 

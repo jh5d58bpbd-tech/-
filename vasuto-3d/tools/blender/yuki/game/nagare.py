@@ -35,10 +35,10 @@ ix=np.where(scalp)[0]; X=hv[ix]; az=np.degrees(np.arctan2(X[:,0]+3,X[:,2]+10)); 
 # 後ろ髪
 sel=np.where(~fr&~fl)[0]; nb=int(sys.argv[1]) if len(sys.argv)>1 else 214; R=X[sel][farthest(X[sel],nb)]
 a=np.clip(R[:,0]/108+rg.normal(0,.09,nb),-1.05,1.05); b=np.clip((R[:,1]-125)/112+rg.normal(0,.18,nb),-1,.95); l=np.maximum(np.hypot(a,b),1); a/=l; b/=l
-nc=11; cc=np.c_[a,b][farthest(np.c_[a,b],nc)]; lb=cKDTree(cc).query(np.c_[a,b])[1]; cl_y=rg.uniform(1090,1310,nc); cx_=np.where(rg.random(nc)<.30,1,-1.25)*rg.uniform(110,230,nc); cz_=np.where(rg.random(nc)<.35,.8,-1)*rg.uniform(90,210,nc); ph=rg.uniform(0,6,nc); lf_=rg.uniform(.6,1.25,nc)
+nc=11; cc=np.c_[a,b][farthest(np.c_[a,b],nc)]; lb=cKDTree(cc).query(np.c_[a,b])[1]; cl_y=rg.uniform(1090,1310,nc); cx_=np.where(rg.random(nc)<.30,1,-1.25)*rg.uniform(60,140,nc); cz_=np.where(rg.random(nc)<.35,.8,-1)*rg.uniform(50,130,nc); ph=rg.uniform(0,6,nc); lf_=rg.uniform(.6,1.25,nc)
 for e in range(nb):
     r=R[e]; c=lb[e]; m0=[a[lb==c].mean(),b[lb==c].mean()]; ye=cl_y[c]*(1-.05*rg.random()**2)+(0 if b[e]<.3 else -60); ys=np.linspace(250,ye,26); C=LV['BK'](ys); t=np.linspace(0,1,26); k=.95*t**1.5; A=a[e]*(1-k)+m0[0]*k; B_=b[e]*(1-k)+m0[1]*k
-    P=np.c_[C[:,0]+A*C[:,2],ys,C[:,1]+B_*C[:,3]]; f_=np.clip((t-.30)/.70,0,1)**2.4; P[:,0]+=cx_[c]*f_*rg.uniform(.94,1.06)+58*np.sin(t*7.5+ph[c])*t**1.2; P[:,2]+=cz_[c]*f_*rg.uniform(.94,1.06)+46*np.cos(t*6.5+ph[c])*t**1.2; P[:,1]-=70*f_**2.2*lf_[c]
+    P=np.c_[C[:,0]+A*C[:,2],ys,C[:,1]+B_*C[:,3]]; f_=np.clip((t-.30)/.70,0,1)**2.4; P[:,0]+=cx_[c]*f_*rg.uniform(.94,1.06)+58*np.sin(t*7.5+ph[c])*t**1.2; P[:,2]+=cz_[c]*f_*rg.uniform(.94,1.06)+46*np.cos(t*6.5+ph[c])*t**1.2; P[:,1]-=40*f_**2.2*lf_[c]
     P=P[P[:,1]>r[1]+35]; P=np.vstack([r[None],[r+(P[0]-r)*q for q in(.33,.66)],P]); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; P=PI(s,P)(np.linspace(0,s[-1],64)); off=9+42*np.clip(1-(r[1]-20)/215,.04,1)*rg.uniform(.72,1.05); G.append(finish(P,off,310)); grp.append('BK'); lay.append(off)
 # 耳の下から後ろへ回る髪（首をおおう）
 NG=[([(-108,196,60),(-134,250,66),(-142,304,34),(-150,350,-70),(-158,425,-215)],[(-96,236,-62),(-112,290,-80),(-118,330,-120),(-112,372,-185),(-120,430,-235)],-.35,20),
@@ -49,7 +49,7 @@ for A_,Bq,am,n in NG:
         w_=(e+rg.random())/n; P=A_+(Bq-A_)*w_; ye=rg.uniform(920,1200); ys=np.linspace(520,ye,18); C=LV['BK'](ys); t=np.linspace(0,1,18); a_=am+rg.normal(0,.09); b_=.82-.25*w_+rg.normal(0,.06); f_=t**3; Q=np.c_[C[:,0]+a_*C[:,2]+rg.normal(0,12)*f_+10*np.sin(t*6+e//5),ys-30*f_,C[:,1]+b_*C[:,3]+rg.normal(10,12)*f_]; P=np.vstack([P,Q]); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; P=PI(s,P)(np.linspace(0,s[-1],64)); off=7+9*rg.random(); G.append(finish(P,off,330)); grp.append('NK'); lay.append(off-6)
 # 横から後ろへかぶさる髪：右は耳をおおい、左は耳のうしろを通る
 YG=[([(-4,14,118),(-78,40,104),(-134,104,66),(-160,178,22),(-172,248,-34),(-176,312,-104),(-184,380,-190)],[(4,10,38),(-66,22,14),(-126,80,-20),(-158,160,-62),(-170,240,-108),(-172,310,-164),(-178,380,-226)],-.86,44,13),
-    ([(18,12,62),(88,34,66),(127,82,60),(147,130,38),(162,170,-14),(166,214,-56),(148,290,-84),(100,362,-160)],[(12,10,26),(74,22,4),(124,80,-26),(150,150,-62),(158,226,-96),(144,300,-140),(90,372,-206)],.55,30,9)]
+    ([(18,12,62),(88,34,66),(127,82,60),(145,130,38),(154,185,-14),(157,250,-52),(150,318,-84),(112,378,-150)],[(12,10,26),(74,22,4),(124,80,-26),(144,150,-62),(150,226,-96),(144,308,-134),(100,384,-200)],.55,30,9)]
 for A_,Bq,am,n,o0 in YG:
     A_,Bq=rs(A_,30),rs(Bq,30); nk=7; kd=rg.normal(-22,58,(nk,2)); ky=rg.uniform(960,1210,nk)
     for e in range(n):
@@ -71,15 +71,16 @@ def tabane(ix,n,A,dr,sp,inw,k0,s1=.10):
         j=ix[lb_==c]
         if not len(j): continue
         TB[j]=nT; nT+=1; C=G[j].mean(0); T=np.diff(C,axis=0); L=np.linalg.norm(T,axis=1,keepdims=True); tm=(ts[:-1]+ts[1:])/2; q=np.clip((tm-k0)/(1-k0),0,1); a_=np.arctan2(dr[1],dr[0])+rt.normal(0,sp); sg=-.55 if rt.random()<inw else 1.; d=np.array([np.cos(a_),0,np.sin(a_)])
-        th=np.radians(sg*rt.uniform(*A)*q**1.7-sg*rt.uniform(14,26)*np.sin(np.pi*np.clip(q*1.7,0,1)))[:,None]; u=T/(L+1e-9); e=d-(u@d)[:,None]*u; e/=np.linalg.norm(e,axis=1,keepdims=True)+1e-9; T2=(u*np.cos(th)+e*np.sin(th))*L*(1+.10*q[:,None]); C2=np.vstack([C[:1],C[:1]+np.cumsum(T2,axis=0)])
+        u0=T[-5:].mean(0); a0=np.degrees(np.arctan2(u0@d,max(u0[1],1e-6))); go=(rt.uniform(*A) if sg>0 else -rt.uniform(*A)*.55)-a0 # 先が最後に向く角度（真下から外へ何度か）を決めて、そこまで巻く
+        th=np.radians(go*q**1.5-np.sign(go)*rt.uniform(8,16)*np.sin(np.pi*np.clip(q*1.7,0,1)))[:,None]; u=T/(L+1e-9); e=d-(u@d)[:,None]*u; e/=np.linalg.norm(e,axis=1,keepdims=True)+1e-9; T2=(u*np.cos(th)+e*np.sin(th))*L*(1+.10*q[:,None]); C2=np.vstack([C[:1],C[:1]+np.cumsum(T2,axis=0)])
         s_=1-(1-s1)*np.clip((ts-k0*.75)/(1-k0*.75),0,1)**1.25; m_=(ts>k0*.75)
         for i in j: G[i]=np.where(m_[:,None],C2+(G[i]-C)*s_[:,None],G[i])
 bk=np.where(np.isin(ga,['BK','NK','YK']))[0]
 # ふくらみ：設定画は頭の左右で髪が外へ張り出す（正面の輪郭から測った）
 for i in bk:
-    P=G[i]; y=P[:,1]; f=np.interp(y,[20,90,170,250,330,410,520],[0,.10,.24,.34,.28,.10,0]); fl_=np.interp(y,[20,90,170,230,300,370,430],[0,.12,.22,.24,.15,.05,0]); P[:,0]*=1+np.where(P[:,0]>0,fl_,f*.75)*np.clip(abs(P[:,0])/70,0,1); P[:,2]-=np.interp(y,[20,100,200,320,420],[0,10,18,12,0])*np.clip(-P[:,2]/60,0,1)
-tabane(bk,17,(32,56),(-.6,-.8),.45,.34,.52,.16)
-tabane(np.where(ga=='FR')[0],5,(30,60),(-.9,.35),.3,.2,.5); tabane(np.where(ga=='FL')[0],3,(16,34),(.8,.5),.2,.0,.5)
+    P=G[i]; y=P[:,1]; f=np.interp(y,[20,90,170,250,330,410,520],[0,.10,.24,.34,.28,.10,0]); fl_=np.interp(y,[20,90,170,230,300,370,430],[0,.12,.18,.17,.10,.03,0]); P[:,0]*=1+np.where(P[:,0]>0,fl_,f*.75)*np.clip(abs(P[:,0])/70,0,1); P[:,2]-=np.interp(y,[20,100,200,320,420],[0,10,18,12,0])*np.clip(-P[:,2]/60,0,1)
+tabane(bk,12,(44,66),(-.55,-.8),.35,.38,.56,.13)
+tabane(np.where(ga=='FR')[0],5,(26,46),(-.9,.35),.3,.35,.5); tabane(np.where(ga=='FL')[0],3,(14,30),(.8,.5),.2,.0,.5)
 np.save('taba.npy',TB); w=G.copy(); w[...,0]*=U; w[...,1]=1.72-G[...,1]*U; w[...,2]*=U
 CT={'YK':lambda P: LV['BK'](P[:,1].clip(250,1120)),'NK':lambda P: LV['BK'](P[:,1].clip(250,1120)),'BK':lambda P: LV['BK'](P[:,1].clip(250,1120))}
 for k in('FR','FL'): CT[k]=(lambda k: (lambda P,A=[rs(p,64) for p in GD[k]]: (lambda m: np.c_[np.interp(P[:,1],m[:,1],m[:,0]),np.interp(P[:,1],m[:,1],m[:,2])-14,np.full(len(P),45.),np.full(len(P),40.)])((A[0]+A[1])/2)))(k)
