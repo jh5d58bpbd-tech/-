@@ -7,6 +7,6 @@ for v in range(4):
     o=c*k[...,None]; d=k.copy(); soft=cv2.GaussianBlur(k,(0,0),1.2)*k; f=np.zeros_like(c); w=np.zeros(k.shape,np.float32)
     for s in(2,4,8,16,40,110): # 近い毛の色から順に、流れ（縦）へ長くのばしてうめる
         bw=cv2.GaussianBlur(k,(0,0),s*.45,sigmaY=s*1.5); bc=cv2.GaussianBlur(o,(0,0),s*.45,sigmaY=s*1.5)/(bw[...,None]+1e-6); t=(1-w)*np.clip(bw*6,0,1); f+=bc*t[...,None]; w+=t
-    f+=(1-w)[...,None]*np.array([205,196,204]); rn=np.random.default_rng(v).normal(size=k.shape).astype(np.float32); rn=cv2.GaussianBlur(rn,(0,0),1.3,sigmaY=45); rn/=rn.std(); f*=1+.035*rn[...,None]
+    f+=(1-w)[...,None]*np.array([205,196,204]); gm=f.mean(2,keepdims=True); f=gm*[1.01,.975,1.0]*.55+f*.45; rn=np.random.default_rng(v).normal(size=k.shape).astype(np.float32); rn=cv2.GaussianBlur(rn,(0,0),1.3,sigmaY=45); rn/=rn.std(); f*=1+.035*rn[...,None]
     r_=c*soft[...,None]+f*(1-soft[...,None]); t=cv2.resize(r_,(1024,1024),interpolation=cv2.INTER_AREA); out[(v//2)*1024:(v//2)*1024+1024,(v%2)*1024:(v%2)*1024+1024]=t; chk.append(cv2.resize(np.vstack([c,r_]),(480,1190)))
 Image.fromarray(out.clip(0,255).astype(np.uint8)[...,::-1]).save('yuki_kami.webp',quality=88,method=6); cv2.imwrite(S+'ev/D2.jpg',np.hstack(chk))

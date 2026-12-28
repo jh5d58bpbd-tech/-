@@ -12,7 +12,7 @@ cv_,cn=np.vstack(cv_),np.vstack(cn); tc=cKDTree(cv_)
 W=dict(BK=[(250,-4,-108,172,98),(330,-35,-165,162,105),(400,-100,-262,135,75),(500,-180,-330,130,92),(600,-222,-368,142,84),(700,-285,-392,135,82),(800,-342,-400,118,85),(900,-372,-395,100,85),(1000,-385,-372,84,80),(1120,-395,-362,72,72)])
 LV={k:PI(np.array(v)[:,0],np.array(v)[:,1:],extrapolate=True) for k,v in W.items()}; Y0={'BK':250}
 # 前髪と横髪：内がわ（顔のきわ）と外がわの通り道
-GD=dict(FR=([(8,58,140),(-12,100,162),(-42,150,165),(-76,186,150),(-99,225,122),(-112,262,104),(-116,310,98),(-108,400,112),(-92,480,142),(-122,600,172),(-150,720,186),(-172,860,192)],
+GD=dict(FR=([(8,58,140),(-12,100,158),(-42,150,146),(-76,186,122),(-99,225,98),(-112,262,84),(-116,310,86),(-108,400,112),(-92,480,142),(-122,600,172),(-150,720,186),(-172,860,192)],
             [(14,12,40),(-50,14,40),(-108,55,48),(-143,110,45),(-160,180,38),(-166,260,34),(-168,340,45),(-172,430,85),(-190,540,120),(-212,680,145),(-222,800,160),(-205,900,170)]),
         FL=([(10,58,140),(42,108,160),(78,154,146),(94,190,126),(98,240,118),(98,295,112),(90,370,130),(66,455,172),(24,580,200),(34,700,218),(92,810,226)],
             [(18,12,40),(62,22,54),(88,62,72),(96,112,86),(98,160,86),(97,212,88),(108,290,88),(114,380,98),(106,455,150),(104,560,186),(98,690,212),(116,790,222)]))
@@ -49,7 +49,7 @@ for A_,Bq,am,n in NG:
         w_=(e+rg.random())/n; P=A_+(Bq-A_)*w_; ye=rg.uniform(920,1200); ys=np.linspace(520,ye,18); C=LV['BK'](ys); t=np.linspace(0,1,18); a_=am+rg.normal(0,.09); b_=.82-.25*w_+rg.normal(0,.06); f_=t**3; Q=np.c_[C[:,0]+a_*C[:,2]+rg.normal(0,12)*f_+10*np.sin(t*6+e//5),ys-30*f_,C[:,1]+b_*C[:,3]+rg.normal(10,12)*f_]; P=np.vstack([P,Q]); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; P=PI(s,P)(np.linspace(0,s[-1],64)); off=7+9*rg.random(); G.append(finish(P,off,330)); grp.append('NK'); lay.append(off-6)
 # 横から後ろへかぶさる髪：右は耳をおおい、左は耳のうしろを通る
 YG=[([(-4,14,118),(-78,40,104),(-134,104,66),(-160,178,22),(-172,248,-34),(-176,312,-104),(-184,380,-190)],[(4,10,38),(-66,22,14),(-126,80,-20),(-158,160,-62),(-170,240,-108),(-172,310,-164),(-178,380,-226)],-.86,44,13),
-    ([(18,12,62),(84,32,54),(132,92,16),(150,150,-26),(158,214,-56),(148,290,-84),(100,362,-160)],[(12,10,26),(74,22,4),(124,80,-26),(150,150,-62),(158,226,-96),(144,300,-140),(90,372,-206)],.55,30,9)]
+    ([(18,12,62),(88,34,66),(127,82,60),(147,130,38),(162,170,-14),(166,214,-56),(148,290,-84),(100,362,-160)],[(12,10,26),(74,22,4),(124,80,-26),(150,150,-62),(158,226,-96),(144,300,-140),(90,372,-206)],.55,30,9)]
 for A_,Bq,am,n,o0 in YG:
     A_,Bq=rs(A_,30),rs(Bq,30); nk=7; kd=rg.normal(-22,58,(nk,2)); ky=rg.uniform(960,1210,nk)
     for e in range(n):
@@ -57,10 +57,30 @@ for A_,Bq,am,n,o0 in YG:
 for k,n in(('FR',92),('FL',64)):
     A,B_=[rs(p,64) for p in GD[k]]; sg=-1 if k=='FR' else 1; nk=5; kc=(np.arange(nk)+.5)/nk; kx=rg.normal(sg*4,44,nk); kz=rg.normal(8,16,nk); kl=rg.uniform(.80,1,nk)
     for e in range(n):
-        w_=((e+rg.random())/n)**(1.25); w_=np.clip(w_,0,1); c=min(int(w_*nk),nk-1); t=np.linspace(0,1,64); ww=w_+(kc[c]-w_)*.85*np.clip((t-.35)/.65,0,1)**1.4; P=A+(B_-A)*ww[:,None]; P[:,2]+=rg.normal(0,13)*w_*np.sin(np.pi*np.clip(t*1.6,0,1)); in_=e%3==0; off=(7 if in_ else 13)+16*min(1,w_*1.5)+rg.uniform(0,5) if k=='FR' else 5+6.*(e%4)+rg.uniform(0,1.5); f_=np.clip((t-.6)/.4,0,1)**2; P[:,0]+=kx[c]*f_+26*np.sin(t*8+c*2)*np.clip(t-.12,0,1); P[:,2]+=kz[c]*f_; P=P[:int(64*kl[c]*(1-.09*rg.random()**2))]; Z_=finish(P,off,300)
+        w_=((e+rg.random())/n)**(1.25); w_=np.clip(w_,0,1); c=min(int(w_*nk),nk-1); t=np.linspace(0,1,64); ww=w_+(kc[c]-w_)*.85*np.clip((t-.35)/.65,0,1)**1.4; P=A+(B_-A)*ww[:,None]; P[:,2]+=rg.normal(0,13)*w_*np.sin(np.pi*np.clip(t*1.6,0,1)); in_=e%3==0; off=(5 if in_ else 9)+20*min(1,w_*1.5)+rg.uniform(0,3) if k=='FR' else 5+6.*(e%4)+rg.uniform(0,1.5); f_=np.clip((t-.6)/.4,0,1)**2; P[:,0]+=kx[c]*f_+26*np.sin(t*8+c*2)*np.clip(t-.12,0,1); P[:,2]+=kz[c]*f_; P=P[:int(64*kl[c]*(1-.09*rg.random()**2))]; Z_=finish(P,off,300)
         for _ in range(6): k_=np.clip((Z_[1:-1,1:2]-230)/60,0,1); Z_[1:-1]=Z_[1:-1]*(1-k_)+k_*(Z_[:-2]+2*Z_[1:-1]+Z_[2:])/4
         G.append(Z_); grp.append(k); lay.append(off)
-G=np.array(G); w=G.copy(); w[...,0]*=U; w[...,1]=1.72-G[...,1]*U; w[...,2]*=U
+G=np.array(G)
+# 束ねる：近くを流れる帯を太い束にまとめ、先は一つの点へすぼめて、束ごとに大きく丸める
+rt=np.random.default_rng(21); ga=np.array(grp); ts=np.linspace(0,1,M); TB=np.zeros(len(G),int); nT=0
+def tabane(ix,n,A,dr,sp,inw,k0,s1=.10):
+    global nT
+    from scipy.cluster.vq import kmeans2
+    X_=G[ix][:,[11,15]].reshape(len(ix),-1)*np.tile([1.,.25,1.],2); _,lb_=kmeans2(X_,n,seed=3,minit='++')
+    for c in range(n):
+        j=ix[lb_==c]
+        if not len(j): continue
+        TB[j]=nT; nT+=1; C=G[j].mean(0); T=np.diff(C,axis=0); L=np.linalg.norm(T,axis=1,keepdims=True); tm=(ts[:-1]+ts[1:])/2; q=np.clip((tm-k0)/(1-k0),0,1); a_=np.arctan2(dr[1],dr[0])+rt.normal(0,sp); sg=-.55 if rt.random()<inw else 1.; d=np.array([np.cos(a_),0,np.sin(a_)])
+        th=np.radians(sg*rt.uniform(*A)*q**1.7-sg*rt.uniform(14,26)*np.sin(np.pi*np.clip(q*1.7,0,1)))[:,None]; u=T/(L+1e-9); e=d-(u@d)[:,None]*u; e/=np.linalg.norm(e,axis=1,keepdims=True)+1e-9; T2=(u*np.cos(th)+e*np.sin(th))*L*(1+.10*q[:,None]); C2=np.vstack([C[:1],C[:1]+np.cumsum(T2,axis=0)])
+        s_=1-(1-s1)*np.clip((ts-k0*.75)/(1-k0*.75),0,1)**1.25; m_=(ts>k0*.75)
+        for i in j: G[i]=np.where(m_[:,None],C2+(G[i]-C)*s_[:,None],G[i])
+bk=np.where(np.isin(ga,['BK','NK','YK']))[0]
+# ふくらみ：設定画は頭の左右で髪が外へ張り出す（正面の輪郭から測った）
+for i in bk:
+    P=G[i]; y=P[:,1]; f=np.interp(y,[20,90,170,250,330,410,520],[0,.10,.24,.34,.28,.10,0]); fl_=np.interp(y,[20,90,170,230,300,370,430],[0,.12,.22,.24,.15,.05,0]); P[:,0]*=1+np.where(P[:,0]>0,fl_,f*.75)*np.clip(abs(P[:,0])/70,0,1); P[:,2]-=np.interp(y,[20,100,200,320,420],[0,10,18,12,0])*np.clip(-P[:,2]/60,0,1)
+tabane(bk,17,(32,56),(-.6,-.8),.45,.34,.52,.16)
+tabane(np.where(ga=='FR')[0],5,(30,60),(-.9,.35),.3,.2,.5); tabane(np.where(ga=='FL')[0],3,(16,34),(.8,.5),.2,.0,.5)
+np.save('taba.npy',TB); w=G.copy(); w[...,0]*=U; w[...,1]=1.72-G[...,1]*U; w[...,2]*=U
 CT={'YK':lambda P: LV['BK'](P[:,1].clip(250,1120)),'NK':lambda P: LV['BK'](P[:,1].clip(250,1120)),'BK':lambda P: LV['BK'](P[:,1].clip(250,1120))}
 for k in('FR','FL'): CT[k]=(lambda k: (lambda P,A=[rs(p,64) for p in GD[k]]: (lambda m: np.c_[np.interp(P[:,1],m[:,1],m[:,0]),np.interp(P[:,1],m[:,1],m[:,2])-14,np.full(len(P),45.),np.full(len(P),40.)])((A[0]+A[1])/2)))(k)
 # 外向き：頭の近くは頭の面、下は毛束のかたまりの中心から外へ

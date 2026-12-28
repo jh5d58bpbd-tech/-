@@ -259,6 +259,8 @@ void main(){
   c+=base*waveLight(vW)*.95+base*uKey*exp(-length(vW-uHero)*.3)*.35;
   #endif
   #ifdef MAP
+  float fk_=(1.-skin0)*max(smoothstep(1.46,1.42,vP.y),smoothstep(-.06,-.10,vP.z)); // 服だけ。顔と首には足さない
+  if(hc_<.5&&fk_>0.){ c*=mix(vec3(1.),clamp(pow(max(base,vec3(.004))*4.5,vec3(.16)),.72,1.12),fk_); float w1=smoothstep(.42,.95,1.-nv); c+=mix(vec3(1.,.42,.46),vec3(.12,.80,.98),step(0.,side))*w1*smoothstep(.08,.55,abs(side))*(.14+base*1.5)*fk_*1.5; } // 設定画の縁の光：左は桃、右は水色
   if(hc_>.5){ // 設定画の髪：白い地に藤色の影、左の縁は桃、右の縁は水色
     float w0=pow(1.-nv,1.7),l_=smoothstep(-.45,.75,dot(n,normalize(v*.55+vec3(0.,.8,0.)+rt*.2))); vec3 h_=base*mix(vec3(.66,.64,.78),vec3(.96,.95,.98)*mix(1.,.80,smoothstep(.1,1.,uRimK)),l_); h_*=mix(vec3(1.),mix(vec3(1.04,.80,.90),vec3(.70,.98,1.05),smoothstep(-.35,.35,side)),clamp(w0*.9,0.,.6)); h_+=mix(vec3(1.,.62,.74),vec3(.35,.9,1.),step(0.,side))*pow(1.-nv,3.)*.22*uGlow; c=mix(h_,min(c,vec3(1.)),.12); }
   #endif

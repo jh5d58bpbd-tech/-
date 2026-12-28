@@ -30,7 +30,7 @@ L['eye']=(np.vstack(ev),np.vstack(ef))
 import scipy.sparse as sp; ng=np.load('nagare.npz'); rg=np.random.default_rng(5); V=[];F=[];LU=[];CN=[];Ax=[]; SHD=[]; RK=[]; n0=0; NS=12; SW=3072/NS; C3=np.array([-1.,0,1.])
 def card(c,nn,w0,strip,roll,lift,flip,ux=(0,1)):
     global n0
-    m=len(c); tg=np.gradient(c,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True)+1e-9; x=np.cross(tg,nn); x/=np.linalg.norm(x,axis=1,keepdims=True)+1e-9; nz=np.cross(x,tg); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]; t/=t[-1]; r=roll*np.clip(t*3,0,1); x2=x*np.cos(r)[:,None]+nz*np.sin(r)[:,None]; n2=np.cross(x2,tg); w=w0*(.62+.38*np.clip(t*4,0,1))*(1-.62*t**2.6)
+    m=len(c); tg=np.gradient(c,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True)+1e-9; x=np.cross(tg,nn); x/=np.linalg.norm(x,axis=1,keepdims=True)+1e-9; nz=np.cross(x,tg); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]; t/=t[-1]; r=roll*np.clip(t*3,0,1); x2=x*np.cos(r)[:,None]+nz*np.sin(r)[:,None]; n2=np.cross(x2,tg); w=w0*(.62+.38*np.clip(t*4,0,1))*(1-.42*t**3)
     P=np.stack([c+x2*(w*a)[:,None]+n2*(lift-abs(a)*w*.28)[:,None] for a in C3],1); V.append(P.reshape(-1,3)); q=np.arange(m*3).reshape(m,3); a,b=q[:-1,:-1],q[:-1,1:]; F.append(np.concatenate([np.stack([a,b,b+3],-1).reshape(-1,3),np.stack([a,b+3,a+3],-1).reshape(-1,3)])+n0); u=np.array([ux[0],(ux[0]+ux[1])/2,ux[1]]); u=u[::-1] if flip else u; LU.append(np.stack([np.tile((strip+.03+u*.94)*SW,m),3080+np.repeat(t,3)*736],1)); CN.append((nn[:,None]*.80+x2[:,None]*C3[None,:,None]*(.12+.40*np.clip((t-.25)/.3,0,1))[:,None,None]).reshape(-1,3)); Ax.append(np.repeat(c,3,0)); n0+=m*3
 _card=card
 hw=dict(YK=.0135,NK=.0115,BK=.0152,FR=.0118,FL=.0112)
