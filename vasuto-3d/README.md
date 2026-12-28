@@ -23,10 +23,10 @@ npm run build    # dist/ に完成版
 
 ## 仕組み
 - 店、壁、駅（`src/town`）：正面の絵に、奥行きから起こした起伏をつけた面。わきと屋根は形で補う
-- ユキの前の作り方（今も頭の形はここから来ている）（`tools/people/yuki`）：`seg.py`（肌・髪・服の境目）→`pipe.sh`（姿勢と骨、展開）→`tex.sh`（絵の焼きつけ、軽量化、書き出し）。顔は、`fh.py` で立体の頭を設定画「01 FRONT」の正面と同じ形へ寄せ、`head.py` で正面のイラスト（顔、生え際、耳）をそのまま写す。設定画の拡大には `@upscalerjs/esrgan-thick`（MIT、無料、端末内だけで動く）を使った。元の素材と途中の結果は作業用の場所に置く前提で、パスはその場所のまま
+- ユキの前の作り方（今のゲームでは使っていない）（`tools/people/yuki`）：`seg.py`（肌・髪・服の境目）→`pipe.sh`（姿勢と骨、展開）→`tex.sh`（絵の焼きつけ、軽量化、書き出し）。顔は、`fh.py` で立体の頭を設定画「01 FRONT」の正面と同じ形へ寄せ、`head.py` で正面のイラスト（顔、生え際、耳）をそのまま写す。設定画の拡大には `@upscalerjs/esrgan-thick`（MIT、無料、端末内だけで動く）を使った。元の素材と途中の結果は作業用の場所に置く前提で、パスはその場所のまま
 - 人物（`src/people`、作り方は `tools/people/kata`）：設定画の四方向を部位に塗り分け（`yl.py` はユキ用）→ 輪郭と奥行きから形を起こし（`kata.py`、ユキの頭と髪は `yh.py`、四本足は `yotsu.py`・`inu.py`・`yokw.py`）→ 軽くして骨に付け（`yaku.py`）→ 四方向の絵を写し（`bake.py`）→ 書き出す（`out.py`）。人物ごとの数字は `spec.py`。すべて端末の中で動き、費用も登録もなし
   - 使った部品と条件：人の頭の下地は MakeHuman（mpfb2、CC0）、顔の目印は MediaPipe（Apache 2.0）、絵の拡大は ESRGAN（MIT）
-  - ユキの頭だけは、本人が Tripo（無料版）で作った立体の形をもとに、正面のイラストへ合わせたもの。体と長い髪は設定画から起こし直したので Tripo の形は使っていない。頭の分は無料版の条件（公開・非商用）が残るため、売る前に作り直しが必要
+  - 今のゲームのユキは、これとは別に `tools/blender/yuki` で作っている（頭は MakeHuman、体は設定画から。Tripo の形は使っていない）。`glb/people` の持ち運び用のユキは前の版のまま
 - 配置は `src/world/stage.ts`、床と水面は `ground.ts`、空は `sky.ts`、思いの形は `src/actors/omoi.ts`、技の光は `src/fx`
 
 ## 物語
@@ -71,7 +71,8 @@ npm run build    # dist/ に完成版
 
 - `bash tools/blender/setup.sh` で本体（5.3.1、無料、登録なし、約1GB）が入る。画面のない場所でも動く。作業場所が新しくなったら入れ直す。
 - `tools/blender/studio.py` が `glb/people/` の人物を読み込み、光とカメラを置いて撮る。`--save` で Blender の作業ファイル、`--movie 秒` で動画用の連番の絵。
-- `tools/blender/yuki/` は、Blender で撮る用のユキ（頭・瞳・まつ毛・一本ずつの髪）。`bash tools/blender/yuki/build.sh fq` で正面と斜めを描く。頭は MakeHuman（CC0）の形を設定画の正面と顔の拡大図へ合わせたもので、Tripo の形は使っていない。`hakaru.py` は設定画と描いた絵の顔の目印をくらべて、ずれを数字で出す（顔の目印の学習データは別に要る）。上着は `fuku/` で設定画の寸法と線から作る（`katachi.py` が形、`nuri.py` が柄、`fuku.py` が着せる所）。鞄・脚・靴・手は今までの軽い形のまま。ゲームにはまだ入れていない。
+- `tools/blender/yuki/` は、Blender で撮る用のユキ（頭・瞳・まつ毛・一本ずつの髪）。`bash tools/blender/yuki/build.sh fq` で正面と斜めを描く。頭は MakeHuman（CC0）の形を設定画の正面と顔の拡大図へ合わせたもので、Tripo の形は使っていない。`hakaru.py` は設定画と描いた絵の顔の目印をくらべて、ずれを数字で出す（顔の目印の学習データは別に要る）。上着は `fuku/` で設定画の寸法と線から作る（`katachi.py` が形、`nuri.py` が柄、`fuku.py` が着せる所）。鞄・脚・靴・手は設定画から起こした軽い形を使う。色は `utsusu.py` が設定画の四方向の塗りをそのまま立体へ写す。
+- ゲームのユキも同じ所から作る：`YUKI_GAME=1 YUKI_HAIR=20000 bash tools/blender/yuki/build.sh -`（約3分半）。`game/kao_e.py`（顔の絵）→ `game/kumi.py`（部品ごとに軽くし、毛束を重ね、骨を割り当て）→ `game/yaki.py`（色を一枚に焼き、`src/people/yuki.*` へ）。約5万5千点・8万5千面。
 - Blender は GPL だが、対象は道具そのもの。作った絵や立体は作者のもの。
 
 ## 人物の動きと持ち運び用のGLB

@@ -70,10 +70,16 @@ exec(open(S+'h5/more.py').read()) if '--more' in sys.argv else None
 # 撮影
 def light(at,pw,col,size,tg=(0,-.05,1.55),g=True):
     l=bpy.data.lights.new('l','AREA'); l.energy=pw; l.color=col; l.size=size; o=bpy.data.objects.new('l',l); o.location=at; o.visible_glossy=g; s.collection.objects.link(o); o.rotation_euler=(Vector(tg)-o.location).to_track_quat('-Z','Y').to_euler()
-light((-.5,-1.7,2.2),46,(1,.95,.91),.9); light((1.0,-1.5,1.6),13,(.86,.9,1),1.2,g=False); light((1.0,1.0,1.9),19,(.35,.85,1),.45); light((-1.1,.9,1.8),17,(1,.55,.78),.45)
+light((-.5,-1.7,2.2),46,(1,.95,.91),.9); light((1.0,-1.5,1.6),13,(.86,.9,1),1.2,g=False); light((1.0,1.0,1.9),9,(.35,.85,1),.45); light((-1.1,.9,1.8),8,(1,.55,.78),.45); light((0,-3.2,1.2),70,(1,.97,.95),2.2,tg=(0,0,.8),g=False)
+LT=[o for o in s.objects if o.type=='LIGHT']; bpy.context.view_layer.update(); M0={o.name:o.matrix_world.copy() for o in LT}
 w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.05,.055,.1,1); w.node_tree.nodes['Background'].inputs[1].default_value=1.2
 n_=w.node_tree.nodes; l_=w.node_tree.links; b2=n_.new('ShaderNodeBackground'); b2.inputs[0].default_value=(.010,.013,.022,1); mx=n_.new('ShaderNodeMixShader'); lp=n_.new('ShaderNodeLightPath'); l_.new(lp.outputs['Is Camera Ray'],mx.inputs[0]); l_.new(n_['Background'].outputs[0],mx.inputs[1]); l_.new(b2.outputs[0],mx.inputs[2]); l_.new(mx.outputs[0],n_['World Output'].inputs[0]) # 見える背景だけ暗く
 c=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',c); s.collection.objects.link(co); s.camera=co; r=s.render; r.engine='CYCLES'; s.cycles.samples=int(next((a[4:] for a in sys.argv if a[:4]=='spp='),24)); s.cycles.use_denoising=True; r.resolution_x,r.resolution_y=map(int,next((a[5:] for a in sys.argv if a[:5]=='size='),'600x700').split('x')); s.view_settings.view_transform='Khronos PBR Neutral'; r.use_persistent_data=True; s.cycles.debug_use_hair_bvh=False; s.cycles_curves.shape='RIBBONS'; s.cycles.max_bounces=8; s.cycles.transmission_bounces=6; r.threads_mode='FIXED'; r.threads=4; s.cycles.transparent_max_bounces=16
-V={'f':(0,0,1.565,.95,85),'q':(38,.0,1.565,.95,85),'s':(90,0,1.565,.95,85),'l':(-55,0,1.565,.95,85),'b':(180,0,1.565,1.2,85),'e':(0,0,1.555,.62,110),'F':(0,.0,1.35,2.2,70),'B':(180,0,1.3,2.2,70),'S':(90,0,1.3,2.2,70),'Q':(40,0,1.3,2.2,70)}
+V={'1':(0,0,.86,9.,-1.95),'2':(-90,0,.86,9.,-1.95),'3':(180,0,.86,9.,-1.95),'4':(90,0,.86,9.,-1.95),'f':(0,0,1.565,.95,85),'q':(38,.0,1.565,.95,85),'s':(90,0,1.565,.95,85),'l':(-55,0,1.565,.95,85),'b':(180,0,1.565,1.2,85),'e':(0,0,1.555,.62,110),'F':(0,.0,1.35,2.2,70),'B':(180,0,1.3,2.2,70),'S':(90,0,1.3,2.2,70),'Q':(40,0,1.3,2.2,70)}
 for v in next((a[2:] for a in sys.argv if a[:2]=='v='),'fqs'):
-    d,_,z,ds,le=V[v]; d=math.radians(d); c.lens=le; T=Vector((0,-.02,z)); co.location=T+Vector((math.sin(d),-math.cos(d),.03))*ds; co.rotation_euler=(T-co.location).to_track_quat('-Z','Y').to_euler(); r.filepath=S+f'ev/v_{v}.png'; bpy.ops.render.render(write_still=True)
+    d,_,z,ds,le=V[v]; d=math.radians(d); c.type='ORTHO' if le<0 else 'PERSP'; c.ortho_scale=abs(le); c.lens=max(le,50); T=Vector((0,-.02,z)); 
+    if le<0: # 四方向：光もカメラといっしょに回す
+        from mathutils import Matrix
+        bpy.context.view_layer.update()
+        for o in LT: o.matrix_world=Matrix.Rotation(d,4,'Z')@M0[o.name]
+    co.location=T+Vector((math.sin(d),-math.cos(d),.03))*ds; co.rotation_euler=(T-co.location).to_track_quat('-Z','Y').to_euler(); r.filepath=S+f'ev/v_{v}.png'; bpy.ops.render.render(write_still=True)

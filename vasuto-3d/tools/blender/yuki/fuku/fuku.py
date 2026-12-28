@@ -1,9 +1,19 @@
 # 新しい上着を Blender に置く（miru2/scene から exec）。ms(名前,点,面,材) を用意しておく
-Kz=np.load(S+'f1/katachi.npz'); U_=1.72/2400
+Kz=np.load(S+'f1/katachi.npz'); Iz=np.load(S+'f1/iro.npz'); U_=1.72/2400
+def put(o,c,w=None): # 設定画から写した色を点に持たせる
+    lin=np.where(c<.04045,c/12.92,((c+.055)/1.055)**2.4); at=o.data.attributes.new('iro','FLOAT_COLOR','POINT'); at.data.foreach_set('color',np.c_[lin,np.ones(len(c))].astype(np.float32).ravel())
+    if w is not None: at=o.data.attributes.new('cf','FLOAT','POINT'); at.data.foreach_set('value',w.astype(np.float32))
+    return o
+def shin(n,rough=.55,gain=1.,bump=.10): # 写した塗りそのままの布
+    m=bpy.data.materials.new(n); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']; L=nt.links.new; a_=nt.nodes.new('ShaderNodeAttribute'); a_.attribute_name='iro'; g_=nt.nodes.new('ShaderNodeVectorMath'); g_.operation='SCALE'; g_.inputs['Scale'].default_value=gain; L(a_.outputs['Color'],g_.inputs[0]); L(g_.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=rough
+    tc=nt.nodes.new('ShaderNodeTexCoord'); nz=nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=380; nz.inputs['Detail'].default_value=4; L(tc.outputs['Object'],nz.inputs['Vector']); b0=nt.nodes.new('ShaderNodeBump'); b0.inputs['Strength'].default_value=.25; b0.inputs['Distance'].default_value=.001; L(nz.outputs[0],b0.inputs['Height']); bw=nt.nodes.new('ShaderNodeRGBToBW'); L(a_.outputs['Color'],bw.inputs[0]); b1=nt.nodes.new('ShaderNodeBump'); b1.inputs['Strength'].default_value=bump; b1.inputs['Distance'].default_value=.02; L(bw.outputs[0],b1.inputs['Height']); L(b0.outputs[0],b1.inputs['Normal']); L(b1.outputs[0],b.inputs['Normal']); return m
 def cloth(n,view): # 描き起こした柄を貼る布
     m=bpy.data.materials.new(n); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']; L=nt.links.new; I=lambda k,cs: (lambda t:(setattr(t,'image',bpy.data.images.load(S+f'f1/{k}_{view}.png')),setattr(t.image.colorspace_settings,'name',cs),setattr(t,'extension','REPEAT' if view=='s' else 'EXTEND'),t)[-1])(nt.nodes.new('ShaderNodeTexImage'))
     c=I('c','sRGB'); h=I('h','Non-Color'); r=I('r','Non-Color'); L(r.outputs[0],b.inputs['Roughness']); bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.85; bp.inputs['Distance'].default_value=.0045; tc=nt.nodes.new('ShaderNodeTexCoord'); nz=nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=380; nz.inputs['Detail'].default_value=4; L(tc.outputs['Object'],nz.inputs['Vector']); b0=nt.nodes.new('ShaderNodeBump'); b0.inputs['Strength'].default_value=.30; b0.inputs['Distance'].default_value=.001; L(nz.outputs[0],b0.inputs['Height']); L(b0.outputs[0],bp.inputs['Normal']); L(h.outputs[0],bp.inputs['Height']); L(bp.outputs[0],b.inputs['Normal']); b.inputs['Sheen Weight'].default_value=.12; b.inputs['Coat Weight'].default_value=.10; b.inputs['Coat Roughness'].default_value=.4
-    a=nt.nodes.new('ShaderNodeAttribute'); a.attribute_name='pip'; mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; L(a.outputs['Fac'],mx.inputs[0]); L(c.outputs[0],mx.inputs[6]); mx.inputs[7].default_value=PIP; L(mx.outputs[2],b.inputs['Base Color']); return m
+    a=nt.nodes.new('ShaderNodeAttribute'); a.attribute_name='pip'; mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; a.attribute_name='iro'; w_=nt.nodes.new('ShaderNodeAttribute'); w_.attribute_name='cf'
+    ma=lambda op,x,y: (lambda t:(setattr(t,'operation',op),[L(v,t.inputs[i_]) if hasattr(v,'node') else setattr(t.inputs[i_],'default_value',v) for i_,v in enumerate((x,y))],t.outputs[0])[-1])(nt.nodes.new('ShaderNodeMath'))
+    dt=ma('MINIMUM',ma('MULTIPLY',ma('MAXIMUM',ma('SUBTRACT',ma('ABSOLUTE',ma('SUBTRACT',h.outputs[0],.5),0.),.05),0.),6.),.75) # 縫い目・ファスナーだけ描いた線を出す
+    L(ma('MULTIPLY',w_.outputs['Fac'],ma('SUBTRACT',1.,dt)),mx.inputs[0]); L(c.outputs[0],mx.inputs[6]); L(a.outputs['Color'],mx.inputs[7]); L(mx.outputs[2],b.inputs['Base Color']); return m
 PIP=(.28,.055,.032,1)
 def plain(n,col,rough=.5,view='f'):
     m=bpy.data.materials.new(n); m.use_nodes=True; nt=m.node_tree; b=nt.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*col,1); b.inputs['Roughness'].default_value=rough; tc=nt.nodes.new('ShaderNodeTexCoord'); nz=nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=420; nz.inputs['Detail'].default_value=3; n2=nt.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=22; nt.links.new(tc.outputs['Object'],nz.inputs['Vector']); nt.links.new(tc.outputs['Object'],n2.inputs['Vector']); bp=nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.25; bp.inputs['Distance'].default_value=.001; nt.links.new(nz.outputs[0],bp.inputs['Height']); nt.links.new(bp.outputs[0],b.inputs['Normal']); hv=nt.nodes.new('ShaderNodeHueSaturation'); hv.inputs['Color'].default_value=(*col,1); mr=nt.nodes.new('ShaderNodeMapRange'); mr.inputs[3].default_value=.7; mr.inputs[4].default_value=1.3; nt.links.new(n2.outputs[0],mr.inputs[0]); nt.links.new(mr.outputs[0],hv.inputs['Value']); nt.links.new(hv.outputs[0],b.inputs['Base Color']); b.inputs['Sheen Weight'].default_value=.12; return m
@@ -11,15 +21,16 @@ def uvset(o,uv): F=np.empty(len(o.data.loops),np.int32); o.data.loops.foreach_ge
 V,F,lb=Kz['body_v'],Kz['body_f'],Kz['lab']; px=np.c_[V[:,0]/U_+1000,(1.72-V[:,1])/U_,V[:,2]/U_]; pp=np.exp(-(Kz['pip']/3.2)**4)*np.clip((1000-px[:,1])/200,0,1)*np.clip((px[:,1]-440)/40,0,1)
 fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); fl=(lb[F]>0).sum(1)>1
 def part(n,sel,uvx,w,mat):
-    f=F[sel]; i,j=np.unique(f,return_inverse=True); o=ms(n,V[i],j.reshape(-1,3),mat); uvset(o,np.c_[uvx(px[i])/w,1-(px[i,1]-320)/950]); a=o.data.attributes.new('pip','FLOAT','POINT'); a.data.foreach_set('value',pp[i].astype(np.float32)); return o
+    f=F[sel]; i,j=np.unique(f,return_inverse=True); o=ms(n,V[i],j.reshape(-1,3),mat); uvset(o,np.c_[uvx(px[i])/w,1-(px[i,1]-320)/950]); return put(o,Iz['body_c'][i],Iz['body_w'][i])
 tf=fn[:,2]>0
 part('胴前',~fl&tf,lambda p:p[:,0]-640,820,cloth('布前','f')); part('胴後',~fl&~tf,lambda p:p[:,0]-640,820,cloth('布後','b')); 
 # 袖：腕の中心から見た角度で巻く
 sg=np.where(lb==2,-1.,1.); cx_=np.where(sg>0,np.interp(px[:,1],Kz['cy'],Kz['cL'][:,0]),np.interp(px[:,1],Kz['cy'],Kz['cR'][:,0])); cz_=np.where(sg>0,np.interp(px[:,1],Kz['cy'],Kz['cL'][:,1]),np.interp(px[:,1],Kz['cy'],Kz['cR'][:,1]))
 # 腕の太さが前後と左右で違うので、丸に直してから角度を取る
 fs=F[fl]; sF=sg[fs]; s1=np.where(sF.sum(1)>0,1.,-1.)[:,None]; th=np.arctan2(px[fs,2]-cz_[fs],(px[fs,0]-cx_[fs])*s1); th=np.where((th.max(1)-th.min(1)>3.2)[:,None]&(th<0),th+2*np.pi,th); wt=np.clip((px[fs,1]-960)/45,0,1); vv=px[fs,1]+.092*px[fs,2]*wt
-i,j=np.unique(fs,return_inverse=True); o=ms('袖',V[i],j.reshape(-1,3),cloth('布袖','s')); l=o.data.uv_layers.new(); l.data.foreach_set('uv',np.stack([(th*85+267)/534,1-(vv-320)/950],-1).astype(np.float32).ravel()); a_t=o.data.attributes.new('pip','FLOAT','POINT'); a_t.data.foreach_set('value',pp[i].astype(np.float32))
-ms('フード',Kz['hood_v'],Kz['hood_f'],plain('フード布',(.007,.088,.135),.68)); ms('襟',Kz['collar_v'],Kz['collar_f'],plain('襟布',(.028,.038,.085),.55))
+i,j=np.unique(fs,return_inverse=True); o=put(ms('袖',V[i],j.reshape(-1,3),shin('布袖')),Iz['body_c'][i]); l=o.data.uv_layers.new(); l.data.foreach_set('uv',np.stack([(th*85+267)/534,1-(vv-320)/950],-1).astype(np.float32).ravel()); a_t=o.data.attributes.new('pip','FLOAT','POINT'); a_t.data.foreach_set('value',pp[i].astype(np.float32))
+put(ms('フード',Kz['hood_v'],Kz['hood_f'],shin('フード布',.7)),Iz['hood_c']); put(ms('襟',Kz['collar_v'],Kz['collar_f'],shin('襟布')),Iz['collar_c'])
+for n_,t_,r_ in(('pack','鞄',.5),('legs','脚',.42),('hands','手',.55)): put(ms(t_,Iz[n_+'_v'],Iz[n_+'_f'],shin(t_+'材',r_,1.,.0 if n_=='hands' else .08)),Iz[n_+'_c'])
 # 肩ひも：体の前の面に沿わせた帯
 from mathutils.bvhtree import BVHTree; from mathutils import Vector as Ve
 al=np.vstack([V,Kz['hood_v']]); bv=BVHTree.FromPolygons(V.tolist(),F.tolist())

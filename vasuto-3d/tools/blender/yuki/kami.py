@@ -85,12 +85,12 @@ def nape(n,sg):
         c=np.stack([lx*(1-w)+tx*w,ys,lz*(1-w)+tz*w],1); c=push(c,.004+.006*ll,hd,Vh,Nh); c=push(c,.004+.010*ll,bd,Vb,Nb); c=gaussian_filter1d(c,7,axis=0,mode='nearest'); c[0]=q0
         L_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]; t_=np.linspace(0,1,J)**1.12*L_[-1]; o.append(np.stack([np.interp(t_,L_,c[:,k]) for k in range(3)],1))
     return np.array(o)
-NL,NR=nape(80,1),nape(26,-1); Gd=np.concatenate([Gd,NL,NR]); G=np.vstack([G,NL[:,0],NR[:,0]]); grp=np.r_[grp,['L']*80+['A']*26]; side=np.r_[side,np.ones(80,int),-np.ones(26,int)]; nG0=len(Gd)-106
+NL,NR=nape(80,1),nape(70,-1); Gd=np.concatenate([Gd,NL,NR]); G=np.vstack([G,NL[:,0],NR[:,0]]); grp=np.r_[grp,['L']*150]; side=np.r_[side,np.ones(80,int),-np.ones(70,int)]; nG0=len(Gd)-150
 nG=len(Gd); Gd=np.concatenate([Gd,Gf]); grp=np.r_[grp,['B']*len(FR),['C']*len(FL)]; ns_=len(Gd); side=np.r_[side,-np.ones(len(FR),int),np.ones(len(FL),int)]
 # 大きな房にまとめる：近い束どうしを寄せ、房ごとに曲げる
 from scipy.cluster.vq import kmeans2
 tq=np.linspace(0,1,J); 
-for a_n,Kc,t0_,pull in(('B',9,.30,.80),('C',7,.30,.80),('A',26,.34,.72),('L',12,.40,.45)):
+for a_n,Kc,t0_,pull in(('B',9,.30,.80),('C',7,.30,.80),('A',26,.34,.72),('L',20,.40,.45)):
     ix=np.where(grp==a_n)[0]; mid=Gd[ix][:,[J//2,J*3//4]].reshape(len(ix),-1); _,lb=kmeans2(mid,Kc,seed=5,minit='++')
     for c_ in range(Kc):
         m_=ix[lb==c_]
@@ -107,6 +107,7 @@ def mimi(H,g_,lf,n):
         H=H+gaussian_filter1d(D_,1.6,axis=1,mode='nearest')
     return H
 Gd=mimi(Gd,grp,side>0,2)
+np.savez('fusa.npz',G=Gd,grp=grp,side=side) # ゲーム用の房
 # 細い毛：根もとは頭皮に散り、すぐ束の中へ集まる
 nh=int(next((a[2:] for a in __import__('sys').argv if a[:2]=='n='),14000)); Q=roots(nh); cq=can(Q); sq=np.where(cq[:,0]+jit(cq)*.6>XP(cq[:,2]),1,-1); own=np.zeros(nh,int)
 for sg in(1,-1): m=sq==sg; gi=np.where(side[:nG]==sg)[0]; dd,j=cKDTree(G[gi]).query(Q[m],k=3); w=1/(dd+.004)**2; w/=w.sum(1,keepdims=True); ch=(w.cumsum(1)>rg.uniform(0,1,(m.sum(),1))).argmax(1); own[m]=gi[j[np.arange(m.sum()),ch]]
