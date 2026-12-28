@@ -82,18 +82,21 @@ export class Game {
   title() { this.state = 'title'; this.view.fade = 0; this.view.pitch = 0.36; this.view.far = 1.0; this.ui.title(this.save.seen, () => void this.begin(false), () => void this.begin(true)) }
   private async begin(anew: boolean) {
     sound.home(); sound.air(-1); if (anew) { this.save = fresh(); for (const f of this.folk.splice(TOWNER.length)) { f.w.rig.mesh.removeFromParent(); f.w.sh.removeFromParent() } this.orbs = []; this.lights(); this.town.lm.bake(L.uOn.value as Float32Array) } this.ui.closeTitle(); this.state = 'busy'
-    if (!this.save.seen) { await this.ui.lines(INTRO); this.save.seen = true; this.keep() } this.play(); this.hint(); }
+    if (!this.save.seen) { await this.ui.lines(INTRO); this.save.seen = true; this.keep() } this.gift(); this.play(); this.hint(); if (this.save.lit >= 12 && !this.save.end) { await this.finale(); this.play(); this.hint() } }
+  /** ゆずった灯りのお返し。帰る前に閉じても、次に開いた時に届く */
+  private gift() { const n = this.save.owe; if (!n) return; this.save.owe = 0; for (let i = 0; i < n; i++) this.orbs.push({ p: new Vector3(1.4, 1, GATE.z + 5), state: 'fall', i: -1, t: 0 }); this.ui.say('', '門の前に、灯りがひとつ届いていた。ゆずった人からだ。', 6); this.keep() }
   private hint() { const s = this.save, n = this.carry; this.ui.goal(this.land ? (this.left() ? `灯りを さがす` : '門から 街へ 帰る') : n ? '結晶に 灯りを わたす' : s.lit >= 12 ? '灯りの もどった街を 歩く' : '北の門から 旅に出る') }
   private left() { return this.land ? this.save.got[this.land.id].filter((g) => !g).length : 0 }
   private async go(id: number) { await this.fade(() => this.enter(id)); const T = THEMES[id]; this.ui.name(T.name); await wait(0.9); this.play(); this.hint(); await wait(2.4); this.ui.say('', LANDSEE[id], 5) }
   private map() { this.state = 'busy'; this.pad.clear(); this.pad.on = false; sound.play('ui'); this.ui.map(THEMES.map((t, i) => ({ name: t.name, line: t.line, got: this.save.got[i], kind: this.save.kind[i] })), (i) => { if (i < 0) { this.play(); return } void this.go(i) }) }
-  private async back() { sound.play('seal'); await this.fade(() => { this.save.hold = this.own; this.home() }); this.ui.name('灯りの街'); await wait(0.6); if (this.save.owe) { const n = this.save.owe; this.save.owe = 0; for (let i = 0; i < n; i++) this.orbs.push({ p: new Vector3(1.4, 1, GATE.z + 5), state: 'fall', i: -1, t: 0 }); this.ui.say('', '門の前に、灯りがひとつ届いていた。ゆずった人からだ。', 6) } this.play(); this.hint(); this.keep() }
+  private async back() { sound.play('seal'); await this.fade(() => { this.save.hold = this.own; this.home() }); this.ui.name('灯りの街'); await wait(0.6); this.gift(); this.play(); this.hint(); this.keep() }
   private async offer() {
     this.state = 'busy'; this.pad.on = false; this.pad.clear(); this.act = null; this.ui.hud(false); this.me.yaw = Math.atan2(-this.me.pos.x, -this.me.pos.z); const mine = this.orbs.filter((o) => o.state === 'carry')
     for (const o of mine) { o.state = 'fly'; o.from = o.p.clone(); o.t = 0; sound.play('listen'); await wait(1.25); this.orbs = this.orbs.filter((q) => q !== o); this.save.lit++; const i = this.save.lit - 1; this.lights(); this.dots.burst(new Vector3(0, 2.2, 0), 26, 3, BLUE, 0.5, 2.4); sound.lamp(this.save.lit); if (i < 9) { const h = HOMES[i], on = L.uOn.value as Float32Array; on[i + 1] = 0; this.focus = new Vector3(h.x * 0.8, 0, h.z * 0.8); await wait(1.1); for (let k = 1; k <= 10; k++) { on[i + 1] = k / 10; if (k % 2 === 0) this.town.lm.bake(on); await wait(0.05) } sound.play('seal'); this.ui.say('', `${h.name}に、灯りがもどった。`, 2.6); await wait(1.7) } else { this.town.lm.bake(L.uOn.value as Float32Array); this.ui.say('', '結晶が、いっそう明るくなった。', 2.2); await wait(1.2) } this.ui.lamps(this.save.lit, this.carry); this.keep() }
-    this.focus = null; await wait(0.7); this.keep(); if (this.save.lit >= 12 && !this.save.end) { this.save.end = true; this.keep(); await this.finale() } this.play(); this.hint()
+    this.focus = null; await wait(0.7); this.keep(); if (this.save.lit >= 12 && !this.save.end) await this.finale(); this.play(); this.hint()
   }
-  private async finale() { this.focus = new Vector3(0, 0, -6); this.view.pitch = 0.36; this.wide = 1; sound.play('clear'); await this.ui.lines(ENDING(this.save.kind.filter((k) => k && k !== 'take').length)); this.focus = null; this.wide = 0 }
+  /** 結末。見おわった時に印をつけるので、途中で閉じても、次にもう一度見られる */
+  private async finale() { this.state = 'busy'; this.pad.on = false; this.pad.clear(); this.act = null; this.ui.hud(false); this.focus = new Vector3(0, 0, -6); this.view.pitch = 0.36; this.wide = 1; sound.play('clear'); await this.ui.lines(ENDING(this.save.kind.filter((k) => k && k !== 'take').length)); this.focus = null; this.wide = 0; this.save.end = true; this.keep() }
   focus: Vector3 | null = null; wide = 0
   /** 灯りの前の人と話し、三つから選ぶ */
   private async meet() {
@@ -129,7 +132,8 @@ export class Game {
     for (const f of this.folk) if (!this.land) { const w = f.w, d = Math.hypot(w.pos.x - me.pos.x, w.pos.z - me.pos.z); if (d < 4) w.yaw = turn(w.yaw, Math.atan2(me.pos.x - w.pos.x, me.pos.z - w.pos.z), 1 - Math.exp(-4 * dt)); if (Math.hypot(w.pos.x - this.view.at.x, w.pos.z - this.view.at.z) < 24) w.step(dt) }
     this.glow(dt); this.ui.action(play ? this.act?.label ?? null : null); if (play && P.take('act') && this.act) { const f = this.act.f; this.act = null; f() }
     // 見る
-    const V = this.view, T = this.state === 'title'; const want = T ? 0.30 : this.wide ? 0.30 : 0.8; V.pitch += (want - V.pitch) * (1 - Math.exp(-(T ? 9 : 1.5) * dt)); V.far += ((T ? 1.3 : this.wide ? 2 : this.state === 'busy' && !this.focus && this.land ? 0.8 : 1) - V.far) * (1 - Math.exp(-1.6 * dt)); const tgt = T ? new Vector3(Math.sin(this.time * 0.07) * 1.2, 1.5, 3) : this.focus ?? me.pos; V.look(tgt, T ? -1 : dt, this.focus || T ? [0, 0] : [Math.sin(me.yaw) * me.v * 0.22, Math.cos(me.yaw) * me.v * 0.16 - (V.port ? 0.9 : this.land ? 2.3 : 1.2)]); (L.uMan.value as Vector3).copy(me.pos).setY(me.pos.y + 0.8); (U.uHero.value as Vector3).copy(me.pos)
+    const V = this.view, T = this.state === 'title'; const want = T ? 0.30 : this.wide ? 0.30 : 0.8; V.pitch += (want - V.pitch) * (1 - Math.exp(-(T ? 9 : 1.5) * dt)); V.far += ((T ? 1.3 : this.wide ? 2 : this.state === 'busy' && !this.focus && this.land ? 0.8 : 1) - V.far) * (1 - Math.exp(-1.6 * dt)); const tgt = T ? new Vector3(Math.sin(this.time * 0.07) * 1.2, 1.5, 3) : this.focus ?? me.pos; V.look(tgt, T ? -1 : dt, this.focus || T ? [0, 0] : [Math.sin(me.yaw) * me.v * 0.22, Math.cos(me.yaw) * me.v * 0.16 - (V.port ? 0.9 : this.land ? 2.3 : 1.2)]); (L.uMan.value as Vector3).copy(me.pos).setY(this.wide ? 99 : me.pos.y + 0.8); // 結末では、手前の物を透かさない
+    (U.uHero.value as Vector3).copy(me.pos)
   }
   /** 心がほどけて、持っていた小さな灯りが空へ返る */
   private free(s: Shade) { this.dots.burst(s.pos, 30, 2.6, GOLD, 0.45, 2.6); for (let i = 0; i < 5; i++) this.dots.add(s.pos.x, s.pos.y + 0.8, s.pos.z, (Math.random() - 0.5) * 0.8, 1.4 + Math.random(), (Math.random() - 0.5) * 0.8, 0.7, GOLD, 2.6, -0.3); sound.play('die') }

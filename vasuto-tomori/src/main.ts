@@ -2,7 +2,7 @@ import './style.css'
 import { sound } from '@hito/core/audio'
 import { Game } from './game'
 const cv = document.querySelector<HTMLCanvasElement>('#view')!, load = document.querySelector<HTMLElement>('#load')!, mute = document.querySelector<HTMLButtonElement>('#mute')!
-mute.onclick = () => { const off = mute.getAttribute('aria-pressed') !== 'true'; mute.setAttribute('aria-pressed', String(off)); mute.textContent = off ? '音 切' : '音 入'; sound.mute(off) }
+mute.onclick = () => { const off = mute.getAttribute('aria-pressed') !== 'true'; mute.setAttribute('aria-pressed', String(off)); mute.textContent = off ? '音 切' : '音 入'; sound.mute(off); mute.blur() }
 try {
   const g = new Game(cv); if (g.pad.touch) document.body.classList.add('touch'); await new Promise((r) => requestAnimationFrame(r)); await g.open(); g.step(1 / 30); g.draw(0); load.hidden = true
   const q = new URLSearchParams(location.search); if (q.has('debug')) Object.assign(window, { g, ready: 1 })
