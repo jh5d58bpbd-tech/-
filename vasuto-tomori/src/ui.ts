@@ -3,7 +3,7 @@ const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySele
 const el = (t: string, c = '', x = '') => { const e = document.createElement(t); e.className = c; e.textContent = x; return e }
 /** 読むのにかかる時間。ムービーでは、これだけ待って次へ。おせば早く進む */
 export const READ = (t: string) => Math.max(2600, 1500 + t.length * 125)
-const ART = import.meta.glob<string>('./art/*.webp', { eager: true, import: 'default', query: '?url' }), FACE: Record<string, string> = { ユキ: 'yuki', サクラ: 'aya', ミライ: 'neo', ウキヨ: 'matsu', マチオ: 'machi', ソラ: 'hoshi', オト: 'oto', アカリ: 'cosmos', ネコ: 'cat', モク: 'moku' }
+const ART = import.meta.glob<string>('./art/*.webp', { eager: true, import: 'default', query: '?url' }), FACE: Record<string, string> = { ユキ: 'yuki', サクラ: 'aya', ミライ: 'neo', ウキヨ: 'matsu', マチオ: 'machi', ソラ: 'hoshi', オト: 'oto', アカリ: 'cosmos', ネコ: 'cat', モク: 'moku', シグレ: 'ame', オボロ: 'tsuki', コノハ: 'mori', ナギ: 'nami', ヨイ: 'yoi' }
 /** 画面の文字とボタン */
 export class UI {
   act = $('#act'); wave = $('#wave'); dark = $('#dark'); dog = $('#dog'); dash = $('#dash'); ult = $('#ult'); swap = $('#swap'); grow = $('#grow'); private was = ''; private sayN = 0; private last = ''

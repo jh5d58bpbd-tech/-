@@ -11,7 +11,7 @@ export type Chapter = {
   gift: Gift; letter: string; unsaid: string[]; red: string; blue: string
 }
 const Y = 'ユキ'
-export const STYLES: Record<string, 'wave' | 'sword' | 'spiral'> = { yuki: 'wave', neo: 'sword', matsu: 'spiral', machi: 'sword', cosmos: 'spiral', aya: 'spiral', oto: 'wave', hoshi: 'wave' }
+export const STYLES: Record<string, 'wave' | 'sword' | 'spiral'> = { yuki: 'wave', neo: 'sword', matsu: 'spiral', machi: 'sword', cosmos: 'spiral', aya: 'spiral', oto: 'wave', hoshi: 'wave', ame: 'sword', tsuki: 'spiral', mori: 'sword', nami: 'sword', yoi: 'spiral' }
 
 export const PROLOGUE: Line[] = [
   ['', '遠い未来。文明は一度大きく栄え、そして静かに衰えた。'],
