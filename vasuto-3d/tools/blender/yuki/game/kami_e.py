@@ -7,7 +7,7 @@ for v in range(4):
     o=c*k[...,None]; d=k.copy(); soft=cv2.GaussianBlur(k,(0,0),1.2)*k; f=np.zeros_like(c); w=np.zeros(k.shape,np.float32)
     for s in(2,4,8,16,40,110): # 近い毛の色から順に、流れ（縦）へ長くのばしてうめる
         bw=cv2.GaussianBlur(k,(0,0),s*.45,sigmaY=s*1.5); bc=cv2.GaussianBlur(o,(0,0),s*.45,sigmaY=s*1.5)/(bw[...,None]+1e-6); t=(1-w)*np.clip(bw*6,0,1); f+=bc*t[...,None]; w+=t
-    f+=(1-w)[...,None]*np.array([216,209,212]); gm=f.mean(2,keepdims=True); f=(gm*.6+212*.4)*[1.01,.982,.992]*.75+f*.25; rn=np.random.default_rng(v).normal(size=k.shape).astype(np.float32); rn=cv2.GaussianBlur(rn,(0,0),1.3,sigmaY=45); rn/=rn.std(); f*=1+.035*rn[...,None]
-    yy_=np.arange(1240)[:,None,None]-20.; ks=np.interp(yy_,[250,760],[.30,(.95,.85,.60,.75)[v]]); cg=c.mean(2,keepdims=True); c0_=c; c=cg*[1.012,.985,.997]*(1-ks)+c*ks # 縁の桃と水色はゲームの光で付けるので、絵の方は抑える
+    f+=(1-w)[...,None]*np.array([216,209,212]); gm=f.mean(2,keepdims=True); iw=np.interp(np.arange(1240)[:,None,None]-20.,[350,850],[.25,.85]); iro=f/gm; iro=1+(iro-1)*1.25; f=(gm*.6+212*.4)*([1.01,.982,.992]*(1-iw)+iro*iw); rn=np.random.default_rng(v).normal(size=k.shape).astype(np.float32); rn=cv2.GaussianBlur(rn,(0,0),1.3,sigmaY=45); rn/=rn.std(); f*=1+.035*rn[...,None]
+    yy_=np.arange(1240)[:,None,None]-20.; ks=np.interp(yy_,[250,760],[.35,(1.45,1.35,1.2,1.3)[v]]); cg=c.mean(2,keepdims=True); c0_=c; c=cg*[1.012,.985,.997]*(1-ks)+c*ks # 縁の桃と水色はゲームの光で付けるので、絵の方は抑える
     r_=c*soft[...,None]+f*(1-soft[...,None]); t=cv2.resize(r_,(1024,1024),interpolation=cv2.INTER_AREA); out[(v//2)*1024:(v//2)*1024+1024,(v%2)*1024:(v%2)*1024+1024]=t; chk.append(cv2.resize(np.vstack([c0_,r_]),(480,1190)))
 Image.fromarray(out.clip(0,255).astype(np.uint8)[...,::-1]).save('yuki_kami.webp',quality=88,method=6); cv2.imwrite(S+'ev/D2.jpg',np.hstack(chk))
