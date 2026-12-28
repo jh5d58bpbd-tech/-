@@ -43,7 +43,7 @@ float bodies(vec3 w){ float k=1.; vec3 l=uMoonD; for(int i=0;i<10;i++){ vec4 c=u
 vec3 fogColor(vec3 d){ float m=pow(max(dot(d,vec3(0.,.12,-.993)),0.),4.); float hz=exp(-abs(d.y-.02)*4.); vec3 c=mix(uFogA,uFogB,(m*.62+.14)*hz); return c+mix(uB,uG,m)*.2*hz*hz*m; }
 vec3 fogged(vec3 c,vec3 w){ if(keep_<.5) c=mix(c,sumi(c),uSumi); vec3 r=w-cameraPosition; float L=length(r); vec3 d=r/L; float f=1.-exp(-pow(L*uFogK,1.35)); float low=exp(-max(w.y,0.)*.32)*smoothstep(8.,46.,L)*(.12+.5*cloud(w.xz*.05+uTime*.012)); return mix(c,fogColor(d)+uFogB*low*.12,max(f,low*.55*step(1e-5,uFogK))); }
 // カメラと人物のあいだに入った物と、カメラに触れそうな物は、細かな点で透かす。人物の足もとより奥は透かさない
-bool veil(vec3 w){ if(uMir>.5) return false; vec3 b=uHero-cameraPosition,p=w-cameraPosition; float L=length(b); if(L>15.) return false; float h=dot(p,b)/max(L,.01),e=length(p-b*(h/max(L,.01))),k=max((1.-smoothstep(.34,.78,e))*step(.05,h)*(1.-smoothstep(L-1.05,L-.6,h)),1.-smoothstep(.25,.6,length(p))); return k*1.02>fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); }
+bool veil(vec3 w){ if(uMir>.5) return false; vec3 b=uHero-cameraPosition,p=w-cameraPosition; float L=length(b); if(L>9.) return false; float h=dot(p,b)/max(L,.01),e=length(p-b*(h/max(L,.01))),k=max((1.-smoothstep(.34,.78,e))*step(.05,h)*(1.-smoothstep(L-1.05,L-.6,h)),1.-smoothstep(.25,.6,length(p))); return k*1.02>fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); }
 // 絵の色を光の量へ戻す。明るい所はすこし強めて、灯りとしてにじませる
 vec3 ink(vec3 t){ return pow(t,vec3(2.2)); }`
 
@@ -203,15 +203,6 @@ void main(){
   // 壁の裏や柱。筆のむらをのせた、平らな塗り
   base=vC*(.78+.44*cloud(vec2(vW.x+vW.z,vW.y)*.22)+.1*tn(vec2(vW.x+vW.z,vW.y*3.)*2.)); vec3 em=vE.xyz; float g=1.;
   if(vE.w>.5&&vE.w<1.5){ vec2 q=floor(vUv),f=fract(vUv); float r=h21(q+floor(vC.r*917.)),w=fwidth(vUv.x)+fwidth(vUv.y); float pane=smoothstep(.36,.33,abs(f.x-.5))*smoothstep(.40,.37,abs(f.y-.5)); float bar=smoothstep(.02,.035+w*.5,abs(f.x-.5))*smoothstep(.015,.03+w*.5,abs(f.y-.55)); g=pane*bar*step(.5,r)*(1.-smoothstep(.7,2.,w)*.6); base=mix(base,vec3(.03,.035,.16),pane*(1.-g)); em=mix(vec3(1.,.62,.26),vec3(.28,.75,.85),step(.86,r))*(.45+.5*h21(q+4.7))*(.6+.5*f.y); }
-  if(vE.w>31.5&&vE.w<32.5){ // 積んだ石。目地に苔
-    vec2 p=abs(n.y)>.6?vW.xz:vec2(vW.x+vW.z,vW.y*1.6); float k=floor(p.y/.62); vec2 g=vec2(p.x/.9+h21(vec2(k,2.))*5.,p.y/.62),f=fract(g)-.5; float h=h21(floor(g)+.5),d=max(abs(f.x)*.9-.40,abs(f.y)*.62-.265),w=length(fwidth(p)); float in2=mix(smoothstep(.02,-.03,d),.8,smoothstep(.15,.5,w)),ms=smoothstep(.4,.7,cloud(vW.xz*.4+3.));
-    base=mix(mix(vec3(.012,.011,.03),vec3(.03,.07,.025),ms),mix(vec3(.10,.09,.17),vec3(.16,.125,.155),h)*(.7+.6*tn(p*6.)),in2); base=mix(base,vec3(.04,.085,.035),ms*.45*max(n.y,0.)); base+=textureCube(uEnv,reflect(-v,normalize(n+vec3(f.x,0.,f.y)*.35)),2.).rgb*(.05+.3*pow(1.-nv,3.)); em=vec3(0.); }
-  if(vE.w>29.5&&vE.w<30.5){ // 瓦：丸い山のならびと、段ごとの影。ところどころ苔と落ち葉
-    float w=fwidth(vUv.x)+fwidth(vUv.y),far_=smoothstep(.25,.9,w); vec2 q=vUv; float row=floor(q.y),fy=fract(q.y),wx=abs(fract(q.x)-.5)*2.; float rib=1.-wx*wx,id=h21(vec2(floor(q.x),row)); float sh=mix(.5+.75*rib*(.55+.45*fy)-.45*smoothstep(.82,1.,fy),.86,far_); float moss=smoothstep(.52,.74,cloud(vW.xz*.55+vW.y*.3))*(1.-far_*.4);
-    base*=sh*(.78+.44*mix(id,.5,far_)); base=mix(base,vec3(.035,.075,.04)*(sh+.35),moss*.7); base+=vec3(.30,.085,.03)*step(.985,h21(floor(vUv*1.4)+7.))*(1.-far_); vec3 rn=normalize(n+vec3((fract(q.x)-.5)*.5,0.,0.)); base+=textureCube(uEnv,reflect(-v,rn),2.).rgb*(.05+.22*pow(1.-nv,2.))*(1.-moss*.8); em=vec3(0.); }
-  if(vE.w>30.5&&vE.w<31.5){ // 板張りの壁と、灯りのもれる格子窓
-    vec2 q=floor(vUv),f=fract(vUv); float r=h21(q+floor(vW.x*.13)+3.),w=fwidth(vUv.x)+fwidth(vUv.y); float bd=vUv.x*7.; base*=(.7+.5*h21(vec2(floor(bd),3.)))*mix(1.,.55,smoothstep(.42,.5,abs(fract(bd)-.5))*smoothstep(.5,.1,w*7.)); float post=smoothstep(.45,.47,max(abs(f.x-.5),abs(f.y-.5))); base=mix(base,vec3(.05,.022,.035),post);
-    float win=step(.42,r)*smoothstep(.31,.29,abs(f.x-.5))*smoothstep(.30,.28,abs(f.y-.52)),gr=smoothstep(.10,.16+w,abs(fract(f.x*7.5)-.5)*2.)*smoothstep(.08,.14+w,abs(fract(f.y*6.)-.5)*2.); g=win*mix(gr,.75,smoothstep(.05,.2,w)); em=mix(vec3(1.,.46,.14),vec3(1.,.66,.30),h21(q+9.))*(.45+.4*(1.-f.y)); }
   if(vE.w>1.5&&vE.w<2.5){ float q=vUv.x,w=fwidth(q); float e=abs(fract(q)-.5); base*=(.75+.5*h21(vec2(floor(q),2.)))*mix(1.,.35,smoothstep(.5-.05-w,.5-.02,e)*smoothstep(1.,.3,w))*(.85+.3*tn(vec2(q*3.,vUv.y*40.))); em=vec3(0.); }
   c=base*(.55+.6*form)+base*uKey*max(dot(n,uMoonD),0.)*.7; c+=em*g*uGlow*mix(1.,uLit,step(.5,vE.w));
   #endif
