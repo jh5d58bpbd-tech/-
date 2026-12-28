@@ -42,19 +42,19 @@ def curves(n,Ls,rad,mt,col=None): # Ls: (本数,点数,3)  rad:(本数,点数)
     c=bpy.data.hair_curves.new(n); K,J=Ls.shape[:2]; c.add_curves([J]*K); c.attributes['position'].data.foreach_set('vector',A(Ls.reshape(-1,3)).astype(np.float32).ravel()); a=c.attributes.new('radius','FLOAT','POINT') if 'radius' not in c.attributes else c.attributes['radius']; a.data.foreach_set('value',rad.astype(np.float32).ravel())
     if col is not None: a=c.attributes.new('col','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[col.reshape(-1,3),np.ones(K*J)].astype(np.float32).ravel())
     o=bpy.data.objects.new(n,c); s.collection.objects.link(o); c.materials.append(mt); return o
-rg=np.random.default_rng(3); LM,_,_=mat('まつ毛',Base_Color=srgb('1c0d0c'),Roughness=.45); BM,_,_=mat('まゆ',Base_Color=srgb('9a7667'),Roughness=.6)
+rg=np.random.default_rng(3); LM,_,_=mat('まつ毛',Base_Color=srgb('1c0d0c'),Roughness=.45); BM,_,_=mat('まゆ',Base_Color=srgb('7f5748'),Roughness=.6)
 cen=h['v'].mean(0); R=h['R']; UP=R@np.array([0,1.,0]); FW=R@np.array([0,0,1.]); k_=float(h['k'])
 at_=lambda c,t: np.stack([np.interp(t,np.linspace(0,1,len(c)),c[:,d]) for d in range(3)],-1)
 for i in(0,1):
     up,lo,c=h['up'][i],h['lo'][i],h['C'][i]; sd=R@np.array([1. if i==0 else -1.,0,0])
     Q=[];W=[]; n=95
     for t in np.sort(rg.uniform(.10,1.0,n)):
-        p=at_(up,t); no=(p-c)/np.linalg.norm(p-c); ln=(.0035+.0065*t**1.3)*rg.uniform(.75,1.1)*k_/1.2265*1.2; d0=no*.75+sd*(.15+.75*t**2)-UP*.05; d0/=np.linalg.norm(d0); u=np.linspace(0,1,7)[:,None]; q=p+no*.0002+d0*ln*u*.85+UP*ln*(.25+.55*u)*u; Q.append(q); W.append(.00020*(1-u[:,0]**1.4*.92))
+        p=at_(up,t); no=(p-c)/np.linalg.norm(p-c); ln=(.0022+.0060*t**1.8)*rg.uniform(.75,1.1)*k_/1.2265*1.2; d0=no*.75+sd*(.15+.75*t**2)-UP*.05; d0/=np.linalg.norm(d0); u=np.linspace(0,1,7)[:,None]; q=p+no*.0002+d0*ln*u*.85+UP*ln*(.25+.55*u)*u; Q.append(q); W.append(.00020*(1-u[:,0]**1.4*.92))
     for t in np.sort(rg.uniform(.45,.98,12)):
         p=at_(lo,t); no=(p-c)/np.linalg.norm(p-c); ln=(.0016+.0016*t)*rg.uniform(.7,1.1); d0=no*.7+sd*(.1+.4*t)-UP*.35; u=np.linspace(0,1,7)[:,None]; Q.append(p+d0*ln*u-UP*ln*.25*u**2); W.append(.00010*(1-u[:,0]*.9))
     curves('まつ毛%d'%i,np.array(Q),np.array(W),LM)
     # まぶたの太い線＋目じりのはね
-    t=np.linspace(.03,1,60); p=at_(up,t); no=(p-c)/np.linalg.norm(p-c,axis=1,keepdims=True); e=p[-1]; wd=(p[-1]-p[-6]); wd/=np.linalg.norm(wd); wd=wd*.8+UP*.45+sd*.2; wd/=np.linalg.norm(wd); w=np.linspace(0,1,14)[1:,None]; tail=e+wd*.0075*w-FW*.0045*w**1.3; line=np.vstack([p+no*.0002,tail+no[-1]*.0003]); rr=np.r_[.0006+.0018*np.sin(t*np.pi*.62)**1.2,(.0006+.0018*np.sin(np.pi*.62)**1.2)*(1-w[:,0])**.8]; curves('線%d'%i,line[None],rr[None],LM)
+    t=np.linspace(.03,1,60); p=at_(up,t); no=(p-c)/np.linalg.norm(p-c,axis=1,keepdims=True); e=p[-1]; wd=(p[-1]-p[-6]); wd/=np.linalg.norm(wd); wd=wd*.8+UP*.45+sd*.2; wd/=np.linalg.norm(wd); w=np.linspace(0,1,14)[1:,None]; tail=e+wd*.0075*w-FW*.0045*w**1.3; line=np.vstack([p+no*.0002,tail+no[-1]*.0003]); rr=np.r_[.0008+.0025*np.sin(t*np.pi*.62)**1.2,(.0008+.0025*np.sin(np.pi*.62)**1.2)*(1-w[:,0])**.8]; curves('線%d'%i,line[None],rr[None],LM)
     from mathutils.bvhtree import BVHTree
     if i==0:
         bv=BVHTree.FromPolygons(h['v'].tolist(),h['f'].tolist()); uu=1.72/2400; bp=[]

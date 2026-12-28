@@ -65,11 +65,16 @@ for _ in range(70): V=V+(Ad@V-V)*(.7*keepw)[:,None]
 
 # --- 頭の大きさ：髪の厚み分、上と後ろを少し小さく。耳は後ろ・外へ
 k=np.clip((V[:,1]-.045)/.09,0,1)**1.5; V[:,1]+=k*.013; 
-ear=att[:,2]; V[:,2]-=ear*.006; V[:,0]+=np.sign(V[:,0])*ear*.0065
+ear=att[:,2]; ec=(V*ear[:,None]).sum(0)/ear.sum(); V[:,2]-=ear*.006; V[:,1]+=ear*((V[:,1]-ec[1])*-.12-.0085); V[:,0]+=np.sign(V[:,0])*ear*.0065
 V0=V.copy()
-nc=Xp[4]+[0,-.001,-.004]; wn=np.exp(-(((V-nc)/[.02,.0125,.02])**2).sum(1)); V[:,0]*=1-.30*wn; V[:,1]+=.0012*wn
-mc=Xp[[13,14]].mean(0); wm=np.exp(-(((V-mc)/[.026,.013,.03])**2).sum(1)); V[:,0]*=1-.02*wm; cs=Xp[[61,78,191,80,81,82,13,312,311,310,415,308,291]]; cs2=Xp[[61,78,95,88,178,87,14,317,402,318,324,308,291]]; j=cs[:,0].argsort(); sy=np.interp(V[:,0],cs[j,0],((cs+cs2)/2)[j,1]); dy=V[:,1]-sy; in_=(np.abs(V[:,0])<cs[:,0].max()+.001)&(np.abs(dy)<.012)&(V[:,2]>mc[2]-.02); g=np.exp(-(dy/.0035)**2)*in_; V[:,1]-=np.sign(dy)*np.minimum(np.abs(dy),.0011)*g; lw=np.exp(-((V[:,0]/.026)**2+(dy/.010)**2))*np.clip((V[:,2]-mc[2]+.03)/.02,0,1); V[:,1]-=dy*.16*lw; V[:,2]-=.0008*lw; co_=Xp[[61,291]]; V[:,1]+=.0028*np.exp(-(((V[:,None,:2]-co_[None,:,:2])/[.0085,.0095])**2).sum(2)).max(1)*np.clip((V[:,2]-mc[2]+.04)/.02,0,1)
+nc=Xp[4]+[0,-.001,-.004]; wn=np.exp(-(((V-nc)/[.02,.0125,.02])**2).sum(1)); V[:,0]*=1-.34*wn; V[:,1]+=.0012*wn
+mc=Xp[[13,14]].mean(0); wm=np.exp(-(((V-mc)/[.026,.013,.03])**2).sum(1)); V[:,0]*=1-.135*wm; cs=Xp[[61,78,191,80,81,82,13,312,311,310,415,308,291]]; cs2=Xp[[61,78,95,88,178,87,14,317,402,318,324,308,291]]; j=cs[:,0].argsort(); sy=np.interp(V[:,0],cs[j,0],((cs+cs2)/2)[j,1]); dy=V[:,1]-sy; in_=(np.abs(V[:,0])<cs[:,0].max()+.001)&(np.abs(dy)<.012)&(V[:,2]>mc[2]-.02); g=np.exp(-(dy/.0035)**2)*in_; V[:,1]-=np.sign(dy)*np.minimum(np.abs(dy),.0011)*g; lw=np.exp(-((V[:,0]/.026)**2+(dy/.010)**2))*np.clip((V[:,2]-mc[2]+.03)/.02,0,1); V[:,1]-=dy*.16*lw; V[:,2]-=.0008*lw; co_=Xp[[61,291]]; V[:,1]+=.0028*np.exp(-(((V[:,None,:2]-co_[None,:,:2])/[.0085,.0095])**2).sum(2)).max(1)*np.clip((V[:,2]-mc[2]+.04)/.02,0,1)
 nk=np.clip((-V[:,1]-.058)/.045,0,1); nk=nk*nk*(3-2*nk)*np.clip((-V[:,2]-.005)/.03,0,1); V[:,0]*=1-.2*nk; V[:,2]=V[:,2]+(-.045-V[:,2])*.30*nk
+# 設定画との測りくらべで直す分（hakaru.py）：鼻先を上へ、口を少し上へ、あご周りを丸く
+wt=np.exp(-(((V-Xp[4])/[.016,.013,.026])**2).sum(1)); V[:,1]+=.0034*wt; V[:,2]+=.0006*wt
+V[:,1]+=.0012*np.exp(-(((V-mc)/[.03,.011,.03])**2).sum(1)); fz=np.clip((V[:,2]+.075)/.05,0,1); fz=fz*fz*(3-2*fz)
+jw=np.exp(-((V[:,1]+.060)/.026)**2)*np.clip((np.abs(V[:,0])-.010)/.028,0,1)*fz; V[:,0]*=1+.075*jw; V[:,1]-=.0035*jw
+V[:,1]-=.0014*np.exp(-(((V-Xp[152])/[.03,.014,.03])**2).sum(1)); nc=nc+[0,.0034,0]
 ns=np.exp(-(((V-nc-[0,.002,0])/[.017,.012,.022])**2).sum(1))
 for _ in range(14): V=V+(Ad@V-V)*(.55*ns)[:,None]
 # --- 瞳の向き
@@ -86,7 +91,8 @@ if 1:
         p=s*P@R.T+T; n=N@R.T; fb,bc,zb=raster(np.stack([p[:,0],-p[:,1]],1),p[:,2],F,W,H); m=fb>=0; nn=(n[F[fb[m]]]*bc[m][...,None]).sum(1); nn/=np.linalg.norm(nn,axis=1,keepdims=True); im=np.zeros((H,W,3)); im[:]=50; sh=np.clip(nn@np.array([.3,.45,.84]),0,1)*.8+.15; ic=(irc[F[fb[m]]]*bc[m]).sum(1); col=np.where((fb[m]>=len(f))[:,None],np.where(ic[:,None]>np.cos(np.arcsin(.0095/r)),np.array([30,40,70.]),np.array([240,240,240.])),np.array([160,180,220.])); im[m]=col*sh[:,None]; return im.astype(np.uint8)
     o=[]
     for i,(n,a) in enumerate((('front',cv2.imread(S+'n9/R00_0.png')),('close',cv2.imread('close.png')))):
+        if a is None: continue # 見くらべ用の設定画がない時
         im=shot(SR[i],Ss[i],TT[i],a.shape[1],a.shape[0]); mix=cv2.addWeighted(a,.5,im,.5,0); L_=np.load(f'lm_{n}.npy'); c=L_.mean(0)[:2].astype(int); r_=int(np.ptp(L_[:,1])*.62); cr=lambda z: cv2.resize(cv2.copyMakeBorder(z,r_,r_,r_,r_,cv2.BORDER_CONSTANT)[c[1]:c[1]+2*r_,c[0]:c[0]+2*r_],(600,600),interpolation=cv2.INTER_CUBIC); o+=[cr(a),cr(im),cr(mix)]
     from scipy.spatial.transform import Rotation as Ro
     b=[shot(Ro.from_euler('y',d_,degrees=True).as_matrix(),2300,np.array([300,-300,0.]),600,600) for d_ in(0,-45,-90)]
-    cv2.imwrite(S+'ev/P.jpg',np.vstack([np.hstack(o[:3]),np.hstack(o[3:]),np.hstack(b)]))
+    cv2.imwrite(S+'ev/P.jpg',np.vstack([np.hstack(o[i:i+3]) for i in range(0,len(o),3)]+[np.hstack(b)]))
