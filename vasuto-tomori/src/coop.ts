@@ -5,7 +5,7 @@ export class Coop {
   seats: Seat[] = []; private was = new Map<number, boolean[]>()
   /** press は、一人目のパッドで決定・選ぶを押したとき。join は、だれかが入った・抜けたとき */
   poll(pad: Pad, play: boolean, press: (k: 'ok' | 'up' | 'down') => void, join: (inn: boolean) => void) {
-    pad.gx = pad.gy = 0; const all = navigator.getGamepads?.() ?? []
+    pad.gx = pad.gy = 0; let all: (Gamepad | null)[] = []; try { all = [...(navigator.getGamepads?.() ?? [])] } catch { return /* 使えない場所では、一人で遊ぶ */ }
     for (const g of all) {
       if (!g?.connected) continue; const now = g.buttons.map((b) => b.pressed), old = this.was.get(g.index) ?? now, hit = (i: number) => !!now[i] && !old[i]; this.was.set(g.index, now); let s = this.seats.find((q) => q.gp === g.index)
       if (hit(9)) { if (s) { this.seats = this.seats.filter((q) => q !== s); join(false); continue } if (this.seats.length < 3 && play) { this.seats.push((s = { gp: g.index, x: 0, y: 0, wave: false, dark: false, dash: false })); join(true); continue } }
