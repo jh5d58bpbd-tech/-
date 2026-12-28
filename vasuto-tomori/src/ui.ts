@@ -18,6 +18,6 @@ export class UI {
   goal(t: string) { $('#goal').textContent = t }
   lamps(lit: number, hold: number) { const e = $('#lamps'); e.replaceChildren(); for (let i = 0; i < 12; i++) e.append(el('u', i < lit ? 'on' : i < lit + hold ? 'hold' : '')); e.setAttribute('aria-label', `街の灯り ${lit}、手もとの灯り ${hold}、全部で12`) }
   action(t: string | null) { if (t === this.last) return; this.last = t ?? ''; this.act.hidden = !t; if (t) this.act.textContent = t }
-  dogReady(r: boolean, w: boolean) { this.dog.classList.toggle('wait', !r && !w); const t = w ? 'おいで' : 'モク'; if (this.dog.textContent !== t) this.dog.textContent = t }
+  dogReady(r: boolean, w: boolean, both = false) { this.dog.classList.toggle('wait', !r && !w); this.dog.classList.toggle('both', both && !w); const t = w ? 'おいで' : both ? 'ふたり' : 'モク'; if (this.dog.textContent !== t) this.dog.textContent = t }
   flash() { $('#hurt').animate([{ opacity: 0.8 }, { opacity: 0 }], 600) }
 }
