@@ -24,6 +24,8 @@ export class View {
   /** 影は場所を移った時に一度だけ焼く */
   shade(x: number, z: number, s: number, k: Skin) { this.hemi.color.set(k.hemi[0]); this.hemi.groundColor.set(k.hemi[1]); this.hemi.intensity = k.hemi[2]; this.sun.color.set(k.sun[0]); this.sun.intensity = k.sun[1]; const c = this.sun.shadow.camera; c.left = c.bottom = -s; c.right = c.top = s; c.near = 1; c.far = 160; c.updateProjectionMatrix(); this.sun.target.position.set(x, 0, z); this.sun.position.set(x + k.sun[2][0], 48, z + k.sun[2][1]); this.sun.target.updateMatrixWorld(); this.r.shadowMap.needsUpdate = true }
   look(p: Vector3, dt: number, ahead: [number, number] = [0, 0]) { const k = dt < 0 ? 1 : 1 - Math.exp(-3.2 * dt); this.at.x += (p.x + ahead[0] - this.at.x) * k; this.at.y += (p.y - this.at.y) * k; this.at.z += (p.z + ahead[1] - this.at.z) * k; const d = (this.port ? 23 : 22) * this.far, c = this.cam; c.position.set(this.at.x, this.at.y + 0.9 + Math.sin(this.pitch) * d, this.at.z + Math.cos(this.pitch) * d); c.lookAt(this.at.x, this.at.y + 0.9, this.at.z) }
+  /** ゆれと、寄り */
+  jolt(s: number, z: number, t: number) { const c = this.cam, k = Math.min(1, s) ** 2 * 0.42; c.position.x += Math.sin(t * 61) * k; c.position.y += Math.sin(t * 73 + 1) * k; c.position.z += Math.sin(t * 53 + 2) * k * 0.6; const f = (this.port ? 40 : 34) * (1 - z * 0.05); if (Math.abs(c.fov - f) > 0.01) { c.fov = f; c.updateProjectionMatrix() } }
   set fade(v: number) { this.fin.uniforms.get('fade')!.value = v }
   draw(dt: number) { (L.uEye.value as Vector3).copy(this.cam.position); this.cam.updateMatrixWorld(); this.comp.render(dt); void Vector2
     // 重い端末では、細かさを少しずつ下げる

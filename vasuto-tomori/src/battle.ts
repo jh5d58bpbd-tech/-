@@ -1,0 +1,169 @@
+import { Vector3 } from 'three'
+import type { Vector4 } from 'three'
+import { sound } from '@hito/core/audio'
+import type { Pose } from '@hito/actors/rig'
+import { Walker, sample, turn } from './being'
+import type { C3 } from './build'
+import { Foe, HUE } from './foe'
+import type { El, Shell, Sort } from './foe'
+import type { Game } from './game'
+import { L } from './look'
+import { BOSS, SIDES, UNSAID } from './words'
+import { Blaze } from './waza'
+import type { Blow } from './waza'
+
+const SUN: C3 = [1, 0.72, 0.32], SUN2: C3 = [0.95, 0.3, 0.12], YAMI: C3 = [0.56, 0.42, 1], YAMI2: C3 = [0.14, 0.08, 0.62], SNOW: C3 = [0.8, 0.92, 1], RED: C3 = [1, 0.25, 0.3], GOLD: C3 = [1, 0.62, 0.24]
+const COL2 = (e: El): [C3, C3] => (e === 'light' ? [SUN, SUN2] : [YAMI, YAMI2])
+/** 連の段。数がつながるほど、波動は大きく、振りは激しくなる */
+export const TIER = [0, 8, 20, 40, 70], TNAME = ['', 'そよぎ', 'うねり', 'とどろき', '天つ波']
+/** 国ごとの怨霊。ぬしと、そのほか（設定画の八体の番号） */
+export const GHOST = [[0, 1], [5, 2], [6, 3], [4, 7]]
+type Bolt = { o: Blow | null; p: Vector3; yaw: number; v: number; w: number; dmg: number; kb: number; up: number; t: number; l: number; el: El; hit: Set<Foe> }
+type Shot = { p: Vector3; vx: number; vz: number; t: number; mine: boolean; c: C3 }
+type Wave = [Sort, number][]
+export type Run = { c: [number, number]; r: number; waves: Wave[]; i: number; wait: number; key: string; boss?: boolean; tide: number; done: () => void }
+type Shock = { p: Vector3; r: number; max: number; hit: boolean }
+const amp = (p: Pose, k: number, tw: number): Pose => { const o: Pose = { ...p }; for (const n of ['spine', 'armR', 'armL', 'foreR', 'foreL', 'hair', 'skirt'] as const) { const a = p[n]; if (a) o[n] = [a[0] * k, a[1] * k, a[2] * k] } const s = o.spine ?? [0, 0, 0], h = o.head ?? [0, 0, 0]; o.spine = [s[0], s[1] + tw, s[2]]; o.head = [h[0], h[1] - tw * 0.6, h[2]]; return o }
+
+/** 戦い。連、ため、よける、敵の波、ぬし */
+export class Battle {
+  blaze: Blaze; foes: Foe[] = []; bolts: Bolt[] = []; shots: Shot[] = []; shocks: Shock[] = []; run: Run | null = null
+  n = 0; best = 0; since = 9; sore = 0; tier = 0; gauge = 0; hearts = 5; stop = 0; slow = 0; shake = 0; zoom = 0; cd = 0; dashCd = 0; dash = 0; edge = 0
+  private chain = -1; private ct = 9; private len = 0.4; private el: El = 'light'; private last: El = 'light'; private lastHit: El | '' = ''; private dir = new Vector3(); private well: { p: Vector3; t: number; dmg: number } | null = null; private later: { t: number; f: () => void }[] = []; private burst = -1; private bt = 0; private tick = 0; private song = 0; private said = 0; private word = 0; private flip = 0; down = 0; private healed = 0
+  constructor(private g: Game) { this.blaze = new Blaze(g.view.scene) }
+  get busy() { return this.burst >= 0 || this.down > 0 }
+  get mult() { return 1 + this.tier * 0.4 }
+  get fighting() { return !!this.run || this.foes.some((f) => f.live) }
+  clear() { this.foes.forEach((f) => f.drop()); this.foes = []; this.bolts = []; this.shots = []; this.shocks = []; this.later = []; this.run = null; this.n = this.tier = 0; this.burst = -1; this.well = null; this.stop = this.slow = this.dash = this.down = 0; this.hearts = 5; this.blaze.clear(); this.g.ui.boss(null); this.g.me.spin = this.g.me.lift = this.g.me.tilt = 0 }
+  // ---- 敵を出す
+  spawn(sort: Sort, x: number, z: number) {
+    const g = this.g, id = g.land!.id, v = new Vector3(x, 0, z); g.fit(v, 0.6); const a: Shell[] = this.flip++ % 2 ? ['gold', 'ink'] : ['ink', 'gold'], sh: Shell[] = sort === 'red' ? ['gold', 'gold'] : sort === 'blue' ? ['ink', 'ink'] : sort === 'chibi' ? [a[0]] : sort === 'big' ? [...a, ...a] : a
+    const f = new Foe(v.x, v.y, v.z, sort, sh, sort === 'red' || sort === 'blue' ? SIDES[id][sort] : UNSAID[id][this.word++ % 6], sort === 'big' ? GHOST[id][0] : sort === 'mid' ? GHOST[id][1] : -1, 1 + g.save.lit * 0.045); f.still = id === 1 && sort !== 'chibi'; f.rush = f.pace = (id === 0 ? 1.18 : 1) + g.save.lit * 0.018
+    if (sort === 'big') f.ways = ([['shots', 'leap', 'slam', 'call'], ['blink', 'blink', 'slam', 'shots'], ['call', 'slam', 'shots', 'leap'], ['slam', 'slam', 'shots', 'call']] as Foe['ways'][])[id]; f.yaw = Math.atan2(g.me.pos.x - x, g.me.pos.z - z); f.add(g.view.scene); this.foes.push(f); this.blaze.ring(v, f.k.r * 2.2, HUE[sh[0]], YAMI2, 0.6); return f
+  }
+  begin(c: [number, number], waves: Wave[], key: string, done: () => void, r = 10) { this.run = { c, r, waves, i: 0, wait: 0.2, key, tide: 5, done }; sound.play('warn') }
+  private wave(R: Run) { const w = R.waves[R.i], n = w.reduce((a, q) => a + q[1], 0), base = this.g.time; let i = 0; for (const [s, k] of w) for (let j = 0; j < k; j++, i++) { const a = (i / n) * 6.283 + base, q = s === 'big' ? 0.4 : s === 'chibi' ? 6.6 : 5.6; if (s === 'big') { const f = this.spawn(s, R.c[0], R.c[1] - 4); this.g.ui.tier(BOSS[this.g.land!.id]); this.shake = 1; sound.play('heavy'); this.blaze.ring(f.pos, 9, RED, YAMI2, 1); this.gauge = Math.max(this.gauge, 0.35) } else this.spawn(s, R.c[0] + Math.sin(a) * q, R.c[1] + Math.cos(a) * q) } }
+  // ---- 当たり
+  private aim(far = 13) { const p = this.g.me.pos, yaw = this.g.me.yaw; let b: Foe | null = null, m = 1e9; for (const s of this.foes) if (s.live) { const dx = s.pos.x - p.x, dz = s.pos.z - p.z, d = Math.hypot(dx, dz), a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw))), q = d + a * 1.7 + (s.shells[0] === (this.el === 'light' ? 'ink' : 'gold') ? 0 : 2.5); if (d < far && q < m) { m = q; b = s } } return b }
+  private strike(f: Foe, el: El, dmg: number, dx: number, dz: number, kb: number, up = 0, both = false) {
+    const g = this.g, sharp = this.edge > 0 ? 2 : 1, r = f.touch(el, dmg * this.mult * sharp, dx * kb, dz * kb, up, both); if (r === 'no') return; const mix = this.lastHit && this.lastHit !== el; this.lastHit = el
+    if (r !== 'weak') this.n += mix ? 2 : 1; this.best = Math.max(this.best, this.n); if (r !== 'weak') this.since = 0; if (!both && r !== 'weak') this.gauge = Math.min(1, this.gauge + 0.017 + (mix ? 0.035 : 0)); const [a, b] = COL2(el), p = f.pos.clone(); p.y += f.air + 0.8 * f.k.size
+    const big = dmg > 2; this.stop = Math.max(this.stop, r === 'pop' || r === 'calm' ? 0.085 : big ? 0.07 : 0.03); this.shake = Math.min(1.3, this.shake + (big ? 0.4 : 0.13) + this.tier * 0.03)
+    g.dots.burst(new Vector3(p.x, p.y - 0.7, p.z), r === 'weak' ? 4 : 7 + this.tier * 2, 5 + this.tier, r === 'weak' ? [0.6, 0.6, 0.7] : a, 0.34, 2); this.blaze.lamp(p, 1.6 + this.tier * 0.4, a, 0.25)
+    if (r === 'weak') { sound.play('guard', 0.9); g.teach(`no-${el}`, el === 'light' ? '金の殻に、光は浅い。闇の技なら割れる。' : '藍の殻に、闇は浅い。光の技なら割れる。') } else sound.play(big ? 'heavy' : 'hit', 0.9 + Math.min(0.7, this.n * 0.01)); if (g.time - this.song > 0.075) { this.song = g.time; sound.chime([0, 2, 4, 5, 3, 1, 6][this.n % 7]) }
+    if (r === 'pop' || r === 'calm') { this.blaze.ring(p, 2.4 * f.k.size + 0.8, a, b, 0.45, 0); g.dots.burst(new Vector3(p.x, p.y - 0.7, p.z), 18, 7, a, 0.42, 3); this.shake += 0.25; sound.play('listen', 1.2); if (f.big) { this.slow = Math.max(this.slow, 0.5); this.blaze.ring(p, 8, SNOW, a, 0.8) } }
+    if (r === 'calm') { f.t = 0; if (f.big) { this.slow = 1.2; for (const q of this.foes) if (q !== f && q.live) { q.shells = []; q.st = 'calm'; q.t = 0 } this.shots = []; this.shocks = [] } else if (g.land!.id === 2 && f.sort === 'mid') for (const s of [-1, 1]) this.later.push({ t: 0.35, f: () => { if (this.run) this.spawn('chibi', f.pos.x + s, f.pos.z) } }) }
+    const t = TIER.filter((q) => this.n >= q).length - 1; if (t > this.tier) { this.tier = t; g.ui.tier(TNAME[t]); this.blaze.ring(g.me.pos, 3 + t * 1.2, SUN, YAMI, 0.7); sound.play('seal'); g.dots.burst(g.me.pos, 24, 5, SNOW, 0.4, 3) }
+  }
+  private around(p: Vector3, r: number, f: (s: Foe, dx: number, dz: number, d: number) => void) { for (const s of [...this.foes]) if (s.live) { const dx = s.pos.x - p.x, dz = s.pos.z - p.z, d = Math.hypot(dx, dz); if (d < r + s.k.r * 0.6) f(s, dx / (d || 1), dz / (d || 1), d) } }
+  // ---- 光の技。三日月の波動を放つ
+  private crescent(yaw: number, w: number, dmg: number, o: { v?: number; kb?: number; up?: number; l?: number; el?: El; roll?: number; off?: number } = {}) {
+    const el = o.el ?? 'light', [a, b] = COL2(el), me = this.g.me, off = o.off ?? 0.7, l = o.l ?? 0.48, p = new Vector3(me.pos.x + Math.sin(yaw) * off, me.pos.y + 0.95, me.pos.z + Math.cos(yaw) * off), B: Bolt = { o: null, p, yaw, v: o.v ?? 19, w, dmg, kb: o.kb ?? 4, up: o.up ?? 0, t: 0, l, el, hit: new Set() }
+    B.o = this.blaze.put(0, a, b, l, (q, g) => { q.m.position.copy(B.p); q.m.scale.setScalar(w * (0.75 + g * 0.45)) }); B.o.m.rotation.set(0.12, yaw, o.roll ?? 0); B.o.m.position.copy(p); B.o.m.scale.setScalar(w * 0.75); this.bolts.push(B); this.blaze.lamp(p, 1.8 + w * 0.6, a, 0.35)
+  }
+  private light(s: number, yaw: number) {
+    const T = this.tier, me = this.g.me, w = 1.25 + T * 0.34, side = s % 2 ? 1 : -1; sound.play('pulse', 0.85 + s * 0.1 + T * 0.04)
+    if (s < 2) { this.crescent(yaw, w, 1, { roll: side * 0.5 }); if (T >= 2) this.later.push({ t: 0.09, f: () => this.crescent(this.g.me.yaw, w * 0.9, 0.7, { roll: -side * 0.6 }) }) }
+    else if (s === 2) { const k = 1 + Math.min(3, 1 + Math.floor(T / 2)); for (let i = -k + 1; i < k; i++) this.crescent(yaw + i * 0.3, w * 0.85, 0.8, { roll: i * 0.3 }); this.blaze.ring(me.pos, 1.8 + T * 0.5, SUN, SUN2, 0.35, 0.8) }
+    else { this.crescent(yaw, 2.5 + T * 0.6, 3, { v: 22, kb: 11, up: 6.5, l: 0.6 }); if (T >= 1) this.later.push({ t: 0.1, f: () => this.crescent(this.g.me.yaw, 3 + T * 0.7, 2, { v: 22, kb: 8, l: 0.62, roll: 0.35 }) }); if (T >= 3) for (let i = 0; i < 8; i++) this.crescent(yaw + (i + 0.5) * 0.785, 1.8, 1.2, { v: 15 }); this.blaze.ring(me.pos, 3 + T, SUN, SUN2, 0.45); this.shake += 0.3 + T * 0.1; this.zoom = 1; sound.play('heavy', 1.2) }
+    for (let i = 0; i < 6 + T * 3; i++) this.g.dots.add(me.pos.x + Math.sin(yaw) * 0.7, me.pos.y + 1, me.pos.z + Math.cos(yaw) * 0.7, Math.sin(yaw + (Math.random() - 0.5) * 1.3) * (6 + Math.random() * 8), Math.random() * 2, Math.cos(yaw + (Math.random() - 0.5) * 1.3) * (6 + Math.random() * 8), 0.26, SUN, 0.4)
+  }
+  // ---- 闇の技。渦で引きよせ、まとめてほどく
+  private dark(s: number, yaw: number) {
+    const T = this.tier, me = this.g.me, r = 3.5 + T * 0.5; sound.play('swirl', 0.6 + s * 0.12); const pull = (R: number, dmg: number, k: number) => { const q = new Vector3(me.pos.x + Math.sin(yaw) * 1.7, me.pos.y, me.pos.z + Math.cos(yaw) * 1.7); this.around(me.pos, R, (f) => { const dx = q.x - f.pos.x, dz = q.z - f.pos.z, d = Math.hypot(dx, dz) || 1; this.strike(f, 'dark', dmg, dx / d, dz / d, Math.min(k, d * 5.2)) }) }
+    const spin = (R: number, y: number, dirn: number, l = 0.42) => { const o = this.blaze.put(0, YAMI, YAMI2, l, (q, g) => { q.m.position.set(me.pos.x, me.pos.y + y, me.pos.z); q.m.rotation.y = yaw + dirn * (g * 6.5 - 2); q.m.scale.setScalar(R * (0.7 + g * 0.3)) }); o.m.rotation.y = yaw }
+    this.dusk(me.pos, r + 0.8, 0.55)
+    if (s < 3) { const R = s === 2 ? r * 1.35 : r; for (let i = 0; i < 2 + (T >= 2 ? 1 : 0) + (s === 2 ? 1 : 0); i++) spin(R * (1 - i * 0.2), 0.5 + i * 0.35, (s % 2 ? 1 : -1) * (i % 2 ? -1 : 1)); pull(R, s === 2 ? 1.5 : 1, 16); if (T >= 2) this.later.push({ t: 0.14, f: () => pull(R, 0.6, 5) }) }
+    else { const p = new Vector3(me.pos.x + Math.sin(yaw) * 3.4, me.pos.y, me.pos.z + Math.cos(yaw) * 3.4); this.well = { p, t: 0, dmg: 3 }; sound.play('gather'); this.zoom = 1 }
+    for (let i = 0; i < 16 + T * 5; i++) { const a = Math.random() * 6.28, q = r * (0.6 + Math.random() * 0.5); this.g.dots.add(me.pos.x + Math.sin(a) * q, me.pos.y + 0.3 + Math.random(), me.pos.z + Math.cos(a) * q, -Math.sin(a) * 6 + Math.cos(a) * 5, 0.4, -Math.cos(a) * 6 - Math.sin(a) * 5, 0.34, YAMI, 0.5) }
+  }
+  private dk = { p: new Vector3(), r: 0, t: 0, l: 1, k: 0 }
+  private dusk(p: Vector3, r: number, l: number, k = 1) { this.dk = { p: p.clone(), r, t: 0, l, k } }
+  // ---- 押したとき
+  input(play: boolean) {
+    const g = this.g, P = g.pad, me = g.me; if (!play || !g.land || this.busy) return
+    if (this.dashCd <= 0 && P.take('dash')) { const l = Math.hypot(P.x, P.y); this.dir.set(l > 0.2 ? P.x / l : Math.sin(me.yaw), 0, l > 0.2 ? P.y / l : Math.cos(me.yaw)); me.yaw = Math.atan2(this.dir.x, this.dir.z); this.dash = 0.27; this.dashCd = 0.5; g.safe = Math.max(g.safe, 0.32); this.ct = 9; this.cd = 0.12; sound.play('dodge'); const near = this.foes.some((f) => f.live && (f.st === 'leap' || (f.st === 'wind' && f.t > f.k.wind * 0.45)) && f.pos.distanceTo(me.pos) < f.k.r + 3.2) || this.shots.some((s) => !s.mine && s.p.distanceTo(me.pos) < 2.6) || this.shocks.some((s) => Math.abs(me.pos.distanceTo(s.p) - s.r) < 1.6); if (near) this.see() ; return }
+    if (this.gauge >= 1 && P.take('ult')) { this.gauge = 0; this.burst = 0; this.bt = 0; g.safe = 4; const t = this.aim(16); if (t) me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); sound.play('charge'); g.ui.tier('陰陽'); this.slow = 1; return }
+    if (this.cd > 0) return; const el: El | null = P.take('wave') ? 'light' : P.take('dark') ? 'dark' : null; if (!el) return
+    const T = this.tier; this.chain = this.ct < this.len + 0.42 ? (this.chain + 1) % 4 : 0; const s = this.chain; this.el = this.last = el; this.ct = 0; const sp = 1 + T * 0.11; this.len = (s === 3 ? 0.56 : 0.34) / sp; this.cd = (s === 3 ? 0.46 : [0.23, 0.21, 0.27][s]) / sp; const t = this.aim(); if (t) { me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); const d = t.pos.distanceTo(me.pos), far = el === 'dark' ? 2.2 : 3.4; g.kick.set(Math.sin(me.yaw), 0, Math.cos(me.yaw)).multiplyScalar(d > far ? Math.min(13, (d - far) * 3 + 4) : d < 1.6 ? -3 : 1.5) } else g.kick.set(Math.sin(me.yaw) * 4, 0, Math.cos(me.yaw) * 4); if (el === 'light') this.light(s, me.yaw); else this.dark(s, me.yaw)
+  }
+  /** 見切り。ぎりぎりでよけると、敵の時間がゆるみ、つぎの技が倍になる */
+  private see() { const calm = this.g.land!.id === 1; this.slow = calm ? 1.7 : 1.1; this.edge = calm ? 2.4 : 1.7; this.n += 5; this.since = 0; this.gauge = Math.min(1, this.gauge + 0.12); this.g.ui.tier('見切り'); sound.play('just'); this.blaze.ring(this.g.me.pos, 4.5, SNOW, YAMI, 0.6); this.g.dots.burst(this.g.me.pos, 20, 6, SNOW, 0.35, 2) }
+  hurt(dx: number, dz: number) {
+    const g = this.g; if (g.safe > 0 || this.busy) return; g.safe = 1.1; this.sore = 0.7; g.kick.set(dx * 10, 0, dz * 10); sound.play('hurt'); g.ui.flash(); this.hearts--; this.stop = 0.1; this.shake = 1; this.n = Math.floor(this.n / 2); this.tier = TIER.filter((q) => this.n >= q).length - 1; this.ct = 9; this.chain = -1
+    if (this.hearts <= 0) { this.down = 3; this.n = this.tier = 0; this.slow = 0; sound.play('over'); g.pad.clear(); g.ui.say('', '闇に包まれて、少しだけ休む。……まだ、歩ける。', 3) }
+  }
+  /** 倒れたら、その波のはじめからやり直す */
+  private rise() { this.foes.forEach((f) => f.drop()); this.foes = []; this.shots = []; this.shocks = []; this.bolts = []; this.hearts = 5; this.gauge = Math.max(this.gauge, 0.5); this.g.safe = 2; this.g.ui.boss(null); if (this.run) { this.run.wait = 0.9; this.run.i = Math.max(0, this.run.i); (this.run as Run & { on?: boolean }).on = false } this.blaze.pillar(this.g.me.pos, 1.6, 5, SNOW, SUN, 1.2); sound.play('seal') }
+  // ---- 一こま
+  step(dt: number, play: boolean): number {
+    const g = this.g, me = g.me; if (this.stop > 0) { this.stop -= dt; dt *= 0.06 } this.slow = Math.max(0, this.slow - dt); this.edge -= dt; this.sore = Math.max(0, this.sore - dt * 3); const fd = dt * (this.slow > 0 ? 0.28 : 1) * (play ? 1 : 0.1); this.cd -= dt; this.dashCd -= dt; this.ct += dt; this.since += dt; this.shake = Math.max(0, this.shake - dt * 2.8); this.zoom = Math.max(0, this.zoom - dt * 3)
+    if (this.since > (this.fighting ? 3.6 : 2) && this.n) { this.n = this.tier = 0 } this.later = this.later.filter((q) => { if ((q.t -= dt) > 0) return true; q.f(); return false })
+    if (this.down > 0) { this.down -= dt; me.act = sample(me.moves.fall, Math.min(0.8, 3 - this.down)); if (this.down <= 0) this.rise() }
+    this.input(play)
+    if (this.dash > 0) { this.dash -= dt; me.pos.x += this.dir.x * 17 * dt; me.pos.z += this.dir.z * 17 * dt; if (Math.random() < 0.9) g.dots.add(me.pos.x, me.pos.y + 0.4 + Math.random() * 1.1, me.pos.z, 0, 0.2, 0, 0.5, [0.55, 0.7, 1], 0.4) }
+    this.beam(dt, play); this.swirl(dt)
+    // 波動
+    this.bolts = this.bolts.filter((b) => { b.t += dt; b.p.x += Math.sin(b.yaw) * b.v * dt; b.p.z += Math.cos(b.yaw) * b.v * dt; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), w = b.w * (0.75 + (b.t / b.l) * 0.45); for (const f of [...this.foes]) if (f.live && !b.hit.has(f)) { const dx = f.pos.x - b.p.x, dz = f.pos.z - b.p.z, u = dx * c - dz * s, v = dx * s + dz * c; if (Math.abs(u) < w * 0.85 + f.k.r * 0.6 && v > -w * 0.5 - f.k.r - 0.5 && v < w * 0.3 + f.k.r) { b.hit.add(f); this.strike(f, b.el, b.dmg, s, c, b.kb, b.up) } } for (const q of this.shots) if (!q.mine && Math.hypot(q.p.x - b.p.x, q.p.z - b.p.z) < w) { q.mine = true; q.t = 0; const t = this.near(q.p); const a = t ? Math.atan2(t.pos.x - q.p.x, t.pos.z - q.p.z) : b.yaw; q.vx = Math.sin(a) * 19; q.vz = Math.cos(a) * 19; q.c = SUN; this.gauge = Math.min(1, this.gauge + 0.02); sound.play('just', 1.2); g.teach('back', '敵の灯は、光の波動で打ち返せる。') } if (b.t >= b.l && b.o) b.o = null; return b.t < b.l })
+    this.shots = this.shots.filter((s) => { s.t += s.mine ? dt : fd; const k = s.mine ? dt : fd; s.p.x += s.vx * k; s.p.z += s.vz * k; g.dots.add(s.p.x, s.p.y, s.p.z, 0, 0, 0, 1.25, s.c, 0.16); if (s.mine) { for (const f of this.foes) if (f.live && Math.hypot(f.pos.x - s.p.x, f.pos.z - s.p.z) < f.k.r + 0.3) { this.strike(f, 'light', f.big ? 0.8 : 2.5, s.vx / 19, s.vz / 19, 6, 0, true); return false } } else if (play && Math.hypot(me.pos.x - s.p.x, me.pos.z - s.p.z) < 0.55) { if (g.safe <= 0) { const l = Math.hypot(s.vx, s.vz); this.hurt(s.vx / l, s.vz / l); return false } } return s.t < 2.6 })
+    this.shocks = this.shocks.filter((s) => { s.r += 9.5 * fd; const d = me.pos.distanceTo(s.p); if (play && !s.hit && Math.abs(d - s.r) < 0.45) { s.hit = true; this.hurt((me.pos.x - s.p.x) / (d || 1), (me.pos.z - s.p.z) / (d || 1)) } return s.r < s.max })
+    this.crowd(fd, play); this.flow(dt, play); this.look(dt, play); this.blaze.step(dt); return dt
+  }
+  private near(p: Vector3) { let b: Foe | null = null, m = 1e9; for (const f of this.foes) if (f.live) { const d = f.pos.distanceTo(p); if (d < m) { m = d; b = f } } return b }
+  private crowd(dt: number, play: boolean) {
+    const g = this.g, me = g.me, L0 = this.foes.filter((f) => f.live); let busy = L0.filter((f) => f.st === 'wind' || f.st === 'leap').length; const cap = 3 + (this.tier >= 2 ? 1 : 0); const red = L0.filter((f) => f.sort === 'red').length, blue = L0.filter((f) => f.sort === 'blue').length
+    for (const f of [...this.foes]) {
+      if (f.sort === 'red' || f.sort === 'blue') f.rush = f.pace * (!red || !blue ? 1.35 : 1); if (f.big) f.rush = f.pace * (f.left < 0.5 ? 1.35 : 1); const was = f.st, bite = f.step(dt, me.pos, g.fit, play && !this.busy && busy < cap)
+      if (f.st === 'wind' && was !== 'wind') { busy++; sound.play('warn', 1); this.omen(f) }
+      if (f.ev && f.live) this.act(f, f.ev); if (bite && play) { const dx = me.pos.x - f.pos.x, dz = me.pos.z - f.pos.z, d = Math.hypot(dx, dz) || 1; this.hurt(dx / d, dz / d) }
+      if (f.live && f.t > 0.4) g.teach(f.shells[0], f.shells[0] === 'gold' ? '金の殻は、まぶしさに疲れた心。闇の技で割れる。' : '藍の殻は、閉じこもった心。光の技で割れる。')
+      if (f.st === 'calm' && !f.big && f.t > (f.sort === 'chibi' ? 0.15 : 0.8)) this.bye(f)
+    }
+    // 重ならないように、たがいに押しあう
+    for (let i = 0; i < L0.length; i++) for (let j = i + 1; j < L0.length; j++) { const a = L0[i], b = L0[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 0.01, m = (a.k.r + b.k.r) * 0.8; if (d < m) { const q = ((m - d) / d) * 0.5; a.pos.x -= dx * q; a.pos.z -= dz * q; b.pos.x += dx * q; b.pos.z += dz * q } }
+    this.foes = this.foes.filter((f) => { if (f.st === 'gone' && f.t > 1.55) { f.drop(); return false } return true })
+  }
+  /** 仕かける前ぶれを、地面に描く */
+  private omen(f: Foe) { const l = f.k.wind * (f.still ? 1.35 : 1) / Math.sqrt(f.rush) * (this.slow > 0 ? 2.5 : 1); if (f.sort === 'blue') { this.blaze.ring(f.pos, 1.5, RED, YAMI2, l, 0.1, 1); return } const slam = f.way === 'slam', r = slam ? 3 : f.k.r + (f.sort === 'red' ? 1.2 : 0.8), o = this.blaze.put(4, RED, [0.7, 0.1, 0.35], l, (q) => { if (slam) q.m.position.set(f.goal.x, f.goal.y + 0.1, f.goal.z); else q.m.position.set(f.pos.x + Math.sin(f.yaw) * f.k.r, f.pos.y + 0.1, f.pos.z + Math.cos(f.yaw) * f.k.r); if (!f.live || f.st !== 'wind') q.t = q.l }); o.m.scale.set(r, 1, r); o.m.position.set(f.pos.x, f.pos.y + 0.1, f.pos.z) }
+  private shoot(f: Foe, a: number, v: number) { const c = HUE[f.shells[0] ?? 'ink']; this.shots.push({ p: new Vector3(f.pos.x + Math.sin(a) * f.k.r, f.pos.y + 0.9, f.pos.z + Math.cos(a) * f.k.r), vx: Math.sin(a) * v, vz: Math.cos(a) * v, t: 0, mine: false, c: [c[0] * 0.7 + 0.3, c[1] * 0.5, c[2] * 0.7 + 0.2] }) }
+  private act(f: Foe, w: NonNullable<Foe['ev']>) {
+    const g = this.g; if (w === 'shoot') { for (const o of f.rush > 1.2 ? [-0.22, 0, 0.22] : [0]) this.shoot(f, f.yaw + o, 8.5); sound.play('pulse', 0.6) }
+    if (w === 'shots') { const n = f.left < 0.5 ? 16 : 11; for (let k = 0; k < (f.left < 0.5 ? 3 : 2); k++) this.later.push({ t: 0.02 + k * 0.32, f: () => { if (f.live) { for (let i = 0; i < n; i++) this.shoot(f, f.yaw + ((i + k * 0.5) / n) * 6.283, 6.2); this.blaze.ring(f.pos, 3, RED, YAMI2, 0.4); sound.play('pulse', 0.5) } } }) }
+    if (w === 'slam') this.later.push({ t: 0.33, f: () => { if (!f.live) return; const p = f.pos.clone(); this.shocks.push({ p, r: 0.6, max: 7.5, hit: false }); this.blaze.ring(p, 7.5, RED, [0.5, 0.08, 0.3], 0.8, 0.15, 0.08); this.shake = 1.2; sound.play('heavy', 0.7); g.dots.burst(p, 30, 9, [0.9, 0.5, 0.4], 0.5, 2) } })
+    if (w === 'call' && this.foes.filter((q) => q.live).length < 7) for (let i = 0; i < 4; i++) { const a = i * 1.571 + g.time; this.spawn('chibi', f.pos.x + Math.sin(a) * 3.4, f.pos.z + Math.cos(a) * 3.4) }
+    if (w === 'blink') { const me = g.me; this.blaze.pillar(f.pos, 1.6, 3.6, YAMI, YAMI2, 0.5); const a = me.yaw + Math.PI + (Math.random() - 0.5); f.pos.x = me.pos.x + Math.sin(a) * 4; f.pos.z = me.pos.z + Math.cos(a) * 4; g.fit(f.pos, 0.8); f.yaw = Math.atan2(me.pos.x - f.pos.x, me.pos.z - f.pos.z); f.t = -0.42; this.blaze.pillar(f.pos, 1.6, 3.6, RED, YAMI2, 0.6); sound.play('swirl', 1.5) }
+  }
+  /** 見送る。言えなかった言葉を残して、光の柱になって空へ帰る */
+  bye(f: Foe) { const g = this.g; f.send(); const s = f.k.size; this.blaze.pillar(f.pos, 0.8 * s, 5 * s + 1, SUN, SNOW, 1.5); for (let i = 0; i < (f.sort === 'chibi' ? 5 : 14); i++) g.dots.add(f.pos.x + (Math.random() - 0.5) * s, f.pos.y + 0.5, f.pos.z + (Math.random() - 0.5) * s, 0, 2 + Math.random() * 2.5, 0, 0.45, GOLD, 1.6, -0.3); sound.play(f.sort === 'chibi' ? 'listen' : 'die', 1.3); if (f.sort !== 'chibi' && g.time - this.said > 2.6) { this.said = g.time; g.ui.say('', `「${f.words.replace(/[「」]/g, '')}」`, 3) } if (++this.healed % 7 === 0 && this.hearts < 5) { this.hearts++; this.blaze.ring(g.me.pos, 1.6, [1, 0.5, 0.6], SUN, 0.6) } }
+  private flow(dt: number, play: boolean) {
+    const R = this.run as (Run & { on?: boolean }) | null, g = this.g; if (!R || !play || this.down > 0) return
+    if (!R.on) { if ((R.wait -= dt) <= 0) { R.on = true; this.wave(R); if (R.waves.length > 1) g.ui.goal(`灯りを めぐる 波 ${R.i + 1}/${R.waves.length}`) } }
+    else if (!this.foes.some((f) => f.live || f.st === 'calm') && !this.later.length) { if (++R.i >= R.waves.length) { this.run = null; this.slow = 0.6; this.blaze.ring(g.me.pos, 10, SUN, SNOW, 1.2); sound.play('clear'); g.ui.tier('しずまった'); this.hearts = 5; R.done() } else { R.on = false; R.wait = 0.7 } }
+    // 夕日の海では、潮が場を横切り、敵を押し流す
+    if (g.land?.id === 3 && (R.tide -= dt) < 0) { R.tide = 8; const s = Math.random() < 0.5 ? 1 : -1, p = new Vector3(R.c[0] - s * 13, 0, R.c[1]), hit = new Set<Foe>(); sound.play('beam', 0.7); g.teach('tide', '潮が来る。敵を巻きこめる。よけるで、くぐれる。'); let was = 0; const o = this.blaze.put(0, [0.5, 0.95, 1], [0.05, 0.4, 0.75], 2.6, (q, k) => { const d = (k - was) * 2.6; was = k; p.x += s * 10 * d; q.m.position.set(p.x, g.ground(p.x, p.z) + 0.9, p.z); for (const f of this.foes) if (f.live && !hit.has(f) && Math.abs(f.pos.x - p.x) < 1.3) { hit.add(f); this.strike(f, 'light', 2, s, 0, 13, 5, true) } if (Math.abs(g.me.pos.x - p.x) < 0.9 && this.dash <= 0 && k < 0.95) g.kick.x = s * 9 }); o.m.rotation.set(0, s * 1.571, 0); o.m.scale.set(12, 3, 5) }
+  }
+  /** 闇の淵。まわりを吸いよせてから、はじける */
+  private swirl(dt: number) {
+    const w = this.well; if (!w) return; const T = this.tier, was = w.t; w.t += dt; if (Math.floor(was * 14) !== Math.floor(w.t * 14)) { const o = this.blaze.put(0, YAMI, YAMI2, 0.4, (q, g) => { q.m.rotation.y += dt * 13; q.m.scale.setScalar((3.6 + T * 0.4) * (1 - g * 0.75)) }); o.m.position.set(w.p.x, w.p.y + 0.4 + Math.random() * 0.7, w.p.z); o.m.rotation.y = Math.random() * 6.28; o.m.scale.setScalar(3.6) }
+    this.dk = { p: w.p, r: 4.6 + T * 0.4, t: 0.3, l: 1, k: 1 }; this.around(w.p, 6.4 + T * 0.5, (f, dx, dz, d) => { if (!f.big) { const k = Math.min(1, dt * 5.5); f.pos.x -= dx * d * k; f.pos.z -= dz * d * k; f.stun = Math.max(f.stun, 0.2) } })
+    if (w.t > 0.62) { this.well = null; this.dusk(w.p, 5, 0.4); this.around(w.p, 4 + T * 0.4, (f, dx, dz) => this.strike(f, 'dark', w.dmg, dx, dz, 5, 7.5)); this.blaze.ring(w.p, 5 + T * 0.7, YAMI, YAMI2, 0.6); this.blaze.ring(w.p, 3, SNOW, YAMI, 0.35, 0.8); this.blaze.pillar(w.p, 1.5 + T * 0.25, 5 + T, YAMI, YAMI2, 0.7); this.blaze.lamp(w.p, 4, YAMI, 0.6); this.shake += 0.7; sound.play('special'); this.g.dots.burst(w.p, 34, 10, YAMI, 0.5, 4) }
+  }
+  /** 陰陽。光と闇をひとつに束ねた、太い波動 */
+  private beam(dt: number, play: boolean) {
+    if (this.burst < 0) return; const g = this.g, me = g.me, T = this.tier; this.bt += dt; if (play) { const l = Math.hypot(g.pad.x, g.pad.y); if (l > 0.3) me.yaw = turn(me.yaw, Math.atan2(g.pad.x, g.pad.y), 1 - Math.exp(-(this.burst ? 2.6 : 9) * dt)) } g.safe = Math.max(g.safe, 0.4)
+    if (this.burst === 0) { const k = Math.min(1, this.bt / 0.85); me.act = me.moves.charge(this.bt, k); this.slow = 0.3; this.dk = { p: me.pos, r: 9 * k + 1, t: 0.3, l: 1, k: 0.9 }; this.shake = Math.max(this.shake, k * 0.35); for (let i = 0; i < 3; i++) { const a = Math.random() * 6.28, r = 2.5 + Math.random() * 2; g.dots.add(me.pos.x + Math.sin(a) * r, me.pos.y + 0.6 + Math.random() * 1.4, me.pos.z + Math.cos(a) * r, -Math.sin(a) * r * 2.6, 0, -Math.cos(a) * r * 2.6, 0.45, i % 2 ? SUN : YAMI, 0.42) } this.blaze.lamp(me.pos, 1 + 3 * k, i2(this.bt), 0.06)
+      if (this.bt > 0.85) { this.burst = 1; this.bt = 0; this.tick = 0; const len = 15, w = 1.05 + T * 0.24, mk = (a: C3, b: C3, r: number, tw: number, off: number) => this.blaze.put(2, a, b, 1.25 + T * 0.12, (q, z) => { const j = 1 + Math.sin(g.time * 70 + tw) * 0.07, s = Math.sin(me.yaw), c = Math.cos(me.yaw), sw = Math.sin(g.time * 19 + tw) * off; q.m.position.set(me.pos.x + s * 0.75 + c * sw, me.pos.y + 1.05 + Math.cos(g.time * 19 + tw) * off * 0.6, me.pos.z + c * 0.75 - s * sw); q.m.rotation.set(0, me.yaw, tw); q.m.scale.set(r * j, r * j, len * Math.min(1, z * 9)) }); void [mk(YAMI, YAMI2, w * 0.8, 0, 0.62), mk(SUN, SUN2, w * 0.8, 3.14, 0.62), mk([1, 0.95, 0.85], SUN, w * 0.4, 1, 0)]; sound.play('beam', 1.3); sound.play('special'); this.shake = 1.3; this.blaze.ring(me.pos, 6, SUN, YAMI, 0.6) } return }
+    me.act = me.moves.beam(this.bt); g.kick.set(-Math.sin(me.yaw) * 1.2, 0, -Math.cos(me.yaw) * 1.2); this.shake = Math.max(this.shake, 0.6); this.dk = { p: me.pos, r: 16, t: 0.3, l: 1, k: 0.75 }; const s = Math.sin(me.yaw), c = Math.cos(me.yaw); this.blaze.lamp(new Vector3(me.pos.x + s * 4, me.pos.y, me.pos.z + c * 4), 5, i2(g.time), 0.07); this.blaze.lamp(new Vector3(me.pos.x + s * 9, me.pos.y, me.pos.z + c * 9), 4, SUN, 0.07)
+    if ((this.tick -= dt) <= 0) { this.tick = 0.085; const w = 1.3 + T * 0.26; for (const f of [...this.foes]) if (f.live) { const dx = f.pos.x - me.pos.x, dz = f.pos.z - me.pos.z, u = Math.abs(dx * c - dz * s), v = dx * s + dz * c; if (v > -0.5 && v < 15.5 && u < w + f.k.r * 0.7) this.strike(f, this.lastHit === 'light' ? 'dark' : 'light', 1.6, s, c, 3.2, 2.5, true) } this.shots = this.shots.filter((q) => { const dx = q.p.x - me.pos.x, dz = q.p.z - me.pos.z; return Math.abs(dx * c - dz * s) > w + 0.5 || dx * s + dz * c < 0 }); for (let i = 0; i < 5; i++) { const q = Math.random() * 13; g.dots.add(me.pos.x + s * q, me.pos.y + 0.9, me.pos.z + c * q, (Math.random() - 0.5) * 9, Math.random() * 4, (Math.random() - 0.5) * 9, 0.4, i % 2 ? SUN : YAMI, 0.6) } }
+    if (this.bt > 1.25 + T * 0.12) { this.burst = -1; this.ct = 9; g.safe = 0.6; me.act = null }
+  }
+  /** 振りと、見え方。段が上がるほど、ひねりと回りと跳びが大きくなる */
+  private look(dt: number, play: boolean) {
+    const me = this.g.me, T = this.tier, x = this.ct / this.len; let spin = 0, lift = 0, tilt = 0; if (!this.busy) {
+      if (this.dash > 0) { me.act = sample(me.moves.dodge, 0.44 - (this.dash / 0.27) * 0.44); tilt = 0.25 } else if (x < 1.25) { const s = this.chain, side = s % 2 ? -1 : 1, h = me.moves.hit, clip = s === 3 ? h[2] : h[s % 2], e = Math.min(1, x), ease = 1 - Math.pow(1 - e, 3), k = 1.08 + T * 0.09, tw = side * (1 - ease * 2) * (20 + T * 11) * (s === 3 ? 0.3 : 1); me.act = amp(sample(clip, 0.08 + x * (s === 3 ? 0.5 : 0.36)), k, tw)
+        const turns = s === 3 ? 1 + (T >= 3 ? 1 : 0) : s === 2 ? 1 : this.last === 'dark' ? 1 : T >= 3 ? 1 : 0; spin = turns ? side * 6.2832 * turns * (1 - ease) * -1 : side * (1 - ease) * -(0.7 + T * 0.22); lift = Math.sin(Math.min(1, x) * 3.14) * (s === 3 ? 0.7 + T * 0.2 : s === 2 ? 0.25 + T * 0.1 : T * 0.07); tilt = Math.sin(e * 3.14) * (0.16 + T * 0.05) } else me.act = null }
+    me.spin = spin; me.lift = lift; me.tilt = tilt; void play; const d = this.dk, v = L.uDusk.value as Vector4; if (d.t < d.l) { d.t += dt; v.set(d.p.x, d.p.z, d.r * Math.min(1, 0.35 + d.t * 4), d.k * Math.sin(Math.min(1, 0.12 + d.t / d.l) * 3.14)) } else v.w = 0; this.g.ui.fight(this.n, this.tier, this.gauge, this.hearts, this.fighting || this.n > 0, Math.max(0, 1 - this.since / 3.6)); const B = this.foes.find((f) => f.big && f.live); this.g.ui.boss(B ? BOSS[this.g.land!.id] : null, B?.left ?? 0)
+  }
+}
+const i2 = (t: number): C3 => (Math.sin(t * 24) > 0 ? SUN : YAMI)
+void Walker
