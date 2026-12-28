@@ -22,3 +22,11 @@ http://www.mmdagent.jp/ ／ CC BY 3.0 https://creativecommons.org/licenses/by/3.
 
 ## 投稿時の設定
 - 視聴者：「はい、子ども向けです」
+
+## 第1話「おてつだいのあかり」（out/04-otetsudai.mp4）
+画面に文字を入れていないので、次のクレジットを**必ず説明欄に貼る**。
+
+うた・こえ：HTS Voice "Mei" © Nagoya Institute of Technology（CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ ）
+声と映像は合成です。
+
+「きらきらぼし」は昔からある曲（Ah! vous dirai-je, maman）に、歌詞は書き下ろし。広く知られた日本語の歌詞は使っていない。

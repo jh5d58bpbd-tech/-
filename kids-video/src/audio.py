@@ -22,6 +22,8 @@ def speak(t,alpha=.52,ht=2.5,speed=.92):
         k=[i for i,p in enumerate(P) if p in 'aiueoAIUEON'][-1];f[k]=(330,470)
     x,e=hts(L,f,0,alpha,ht,speed);s=[0]+e[:-1]
     m=[(round(a,3),mouth(p) if p not in('sil','pau','cl') else 'c') for a,p in zip(s,P)]
+    if EP==4:                          # 前後の無音を詰める
+        a,b=max(0,e[0]-.03),min(len(x)/SR,s[-1]+.07);x=x[int(a*SR):int(b*SR)];m=[(round(max(0,u-a),3),q) for u,q in m if u<b]
     return trim(x),m
 def trim(x):
     n=int(.02*SR);x=x.copy();x[:n]*=np.linspace(0,1,n);x[-n:]*=np.linspace(1,0,n);return x
@@ -198,7 +200,7 @@ w=lambda b,g:np.stack([fftconvolve(b[:,c],ir[:,c])[:n]*g for c in(0,1)],1)
 mix=V+B[:n]*.85+X[:n]*.6+w(V,.13)+w(B[:n]*.85+X[:n]*.6,.16)
 f=int(1.5*SR);mix[-f:]*=np.linspace(1,0,f)[:,None]
 r=np.abs(mix).max(1);print('最大音量の位置',round(r.argmax()/SR,2),'秒',round(r.max(),2))
-bl=np.sqrt(np.mean(mix[:n//SR*SR].reshape(-1,SR,2)**2,axis=(1,2)));bl=bl[bl>.1*bl.max()];mix=np.tanh(mix*((.17 if EP<3 else .13)/np.sqrt(np.mean(bl**2))))*.80
+bl=np.sqrt(np.mean(mix[:n//SR*SR].reshape(-1,SR,2)**2,axis=(1,2)));bl=bl[bl>.1*bl.max()];mix=np.tanh(mix*((.13 if EP==3 else .17)/np.sqrt(np.mean(bl**2))))*.80
 import soundfile as sf;sf.write(f'{OUT}/ep{EP}.wav',mix,SR)
 TL['mouth'].sort();TL['title']=m.TITLES[EP];json.dump(TL,open(f'{OUT}/ep{EP}.json','w'),ensure_ascii=False)
 print(EP,'END',END,TL['sections'],TL['cues'])

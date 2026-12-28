@@ -7,3 +7,6 @@
 - src/episodes.py … 台本・歌詞・メロディー。言葉を変えるときはここ
 - src/audio.py … 歌・台詞・伴奏 ／ src/sing.c … 歌声エンジン（hts_engine_API を使う） ／ src/render.mjs … 映像 ／ build.sh … 書き出し
 - 必要なもの：ffmpeg、Python（numpy scipy opencv-python-headless soundfile pyopenjtalk-plus）、Node（@napi-rs/canvas @expo-google-fonts/mochiy-pop-one）
+
+## 第1話「おてつだいのあかり」
+素材 `src/tale_assets.py`、台本・歌 `src/episodes.py` の `ep4`、映像 `src/tale.mjs`、書き出し `./build.sh 作業フォルダ 4`

@@ -13,9 +13,10 @@ const ink='#4a3560',RED='#f0424f',BLU='#2f8ff0',YEL='#ffd02e',PNK='#ff7fb8';
 const S={};
 async function spr(n,h,night){const i=await loadImage(`${AS}/${n}.png`);const k=h/i.height,c=createCanvas(Math.ceil(i.width*k),h),q=c.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(i,0,0,c.width,h);
  if(night){q.globalCompositeOperation='source-atop';q.fillStyle='rgba(38,40,120,.30)';q.fillRect(0,0,c.width,h);const l=q.createLinearGradient(c.width,0,0,h);l.addColorStop(0,'rgba(255,225,150,.20)');l.addColorStop(.6,'rgba(255,225,150,0)');q.fillStyle=l;q.fillRect(0,0,c.width,h)}return c}
+if(EP<4){
 for(const e of 'oc')for(const m of 'ohc'){S['y'+e+m]=await spr('sui_'+e+m,1000);if(EP==3)S['ny'+e+m]=await spr('sui_'+e+m,1000,1)}
 for(const e of 'oc'){S['m'+e]=await spr('bibi_'+e,620);if(EP==3)S['nm'+e]=await spr('bibi_'+e,620,1)}
-S.cat=await spr('cat',620);S.day=await loadImage(`${AS}/bg_day.jpg`);S.night=await loadImage(`${AS}/bg_night.jpg`);
+S.cat=await spr('cat',620);S.day=await loadImage(`${AS}/bg_day.jpg`);S.night=await loadImage(`${AS}/bg_night.jpg`);}
 // ---- 時刻から状態
 const last=(arr,t,f=x=>x)=>{let a=0,b=arr.length;while(a<b){const m=(a+b)>>1;f(arr[m])<=t?a=m+1:b=m}return a-1};
 const mouthAt=t=>{const i=last(TL.mouth,t+.03,x=>x[0]);return i<0?'c':TL.mouth[i][1]};
@@ -49,7 +50,7 @@ function hand(x,y,rot,s,flip=1,o={}){g.save();g.translate(x,y);g.rotate(rot);g.s
  else{g.strokeStyle='rgba(205,120,95,.65)';g.lineWidth=4;g.beginPath();g.arc(-52,40,54,-1.2,.5);g.stroke();g.beginPath();g.moveTo(-38,-22);g.quadraticCurveTo(6,2,50,-26);g.stroke()}
  g.restore()}
 // 袖: 顔・衣装と同じ青緑
-function sleeve(x,y,rot,s){g.save();g.translate(x,y);g.rotate(rot);g.scale(s,s);g.fillStyle='#17a097';g.beginPath();g.roundRect(-72,160,144,220,24);g.fill();g.fillStyle='#ffcf3d';g.beginPath();g.roundRect(-76,150,152,34,17);g.fill();g.restore()}
+function sleeve(x,y,rot,s){g.save();g.translate(x,y);g.rotate(rot);g.scale(s,s);g.fillStyle='#17a097';g.beginPath();g.roundRect(-72,160,144,220,24);g.fill();g.fillStyle=EP==4?'#3cc9bd':'#ffcf3d';g.beginPath();g.roundRect(-76,150,152,34,17);g.fill();g.restore()}
 const H1=(x,y,r,s,f,o)=>{hand(x,y,r,s,f,o);sleeve(x,y,r,s)};
 function water(x,y0,y1,w,t){const l=g.createLinearGradient(x-w,0,x+w,0);l.addColorStop(0,'rgba(120,205,255,.85)');l.addColorStop(.5,'rgba(230,248,255,.95)');l.addColorStop(1,'rgba(120,205,255,.85)');g.fillStyle=l;g.beginPath();g.moveTo(x-w,y0);for(let y=y0;y<=y1;y+=20)g.lineTo(x-w+sin(y*.05-t*22)*4,y);for(let y=y1;y>=y0;y-=20)g.lineTo(x+w+sin(y*.05-t*22+1)*4,y);g.fill();g.fillStyle='rgba(190,232,255,.95)';for(let i=0;i<14;i++){const k=(t*1.7+rnd(i))%1,a=-Math.PI*(.12+.76*rnd(i+9));g.beginPath();g.arc(x+cos(a)*k*170,y1+sin(a)*k*120+k*k*170,10*(1-k*.6),0,P2);g.fill()}}
 function faucet(x,y){g.lineCap='round';for(const[c,w]of[['#7d8fae',58],['#dfe8f5',44],['#fff',10]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x+190,y-60);g.lineTo(x+60,y-60);g.quadraticCurveTo(x,y-60,x,y);g.stroke()}g.fillStyle=PNK;g.beginPath();g.roundRect(x+70,y-140,110,34,17);g.fill()}
@@ -156,6 +157,7 @@ function frame(t){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeO
  sub(t,EP==3&&t>C.gend);
  if(t>TL.end-2.6){g.save();g.globalAlpha=cl((t-TL.end+2.6)*3)*.95;g.font='24px M';g.textAlign='right';g.textBaseline='top';g.lineJoin='round';const s='うた・こえ：HTS Voice "Mei" © Nagoya Institute of Technology（CC BY 3.0）';g.strokeStyle='rgba(40,30,80,.8)';g.lineWidth=7;g.strokeText(s,W-30,24);g.fillStyle='#fff';g.fillText(s,W-30,24);g.restore()}
  const f=cl((t-TL.end+1)/.95);if(f>0){g.fillStyle=EP==3?`rgba(12,10,44,${f})`:`rgba(255,255,255,${f})`;g.fillRect(0,0,W,H)}}
-if(MODE=='still'){const ts=R[0].split(',').map(Number),n=ts.length,co=+(R[1]||3),w=n==1?W:640,h=w*9/16,c=createCanvas(w*Math.min(co,n),h*Math.ceil(n/co)),q=c.getContext('2d');q.imageSmoothingQuality='high';ts.forEach((t,i)=>{frame(t);q.drawImage(cv,(i%co)*w,Math.floor(i/co)*h,w,h)});fs.writeFileSync(OUT,OUT.endsWith('png')?c.toBuffer('image/png'):c.toBuffer('image/jpeg',90))}
+const FRAME=EP==4?await (await import('./tale.mjs')).default({g,cv,TL,C,AS:AS+'/tale',W,H,createCanvas,loadImage,cl,mix,ease,back,rnd,last,star,twinkle,bubble,foam,shine,STEP,water,floats,rays}):frame;
+if(MODE=='still'){const ts=R[0].split(',').map(Number),n=ts.length,co=+(R[1]||3),w=n==1?W:640,h=w*9/16,c=createCanvas(w*Math.min(co,n),h*Math.ceil(n/co)),q=c.getContext('2d');q.imageSmoothingQuality='high';ts.forEach((t,i)=>{FRAME(t);q.drawImage(cv,(i%co)*w,Math.floor(i/co)*h,w,h)});fs.writeFileSync(OUT,OUT.endsWith('png')?c.toBuffer('image/png'):c.toBuffer('image/jpeg',90))}
 else{const[a,b]=R.map(Number);const ff=spawn('ffmpeg',['-y','-v','error','-f','rawvideo','-pix_fmt','rgba','-s',`${W}x${H}`,'-r',FPS,'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv','-c:v','libx264','-threads','1','-preset','veryfast','-crf','20','-g','48','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',OUT],{stdio:['pipe','inherit','inherit']});
- for(let f=a;f<b;f++){frame(f/FPS);if(!ff.stdin.write(Buffer.from(cv.data())))await once(ff.stdin,'drain')}ff.stdin.end();await once(ff,'close')}
+ for(let f=a;f<b;f++){FRAME(f/FPS);if(!ff.stdin.write(Buffer.from(cv.data())))await once(ff.stdin,'drain')}ff.stdin.end();await once(ff,'close')}

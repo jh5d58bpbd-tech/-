@@ -129,3 +129,42 @@ def ep3():
     t=say('きょうの きもち。ほっと、ぬくいねぇ','今日の気持ち。ほっと、ぬくいねえ。',t,'feel',1.1,**K)
     t=say('きょうも ありがとね。おやすみ','今日も、ありがとね。おやすみ。',t,'bye',.5,**K)
     band(TL['cues']['feel'],b,['F','G','C','F','C','C'],'lull',3,.6);return t+4.5
+# ---- 第1話「おてつだいのあかり」（60秒・4場面。色と数の間をとるため2場面目だけ17.5秒・4場面目12.5秒・画面の文字なし）
+TITLES[4]='おてつだいのあかり'
+VO=dict(sui=dict(alpha=.52,ht=2.5,speed=1.0),kim=dict(alpha=.565,ht=-1.,speed=1.0),mir=dict(alpha=.50,ht=1.,speed=1.06),ast=dict(alpha=.58,ht=.5,speed=1.03))
+def ep4():
+    W=TL['who']={k:[] for k in VO}
+    def sp(w,text,t,cue=None,gap=.25,**k):
+        n=len(TL['mouth']);e=say('',text,t,cue,gap,**{**VO[w],**k});W[w]+=TL['mouth'][n:];return e
+    def allsay(text,t,cue,gap=.2):
+        e=[sp(w,text,t+d,cue if w=='sui' else None,gap) for w,d in(('sui',0),('mir',.03),('ast',.05))];return max(e)
+    def sg(k,n,t,b,cue=None,who=('sui',)):
+        m=len(TL['mouth']);e=line('',[(a,q(c)) for a,c in zip(k,n)],t,b,cue=cue,harm=True)
+        for w in who:W[w]+=TL['mouth'][m:]
+        return e
+    slack=[]
+    # 1. 朝のあいさつと手洗い
+    sec('s1',0);fx('star',.25);cue('shop',2.0)
+    t=sp('kim','おはよう。今日は、お手伝いの日じゃよ。',2.3,'hello',.15);t=sp('sui','なにを、したらええ？',t,'what',.15)
+    t=sp('kim','まずは、手を洗おうや。',t,'wash',.12);b=.34;cue('song1',t);band(t,b,['C','F','G','C']);fx('water',t+.1,.7);fx('bub',t+1.4)
+    bed(0,t-.6,['C','Am','F','G'],.5)
+    t=sg(['アワアワ','テアライ'],['G4 E4 G4 E4','F4 A4 G4 G4'],t,b);t=sg(['キレイニ','ナアレ'],['A4 A4 G4 F4','E4 D4 C4:2'],t,b,'song1b');fx('water',t-2.2,.7);slack.append(15-t)
+    # 2. 色と数でお片付け
+    s=15.;sec('s2',s);fx('ok',s);t=sp('mir','おもちゃを、片付けようや！',s+.35,'tidy',.12)
+    for c,k in(('red','赤！'),('blue','青！'),('yellow','黄色！')):t=sp('mir',k,t,c,.5);fx('pop',t-.25)
+    t+=.05
+    for i,k in enumerate(('いち！','に！','さん！')):t=allsay(k,t,f'n{i+1}',.45);fx('pop',TL['cues'][f'n{i+1}'],.8)
+    bed(s,t-.2,['F','C','G','C'],.5);b=.32;cue('song2',t);band(t,b,['F','C','G','C'])
+    t=sg(['ポンポン','オカタヅケ'],['C5 A4 C5 A4','G4:.5 G4:.5 E4 G4 G4'],t,b,who=('sui','mir'));t=sg(['キレイニ','ナアレ'],['A4 B4 G4 F4','E4 D4 C4:2'],t,b,who=('sui','mir'))
+    cue('pets',t);t=bibi(t+.05,'nya',gap=.12);t=sp('sui','猫さんは、にゃあ。ビビは、わん。',t,'say',.05);t=bibi(t,n=1,gap=.1);slack.append(32.5-t)
+    # 3. 月と星
+    s=32.5;sec('s3',s);fx('star',s+.1);t=sp('ast','月が出たよ。星を、数えようや。',s+.7,'moon',.25);t=allsay('きらきら。',t,'kira',.2)
+    for i,k in enumerate(('いち！','に！','さん！')):t=allsay(k,t,f'm{i+1}',.22);fx('star',TL['cues'][f'm{i+1}'],.6)
+    bed(s,t,['C','G','Am','F'],.5,'lull',3);b=.40;t=max(t,s+15-16*b-.5);cue('song3',t);band(t,b,['C','F','F','C'],'lull')
+    A=('sui','mir','ast');t=sg(['キラキラキラリ'],['C4 C4 G4 G4 A4 A4 G4:2'],t,b,who=A);t=sg(['オホシガミッツ'],['F4 F4 E4 E4 D4 D4 C4:2'],t,b,who=A);slack.append(47.5-t)
+    # 4. お礼とさようなら
+    s=47.5;sec('s4',s);t=sp('kim','ありがとね。',s+.7,'thanks',.25);t=sp('kim','お手伝いしたら、おうちに、あかりがつくねえ。',t,'lamp',.35);cue('light',t-1.75);fx('star',TL['cues']['light'],1.2)
+    t=sp('sui','また、明日ね！',t+.35,'bye',.35);cue('wave',t);t=allsay('ばいばい！',t,'bai',.15);t=bibi(t,n=2,gap=.1);t=bibi(t,'nya',gap=.1)
+    b=.36;band(t,b,['F','G','C','C'],v=.9)
+    for j,(n,d) in enumerate((('A4',1),('A4',1),('G4',1),('F4',1),('G4',1),('B4',1),('D5',2),('C5',4))):put(B,inst('glo',midi(n)+12,1.2),t+[0,1,2,3,4,5,6,8][j]*b,.12,.2)
+    bed(s,t-.3,['F','C','G','C'],.55);slack.append(60-t);print('あまり',[round(x,2) for x in slack]);return 60.
