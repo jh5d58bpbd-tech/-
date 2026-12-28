@@ -1,0 +1,2 @@
+{ "name": "vasuto-tomori", "private": true, "version": "0.0.0", "type": "module", "scripts": { "dev": "vite", "build": "tsc && vite build" },
+  "devDependencies": { "@types/three": "^0.187.0", "typescript": "~7.1.2", "vite": "^8.4.5" }, "dependencies": { "postprocessing": "^6.39.6", "three": "0.187.0" } }

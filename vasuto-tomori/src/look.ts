@@ -1,0 +1,72 @@
+import { BufferGeometry, CanvasTexture, Color, DoubleSide, LinearFilter, Matrix4, MeshLambertMaterial, NoColorSpace, Vector3, Vector4 } from 'three'
+import type { IUniform, Texture } from 'three'
+
+/** 世界じゅうで共有する値。灯りの地図、人物の場所、家ごとの明かり */
+export const L: Record<string, IUniform> = {
+  uT: { value: 0 }, uLm: { value: null }, uPm: { value: null }, uLs: { value: 80 }, uLc: { value: new Vector3() }, uNz: { value: null }, uOn: { value: new Float32Array(16).fill(1) },
+  uMan: { value: new Vector3() }, uHand: { value: new Vector4(0, 0, 0, 0) }, uMist: { value: new Color('#2c3a72') }, uLow: { value: -2.5 }, uEye: { value: new Vector3(0, 12, 12) }, uRing: { value: 0 }, uInk: { value: 0 }, uFar: { value: 0.0105 },
+  // 地面の色：石二つ、草二つ、土二つ。水二つ
+  uCo: { value: Array.from({ length: 8 }, () => new Color()) }, uGrid: { value: 0 },
+}
+export const HEAD = /* glsl */ `
+uniform float uT,uLs,uLow,uRing,uInk,uFar,uGrid; uniform vec3 uCo[8]; uniform sampler2D uLm,uPm,uNz; uniform vec3 uLc,uMan,uMist,uEye; uniform vec4 uHand; uniform float uOn[16];
+float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float tn(vec2 p){ return texture2D(uNz,p/64.).r; } float cl(vec2 p){ return texture2D(uNz,p/8.).g; }
+vec3 lm(vec2 p){ vec3 a=texture2D(uLm,(p-uLc.xz)/uLs+.5).rgb; return a*a*vec3(3.9,3.4,2.9); }
+// 灯りの地図から、その場所に届く光を読む。壁は、向いている側の光を受ける
+vec3 lamps(vec3 w,vec3 n){ vec3 a=lm(w.xz+n.xz*1.1); a*=exp(-max(w.y-uLc.y-1.8,0.)*.34)*(.62+.38*abs(n.y)); vec3 d=uHand.xyz+vec3(0.,1.1,0.)-w; float q=dot(d,d); a+=vec3(1.,.6,.24)*uHand.w*(.35+.65*max(dot(n,normalize(d)),0.))*2.2/(1.+q*.32); return a; }
+// 人物をかくす物は、細かな点で透かす
+bool veil(vec3 w){ vec3 b=uMan-uEye,p=w-uEye; float L=length(b),h=dot(p,b)/L; if(h>L-1.1||w.y<uMan.y-.2) return false; float e=length(p-b*(h/L)); return (1.-smoothstep(1.1,2.4,e))*.86>fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); }
+vec3 mist(vec3 c,vec3 w){ float f=smoothstep(uLow,uLow-9.,w.y+cl(w.xz*.05+uT*.01)*3.-1.5); float d=length(w-uEye); f=max(f,1.-exp(-pow(max(d-31.,0.)*uFar,1.3)));
+  // 月と松の国は、景色だけを墨に。灯りの色は残す
+  if(uInk>.5){ float l=dot(c,vec3(.3,.55,.15)),sa=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)); float i=pow(clamp(l*1.75,0.,1.),.8); i=smoothstep(.10,.86,i+(cl(w.xz*.7+w.y*.4)-.5)*.22); vec3 pa=vec3(.80,.785,.74)*(.93+.14*tn(gl_FragCoord.xy*.12)); vec3 m=mix(vec3(.022,.024,.032),pa,i*.92); c=mix(m,m*.35+c*1.15,smoothstep(.12,.45,c.r-c.b)*.9); return mix(c,pa*(.86+.2*cl(w.xz*.03-uT*.006)),f); }
+  return mix(c,uMist*(.75+.5*cl(w.xz*.03-uT*.006)),f); }`
+
+/** 三次元の光と影は three の仕組みを使い、塗りと灯りだけを差しこむ */
+export const paint = (paintCode: string, o: { vert?: string; pars?: string; map?: Texture; cut?: number; u?: Record<string, IUniform>; veil?: boolean; key?: string } = {}) => {
+  const m = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide, ...(o.map ? { map: o.map, alphaTest: o.cut ?? 0.5 } : {}) })
+  m.customProgramCacheKey = () => paintCode + (o.vert ?? '')
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, L, o.u)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aG; varying vec4 vG; varying vec2 vQ; varying vec3 vWp,vWn; uniform float uT;')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvWn=normalize(mat3(modelMatrix)*objectNormal); vG=aG; vQ=uv;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.vert ?? ''} vWp=(modelMatrix*vec4(transformed,1.)).xyz;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vG; varying vec2 vQ; varying vec3 vWp,vWn;${HEAD}\n${o.pars ?? ''}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${o.veil === false ? '' : 'if(veil(vWp)) discard;'}
+        vec3 N=normalize(vWn),V=normalize(uEye-vWp); if(dot(N,V)<0.&&${o.map ? 'false' : 'true'}) N=-N; vec3 em=vec3(0.),b=diffuseColor.rgb; float spec=0.; ${paintCode} diffuseColor.rgb=b;`)
+      .replace('#include <emissivemap_fragment>', `vec3 la=lamps(vWp,N); totalEmissiveRadiance+=em+diffuseColor.rgb*la+la*spec;`)
+      .replace('#include <opaque_fragment>', 'outgoingLight=mist(outgoingLight,vWp);\n#include <opaque_fragment>')
+  }
+  return m
+}
+
+/** 建物と道具の塗り。種類（9 光の格子）：1 瓦 2 板 3 石積み 4 灯りの窓 5 漆喰 6 さびた機械 7 布 10 かや */
+export const WORLD = /* glsl */ `
+  float k=floor(vG.w+.5),grp=floor(k/16.),lit=uOn[int(grp)]; k=k-grp*16.; float wv=.82+.36*cl(vec2(vWp.x+vWp.z,vWp.y*1.3+vWp.z*.4)*.35); b*=wv;
+  float moss=smoothstep(.50,.72,cl(vWp.xz*.24+vWp.y*.15))*smoothstep(.1,.7,N.y),fw=length(fwidth(vQ));
+  if(k<.5) em=vG.rgb*lit;
+  else if(k<1.5){ vec2 f=fract(vQ),q=floor(vQ); float rib=1.-pow(abs(f.x-.5)*2.,2.),id=h21(q),fa=smoothstep(.9,.25,fw); b*=mix(.9,(.42+.85*rib)*(.62+.5*f.y)*(.72+.5*id),fa); b=mix(b,vec3(.05,.105,.055)*(.6+.8*id),moss*.8); b=mix(b,vec3(.42,.15,.05),step(.972,h21(q+3.))*fa*.8); spec=.10*rib; }
+  else if(k<2.5){ float x=vQ.x,q=floor(x),f=fract(x),fa=smoothstep(.7,.2,fwidth(x)); b*=mix(1.,(.66+.62*h21(vec2(q,2.)))*(1.-.6*smoothstep(.40,.5,abs(f-.5))),fa)*(.8+.4*tn(vec2(x*9.,vQ.y*2.5))); }
+  else if(k<3.5){ vec2 p=vQ; float r=floor(p.y); p.x+=h21(vec2(r,4.))*3.; vec2 q=floor(p),f=abs(fract(p)-.5); float d=max(f.x,f.y),id=h21(q+r); b*=mix(1.,(.62+.75*id)*(1.-.68*smoothstep(.38,.47,d)),smoothstep(.7,.2,fw)); b=mix(b,vec3(.05,.10,.05),max(moss*.8,smoothstep(.6,.8,cl(vWp.xz*.3+vWp.y*.5))*.5)); spec=.10*max(N.y,0.); }
+  else if(k<4.5){ vec2 f=fract(vQ*vec2(3.,2.)); float bar=max(smoothstep(.42,.47,abs(f.x-.5)),smoothstep(.42,.47,abs(f.y-.5))); vec2 e=abs(fract(vQ)-.5); float g=exp(-dot(e,e)*3.); float flick=.93+.07*sin(uT*2.3+grp*9.); vec3 on=vG.rgb*(1.-bar*.85)*(.65+.9*g)*flick; em=mix(vec3(.012,.020,.05)*(1.-bar*.6),on,lit); b*=.12; spec=.12; }
+  else if(k<5.5){ float d=cl(vec2(vWp.x+vWp.z,vWp.y)*.16+3.); b=mix(b,b*vec3(.62,.55,.55),smoothstep(.45,.7,d)); b*=.8+.35*smoothstep(0.,1.2,vQ.y); }
+  else if(k<6.5){ float d=cl(vec2(vWp.x+vWp.z,vWp.y+vWp.z*.5)*.28); b=mix(b,vec3(.34,.125,.055)*(.6+.8*tn(vWp.xz*4.+vWp.y*3.)),smoothstep(.40,.62,d)); b=mix(b,vec3(.05,.11,.055),moss*.85); vec2 f=abs(fract(vQ)-.5); b*=1.-.5*smoothstep(.46,.49,max(f.x,f.y))*smoothstep(.6,.15,fw); spec=.16; em=vG.rgb*lit; }
+  else if(k<7.5){ b*=.75+.5*abs(sin(vQ.x*9.)); em=vG.rgb*lit; }
+  else if(k<9.5){ vec2 f=abs(fract(vQ)-.5); float g=smoothstep(.5-max(.03,fw*1.2),.5,max(f.x,f.y)); em=vG.rgb*g*(.7+.3*sin(uT*.8+vWp.y))*smoothstep(1.4,.3,fw); }
+  else if(k>10.5){ float y=vWp.y+cl(vWp.xz*.2)*2.2,s1=cl(vec2((vWp.x+vWp.z)*.32,y*.10)),s2=cl(vec2((vWp.x-vWp.z)*.9,y*.22)+4.); b*=.35+1.25*s1*(.55+.8*s2); b*=1.-.55*smoothstep(.53,.60,s2); b=mix(b,uCo[3],smoothstep(.45,.75,N.y)*.75); }
+  else { b*=.55+.8*tn(vec2(vQ.x*26.,vQ.y*3.)); b=mix(b,vec3(.05,.105,.05),moss*.7); }`
+
+/** 上から見た灯りの地図。灯りの場所に、やわらかな円を重ねて描く */
+export type Lamp = { x: number; z: number; r: number; c: [number, number, number]; g: number }
+export class LightMap {
+  cv = document.createElement('canvas'); tex: CanvasTexture; lamps: Lamp[] = []; private x: CanvasRenderingContext2D
+  constructor(public size: number, public cx = 0, public cz = 0) { this.cv.width = this.cv.height = 512; this.x = this.cv.getContext('2d')!; this.tex = new CanvasTexture(this.cv); this.tex.flipY = false; this.tex.colorSpace = NoColorSpace; this.tex.minFilter = LinearFilter; this.tex.generateMipmaps = false }
+  add(x: number, z: number, r: number, c: [number, number, number], g = 0) { this.lamps.push({ x, z, r, c, g }) }
+  bake(on: Float32Array) {
+    const x = this.x, k = 512 / this.size; x.globalCompositeOperation = 'source-over'; x.fillStyle = '#000'; x.fillRect(0, 0, 512, 512); x.globalCompositeOperation = 'lighter'
+    for (const l of this.lamps) { const v = on[l.g]; if (v <= 0) continue; const X = (l.x - this.cx) * k + 256, Y = (l.z - this.cz) * k + 256, R = l.r * k, g = x.createRadialGradient(X, Y, 0, X, Y, R), s = (a: number) => `rgb(${l.c.map((q) => Math.round(Math.min(1, q * a * v) * 255)).join(',')})`; for (let i = 0; i <= 6; i++) { const t = i / 6; g.addColorStop(t, s(Math.pow(1 - t, 1.7))) } x.fillStyle = g; x.fillRect(X - R, Y - R, R * 2, R * 2) }
+    this.tex.needsUpdate = true
+  }
+}
+export const quadGeo = () => new BufferGeometry()
+export const I4 = new Matrix4()
