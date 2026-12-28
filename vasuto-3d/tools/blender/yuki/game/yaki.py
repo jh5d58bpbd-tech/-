@@ -1,17 +1,17 @@
 # 一枚の絵へ展開して色を焼く → col.png / low_yuki.npz、さらにゲームの bin/webp
 import sys,json,zlib,numpy as np,cv2,xatlas,time; from scipy.spatial import cKDTree; from scipy.ndimage import map_coordinates,gaussian_filter
 S=__import__('os').environ['YUKI_WORK'].rstrip('/')+'/'; sys.path.insert(0,S+'h5'); from ko import raster,vnorm; from PIL import Image
-t0=time.time(); U=1.72/2400; RES=2048; HT=2800; z=np.load('buhin.npz'); names=[str(a) for a in z['names']]; I=np.load(S+'f1/iro.npz'); K=np.load(S+'f1/katachi.npz'); H=np.load(S+'h5/yuki_head.npz'); km=np.load(S+'h5/kami.npz'); hm=np.load(S+'f1/himo.npz')
-big=dict(head=2.1,eye=3.2,torso=1.1,slL=1.,slR=1.,pack=1.,legR=.8,legL=.8,hands=1.1,himo=.7,collar=.8,hood=.8,hair=.85,loose=.9)
+t0=time.time(); U=1.72/2400; RES=2048; HT=2800; z=np.load('buhin.npz'); names=[str(a) for a in z['names']]; I=np.load(S+'f1/iro.npz'); K=np.load(S+'f1/katachi.npz'); H=__import__('kubi').atama(S+'h5/yuki_head.npz'); hm=np.load(S+'f1/himo.npz')
+big=dict(head=2.1,eye=3.2,torso=1.1,slL=1.,slR=1.,pack=1.,legR=1.,legL=1.,bootR=1.25,bootL=1.25,hands=1.1,himo=.7,collar=.8,hood=.8,hair=.85,loose=.9)
 at=xatlas.Atlas()
 for n in names[:-1]: at.add_mesh((z[n+'_v']*big[n]).astype(np.float32),z[n+'_f'].astype(np.uint32),(z[n+'_n']).astype(np.float32))
 co=xatlas.ChartOptions(); co.max_cost=3.; co.max_iterations=1; po=xatlas.PackOptions(); po.resolution=RES; po.padding=3; po.bilinear=True; po.create_image=False; at.generate(co,po); print('絵',at.width,at.height,at.atlas_count,'%.0fs'%(time.time()-t0))
 P=[];N=[];F=[];UV=[];W=[];Wd=[];pt=[];LQ=[];n0=0
 for i,n in enumerate(names):
-    m,f,uv=at[i] if n!='loose' else (np.arange(len(z['LU'])),z['loose_f'],z['LU']); uv=uv/([2048,HT] if n=='loose' else [1,HT/2048]); P.append(z[n+'_v'][m]); N.append(z[n+'_n'][m]); W.append(z[n+'_W'][m]); Wd.append(z[n+'_w'][m]); F.append(f.astype(int)+n0); UV.append(uv); pt.append(np.full(len(m),i)); n0+=len(m); LQ.append(z['LK'][m] if n=='loose' else np.zeros((len(m),3)))
+    m,f,uv=at[i] if n!='loose' else (np.arange(len(z['LU'])),z['loose_f'],z['LU']); uv=uv/([2048,HT] if n=='loose' else [1,HT/2048]); P.append(z[n+'_v'][m]); N.append(z[n+'_n'][m]); W.append(z[n+'_W'][m]); Wd.append(z[n+'_w'][m]); F.append(f.astype(int)+n0); UV.append(uv); pt.append(np.full(len(m),i)); n0+=len(m); 0
 P,N,F,UV,W,Wd,pt=map(np.concatenate,(P,N,F,UV,W,Wd,pt)); print('点',len(P),'面',len(F))
 assert names[-1]=='loose' and UV.max()<=1.001
-fb,bc,_=raster(UV*[RES,HT],np.zeros(len(UV)),F,RES,HT)[:3]; m=fb>=0; f=F[fb[m]]; b=bc[m][...,None]; Q=(P[f]*b).sum(1); Nq=(N[f]*b).sum(1); Nq/=np.linalg.norm(Nq,axis=1,keepdims=True)+1e-9; pq=pt[f[:,0]]; Lq=(np.concatenate(LQ)[f]*b).sum(1); C=np.zeros((len(Q),3)); print('焼く点',len(Q),'%.0fs'%(time.time()-t0))
+fb,bc,_=raster(UV*[RES,HT],np.zeros(len(UV)),F,RES,HT)[:3]; m=fb>=0; f=F[fb[m]]; b=bc[m][...,None]; Q=(P[f]*b).sum(1); Nq=(N[f]*b).sum(1); Nq/=np.linalg.norm(Nq,axis=1,keepdims=True)+1e-9; pq=pt[f[:,0]]; C=np.zeros((len(Q),3)); print('焼く点',len(Q),'%.0fs'%(time.time()-t0))
 def near(V,c,q,k=4):
     d,j=cKDTree(V).query(q,k=k,workers=4); w=1/(d+.0004)**2; w/=w.sum(1,keepdims=True); return (c[j]*w[...,None]).sum(1)
 def ura(V,c,w,q): # どの絵にも写っていない内がわは、同じ高さの外がわを鏡に写す
@@ -24,12 +24,25 @@ for i,n in enumerate(names):
     q=Q[s]
     if n in('torso','slL','slR'):
         l=lab==('torso','slL','slR').index(n); e=near(I['body_v'][l],np.c_[I['body_c'],I['body_w']][l],q); c,cf=e[:,:3],e[:,3:]; c=c if n=='torso' else ura(I['body_v'][l],I['body_c'][l],I['body_w'][l],q)[0]
+        c=(__import__('sode').sode(q,Nq[s],n[2],z['slL_v'],z['slR_v'],c) if n!='torso' else __import__('sode').waki(q,Nq[s],z['torso_v'],c))
         if n=='torso':
             for vw,g in(('f',Nq[s][:,2]>0),('b',Nq[s][:,2]<=0)):
                 im=cv2.imread(S+f'f1/c_{vw}.png')[...,::-1]/255.; hh=cv2.imread(S+f'f1/h_{vw}.png').astype(np.float32)[...,:1]/255.; sx,sy=im.shape[1]/820,im.shape[0]/950; x,y=(px[s][g,0]-640)*sx-.5,(px[s][g,1]-320)*sy-.5; ln=np.clip((abs(at_(hh,x,y)-.5)-.05)*6,0,.75); d_=at_(im,x,y); e_=at_(cv2.GaussianBlur(im,(0,0),9*sx),x,y); a=.30*(1-cf[g]); b0=c[g]*(1-a)+e_*a; c[g]=b0*(1-ln)+d_*ln
-    elif n[:3]=='leg': sL=cKDTree(z[n+'_v']).query(I['legs_v'])[0]<=cKDTree(z[('legL' if n=='legR' else 'legR')+'_v']).query(I['legs_v'])[0]; c=ura(I['legs_v'][sL],I['legs_c'][sL],I['legs_w'][sL],q)[0]
-    elif n in('hood','collar','pack','legR','legL','hands'): c=(lambda n_:near(I[n_+'_v'],I[n_+'_c'],q))('legs' if n[:3]=='leg' else n)
-    elif n=='himo': c=near(hm['v'],hm['c'],q)
+    elif n[:4]=='boot': c=__import__('kutsu').iro(q,Nq[s],n[4])
+    elif n[:3]=='leg': c=__import__('ashi').iro(q,Nq[s],n[3])
+    elif n in('hood','collar','pack','legR','legL','hands'):
+        c=(lambda n_:near(I[n_+'_v'],I[n_+'_c'],q))('legs' if n[:3]=='leg' else n)
+        if n=='pack': c=__import__('sode').kaban(q,Nq[s],z['pack_v'],c)
+    elif n=='himo': # 設定画の左の肩ひもの絵を、左右の帯へ写す
+        c=near(hm['v'],hm['c'],q); rf=cv2.imread(S+'n9/R00_0.png')[...,::-1].astype(np.float32)/255; ry=np.array([421,462,513,564,615,667,718,751]); ra=np.array([1200,1174,1157,1159,1164,1174,1181,1184]); rb=np.array([1252,1225,1202,1199,1195,1203,1206,1209])
+        hx,hy,hz=hm['v'][:,0]/U,(1.72-hm['v'][:,1])/U,hm['v'][:,2]/U; qx,qy,qz=q[:,0]/U,(1.72-q[:,1])/U,q[:,2]/U
+        for sg in(1,-1):
+            m_=(hx*sg>0)&(hz>20); ys=np.arange(380,900,10); lo_=[];hi_=[];yk=[]
+            for y_ in ys:
+                b_=m_&(abs(hy-y_)<14)
+                if b_.sum()>4: a_=np.abs(hx[b_]); lo_.append(np.percentile(a_,3)); hi_.append(np.percentile(a_,97)); yk.append(y_)
+            if not yk: continue
+            t_=(np.abs(qx)-np.interp(qy,yk,lo_))/(np.interp(qy,yk,hi_)-np.interp(qy,yk,lo_)+1e-6); yy=np.clip(qy,421,749); xx=np.interp(yy,ry,ra)+(np.interp(yy,ry,rb)-np.interp(yy,ry,ra))*np.clip(t_,.06,.94); s_=(qx*sg>0)&(qz>20); cc_=at_(rf,xx,yy); cc_[qy>751]*=np.clip(1-(qy[qy>751]-751)/12,.0,1)[:,None]*.8+.2; c[s_]=cc_[s_]
     elif n in('head','eye'):
         sk=cv2.imread(S+'h5/skin.png')[...,::-1]/255.; v,ff=H['v'],H['f']; uv=H['uv']; fc=np.vstack([v]+[(v[ff]*np.array(w)[None,:,None]).sum(1) for w in((.34,.33,.33),(.6,.2,.2),(.2,.6,.2),(.2,.2,.6))]); fu=np.vstack([uv]+[(uv[ff]*np.array(w)[None,:,None]).sum(1) for w in((.34,.33,.33),(.6,.2,.2),(.2,.6,.2),(.2,.2,.6))]); c=near(fc,at_(sk,fu[:,0]*2048-.5,(1-fu[:,1])*2048-.5),q)
         k=np.load('kao.npz'); im=cv2.imread('kao.png',-1).astype(np.float32)/255; l=(q-k['T'])@k['R']; x,y=(l[:,0]/.24+.5)*1600-.5,(.5-l[:,1]/.24)*1600-.5; e=at_(im,x,y); nz=(Nq[s]@k['R'])[:,2]; w=np.clip((nz-.25)/.3,0,1)*(e[:,3]>.98) if n=='head' else np.ones(len(q)); w=w*((l[:,2]>0)|(n=='eye')); c=c*(1-w[:,None])+e[:,2::-1]*w[:,None]
@@ -42,27 +55,33 @@ for i,n in enumerate(names):
         ez=np.zeros(len(q))
         for j in(0,1):
             g=H['g'][j]/np.linalg.norm(H['g'][j]); o=(H['C'][j]+g*float(H['r'])-k['T'])@k['R']; ez=np.maximum(ez,np.clip(1.9-1.0*np.sqrt(((l[:,0]-o[0])/.0165)**2+((l[:,1]-o[1]-.0015)/.0085)**2),0,1))
-        ref=mm>.9; ref&=(ez<.01)&(nz>.6); gain=(rc[ref].mean(0)/c[ref].mean(0)) if ref.any() else 1; print('顔 写す点',ref.sum(),'色の比',np.round(gain,2)); sk_=np.clip((c[:,0]-c[:,2]-.08)/.1,0,1)*(n=='head'); own=c*(1+(gain-1)*sk_[:,None]); wf=np.clip((nz-.15)/.35,0,1)*dn*(1-np.clip((966-u_)/20,0,1)*np.clip((v_-238)/14,0,1))*(1-ez)*np.clip((.075-(k['T'][1]-q[:,1]-.0))/.01,0,1)*(l[:,2]>-.03)*(n=='head')*sk_; c=own*(1-wf[:,None])+rc*wf[:,None]
+        ref=mm>.9; ref&=(ez<.01)&(nz>.6); gain=(rc[ref].mean(0)/c[ref].mean(0)) if ref.any() else 1; print('顔 写す点',ref.sum(),'色の比',np.round(gain,2)); sk_=np.clip((c[:,0]-c[:,2]-.08)/.1,0,1)*(n=='head'); own=c*(1+(gain-1)*sk_[:,None]); wf=np.clip((nz-.15)/.35,0,1)*dn*np.clip((v_-132-70*np.clip((1020-u_)/70,0,1))/34,0,1)*(1-np.clip((966-u_)/20,0,1)*np.clip((v_-238)/14,0,1))*(1-ez)*np.clip((.075-(k['T'][1]-q[:,1]-.0))/.01,0,1)*(l[:,2]>-.03)*(n=='head')*sk_; c=own*(1-wf[:,None])+rc*wf[:,None]
+        if n=='head': # 髪の下の地肌は、髪の影の色
+            hv_=H['v']; hu=H['uv']; sc=sk[((1-hu[:,1])*2047).astype(int).clip(0,2047),(hu[:,0]*2047).astype(int).clip(0,2047)]; sp_=((sc[:,0]-sc[:,2])<.10)&(hv_[:,1]>1.72-262*U)&~(H['ear']>.3); da=cKDTree(hv_[sp_]).query(q)[0]; db=cKDTree(hv_[~sp_]).query(q)[0]; g_=np.clip((db-da)/.006+.5,0,1)[:,None]; c=c*(1-g_)+np.array([.66,.63,.70])*g_
+        if n=='head': # 髪が落とす影と、あごの下・首の影
+            dl=cKDTree(z['loose_v']).query(q,workers=4)[0]; yy,zz=(1.72-q[:,1])/U,q[:,2]/U; nk_=np.clip((yy-262)/60,0,1)*np.clip((70-zz)/60,0,1); un=np.clip(-Nq[s][:,1]-.15,0,1)*np.clip((yy-300)/30,0,1); a_=np.clip(.46*np.exp(-(dl/.0125)**2)*(ez<.02)+.62*nk_+.7*un,0,.72)[:,None]; c=c*(1-a_+a_*np.array([.66,.46,.47]))
         if n=='eye': # 目の光
             c=c*.86
             for j in(0,1):
                 g=H['g'][j]/np.linalg.norm(H['g'][j]); o=(H['C'][j]+g*float(H['r'])-k['T'])@k['R']; d=np.hypot(l[:,0]-o[0]+.0030,(l[:,1]-o[1]-.0034)); d2=np.hypot(l[:,0]-o[0]-.0032,(l[:,1]-o[1]+.0036)); c+=(np.clip((.0024-d)/.0008,0,1)*.95+np.clip((.0022-d2)/.0018,0,1)*.16)[:,None]
-    elif n in('hair','loose'):
-        pk=np.clip((1.25-q[:,1])/.45,0,1)[:,None]; c=np.array([.93,.925,.955])*(1-pk)+np.array([.965,.865,.94])*pk; det=np.ones(len(q))
-        if n=='hair': c=c*(1-(.17*(1-np.clip((q[:,1]-1.42)/.08,0,1)))[:,None]*[1,1.08,.85])
-        else:
-            lk=Lq[s]; sd=np.round(lk[:,0]).astype(int); rnd=lambda k_:np.modf(np.abs(np.sin(sd*12.9898+k_*78.233)*43758.5453))[0]; T_=np.random.default_rng(7).normal(0,1,(4096,2))
-            def nz(u,k_): x=(u+rnd(k_)*900)%4095; i0=x.astype(int); fr=x-i0; fr=fr*fr*(3-2*fr); return T_[i0,k_%2]*(1-fr)+T_[i0+1,k_%2]*fr
-            u=lk[:,1]+.0012*np.sin(lk[:,2]*7+rnd(3)*6); st=.55*nz(u/.0021,0)+.45*nz(u/.0009,1)+.25*nz(u/.0021+lk[:,2]*2.5,2); w0=np.interp(lk[:,2],[0,.2,.7,1],[.6,1,1,.3])*.012; ed=np.clip(np.abs(lk[:,1])/w0,0,1)**3; det=(1+.115*st.clip(-1.8,1.5))*(1-.22*ed)*(.95+.09*rnd(5))
-        # 設定画の髪を、見えている向きから写す
-        A=np.zeros((len(q),3)); w_=np.zeros(len(q)); al=np.arange(len(P))
-        for v_,(fx,ax,sg) in enumerate([(lambda p:p[:,0]/U+1000,2,1),(lambda p:p[:,2]/U+944,0,-1),(lambda p:830-p[:,0]/U,2,-1),(lambda p:701-p[:,2]/U,0,1)]):
-            im=cv2.imread(S+f'n9/R00_{v_}.png').astype(np.float32); mn,mx=im.min(2),im.max(2); r_,g_,b_=im[...,2],im[...,1],im[...,0]; ok=(((mn>105)&(mx-mn<110))|((r_>150)&(b_>125)&(g_>95)))&~((r_-b_)>25); hz=gaussian_filter(ok.astype(np.float32),2.5); wg=ok.astype(np.float32); im=im if n=='hair' else cv2.GaussianBlur(im*wg[...,None],(0,0),5)/(cv2.GaussianBlur(wg,(0,0),5)[...,None]+1e-3); p2=np.stack([fx(P),(1.72-P[:,1])/U],1); dp=P[:,ax]*sg; zb=np.maximum(raster(p2,dp,F,2000,2400)[2],raster(p2,dp,F[:,::-1],2000,2400)[2]); p=np.stack([fx(q),(1.72-q[:,1])/U],1); sm=lambda a: map_coordinates(a,[p[:,1],p[:,0]],order=1,mode='nearest'); vis=np.clip(1-(sm(zb)-q[:,ax]*sg-.006)/.008,0,1); w=np.clip(Nq[s][:,ax]*sg,0,1)**3*vis*np.clip(sm(hz)*2-1,0,1); A+=w[:,None]*np.stack([sm(im[...,k]) for k in(2,1,0)],1)/255; w_+=w
-        a=np.clip(w_/.25,0,1)[:,None]*.85; print('髪 写した割合',a.mean().round(2)); A=A/(w_[:,None]+1e-6); mA=A.mean(1,keepdims=True); sa=np.ptp(A,axis=1)[:,None]; A=mA+(A-mA)*np.minimum(1,.13/(sa+1e-3)); kk=(.55 if n=='loose' else .9); c=(c*(1-kk*a)+kk*a*A)*det[:,None]
+    elif n=='loose': continue
     C[s]=c
 im=np.zeros((HT,RES,3),np.float32); im[m]=C.clip(0,1); fil=m.astype(np.float32)
 for sg in(1,2,4,8,20): # 縁の外へ色をのばす
     a=cv2.GaussianBlur(im*fil[...,None],(0,0),sg); w=cv2.GaussianBlur(fil,(0,0),sg); g=(fil<.5)&(w>.01); im[g]=a[g]/w[g][:,None]; fil[g]=1
+# 毛の帯：一本ずつ描いて、毛先は細くほどく
+rg=np.random.default_rng(9); AL=np.ones((HT,RES),np.float32); AL[2052:]=0; NS=12; SW=RES//NS; q2=3; hh=744
+im[2052:]=[.80,.79,.83]
+for k_ in range(NS):
+    W_,H_=SW*q2,hh*q2; dk0=[.90,.92,.95,.98][k_] if k_<4 else 1.; lum=np.full((H_,W_),.86,np.float32); al=np.zeros((H_,W_),np.float32); thin_=k_>=NS-2; nc=rg.integers(4,7); cx=np.sort(rg.uniform(.12,.88,nc)); ln=rg.uniform(.74,.99,nc); n_=26 if thin_ else 175; T=np.linspace(0,1,60)
+    for e in range(n_):
+        dk=(e<n_*.30 or (e>n_*.93 and k_%2==0)) and not thin_; x0=rg.uniform(.04,.96); c_=np.abs(cx-x0-rg.normal(0,.05)).argmin(); tip=min(ln[c_]-rg.exponential(.07)+rg.uniform(0,.03),.995) if not thin_ else rg.uniform(.6,.99); tip*=1-.18*abs(x0-.5)*2*rg.random(); st=rg.uniform(0,.11); pull=(.86 if not thin_ else .3)*np.clip(T,0,1)**rg.uniform(1.5,2.1); x=x0*(1-pull)+(cx[c_]+rg.normal(0,.022))*pull+.012*np.sin(T*rg.uniform(3,9)+rg.uniform(0,6))*T; y=st+T*(tip-st); L_=(rg.uniform(.62,.80) if e<n_*.5 else rg.uniform(.56,.68)) if dk else np.clip(rg.normal(.95,.05),.80,1.0); th=(rg.uniform(2.6,5.2) if not thin_ else rg.uniform(1.6,2.6))
+        P_=np.stack([x*W_,(y*.985+.004)*H_],1); 
+        for a in range(59):
+            tk=max(1,int(round(th*(1-T[a]**3.*.8)))); p,q=[tuple(int(v*8) for v in P_[b]) for b in(a,a+1)]; cv2.line(lum,p,q,float(L_*(.80+.20*min(1,T[a]*5))),tk,cv2.LINE_AA,3); cv2.line(al,p,q,1.,tk,cv2.LINE_AA,3)
+    lo_=dk0*cv2.resize(lum,(SW,hh),interpolation=cv2.INTER_AREA); a2=cv2.resize(al,(SW,hh),interpolation=cv2.INTER_AREA); f_=cv2.GaussianBlur(lo_*a2,(0,0),6)/(cv2.GaussianBlur(a2,(0,0),6)+1e-3); lo_=np.where(a2>.05,lo_,np.where(f_>.1,f_,.8)); x0=k_*SW; im[2056:2056+hh,x0:x0+SW]=lo_[...,None]*np.array([.985,.975,1.0]); AL[2056:2056+hh,x0:x0+SW]=a2
+im[2056:2090,2012:2046]=[.88,.87,.91]; AL[2056:2090,2012:2046]=1
+cv2.imwrite('kami_e.png',np.dstack([im[2052:,:,::-1]*255,AL[2052:]*255]).astype(np.uint8))
 cv2.imwrite('col.png',(im[...,::-1]*255).round().astype(np.uint8)); print('%.0fs'%(time.time()-t0))
 # 書き出し
 o=np.argsort(-W,1)[:,:4]; w4=np.take_along_axis(W,o,1); w4/=w4.sum(1,keepdims=True); n=len(P); r=float(H['r']); eye=[]
@@ -71,5 +90,5 @@ eye.sort(); sl=(eye[1][1]-eye[0][1])/(eye[1][0]-eye[0][0]); hp=np.where((pt==nam
 for e in eye:
     j=hp[cKDTree(P[hp]).query(np.array(e)+[0,.019,.002],k=12)[1]]; t=(UV[j]*[RES,HT]).astype(int); lid.append([round(float(a),3) for a in np.median(im[t[:,1],t[:,0]],0)]+[round(float(sl),3)])
 hd=dict(v=n,i=int(F.size),bind=json.loads(str(z['bind'])),px=[1,1,0],uv=1,eye=eye,lid=lid,er=.0225); print(hd['eye'],lid)
-q=np.zeros(n,dtype=[('p','<i2',3),('n','i1',3),('s','u1'),('k','u1',4),('w','u1',4),('a','u1'),('z','u1')]); assert abs(P).max()<2 and n<65536,n; q['p']=np.round(P/2*32767); q['n']=np.round(N*127); q['s']=128; w=np.round(w4*255).astype(int); w[:,0]+=255-w.sum(1); q['k']=o; q['w']=w; q['a']=np.round(Wd.clip(0,1)*255)
-h=json.dumps(hd).encode(); h+=b' '*(-len(h)%4); ix=F.astype('<u2').tobytes(); ix+=b'\0'*(-len(ix)%4); by=np.uint32(len(h)).tobytes()+h+zlib.compress(q.tobytes()+ix+np.round(UV.clip(0,1)*65535).astype('<u2').tobytes(),9); open('yuki.bin','wb').write(by); Image.fromarray((im*255).round().astype(np.uint8)).save('yuki.webp',quality=88,method=5); np.savez('low.npz',P=P,N=N,F=F,uv=UV,W=W,pt=pt); print('KB',len(by)//1024)
+q=np.zeros(n,dtype=[('p','<i2',3),('n','i1',3),('s','u1'),('k','u1',4),('w','u1',4),('a','u1'),('z','u1')]); assert abs(P).max()<2 and n<65536,n; q['p']=np.round(P/2*32767); q['n']=np.round(N*127); q['s']=128; w=np.round(w4*255).astype(int); w[:,0]+=255-w.sum(1); q['k']=o; q['w']=w; q['z']=np.where(pt==names.index('loose'),2,0); q['a']=np.round(Wd.clip(0,1)*255)
+h=json.dumps(hd).encode(); h+=b' '*(-len(h)%4); ix=F.astype('<u2').tobytes(); ix+=b'\0'*(-len(ix)%4); by=np.uint32(len(h)).tobytes()+h+zlib.compress(q.tobytes()+ix+np.round(UV.clip(0,1)*65535).astype('<u2').tobytes(),9); open('yuki.bin','wb').write(by); Image.fromarray(np.dstack([im.clip(0,1)*255,AL.clip(0,1)*255]).round().astype(np.uint8),'RGBA').save('yuki.webp',quality=88,alpha_quality=90,method=5,exact=True); np.savez('low.npz',P=P,N=N,F=F,uv=UV,W=W,pt=pt); print('KB',len(by)//1024)

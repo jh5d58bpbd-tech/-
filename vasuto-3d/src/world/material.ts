@@ -132,6 +132,10 @@ void main(){
   if(veil(vW)) discard;
   #endif
   vec3 v=normalize(cameraPosition-vW), n=dot(vN,vN)>1e-6?normalize(vN):v;
+  #ifdef MAP
+  float hc_=step(.5,vUv.y);
+  if(hc_>.5){ float d=dot(n,v); if(d<.2) n=normalize(n+v*(.2-d)); } else
+  #endif
   if(dot(n,v)<0.) n=-n;
   float dist=length(cameraPosition-vW), nv=max(dot(n,v),0.), fr=pow(clamp(1.-nv,1e-4,1.),4.), form=n.y*.5+.5; vec3 c,base;
   vec3 rt=normalize(cross(vec3(0.,1.,0.),v)); float side=dot(n,rt);
@@ -139,7 +143,10 @@ void main(){
   #ifdef MAP
   // 設定画を焼きつけた一枚を、そのまま巻く
   if(vS<.98&&vS<.08+.9*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; // 毛先だけ透かす
-  vec3 t0=texture2D(uTexC,vT).rgb;
+  vec4 t4=texture2D(uTexC,vT); vec3 t0=t4.rgb;
+  if(hc_>.5){ // 髪：毛のない所を抜く。遠くでは抜きすぎないように太らせる
+    vec2 tz=vT*vec2(2048.,2800.); float lod=max(0.,log2(max(length(dFdx(tz)),length(dFdy(tz))))); if(t4.a*(1.+lod*.35)<.22+.5*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard;
+    float low=smoothstep(1.5,1.0,vP.y); t0*=mix(vec3(1.),mix(vec3(.90,.93,1.),vec3(1.,.80,.93),smoothstep(-.02,-.24,vP.x+vP.z*.15)),low*.75); }
   #ifdef FINE
   if(uBlink>.01&&dist<9.) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; vec2 d=vP.xz-e.xz; if(abs(d.x)>.06||abs(d.y)>.05) continue; vec2 q=vec2(d.x,e.y-vP.y+d.x*(i==0?uLidL.w:uLidR.w))/vec2(e.w,e.w*.72); float r=dot(q,q); if(r<1.){ float lid=mix(-1.1,.52,uBlink)-q.x*q.x*.3,in_=smoothstep(1.,.62,r)*smoothstep(lid+.1,lid-.1,q.y); t0=mix(t0,(i==0?uLidL.rgb:uLidR.rgb)*(1.-.1*q.y),in_); t0*=1.-.72*smoothstep(.17,.03,abs(q.y-lid))*smoothstep(1.,.6,r)*uBlink; } }
   #endif
@@ -209,7 +216,11 @@ void main(){
   }
   c+=base*uRimT*pow(max(n.y,0.),2.)*.34;
   // 毛先。うしろの光が透け、輪郭は細い束にほどける
-  if(vH>.15&&uFur<.5){ float tr=pow(1.-nv,1.4)*smoothstep(-.3,.8,dot(-v,uMoonD)); c+=(base*1.5+.03)*mix(uKey,uRimL,.35)*tr*vH*.8*uRimK; if(uMir<.5&&dist<10.&&nv<.42&&(1.-nv/.42)*vH*tn(vec2((vP.x+vP.z)*120.,vP.y*3.))>.34) discard; }
+  if(vH>.15&&uFur<.5){ float tr=pow(1.-nv,1.4)*smoothstep(-.3,.8,dot(-v,uMoonD)); c+=(base*1.5+.03)*mix(uKey,uRimL,.35)*tr*vH*.8*uRimK; if(
+  #ifdef MAP
+  hc_<.5&&
+  #endif
+  uMir<.5&&dist<10.&&nv<.42&&(1.-nv/.42)*vH*tn(vec2((vP.x+vP.z)*120.,vP.y*3.))>.34) discard; }
   #endif
   #ifdef THREAD
   { float pu=.5+.5*sin(vP.y*6.-uTime*2.1+vE.w*6.3),fl=tn(vec2(vW.x+vW.z,vW.y)*2.6+vec2(uTime*.12,-uTime*.3)); c*=.62+.75*pu; c+=mix(uC,uG,pu)*pow(1.-nv,2.4)*(.22+.3*uLoose); if(uMir<.5&&smoothstep(.62,.28,fl)*(.42+.5*uLoose)>fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; }
@@ -229,6 +240,10 @@ void main(){
   float back=pow(1.-nv,2.2)*smoothstep(-.35,.75,dot(-v,uMoonD)); c+=uKey*back*.5*(base+.06)*uGlow*uRimK; vec3 wl=waveLight(vW); c+=base*wl*.55;
   #else
   c+=base*waveLight(vW)*.95+base*uKey*exp(-length(vW-uHero)*.3)*.35;
+  #endif
+  #ifdef MAP
+  if(hc_>.5){ // 設定画の髪：白い地に藤色の影、左の縁は桃、右の縁は水色
+    float w0=pow(1.-nv,1.7),l_=smoothstep(-.45,.75,dot(n,normalize(v*.55+vec3(0.,.8,0.)+rt*.2))); vec3 h_=base*mix(vec3(.60,.57,.71),vec3(.97,.96,.98),l_); h_*=mix(vec3(1.),mix(vec3(1.02,.74,.86),vec3(.62,.96,1.04),smoothstep(-.35,.35,side)),clamp(w0*1.15,0.,.8)); h_+=mix(vec3(1.,.62,.74),vec3(.35,.9,1.),step(0.,side))*pow(1.-nv,3.)*.22*uGlow; c=mix(h_,min(c,vec3(1.15)),.22); }
   #endif
   c+=uTint*(.12+.5*fr)*uGlow;
   if(uSil>0.) c=mix(c,vec3(.02,.016,.075)+mix(uC,uB,.5+.5*sin(vW.y*5.+uTime))*pow(1.-nv,2.6)*.6,uSil);
