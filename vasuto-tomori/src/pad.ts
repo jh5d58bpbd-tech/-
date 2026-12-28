@@ -1,10 +1,10 @@
-export type Key = 'act' | 'wave' | 'dark' | 'dog' | 'dash' | 'ult'
+export type Key = 'act' | 'wave' | 'dark' | 'dog' | 'dash' | 'ult' | 'swap' | 'grow'
 /** 指・鍵盤・マウスを、向きと四つの操作にまとめる */
 export class Pad {
   x = 0; y = 0; on = false; touch = matchMedia('(pointer: coarse)').matches; private buf = new Map<Key, number>(); private down = new Set<string>(); private st: { id: number; x: number; y: number } | null = null; /** 押しつづけている技。離すまで、連がつづく */
   held = new Map<Key, string | number>(); private sx = 0; private sy = 0
   constructor(el: HTMLElement, private knob: HTMLElement) {
-    const K: Record<string, Key> = { KeyE: 'act', Enter: 'act', Space: 'wave', KeyJ: 'wave', KeyK: 'dark', ShiftLeft: 'dash', ShiftRight: 'dash', KeyL: 'dash', KeyF: 'ult', KeyI: 'ult', KeyR: 'dog', KeyQ: 'dog' }
+    const K: Record<string, Key> = { KeyE: 'act', Enter: 'act', Space: 'wave', KeyJ: 'wave', KeyK: 'dark', ShiftLeft: 'dash', ShiftRight: 'dash', KeyL: 'dash', KeyF: 'ult', KeyI: 'ult', KeyC: 'swap', KeyU: 'swap', KeyT: 'grow', KeyG: 'grow', KeyR: 'dog', KeyQ: 'dog' }
     addEventListener('keydown', (e) => { if (!this.on || (e.target as HTMLElement).closest('button')) { if (this.on && /^(Arrow|Key[WASD])/.test(e.code)) this.down.add(e.code); return } if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); this.down.add(e.code); if (K[e.code] && !e.repeat) { this.hit(K[e.code]); this.held.set(K[e.code], e.code) } }); addEventListener('keyup', (e) => { this.down.delete(e.code); this.held.forEach((v, k) => { if (v === e.code) this.held.delete(k) }) }); addEventListener('blur', () => this.clear())
     el.addEventListener('contextmenu', (e) => e.preventDefault())
     el.addEventListener('pointerdown', (e) => { if (!this.on) return; if (e.pointerType === 'mouse') { const k = e.button === 2 ? 'dark' : 'wave'; this.hit(k); this.held.set(k, e.pointerId); return } if (this.st) return; this.touch = true; document.body.classList.add('touch'); this.st = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { el.setPointerCapture(e.pointerId) } catch { /* 続ける */ } knob.style.left = `${e.clientX}px`; knob.style.top = `${e.clientY}px`; knob.classList.add('on') })

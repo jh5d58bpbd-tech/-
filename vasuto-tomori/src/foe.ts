@@ -32,16 +32,16 @@ export const STAT: Record<Sort, Stat> = {
 export type Way = 'leap' | 'shots' | 'slam' | 'call' | 'blink'
 /** 怨霊と番人。殻に傷が入り、割れるたびに色が替わる。全部ほどけると静かになり、空へ帰る */
 export class Foe {
-  m: Mesh; pos = new Vector3(); yaw = 0; st: 'rest' | 'come' | 'wind' | 'leap' | 'back' | 'calm' | 'gone' = 'come'; t = 0; push = new Vector3(); hit = 0; stun = 0; rush = 1; pace = 1; air = 0; vy = 0; way: Way = 'leap'; ev: Way | 'shoot' | null = null; goal = new Vector3(); max: number; hp: number; k: Stat; body: Spirit | null = null; sh = new Mesh(flat, shadow); sp = new Mesh(ball, aura()); born = 0.5; still = false; ways: Way[] = ['leap']; private wi = 0; private s = Math.random() * 9; private pop = 0; private lean = 0; private dead = false
+  m: Mesh; pos = new Vector3(); yaw = 0; st: 'rest' | 'come' | 'wind' | 'leap' | 'back' | 'calm' | 'gone' = 'come'; t = 0; push = new Vector3(); hit = 0; stun = 0; rush = 1; pace = 1; air = 0; vy = 0; way: Way = 'leap'; ev: Way | 'shoot' | null = null; goal = new Vector3(); max: number; hp: number; k: Stat; body: Spirit | null = null; sh = new Mesh(flat, shadow); sp = new Mesh(ball, aura()); born = 0.5; still = false; ways: Way[] = ['leap']; private wi = 0; private s = Math.random() * 9; private pop = 0; private lean = 0; private dead = false; private n0: number
   constructor(x: number, y: number, z: number, public sort: Sort, public shells: Shell[], public words: string, spirit = -1, tough = 1) {
-    this.pos.set(x, y, z); const k = (this.k = STAT[sort]), keep = sort === 'red' || sort === 'blue'; this.max = this.hp = k.hp * tough
+    this.pos.set(x, y, z); this.n0 = shells.length; const k = (this.k = STAT[sort]), keep = sort === 'red' || sort === 'blue'; this.max = this.hp = k.hp * tough
     const g = !keep ? (SG ??= shadeGeo()) : (KG[sort] ??= keeper(sort === 'red' ? [0.46, 0.08, 0.06] : [0.07, 0.15, 0.44], sort === 'red' ? [1.6, 0.8, 0.25] : [0.35, 0.7, 1.5]))
     this.m = new Mesh(g, keep ? (KM ??= paint(WORLD, { veil: false })) : new ShaderMaterial({ transparent: true, uniforms: { ...L, uS: { value: this.s }, uHit: { value: 0 }, uGo: { value: 0 }, uW: { value: 0 }, uCalm: { value: 0 } }, vertexShader: SV, fragmentShader: SF })); this.m.castShadow = false; this.m.scale.setScalar(k.size); this.sh.scale.setScalar(1.4 * k.size); this.sh.renderOrder = 1; this.sp.renderOrder = 4; this.sp.scale.set(0.95, 1.15, 0.95).multiplyScalar(k.size); this.tint()
     if (spirit >= 0) void loadSpirit(spirit).then((d) => { if (this.dead) return; const b = (this.body = new Spirit(d, spirit)); b.mesh.material.fragmentShader = b.mesh.material.fragmentShader.replace('L>19.', 'L>90.').replace('if(uMir>.5&&vW.y<0.) discard;', ''); b.u.uGain.value = 3.1; b.mesh.scale.setScalar(sort === 'big' ? 1.55 : 0.92); this.m.parent?.add(b.mesh); this.m.visible = false }).catch(() => { /* 影の姿のまま */ })
   }
   get live() { return this.st !== 'gone' && this.st !== 'calm' }
   get big() { return this.sort === 'big' }
-  get left() { return (this.shells.length - 1 + this.hp / this.max) / this.k.n }
+  get left() { return (this.shells.length - 1 + this.hp / this.max) / this.n0 }
   private tint() { const c = this.shells[0]; if (c) this.sp.material.uniforms.uC.value.set(...HUE[c]) }
   private to(s: typeof this.st) { this.st = s; this.t = 0 }
   /** 近づき、ためて、仕かける。may は、いま仕かけてよい番か */

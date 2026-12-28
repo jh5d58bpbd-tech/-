@@ -1,6 +1,6 @@
 import { Mesh, Vector3 } from 'three'
 import { Place, curve, near, ribbon, water } from './place'
-import { AQUA, COL, FIRE, PINK, VIO, WARM, bridge, crate, foot, gear, house, lantern, post, rock, table, tree } from './parts'
+import { AQUA, COL, FIRE, PINK, VIO, WARM, bridge, crate, foot, gear, house, lantern, post, rock, roof, table, tree } from './parts'
 import type { C3 } from './build'
 import { L } from './look'
 import { crystal } from './crystal'
@@ -11,8 +11,15 @@ const wob = (x: number, z: number) => Math.sin(x * 0.31 + z * 0.17) * 0.6 + Math
 /** 街の地面。まるい台地で、ふちは崖になって霧へ落ちる */
 const high = (x: number, z: number) => { const r = Math.hypot(x, z * 1.02), e = 33 + wob(x, z) * 1.1, n = near(RIVER, x, z).d; let y = 0; if (r < 5.6) y = r < 4 ? 0.45 : r < 4.8 ? 0.3 : 0.15; y += sm(26, 32, r) * 0.5 * (0.5 + 0.5 * Math.sin(Math.atan2(z, x) * 5)); y = y * (1 - sm(3.4, 2.4, n)) - sm(3, 1.9, n) * 1.3; const o = r - e; if (o > 0) y -= Math.min(20, o * 2.6 + Math.sin(x * 1.7) * 0.5 + Math.sin(z * 1.9 + x) * 0.5); return y }
 /** 家の番号の順に灯りが戻る */
-export const HOMES: { x: number; z: number; name: string }[] = [{ x: 9.5, z: -21, name: '工房' }, { x: 21, z: -12, name: '茶屋' }, { x: -9, z: -22, name: '時計の家' }, { x: 24.5, z: 1.5, name: '薬草の家' }, { x: -25, z: 1, name: '川むこうの家' }, { x: 20, z: 15, name: '織りものの家' }, { x: 8.5, z: 23.5, name: '宿' }, { x: -8.5, z: 23.5, name: '見はりの家' }, { x: -23.5, z: -9, name: '水車小屋' }]
+export const HOMES: { x: number; z: number; name: string }[] = [{ x: 9.5, z: -21, name: '工房' }, { x: 21, z: -12, name: '茶屋' }, { x: -9, z: -22, name: 'パン屋' }, { x: 24.5, z: 1.5, name: '薬草の家' }, { x: -25, z: 1, name: '川むこうの家' }, { x: 20, z: 15, name: '織りものの家' }, { x: 8.5, z: 23.5, name: '宿' }, { x: -8.5, z: 23.5, name: '見はりの家' }, { x: -23.5, z: -9, name: '水車小屋' }]
 export const GATE = { x: 0, z: -27.5 }
+/** 古い時計塔。針はずっと同じ時刻を指したまま。下に、帰った人の灯りが並ぶ */
+export const CLOCK: [number, number] = [-8.4, -8.6]
+const clock = (P: Place, x: number, z: number) => { const y = P.h(x, z), b = P.b, S: C3 = [0.27, 0.25, 0.30], W: C3 = [0.34, 0.30, 0.29]; P.hits.push({ x, z, w: 3.7, d: 3.7, ry: 0.35 }); b.at(x, y - 0.4, z, 0.35, () => {
+  b.box(3.7, 1.3, 3.7, { c: S, k: 3 }, 0.92, 1.6); b.at(0, 1.3, 0, 0, () => { b.box(2.8, 6.2, 2.8, { c: W, k: 3 }, 0.9, 1.2); for (const u of [-1, 1]) for (const v of [-1, 1]) b.tube([[u * 1.4, 0, v * 1.4], [u * 1.27, 6.2, v * 1.27]], 0.16, { c: COL.dark }, 5); for (const q of [2, 4.1]) b.at(0, q, 0, 0, () => b.box(2.86 - q * 0.05, 0.18, 2.86 - q * 0.05, { c: COL.dark })) })
+  b.at(0, 7.5, 0, 0, () => { b.box(3.3, 0.3, 3.3, { c: COL.dark }); b.at(0, 0.3, 0, 0, () => b.box(2.9, 2.7, 2.9, { c: W, k: 5 })); for (let i = 0; i < 4; i++) b.at(0, 1.65, 0, i * 1.5708, () => { b.at(0, 0, 1.47, 0, () => { b.tube(Array.from({ length: 25 }, (_, j) => [Math.cos((j / 24) * 6.2832) * 1.12, Math.sin((j / 24) * 6.2832) * 1.12, 0] as [number, number, number]), 0.1, { c: [0.35, 0.25, 0.12], k: 6 }, 6); for (let j = 0; j < 20; j++) { const q = (j / 20) * 6.2832, e = ((j + 1) / 20) * 6.2832; b.tri(new Vector3(0, 0, 0.02), new Vector3(Math.sin(e) * 1.1, Math.cos(e) * 1.1, 0.02), new Vector3(Math.sin(q) * 1.1, Math.cos(q) * 1.1, 0.02), { c: [0.6, 0.52, 0.38], e: [0.85, 0.62, 0.32] }) } for (const [q, l, w] of [[-0.9, 0.62, 0.06], [1.05, 0.92, 0.045]]) b.tube([[0, 0, 0.07], [Math.sin(q) * l, Math.cos(q) * l, 0.07]], w, { c: [0.05, 0.04, 0.07] }, 4); for (let j = 0; j < 12; j++) { const q = (j / 12) * 6.2832; b.tube([[Math.sin(q) * 0.88, Math.cos(q) * 0.88, 0.06], [Math.sin(q) * 1.0, Math.cos(q) * 1.0, 0.06]], 0.03, { c: [0.06, 0.05, 0.08] }, 4) } }) })
+    b.at(0, 3, 0, 0, () => { for (const u of [-1, 1]) for (const v of [-1, 1]) b.at(u * 1.1, 0, v * 1.1, 0, () => b.box(0.2, 1.5, 0.2, { c: COL.dark })); b.at(0, 0.35, 0, 0, () => b.lathe([[0.62, 0], [0.56, 0.16], [0.42, 0.7], [0.16, 0.95], [0.04, 1.2]], 14, { c: [0.36, 0.25, 0.10], k: 6 }, 1.5, true)); roof(P, 2.9, 2.9, 1.5, 1.9, { c: COL.slate, k: 1 }, { rows: 5 }) }) })
+}); P.light(x, y + 9, z + 2, 5, [0.3, 0.22, 0.1], 0, 0); P.light(x + 0.7, y + 1, z + 2.6, 6, WARM, 0, 0) }
 export const makeTown = () => {
   const P = new Place(84, 0, 0, 20481, high, -2.2, 12.2), { b, f } = P
   // 道
@@ -40,8 +47,8 @@ export const makeTown = () => {
   // 広場。結晶のまわりの石、灯り、木立、腰かけ
   P.hits.push({ x: 0, z: 0, r: 2.9 }); for (let i = 0; i < 22; i++) { const a = i * 0.2856, r = P.rr(2, 2.7); rock(P, Math.sin(a) * r, Math.cos(a) * r, P.rr(0.4, 0.75), false); if (i % 2) f.card(i % 4 === 1 ? 2 : 1, Math.sin(a) * r * 1.12, 0.85, Math.cos(a) * r * 1.12, P.rr(0.5, 0.8), i % 4 === 1 ? [0.6, 0.65, 1] : COL.green, { tilt: 0.4 }) }
   for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832 + 0.26; if (Math.abs(Math.sin(a)) > 0.3) foot(P, Math.sin(a) * 6.3, Math.cos(a) * 6.3) }
-  tree(P, 9.6, -5.8, 1.25, 'sakura', true); tree(P, -9, -7.4, 1.1, 'green', true); tree(P, 9.8, 6.4, 1.2, 'willow', true); tree(P, -9.4, 7.2, 1.2, 'kaki', true)
-  for (const [x, z] of [[4.6, -9.6], [-4.6, -9.6], [12.3, 0.2], [-4.4, 11.6], [4.4, 11.6], [15, -7.5], [15.5, 8], [2.5, -16], [-2.5, -16], [2.5, -21.5], [-2.5, -21.5], [-15, -14.5], [1.5, 20], [16.5, -17.5], [-19.5, 5.5], [15, 20]]) post(P, x, z)
+  tree(P, 9.6, -5.8, 1.25, 'sakura', true); clock(P, -8.4, -8.6); tree(P, 9.8, 6.4, 1.2, 'willow', true); tree(P, -9.4, 7.2, 1.2, 'kaki', true)
+  for (const [x, z] of [[4.6, -9.6], [-4.2, -11], [12.3, 0.2], [-4.4, 11.6], [4.4, 11.6], [15, -7.5], [15.5, 8], [2.5, -16], [-2.5, -16], [2.5, -21.5], [-2.5, -21.5], [-15, -14.5], [1.5, 20], [16.5, -17.5], [-19.5, 5.5], [15, 20]]) post(P, x, z)
   for (const [x, z, k, s] of [[16, -19.5, 'momiji', 1.25], [2.8, -25, 'green', 1.1], [-15.5, -19.5, 'sakura', 1.35], [-3.6, -26, 'sakura', 1], [26.5, -6, 'green', 1.3], [27, 8.5, 'momiji', 1.2], [14, 21, 'sakura', 1.15], [0, 26, 'momiji', 1.1], [-15, 19, 'green', 1.35], [-20, 22.5, 'sakura', 1.2], [-28, 7.5, 'sakura', 1.25], [-29, -5, 'green', 1.2], [-13, 12.5, 'momiji', 1.05], [-11.5, -13.5, 'willow', 1], [25, 20, 'green', 1.4], [-26, -15.5, 'kaki', 1.1], [22, -20, 'green', 1.35], [15.5, 27, 'green', 1.2], [-15.5, 27, 'green', 1.2], [30.5, 1, 'sakura', 1.1], [29, -12, 'kaki', 1.1]] as [number, number, 'sakura', number][]) tree(P, x, z, s, k)
   for (const [x, z, g] of [[16.8, -8.6, 2], [13.8, -11.2, 2], [15.2, 11.6, 6], [5, 17.4, 7], [18.6, 4.2, 4]]) table(P, x, z, g)
   for (const [x, z] of [[5.2, -17.4], [5.9, -17.2], [14.3, -16], [22.8, -6.4], [21.4, 7.4], [12.6, 18.4], [3.7, 19.6], [-4.4, 20.4], [-5.1, 20.1], [-22, 4.8], [-13.4, -17.6], [21.2, 6.6], [26, 12]]) if (P.free(x, z, 0.35)) crate(P, x, z)
