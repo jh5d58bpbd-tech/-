@@ -31,4 +31,5 @@ for e in EY:
     cr=up-np.array([0,1.])*np.interp(t,[0,.25,.6,1],[4,20,25,15])[:,None]*Q; mix((.58,.27,.23),band(cr[14:],np.full(146,4.),2.2),.42)
     c_=np.vstack([up,lo]).mean(0); MK=np.maximum(MK,np.clip(2.6-2.0*np.sqrt(((X-c_[0]-sd*8*Q)/(200*Q))**2+((Y-c_[1]+8*Q)/(112*Q))**2),0,1))
 MK*=np.clip((( 915+OX)*Q-X)/(34*Q),0,1)*np.clip((X-(8+OX)*Q)/(34*Q),0,1)
+A=cv2.resize(a,(w,h),interpolation=cv2.INTER_CUBIC)*.72+A*.28 # 高精細にした設定画の目そのものを主に使う
 o=cv2.resize(np.dstack([A.clip(0,1),MK]),(1600,1600),interpolation=cv2.INTER_AREA); cv2.imwrite('me.png',(o*255).round().astype(np.uint8)); cv2.imwrite(S+'ev/nagare.jpg',np.vstack([(a*255)[480:760,350:1250],o[480:760,350:1250,:3]*255]))

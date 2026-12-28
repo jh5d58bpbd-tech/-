@@ -30,7 +30,7 @@ export class Rig {
   wear(h: Hull | null) {
     this.mesh.visible = !!h; if (!h) return
     const b = h.bind; this.splay = h.splay; this.turn = h.turn; this.plain ??= this.mesh.material; const u = this.plain.uniforms; const mat = h.map ? (this.wrap ??= neon({ hero: true, hull: true, map: true })) : (this.flat ??= neon({ hero: true, hull: true })); mat.uniforms = u
-    this.mesh.geometry = h.geo; [u.uEyeL, u.uEyeR].forEach((o, i) => { const e = h.eyes[i], a = h.at?.[i]; if (a) o.value.set(a[0], a[1], a[2], h.er ?? 0.0215); else if (e) o.value.set(e[0] / 512, e[1] / 1024, e[2] / 512, (e[2] * 0.68) / 1024); else o.value.set(0, 0, 0, 0) }); u.uLidL.value.fromArray(h.lid?.[0] ?? [0.74, 0.46, 0.38, 0]); u.uLidR.value.fromArray(h.lid?.[1] ?? [0.9, 0.65, 0.55, 0.5]); u.uTexC.value = h.color; u.uPx.value.copy(h.px); this.mesh.material = mat
+    this.mesh.geometry = h.geo; [u.uEyeL, u.uEyeR].forEach((o, i) => { const e = h.eyes[i], a = h.at?.[i]; if (a) o.value.set(a[0], a[1], a[2], h.er ?? 0.0215); else if (e) o.value.set(e[0] / 512, e[1] / 1024, e[2] / 512, (e[2] * 0.68) / 1024); else o.value.set(0, 0, 0, 0) }); u.uLidL.value.fromArray(h.lid?.[0] ?? [0.74, 0.46, 0.38, 0]); u.uLidR.value.fromArray(h.lid?.[1] ?? [0.9, 0.65, 0.55, 0.5]); u.uTexC.value = h.color; u.uKami.value = h.kami ?? null; u.uPx.value.copy(h.px); this.mesh.material = mat
     if (this.bind !== b) { this.bind = b; NAMES.forEach((n, i) => { const par = PARENT[n], q = par ? b[par] : [0, 0, 0], v = b[n]; this.bones[i].position.set(v[0] - q[0], v[1] - q[1], v[2] - q[2]); this.inv[i].makeTranslation(-v[0], -v[1], -v[2]) }) }
   }
   /** 設定画で足を開いて立つ人は、動くときその分だけ閉じる。絵と見くらべる姿勢では 0 のまま */
