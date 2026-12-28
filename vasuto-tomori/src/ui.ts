@@ -3,10 +3,18 @@ const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySele
 const el = (t: string, c = '', x = '') => { const e = document.createElement(t); e.className = c; e.textContent = x; return e }
 /** 読むのにかかる時間。ムービーでは、これだけ待って次へ。おせば早く進む */
 export const READ = (t: string) => Math.max(2600, 1500 + t.length * 125)
+const ART = import.meta.glob<string>('./art/*.webp', { eager: true, import: 'default', query: '?url' }), FACE: Record<string, string> = { ユキ: 'yuki', サクラ: 'aya', ミライ: 'neo', ウキヨ: 'matsu', マチオ: 'machi', ソラ: 'hoshi', オト: 'oto', アカリ: 'cosmos', ネコ: 'cat', モク: 'moku' }
 /** 画面の文字とボタン */
 export class UI {
   act = $('#act'); wave = $('#wave'); dark = $('#dark'); dog = $('#dog'); dash = $('#dash'); ult = $('#ult'); swap = $('#swap'); grow = $('#grow'); private was = ''; private sayN = 0; private last = ''
   hud(on: boolean) { document.body.classList.toggle('play', on) }
+  /** 会話では、設定画がそのまま前に立つ。左にユキとモク、右に相手。話していない人は、少し沈む */
+  portraits = true; private on = ['', '']
+  stand(who: string | null) {
+    const b = $('#stand'), I = [...b.querySelectorAll('img')]; if (who === null || !this.portraits) { b.className = ''; this.on = ['', '']; I.forEach((q) => (q.className = '')); return } const id = FACE[who], k = who === 'ユキ' || who === 'モク' ? 0 : 1
+    if (id) { const q = I[k]; if (this.on[k] !== id) { this.on[k] = id; q.src = ART[`./art/${id}.webp`]; q.dataset.id = id; q.getAnimations().forEach((a) => a.cancel()); q.animate([{ opacity: 0, translate: `${k ? 5 : -5}% 0` }, { opacity: 1, translate: '0 0' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }) } }
+    I.forEach((q, i) => { q.className = this.on[i] ? (id && i === k ? 'say' : 'rest') : '' }); b.className = this.on.some(Boolean) ? 'on' : ''
+  }
   /** ムービーの始まりと終わり。cutoff は「とばす」がおされた印 */
   cutoff = false
   film(on: boolean) { this.cutoff = false; document.body.classList.toggle('film', on); const b = $<HTMLButtonElement>('#skip'); b.hidden = !on; b.onclick = () => { this.cutoff = true; b.hidden = true; sound.play('ui') } }
@@ -21,9 +29,9 @@ export class UI {
   /** 場面。人の言葉と、地の文を、一つの枠でつづける。wide は幕あい（画面いっぱい） */
   async scene(a: [string, string][], wide = false, on?: (who: string) => void) {
     if (!a.length || (wide && this.cutoff)) return; const b = wide ? $('#lines') : $('#talk'), p = b.querySelector('p')!, n = b.querySelector('b')!; $('#say').hidden = true; b.hidden = false; let i = -1
-    const show = () => { const [who, t] = a[++i]; n.textContent = who; n.hidden = !who; p.textContent = t; b.classList.toggle('narr', !who); if (wide) { p.getAnimations().forEach((q) => q.cancel()); p.animate([{ opacity: 0 }, { opacity: 1 }], 900) } on?.(who) }; await this.step(show, a.map((q) => q[1]), wide && document.body.classList.contains('film')); b.hidden = true
+    const show = () => { const [who, t] = a[++i]; n.textContent = who; n.hidden = !who; p.textContent = t; this.stand(who); b.classList.toggle('narr', !who); if (wide) { p.getAnimations().forEach((q) => q.cancel()); p.animate([{ opacity: 0 }, { opacity: 1 }], 900) } on?.(who) }; await this.step(show, a.map((q) => q[1]), wide && document.body.classList.contains('film')); b.hidden = true; this.stand(null)
   }
-  async talk(name: string, a: string[]) { const b = $('#talk'); $('#say').hidden = true; b.hidden = false; $('#talk b').textContent = name; await this.step((s) => { $('#talk p').textContent = s }, a); b.hidden = true }
+  async talk(name: string, a: string[]) { const b = $('#talk'); $('#say').hidden = true; b.hidden = false; $('#talk b').textContent = name; this.stand(name); await this.step((s) => { $('#talk p').textContent = s }, a); b.hidden = true; this.stand(null) }
   choose(a: [string, string][]) { const b = $('#pick'); b.replaceChildren(); b.hidden = false; return new Promise<number>((done) => a.forEach(([t, d], i) => { const q = el('button') as HTMLButtonElement; q.type = 'button'; q.append(el('b', '', t)); if (d) q.append(el('span', '', d)); q.onclick = () => { b.hidden = true; sound.play('ui'); setTimeout(() => done(i), 60) }; b.append(q); if (!i) q.focus({ preventScroll: true }) })) }
   map(a: { no: string; name: string; line: string; got: boolean[]; open: boolean; next: boolean }[], f: (i: number) => void) { const b = $('#map'), l = $('#map div'); l.replaceChildren(); b.hidden = false; const end = (i: number) => { b.hidden = true; sound.play('ui'); f(i) }; a.forEach((o, i) => { const q = el('button', `k${i}`) as HTMLButtonElement, n = o.got.filter(Boolean).length; q.type = 'button'; q.disabled = !o.open; if (o.next) q.classList.add('next'); q.append(el('small', '', o.no), el('b', '', o.open ? o.name : '霧のむこう'), el('span', '', o.open ? o.line : 'まだ、道が見えない。')); if (!o.got.length || !o.open) { q.onclick = () => end(i); l.append(q); return } const s = el('i'); for (let k = 0; k < 3; k++) s.append(el('u', o.got[k] ? 'on' : '')); s.setAttribute('aria-label', `集めた思い出 ${n}、全部で3`); s.setAttribute('role', 'img'); q.append(s); q.onclick = () => end(i); l.append(q) }); $<HTMLButtonElement>('#map .no').onclick = () => end(-1); const nx = l.querySelector<HTMLElement>('.next') ?? (l.firstElementChild as HTMLElement); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'center' }) }
   /** 集めた想い。育てられるときは、技のボタンが灯る */
