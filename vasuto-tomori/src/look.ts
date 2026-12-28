@@ -4,7 +4,7 @@ import type { IUniform, Texture } from 'three'
 /** 世界じゅうで共有する値。灯りの地図、人物の場所、家ごとの明かり */
 export const L: Record<string, IUniform> = {
   uT: { value: 0 }, uLm: { value: null }, uAo: { value: null }, uPm: { value: null }, uLs: { value: 80 }, uLc: { value: new Vector3() }, uNz: { value: null }, uOn: { value: new Float32Array(16).fill(1) },
-  uMan: { value: new Vector3() }, uHand: { value: new Vector4(0, 0, 0, 0) }, uMist: { value: new Color('#2c3a72') }, uLow: { value: -2.5 }, uEye: { value: new Vector3(0, 12, 12) }, uRing: { value: 0 }, uInk: { value: 0 }, uFar: { value: 0.0105 }, uDusk: { value: new Vector4(0, 0, 0, 0) },
+  uMan: { value: new Vector3() }, uHand: { value: new Vector4(0, 0, 0, 0) }, uMist: { value: new Color('#2c3a72') }, uLow: { value: -2.5 }, uEye: { value: new Vector3(0, 12, 12) }, uRing: { value: 0 }, uInk: { value: 0 }, uFar: { value: 0.0105 }, uDusk: { value: new Vector4(0, 0, 0, 0) }, /** 場面の空。地平、天頂、まぜ具合と銀河 */ uSkA: { value: new Vector3() }, uSkB: { value: new Vector3() }, uSkK: { value: new Vector4(0, 0, 0, 0) },
   // 地面の色：石二つ、草二つ、土二つ。水二つ
   uCo: { value: Array.from({ length: 8 }, () => new Color()) }, uGrid: { value: 0 },
   // 波動が放つ、動く光。三つまで

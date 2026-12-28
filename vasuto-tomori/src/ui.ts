@@ -1,20 +1,27 @@
 import { sound } from '@hito/core/audio'
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!
 const el = (t: string, c = '', x = '') => { const e = document.createElement(t); e.className = c; e.textContent = x; return e }
+/** 読むのにかかる時間。ムービーでは、これだけ待って次へ。おせば早く進む */
+export const READ = (t: string) => Math.max(2600, 1500 + t.length * 125)
 /** 画面の文字とボタン */
 export class UI {
   act = $('#act'); wave = $('#wave'); dark = $('#dark'); dog = $('#dog'); dash = $('#dash'); ult = $('#ult'); swap = $('#swap'); grow = $('#grow'); private was = ''; private sayN = 0; private last = ''
   hud(on: boolean) { document.body.classList.toggle('play', on) }
+  /** ムービーの始まりと終わり。cutoff は「とばす」がおされた印 */
+  cutoff = false
+  film(on: boolean) { this.cutoff = false; document.body.classList.toggle('film', on); const b = $<HTMLButtonElement>('#skip'); b.hidden = !on; b.onclick = () => { this.cutoff = true; b.hidden = true; sound.play('ui') } }
+  /** とばせる間 */
+  async beat(s: number) { const e = performance.now() + s * 1000; while (!this.cutoff && performance.now() < e) await new Promise((r) => setTimeout(r, 60)) }
   title(seen: boolean, go: () => void, anew: () => void) { const t = $('#title'), a = $<HTMLButtonElement>('#go'), b = $<HTMLButtonElement>('#anew'); t.hidden = false; a.textContent = seen ? 'つづきから' : 'はじめる'; b.hidden = !seen; a.onclick = go; b.onclick = () => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'はじめから'; anew() } else { b.dataset.sure = '1'; b.textContent = 'いまの灯りは消えます。もう一度おすと、はじめから' } } }
   closeTitle() { $('#title').hidden = true }
   /** 一文ずつ。押すと次へ */
-  private step(show: (s: string) => void, a: string[]) { return new Promise<void>((done) => { let i = 0, at = performance.now(); const next = () => { if (performance.now() - at < 250) return; at = performance.now(); if (++i < a.length) { show(a[i]); sound.play('ui') } else { removeEventListener('pointerup', next); removeEventListener('keydown', key); done() } }, key = (e: KeyboardEvent) => { if (['Enter', 'Space', 'KeyE', 'KeyJ'].includes(e.code) && !e.repeat) { e.preventDefault(); next() } }; show(a[0]); addEventListener('pointerup', next); addEventListener('keydown', key) }) }
+  private step(show: (s: string) => void, a: string[], auto = false) { if (auto && this.cutoff) return Promise.resolve(); return new Promise<void>((done) => { let i = 0, at = performance.now(); const iv = auto ? setInterval(() => { if (this.cutoff) i = a.length; else if (performance.now() - at < READ(a[i])) return; next() }, 90) : 0; const next = () => { if (performance.now() - at < 250 && !this.cutoff) return; at = performance.now(); if (++i < a.length) { show(a[i]); sound.play('ui') } else { clearInterval(iv); removeEventListener('pointerup', next); removeEventListener('keydown', key); done() } }, key = (e: KeyboardEvent) => { if (['Enter', 'Space', 'KeyE', 'KeyJ'].includes(e.code) && !e.repeat) { e.preventDefault(); next() } }; show(a[0]); addEventListener('pointerup', next); addEventListener('keydown', key) }) }
   async lines(a: string[]) { const b = $('#lines'), p = $('#lines p'); b.hidden = false; await this.step((s) => { p.textContent = s; p.getAnimations().forEach((q) => q.cancel()); p.animate([{ opacity: 0 }, { opacity: 1 }], 900) }, a); b.hidden = true }
   party(on: boolean) { this.swap.hidden = !on; document.body.classList.toggle('duo', on) }
   /** 場面。人の言葉と、地の文を、一つの枠でつづける。wide は幕あい（画面いっぱい） */
   async scene(a: [string, string][], wide = false, on?: (who: string) => void) {
-    if (!a.length) return; const b = wide ? $('#lines') : $('#talk'), p = b.querySelector('p')!, n = b.querySelector('b')!; $('#say').hidden = true; b.hidden = false; let i = -1
-    const show = () => { const [who, t] = a[++i]; n.textContent = who; n.hidden = !who; p.textContent = t; b.classList.toggle('narr', !who); if (wide) { p.getAnimations().forEach((q) => q.cancel()); p.animate([{ opacity: 0 }, { opacity: 1 }], 900) } on?.(who) }; await this.step(show, a.map((q) => q[1])); b.hidden = true
+    if (!a.length || (wide && this.cutoff)) return; const b = wide ? $('#lines') : $('#talk'), p = b.querySelector('p')!, n = b.querySelector('b')!; $('#say').hidden = true; b.hidden = false; let i = -1
+    const show = () => { const [who, t] = a[++i]; n.textContent = who; n.hidden = !who; p.textContent = t; b.classList.toggle('narr', !who); if (wide) { p.getAnimations().forEach((q) => q.cancel()); p.animate([{ opacity: 0 }, { opacity: 1 }], 900) } on?.(who) }; await this.step(show, a.map((q) => q[1]), wide && document.body.classList.contains('film')); b.hidden = true
   }
   async talk(name: string, a: string[]) { const b = $('#talk'); $('#say').hidden = true; b.hidden = false; $('#talk b').textContent = name; await this.step((s) => { $('#talk p').textContent = s }, a); b.hidden = true }
   choose(a: [string, string][]) { const b = $('#pick'); b.replaceChildren(); b.hidden = false; return new Promise<number>((done) => a.forEach(([t, d], i) => { const q = el('button') as HTMLButtonElement; q.type = 'button'; q.append(el('b', '', t)); if (d) q.append(el('span', '', d)); q.onclick = () => { b.hidden = true; sound.play('ui'); setTimeout(() => done(i), 60) }; b.append(q); if (!i) q.focus({ preventScroll: true }) })) }
