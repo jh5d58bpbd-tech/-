@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0f26" />
+    <meta name="description" content="小さな街を拠点に、四つの国へ灯りをさがしに行き、持ち帰って家の窓をともす、見下ろしの3Dアクション。" />
+    <title>VASUTO 灯りの街</title>
+    <meta name="claude:search" content="小さな街から四つの国へ旅に出て、灯りを三つずつ持ち帰る、見下ろしの3Dアクションゲーム。光の技と闇の技を使い分けて心の殻をほどき、言えなかった言葉を聞いて見送る。石畳、結晶、ネオンの雨、墨絵の山、光る森、夕日の海を、絵本のような立体で描いた。日本語。スマホの指操作と、キーボードとマウスで遊べる。" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="hurt" aria-hidden="true"></div>
+    <div id="hud"><div id="top"><div id="lamps" role="img"></div><div id="goal"></div></div>
+      <button id="act" type="button" hidden></button><button id="dog" type="button">モク</button><button id="dark" type="button">闇</button><button id="wave" type="button">光</button>
+      <div id="keys">歩く WASD・矢印　光 J・クリック　闇 K・右クリック　モク R　話す・拾う E</div></div>
+    <div id="knob" aria-hidden="true"><i></i></div>
+    <div id="say" aria-live="polite" hidden></div><div id="name" aria-live="polite"></div>
+    <section id="lines" hidden><p aria-live="polite"></p><small>おすと次へ</small></section>
+    <section id="talk" hidden><b></b><p aria-live="polite"></p><small>おすと次へ</small></section>
+    <section id="pick" aria-label="灯りをどうするか" hidden></section>
+    <section id="map" aria-label="行き先" hidden><h2>どの国へ行く</h2><div></div><button class="no" type="button">まだ街にいる</button></section>
+    <section id="title" hidden><div><h1>VASUTO</h1><p>灯りの街</p></div><nav><button id="go" type="button">はじめる</button><button id="anew" type="button" hidden>はじめから</button></nav></section>
+    <button id="mute" type="button" aria-pressed="false">音 入</button>
+    <div id="load">灯りをともしています</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
