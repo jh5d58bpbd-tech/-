@@ -38,7 +38,7 @@ body:not(.touch) #say { top: auto; bottom: 3.6rem }
 #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(#0000 45%, #6a4bd0b0) }
 @media (max-height: 460px) { #title { padding-block: 5vh } #talk { min-height: 6.5rem } #map { align-content: start } } @media (prefers-reduced-motion: reduce) { #hud { transition: none } }
 
-#swap { right: calc(11.4rem + env(safe-area-inset-right)); bottom: calc(7.4rem + env(safe-area-inset-bottom)); width: 3.7rem; height: 3.7rem; font-size: .86rem; border-color: #ffd9a0 }
+#swap { right: calc(12.7rem + env(safe-area-inset-right)); bottom: calc(2.2rem + env(safe-area-inset-bottom)); width: 3.7rem; height: 3.7rem; font-size: .86rem; border-color: #ffd9a0 }
 #talk.narr { text-align: center; min-height: 6.4rem } #talk.narr p { margin-top: .2rem; color: #e9dfee; text-wrap: balance } #lines { align-content: end; gap: .5rem } #lines b { color: var(--lamp); font-weight: 600; letter-spacing: .14em; place-self: center }
 #map { align-content: start } #map small { color: var(--lamp); letter-spacing: .14em; font-size: .78rem } #map button:disabled { opacity: .42 } #map .next { border-color: #ffd590; box-shadow: 0 0 22px #ffb75a55 }
 

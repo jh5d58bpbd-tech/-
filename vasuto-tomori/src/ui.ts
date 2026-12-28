@@ -9,7 +9,8 @@ export class UI {
   act = $('#act'); wave = $('#wave'); dark = $('#dark'); dog = $('#dog'); dash = $('#dash'); ult = $('#ult'); swap = $('#swap'); grow = $('#grow'); private was = ''; private sayN = 0; private last = ''
   hud(on: boolean) { document.body.classList.toggle('play', on) }
   /** 会話では、設定画がそのまま前に立つ。左にユキとモク、右に相手。話していない人は、少し沈む */
-  portraits = true; private on = ['', '']
+  constructor() { for (const k in ART) { const i = new Image(); i.src = ART[k]; this.pre.push(i) } }
+  private pre: HTMLImageElement[] = []; portraits = true; private on = ['', '']
   stand(who: string | null) {
     const b = $('#stand'), I = [...b.querySelectorAll('img')]; if (who === null || !this.portraits) { b.className = ''; this.on = ['', '']; I.forEach((q) => (q.className = '')); return } const id = FACE[who], k = who === 'ユキ' || who === 'モク' ? 0 : 1
     if (id) { const q = I[k]; if (this.on[k] !== id) { this.on[k] = id; q.src = ART[`./art/${id}.webp`]; q.dataset.id = id; q.getAnimations().forEach((a) => a.cancel()); q.animate([{ opacity: 0, translate: `${k ? 5 : -5}% 0` }, { opacity: 1, translate: '0 0' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }) } }

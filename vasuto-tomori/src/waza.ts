@@ -14,15 +14,16 @@ const GEO = [
   grid(20, 6, (u, v) => { const r = 1 - v * 0.35; return [Math.sin(u * TAU) * r, v, Math.cos(u * TAU) * r] }),
   grid(48, 1, (u, v) => { const r = v; return [Math.sin(u * TAU) * r, 0, Math.cos(u * TAU) * r] }),
 ]
-const VS = 'varying vec2 vU; varying float vF; void main(){ vU=uv; vec4 q=modelViewMatrix*vec4(position,1.); vec3 c=(modelViewMatrix*vec4(0.,position.y*0.,position.z,1.)).xyz; vF=1.-clamp(length((q.xyz-c).xy)/max(length((modelViewMatrix*vec4(1.,0.,0.,0.)).xyz),.001),0.,1.); gl_Position=projectionMatrix*q; }'
-const FS = `varying vec2 vU; varying float vF; uniform sampler2D uNz; uniform float uT,uK,uG,uS; uniform vec3 uA,uB;
+const VS = 'varying vec2 vU; varying float vF; varying vec3 vP; void main(){ vU=uv; vP=(modelMatrix*vec4(position,1.)).xyz; vec4 q=modelViewMatrix*vec4(position,1.); vec3 c=(modelViewMatrix*vec4(0.,position.y*0.,position.z,1.)).xyz; vF=1.-clamp(length((q.xyz-c).xy)/max(length((modelViewMatrix*vec4(1.,0.,0.,0.)).xyz),.001),0.,1.); gl_Position=projectionMatrix*q; }'
+const FS = `varying vec2 vU; varying float vF; varying vec3 vP; uniform vec3 uMan; uniform sampler2D uNz; uniform float uT,uK,uG,uS; uniform vec3 uA,uB;
 float n(vec2 p){ return texture2D(uNz,p/64.).r; }
 void main(){ float u=vU.x,v=vU.y,a=0.; vec3 c=vec3(0.);
   if(uK<.5){ float tip=smoothstep(0.,.3,u)*smoothstep(1.,.7,u),s=n(vec2(u*9.+uS,v*3.-uT*9.)),s2=n(vec2(u*34.+uS,v*5.-uT*15.)); float body=pow(v,1.7)*tip*(.35+1.1*s*s2*1.7),core=smoothstep(.74,.93,v)*smoothstep(1.,.95,v)*tip; a=(body*1.25+core)*smoothstep(1.,.65,uG)*smoothstep(0.,.08,uG); c=mix(uB,uA,smoothstep(.2,.85,v))*1.5+vec3(1.)*core*.9; }
   else if(uK<1.5){ float s=n(vec2(u*40.+uS,v*3.-uT*5.)); float e=smoothstep(0.,.72,v)*smoothstep(1.,.84,v); a=e*(.35+1.05*s)*pow(1.-uG,1.3); c=mix(uB,uA,v)*1.7+vec3(1.)*smoothstep(.7,.86,v)*smoothstep(1.,.9,v)*.6; }
   else if(uK<2.5){ float s=n(vec2(u*12.+v*5.+uS,v*26.-uT*42.)),s2=n(vec2(u*26.-v*9.,v*44.-uT*64.)); float f=vF; float core=smoothstep(.42,.86,f); a=(smoothstep(.0,.42,f)*(.35+.9*s)+core)*smoothstep(0.,.10,uG)*smoothstep(1.,.86,uG); c=mix(uB,uA,smoothstep(.1,.7,f+s2*.35))*1.35+vec3(1.,.97,.93)*core*.75; }
-  else if(uK<3.5){ float s=n(vec2(u*22.+uS,v*7.-uT*6.)); a=(1.-v)*(.25+.85*s)*smoothstep(0.,.2,uG)*pow(1.-uG,1.2)*.85; c=mix(uA,uB,v)*1.6; }
+  else if(uK<3.5){ float s=n(vec2(u*22.+uS,v*7.-uT*6.)); float s3=n(vec2(u*46.+uS*2.,v*1.6-uT*3.)); a=pow(1.-v,1.9)*smoothstep(0.,.12,v+.03)*smoothstep(.30,.80,s3*.7+s*.45)*smoothstep(0.,.2,uG)*pow(1.-uG,1.2)*1.05; c=mix(uA,uB,v)*1.6; }
   else { float e=smoothstep(.90,.95,v)*smoothstep(1.,.97,v); float f=step(v,uG)*.32; a=e*.95+f+.10; c=mix(uB,uA,e); a*=smoothstep(1.,.97,v); }
+  if(uK<1.5) a*=mix(.16,1.,smoothstep(.45,1.7,length((vP-uMan).xz))); else if(uK>2.5&&uK<3.5) a*=mix(.35,1.,smoothstep(.3,1.4,length((vP-uMan).xz)));
   a=clamp(a,0.,1.); gl_FragColor=vec4(c*a,a*.72); }`
 export type Blow = { m: Mesh<BufferGeometry, ShaderMaterial>; t: number; l: number; f?: (o: Blow, g: number) => void; on: boolean }
 /** 波動や輪の見た目。使い終えたものを使い回す */
@@ -30,7 +31,7 @@ export class Blaze {
   private pool: Blow[] = []; lamps: { p: Vector3; k: number; c: C3; t: number; l: number }[] = []
   constructor(private scene: Scene) {}
   put(k: Form, a: C3, b: C3, l: number, f?: Blow['f']) {
-    let o = this.pool.find((q) => !q.on); if (!o) { if (this.pool.length > 63) { o = this.pool.reduce((p, q) => (q.t / q.l > p.t / p.l ? q : p)) } else { o = { m: new Mesh(GEO[0], new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms: { uT: L.uT, uNz: L.uNz, uK: { value: 0 }, uG: { value: 0 }, uS: { value: 0 }, uA: { value: new Vector3() }, uB: { value: new Vector3() } }, vertexShader: VS, fragmentShader: FS })), t: 0, l: 1, on: false }; o.m.frustumCulled = false; o.m.renderOrder = 4; this.pool.push(o); this.scene.add(o.m) } }
+    let o = this.pool.find((q) => !q.on); if (!o) { if (this.pool.length > 63) { o = this.pool.reduce((p, q) => (q.t / q.l > p.t / p.l ? q : p)) } else { o = { m: new Mesh(GEO[0], new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms: { uMan: L.uMan, uT: L.uT, uNz: L.uNz, uK: { value: 0 }, uG: { value: 0 }, uS: { value: 0 }, uA: { value: new Vector3() }, uB: { value: new Vector3() } }, vertexShader: VS, fragmentShader: FS })), t: 0, l: 1, on: false }; o.m.frustumCulled = false; o.m.renderOrder = 4; this.pool.push(o); this.scene.add(o.m) } }
     const u = o.m.material.uniforms; o.on = true; o.t = 0; o.l = l; o.f = f; o.m.visible = true; o.m.geometry = GEO[k]; o.m.rotation.set(0, 0, 0); o.m.rotation.order = 'YXZ'; o.m.scale.setScalar(1); u.uK.value = k; u.uG.value = 0; u.uS.value = Math.random() * 40; u.uA.value.set(...a); u.uB.value.set(...b); return o
   }
   ring(p: Vector3, r: number, a: C3, b: C3, l = 0.5, y = 0.12, from = 0.15) { const o = this.put(1, a, b, l, (q, g) => q.m.scale.setScalar(r * (from + (1 - from) * (1 - Math.pow(1 - g, 2.6))))); o.m.position.set(p.x, p.y + y, p.z); o.m.scale.setScalar(r * from); return o }
