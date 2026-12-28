@@ -14,15 +14,15 @@ LV={k:PI(np.array(v)[:,0],np.array(v)[:,1:],extrapolate=True) for k,v in W.items
 # 前髪と横髪：内がわ（顔のきわ）と外がわの通り道
 GD=dict(FR=([(8,58,140),(-12,100,162),(-42,150,165),(-76,186,150),(-99,225,122),(-112,262,104),(-116,310,98),(-108,400,112),(-92,480,142),(-122,600,172),(-150,720,186),(-172,860,192)],
             [(14,12,40),(-50,14,40),(-108,55,48),(-143,110,45),(-160,180,38),(-166,260,34),(-168,340,45),(-172,430,85),(-190,540,120),(-212,680,145),(-222,800,160),(-205,900,170)]),
-        FL=([(10,58,140),(42,108,160),(78,154,146),(103,190,126),(122,240,104),(122,295,98),(110,370,116),(66,455,172),(24,580,200),(34,700,218),(92,810,226)],
-            [(18,12,40),(70,20,50),(118,62,56),(139,112,60),(131,160,82),(127,212,92),(138,290,74),(148,380,84),(118,455,142),(104,560,186),(98,690,212),(116,790,222)]))
+        FL=([(10,58,140),(42,108,160),(78,154,146),(94,190,126),(98,240,118),(98,295,112),(90,370,130),(66,455,172),(24,580,200),(34,700,218),(92,810,226)],
+            [(18,12,40),(62,22,54),(88,62,72),(96,112,86),(98,160,86),(97,212,88),(108,290,88),(114,380,98),(106,455,150),(104,560,186),(98,690,212),(116,790,222)]))
 def rs(P,n):
     P=np.array(P,float); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; return PI(d,P)(np.linspace(0,d[-1],n))
 def farthest(P,n):
     s=[int(rg.integers(len(P)))]; d=np.linalg.norm(P-P[s[0]],axis=1)
     for _ in range(n-1): j=int(d.argmax()); s.append(j); d=np.minimum(d,np.linalg.norm(P-P[j],axis=1))
     return np.array(s)
-G=[];grp=[];lay=[]; M=19
+G=[];grp=[];lay=[]; M=25; CV=[]
 def finish(P,off,near_y):
     L=len(P); u=np.linspace(0,1,L); q=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]
     d,j=tr.query(P[0]); P[0]=hv[j]+hn[j]*1. if P[0,1]<120 else P[0]
@@ -30,15 +30,15 @@ def finish(P,off,near_y):
         d,j=tr.query(P); sg=((P-hv[j])*hn[j]).sum(1); up=1-.55*np.clip(-hn[j][:,1],0,1); o_=off*up*np.clip(q/55,0,1)+3; m=(P[:,1]<near_y)&(d<90); P[m]+=hn[j][m]*np.clip(o_-sg,0,70)[m][:,None]
         d,j=tc.query(P); sg=((P-cv_[j])*cn[j]).sum(1); c_=10+off*.25; m=(P[:,1]>310)&(d<60)&(sg<c_); P[m]+=cn[j][m]*np.clip(c_-sg,0,60)[m][:,None]
         for _ in range(4): P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4
-    s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; qq=np.linspace(0,1,M)*s[-1]; return np.stack([np.interp(qq,s,P[:,d]) for d in range(3)],1)
+    s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; tt=np.linspace(0,1,M); h_=min(340.,s[-1]*.45); qq=np.interp(tt,[0,11/24,1],[0,h_,s[-1]]); qq=np.convolve(np.r_[qq[0],qq,qq[-1]],[.25,.5,.25],'valid'); return np.stack([np.interp(qq,s,P[:,d]) for d in range(3)],1)
 ix=np.where(scalp)[0]; X=hv[ix]; az=np.degrees(np.arctan2(X[:,0]+3,X[:,2]+10)); fr=(az>-100)&(az<0)&(dh[ix]<40); fl=(az>=0)&(az<82)&(dh[ix]<28)
 # 後ろ髪
 sel=np.where(~fr&~fl)[0]; nb=int(sys.argv[1]) if len(sys.argv)>1 else 214; R=X[sel][farthest(X[sel],nb)]
 a=np.clip(R[:,0]/108+rg.normal(0,.09,nb),-1.05,1.05); b=np.clip((R[:,1]-125)/112+rg.normal(0,.18,nb),-1,.95); l=np.maximum(np.hypot(a,b),1); a/=l; b/=l
-nc=13; cc=np.c_[a,b][farthest(np.c_[a,b],nc)]; lb=cKDTree(cc).query(np.c_[a,b])[1]; cl_y=rg.uniform(1110,1290,nc); cx_=np.where(rg.random(nc)<.62,1,-1)*rg.uniform(50,130,nc); cz_=np.where(rg.random(nc)<.5,1,-1)*rg.uniform(45,120,nc); ph=rg.uniform(0,6,nc)
+nc=10; cc=np.c_[a,b][farthest(np.c_[a,b],nc)]; lb=cKDTree(cc).query(np.c_[a,b])[1]; cl_y=rg.uniform(1090,1310,nc); cx_=np.where(rg.random(nc)<.62,1,-1)*rg.uniform(90,200,nc); cz_=np.where(rg.random(nc)<.5,1,-1)*rg.uniform(60,150,nc); ph=rg.uniform(0,6,nc); lf_=rg.uniform(.45,1.,nc)
 for e in range(nb):
-    r=R[e]; c=lb[e]; m0=[a[lb==c].mean(),b[lb==c].mean()]; ye=cl_y[c]*(1-.22*rg.random()**2.2)+(0 if b[e]<.3 else -60); ys=np.linspace(250,ye,26); C=LV['BK'](ys); t=np.linspace(0,1,26); k=.93*t**1.1; A=a[e]*(1-k)+m0[0]*k; B_=b[e]*(1-k)+m0[1]*k
-    P=np.c_[C[:,0]+A*C[:,2],ys,C[:,1]+B_*C[:,3]]; f_=np.clip((t-.55)/.45,0,1)**2; P[:,0]+=cx_[c]*f_*rg.uniform(.7,1.2)+30*np.sin(t*7.5+ph[c])*t**1.2; P[:,2]+=cz_[c]*f_*rg.uniform(.7,1.2)+26*np.cos(t*6.5+ph[c])*t**1.2; P[:,1]-=52*f_*f_
+    r=R[e]; c=lb[e]; m0=[a[lb==c].mean(),b[lb==c].mean()]; ye=cl_y[c]*(1-.10*rg.random()**2)+(0 if b[e]<.3 else -60); ys=np.linspace(250,ye,26); C=LV['BK'](ys); t=np.linspace(0,1,26); k=.90*t**1.25; A=a[e]*(1-k)+m0[0]*k; B_=b[e]*(1-k)+m0[1]*k
+    P=np.c_[C[:,0]+A*C[:,2],ys,C[:,1]+B_*C[:,3]]; f_=np.clip((t-.45)/.55,0,1)**2; P[:,0]+=cx_[c]*f_*rg.uniform(.9,1.1)+46*np.sin(t*7.5+ph[c])*t**1.2; P[:,2]+=cz_[c]*f_*rg.uniform(.9,1.1)+40*np.cos(t*6.5+ph[c])*t**1.2; P[:,1]-=125*f_**1.8*lf_[c]
     P=P[P[:,1]>r[1]+35]; P=np.vstack([r[None],[r+(P[0]-r)*q for q in(.33,.66)],P]); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; P=PI(s,P)(np.linspace(0,s[-1],64)); off=9+42*np.clip(1-(r[1]-20)/215,.04,1)*rg.uniform(.72,1.05); G.append(finish(P,off,310)); grp.append('BK'); lay.append(off)
 # 耳の下から後ろへ回る髪（首をおおう）
 NG=[([(-108,196,60),(-134,250,66),(-142,304,34),(-150,350,-70),(-158,425,-215)],[(-96,236,-62),(-112,290,-80),(-118,330,-120),(-112,372,-185),(-120,430,-235)],-.35,20),
@@ -49,15 +49,17 @@ for A_,Bq,am,n in NG:
         w_=(e+rg.random())/n; P=A_+(Bq-A_)*w_; ye=rg.uniform(920,1200); ys=np.linspace(520,ye,18); C=LV['BK'](ys); t=np.linspace(0,1,18); a_=am+rg.normal(0,.16); b_=.82-.25*w_+rg.normal(0,.06); f_=t**3; Q=np.c_[C[:,0]+a_*C[:,2]+rg.normal(0,30)*f_+10*np.sin(t*6+e//5),ys-30*f_,C[:,1]+b_*C[:,3]+rg.normal(10,30)*f_]; P=np.vstack([P,Q]); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; P=PI(s,P)(np.linspace(0,s[-1],64)); off=7+9*rg.random(); G.append(finish(P,off,330)); grp.append('NK'); lay.append(off-6)
 # 横から後ろへかぶさる髪：右は耳をおおい、左は耳のうしろを通る
 YG=[([(-4,14,118),(-78,40,104),(-134,104,66),(-160,178,22),(-172,248,-34),(-176,312,-104),(-184,380,-190)],[(4,10,38),(-66,22,14),(-126,80,-20),(-158,160,-62),(-170,240,-108),(-172,310,-164),(-178,380,-226)],-.86,44,13),
-    ([(18,12,62),(84,32,54),(132,92,28),(152,150,-6),(160,214,-34),(148,290,-74),(100,362,-160)],[(12,10,26),(74,22,4),(124,80,-26),(150,150,-62),(158,226,-96),(144,300,-140),(90,372,-206)],.55,30,9)]
+    ([(18,12,62),(84,32,54),(132,92,16),(150,150,-26),(158,214,-56),(148,290,-84),(100,362,-160)],[(12,10,26),(74,22,4),(124,80,-26),(150,150,-62),(158,226,-96),(144,300,-140),(90,372,-206)],.55,30,9)]
 for A_,Bq,am,n,o0 in YG:
-    A_,Bq=rs(A_,30),rs(Bq,30); nk=7; kd=rg.normal(0,26,(nk,2)); ky=rg.uniform(960,1210,nk)
+    A_,Bq=rs(A_,30),rs(Bq,30); nk=7; kd=rg.normal(0,46,(nk,2)); ky=rg.uniform(960,1210,nk)
     for e in range(n):
-        w_=(e+rg.random())/n; c=min(int(w_*nk),nk-1); t=np.linspace(0,1,30); w2=w_+((c+.5)/nk-w_)*.75*t; P=A_+(Bq-A_)*w2[:,None]; ye=ky[c]*(1-.15*rg.random()**2); ys=np.linspace(470,ye,20); C=LV['BK'](ys); t=np.linspace(0,1,20); a_=am+rg.normal(0,.05); b_=.62-.9*w2[-1]+rg.normal(0,.05); f_=np.clip((t-.5)/.5,0,1)**2; Q=np.c_[C[:,0]+a_*C[:,2]*(1-.25*t)+kd[c,0]*2*f_+24*np.sin(t*7+c*1.7)*t,ys-40*f_,C[:,1]+b_*C[:,3]+kd[c,1]*2*f_]; P=np.vstack([P,Q]); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; P=PI(s,P)(np.linspace(0,s[-1],64)); off=(o0 if e%3==0 else o0+9)+rg.uniform(0,6); G.append(finish(P,off,330)); grp.append('YK'); lay.append(off)
+        w_=(e+rg.random())/n; c=min(int(w_*nk),nk-1); t=np.linspace(0,1,30); w2=w_+((c+.5)/nk-w_)*.75*t; P=A_+(Bq-A_)*w2[:,None]; ye=ky[c]*(1-.08*rg.random()**2); ys=np.linspace(470,ye,20); C=LV['BK'](ys); t=np.linspace(0,1,20); a_=am+rg.normal(0,.05); b_=.62-.9*w2[-1]+rg.normal(0,.05); f_=np.clip((t-.5)/.5,0,1)**2; Q=np.c_[C[:,0]+a_*C[:,2]*(1-.25*t)+kd[c,0]*2*f_+24*np.sin(t*7+c*1.7)*t,ys-90*f_**1.6,C[:,1]+b_*C[:,3]+kd[c,1]*2*f_]; P=np.vstack([P,Q]); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; P=PI(s,P)(np.linspace(0,s[-1],64)); off=(o0 if e%3==0 else o0+9)+rg.uniform(0,6); G.append(finish(P,off,330)); grp.append('YK'); lay.append(off)
 for k,n in(('FR',92),('FL',64)):
-    A,B_=[rs(p,64) for p in GD[k]]; sg=-1 if k=='FR' else 1; nk=6; kc=(np.arange(nk)+.5)/nk; kx=rg.normal(sg*4,44,nk); kz=rg.normal(8,16,nk); kl=rg.uniform(.80,1,nk)
+    A,B_=[rs(p,64) for p in GD[k]]; sg=-1 if k=='FR' else 1; nk=5; kc=(np.arange(nk)+.5)/nk; kx=rg.normal(sg*4,44,nk); kz=rg.normal(8,16,nk); kl=rg.uniform(.80,1,nk)
     for e in range(n):
-        w_=((e+rg.random())/n)**(1.25); w_=np.clip(w_,0,1); c=min(int(w_*nk),nk-1); t=np.linspace(0,1,64); ww=w_+(kc[c]-w_)*.85*np.clip((t-.35)/.65,0,1)**1.4; P=A+(B_-A)*ww[:,None]; P[:,2]+=rg.normal(0,13)*w_*np.sin(np.pi*np.clip(t*1.6,0,1)); in_=e%3==0; off=(7 if in_ else 13)+16*min(1,w_*1.5)+rg.uniform(0,5); f_=np.clip((t-.6)/.4,0,1)**2; P[:,0]+=kx[c]*f_+16*np.sin(t*8+c*2)*t; P[:,2]+=kz[c]*f_; P=P[:int(64*kl[c]*(1-.16*rg.random()**2))]; G.append(finish(P,off,300)); grp.append(k); lay.append(off)
+        w_=((e+rg.random())/n)**(1.25); w_=np.clip(w_,0,1); c=min(int(w_*nk),nk-1); t=np.linspace(0,1,64); ww=w_+(kc[c]-w_)*.85*np.clip((t-.35)/.65,0,1)**1.4; P=A+(B_-A)*ww[:,None]; P[:,2]+=rg.normal(0,13)*w_*np.sin(np.pi*np.clip(t*1.6,0,1)); in_=e%3==0; off=(7 if in_ else 13)+16*min(1,w_*1.5)+rg.uniform(0,5) if k=='FR' else 5+6.*(e%4)+rg.uniform(0,1.5); f_=np.clip((t-.6)/.4,0,1)**2; P[:,0]+=kx[c]*f_+26*np.sin(t*8+c*2)*np.clip(t-.12,0,1); P[:,2]+=kz[c]*f_; P=P[:int(64*kl[c]*(1-.09*rg.random()**2))]; Z_=finish(P,off,300)
+        for _ in range(6): k_=np.clip((Z_[1:-1,1:2]-230)/60,0,1); Z_[1:-1]=Z_[1:-1]*(1-k_)+k_*(Z_[:-2]+2*Z_[1:-1]+Z_[2:])/4
+        G.append(Z_); grp.append(k); lay.append(off)
 G=np.array(G); w=G.copy(); w[...,0]*=U; w[...,1]=1.72-G[...,1]*U; w[...,2]*=U
 CT={'YK':lambda P: LV['BK'](P[:,1].clip(250,1120)),'NK':lambda P: LV['BK'](P[:,1].clip(250,1120)),'BK':lambda P: LV['BK'](P[:,1].clip(250,1120))}
 for k in('FR','FL'): CT[k]=(lambda k: (lambda P,A=[rs(p,64) for p in GD[k]]: (lambda m: np.c_[np.interp(P[:,1],m[:,1],m[:,0]),np.interp(P[:,1],m[:,1],m[:,2])-14,np.full(len(P),45.),np.full(len(P),40.)])((A[0]+A[1])/2)))(k)
@@ -66,7 +68,12 @@ NN=np.zeros_like(w)
 for i_,k in enumerate(grp):
     P=G[i_]; d,j=tr.query(P); a_=hn[j]*[1,-1,1]; C=CT[k](P); o_=np.c_[(P[:,0]-C[:,0])/C[:,2]*60,np.zeros(M),(P[:,2]-C[:,1])/C[:,3]*60]+np.array({'YK':(-14,0,-14),'NK':(-10,0,-10),'BK':(-18,0,-26),'FR':(-12,0,26),'FL':(10,0,30)}[k]); o_/=np.linalg.norm(o_,axis=1,keepdims=True); q=np.clip((P[:,1]-190)/150,0,1)[:,None]; q=np.where(d[:,None]>60,1,q); NN[i_]=a_*(1-q)+o_*q
     for _ in range(4): NN[i_,1:-1]=(NN[i_,:-2]+2*NN[i_,1:-1]+NN[i_,2:])/4
-NN/=np.linalg.norm(NN,axis=2,keepdims=True)+1e-9; np.savez('nagare.npz',G=w,N=NN,grp=np.array(grp),lay=np.array(lay)); print(w.shape)
+NN/=np.linalg.norm(NN,axis=2,keepdims=True)+1e-9; 
+# 場所で決まる濃淡：毛の根もと近くの一点で決めるので、となりの帯とぶつかっても境が出ない。奥の帯ほど暗い
+q_=G[:,5]/np.array([26.,60.,26.]); r_=np.random.default_rng(4); k_=r_.normal(0,1,(26,3)); p_=r_.uniform(0,6.28,26); sh=np.sin(q_@k_.T+p_).sum(1)/np.sqrt(13); sh=np.tanh(sh*.9); lr=np.zeros(len(G)); ly=np.array(lay)
+for k in set(grp): m_=np.array(grp)==k; lr[m_]=ly[m_].argsort().argsort()/m_.sum()
+T_=np.linspace(0,1,M)[None]; s2=np.sin(q_@(k_*3.1).T+p_*2).sum(1)/np.sqrt(13); SH=.985+.040*sh[:,None]+.045*np.tanh(s2)[:,None]-(.27*(1-lr[:,None])**1.4)*np.clip((T_-.30)/.3,0,1)
+np.savez('nagare.npz',RK=(lr*.6+r_.random(len(lr))*.4),SH=SH,G=w,N=NN,grp=np.array(grp),lay=np.array(lay)); print(w.shape)
 # 四方向に線で重ねる
 r=[]
 for v,(fx,c0) in enumerate([(lambda p:p[...,0]+1000,1000),(lambda p:p[...,2]+944,944),(lambda p:830-p[...,0],830),(lambda p:701-p[...,2],701)]):

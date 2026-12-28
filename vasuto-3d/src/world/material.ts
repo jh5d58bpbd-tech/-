@@ -104,11 +104,16 @@ void main(){
   #endif
   { vec4 e=1.-min(abs(aK-17.),1.); vH=dot(e,aWt); float d=max(uDroop>=0.?1.62-position.y:0.,0.); w.xyz+=vH*(vec3(0.,-1.,0.)*d*d*uDroop+vec3(sin(uTime*2.3-d*5.),0.,cos(uTime*1.9-d*4.))*d*d*(.02+.1*max(uDroop,0.))); } // 髪は一枚板でなく、先ほど垂れて、うねる
   // ユキの右腕は、髪に隠れていない左腕の絵を鏡うつしで写す
+  #ifndef MAP
   if(uv.x>.5){ vP.x=-vP.x; vM.x=-vM.x; }
+  #endif
   #else
   vC=aC; vE=aE; vS=1.; vH=0.;
   #endif
   gl_Position=projectionMatrix*viewMatrix*w;
+  #ifdef MAP
+  if(uv.y>.5){ vec4 q=projectionMatrix*viewMatrix*vec4(w.xyz+normalize(cameraPosition-w.xyz)*(uv.x*.020-.004),1.); gl_Position.z=q.z/q.w*gl_Position.w; } // 髪の帯は、どれが手前かを帯ごとに決めて、食い込みを見せない
+  #endif
 }`
 
 const FRAG = /* glsl */ `
@@ -142,13 +147,14 @@ void main(){
   #ifdef HULL
   #ifdef MAP
   // 設定画を焼きつけた一枚を、そのまま巻く
-  if(vS<.98&&vS<.08+.9*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; // 毛先だけ透かす
+  if(hc_<.5&&vS<.98&&vS<.08+.9*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; // 毛先だけ透かす
   vec4 t4=texture2D(uTexC,vT); vec3 t0=t4.rgb;
+  if(hc_>.5&&abs(dot(normalize(cross(dFdx(vW),dFdy(vW))+1e-12),v))<.13) discard; // 真横を向いた帯は、線のように見えるので描かない
   if(hc_>.5){ // 髪：毛のない所を抜く。遠くでは抜きすぎないように太らせる
-    vec2 tz=vT*vec2(2048.,2800.); float lod=max(0.,log2(max(length(dFdx(tz)),length(dFdy(tz))))); if(t4.a*(1.+lod*.35)<.22+.5*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard;
-    float low=smoothstep(1.5,1.0,vP.y); t0*=mix(vec3(1.),mix(vec3(.90,.93,1.),vec3(1.,.80,.93),smoothstep(-.02,-.24,vP.x+vP.z*.15)),low*.75); }
+    vec2 tz=vT*vec2(2048.,2800.); float lod=clamp(log2(max(length(dFdx(tz)),length(dFdy(tz)))+1e-6),0.,4.); t4=textureLod(uTexC,vT,lod); t0=t4.rgb; if(t4.a*(1.+lod*.35)<.30+.32*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard;
+    float low=smoothstep(1.5,1.0,vP.y); t0*=mix(vec3(1.),mix(vec3(.90,.93,1.),vec3(1.,.83,.91),smoothstep(-.02,-.24,vP.x+vP.z*.15)),low*.9); t0*=mix(vec3(.95,.94,1.01),vec3(1.),smoothstep(.80,1.,vS))*vS; }
   #ifdef FINE
-  if(uBlink>.01&&dist<9.) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; vec2 d=vP.xz-e.xz; if(abs(d.x)>.06||abs(d.y)>.05) continue; vec2 q=vec2(d.x,e.y-vP.y+d.x*(i==0?uLidL.w:uLidR.w))/vec2(e.w,e.w*.72); float r=dot(q,q); if(r<1.){ float lid=mix(-1.1,.52,uBlink)-q.x*q.x*.3,in_=smoothstep(1.,.62,r)*smoothstep(lid+.1,lid-.1,q.y); t0=mix(t0,(i==0?uLidL.rgb:uLidR.rgb)*(1.-.1*q.y),in_); t0*=1.-.72*smoothstep(.17,.03,abs(q.y-lid))*smoothstep(1.,.6,r)*uBlink; } }
+  if(uBlink>.01&&dist<9.) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; vec2 d=vP.xz-e.xz; if(abs(d.x)>.06||abs(d.y)>.05) continue; vec2 q=vec2(d.x,e.y-vP.y+d.x*(i==0?uLidL.w:uLidR.w))/vec2(e.w,e.w*.72); float r=dot(q,q); if(r<1.){ float lid=mix(-.72,.50,uBlink)-q.x*q.x*.38,in_=smoothstep(1.,.62,r)*smoothstep(lid+.1,lid-.1,q.y); t0=mix(t0,(i==0?uLidL.rgb:uLidR.rgb)*(1.-.1*q.y),in_); t0*=1.-.72*smoothstep(.17,.03,abs(q.y-lid))*smoothstep(1.,.6,r)*smoothstep(.15,.5,uBlink); } }
   #endif
   #else
   // 設定画を、前・右・後ろ・左の四方から、元の立ち姿の位置のまま写す。描き直しはしない
@@ -243,7 +249,7 @@ void main(){
   #endif
   #ifdef MAP
   if(hc_>.5){ // 設定画の髪：白い地に藤色の影、左の縁は桃、右の縁は水色
-    float w0=pow(1.-nv,1.7),l_=smoothstep(-.45,.75,dot(n,normalize(v*.55+vec3(0.,.8,0.)+rt*.2))); vec3 h_=base*mix(vec3(.60,.57,.71),vec3(.97,.96,.98),l_); h_*=mix(vec3(1.),mix(vec3(1.02,.74,.86),vec3(.62,.96,1.04),smoothstep(-.35,.35,side)),clamp(w0*1.15,0.,.8)); h_+=mix(vec3(1.,.62,.74),vec3(.35,.9,1.),step(0.,side))*pow(1.-nv,3.)*.22*uGlow; c=mix(h_,min(c,vec3(1.15)),.22); }
+    float w0=pow(1.-nv,1.7),l_=smoothstep(-.45,.75,dot(n,normalize(v*.55+vec3(0.,.8,0.)+rt*.2))); vec3 h_=base*mix(vec3(.52,.50,.62),vec3(.87,.86,.88),l_); h_*=mix(vec3(1.),mix(vec3(1.02,.74,.86),vec3(.62,.96,1.04),smoothstep(-.35,.35,side)),clamp(w0*1.15,0.,.8)); h_+=mix(vec3(1.,.62,.74),vec3(.35,.9,1.),step(0.,side))*pow(1.-nv,3.)*.22*uGlow; c=mix(h_,min(c,vec3(1.)),.12); }
   #endif
   c+=uTint*(.12+.5*fr)*uGlow;
   if(uSil>0.) c=mix(c,vec3(.02,.016,.075)+mix(uC,uB,.5+.5*sin(vW.y*5.+uTime))*pow(1.-nv,2.6)*.6,uSil);

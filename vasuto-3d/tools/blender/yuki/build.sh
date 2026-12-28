@@ -18,5 +18,5 @@ cd "$YUKI_WORK/h5"
 ls "$YUKI_WORK"/ev/v_*.png 2>/dev/null || true
 # ゲームの体も作り直す時は YUKI_GAME=1（xatlas と fast-simplification が要る）。向きに - を渡すと撮影だけ省く
 if [ -n "$YUKI_GAME" ]; then
-  "$BL" "$YUKI_WORK/f1/himo.py"; cd "$YUKI_WORK/g3"; "$BL" kao_e.py; "$PY" nagare.py; "$PY" kumi.py; "$PY" yaki.py; cp yuki.bin yuki.webp "$Y/../../../src/people/"
+  "$BL" "$YUKI_WORK/f1/himo.py"; cd "$YUKI_WORK/g3"; "$BL" kao_e.py; "$PY" nagare.py; "$PY" kumi.py; "$PY" me.py; "$PY" yaki.py; cp yuki.bin yuki.webp "$Y/../../../src/people/"
 fi
