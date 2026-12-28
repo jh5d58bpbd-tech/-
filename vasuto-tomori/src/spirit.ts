@@ -85,14 +85,14 @@ export class Spirit {
     const d = this.dog, p = d.pos, duo = this.together
     this.duoT += dt; this.flare = Math.max(0, this.flare - dt * 1.8)
     this.presence = near(this.presence, duo ? 1 : want, 4, dt); this.tone = near(this.tone, this.side === 'dark' ? 1 : 0, 7, dt)
-    this.grow = near(this.grow, duo ? 4.4 : 1.22 + 0.2 * this.presence + 0.45 * this.flare, duo ? 5 : 9, dt)
+    this.grow = near(this.grow, duo ? 5.6 : 1.22 + 0.2 * this.presence + 0.45 * this.flare, duo ? 5 : 9, dt)
     d.rig.mesh.material.uniforms.uAura.value = 0.2 + 0.7 * this.presence
     const shown = this.presence > 0.02, u = this.soul, fade = duo ? Math.min(1, (1.9 - this.duoT) * 2.2) : 1
     this.body.visible = this.mask.visible = this.ring.visible = shown
-    const k = this.grow; this.lift.makeScale(k, k, k).setPosition(p.x * (1 - k), p.y * (1 - k), p.z * (1 - k) - (duo ? 1.2 : 0))
+    const k = this.grow; this.lift.makeScale(k, k, k).setPosition(p.x * (1 - k), p.y * (1 - k), p.z * (1 - k) - (duo ? 1.9 : 0))
     const from = d.rig.mesh.material.uniforms.uBones.value as Matrix4[]; u.uBones.value.forEach((b, i) => b.multiplyMatrices(this.lift, from[i]))
     u.uSoulTone.value = this.tone; u.uGiant.value = near(u.uGiant.value, duo ? 1 : 0, duo ? 9 : 14, dt); u.uSoulA.value = this.presence * (0.75 + 0.45 * this.flare) * fade
-    const back = this.ring.position.copy(cam.position).sub(p).setY(0).normalize().multiplyScalar(duo ? -2.2 : -0.6), size = 0.95 + 0.25 * this.flare + (duo ? 1.5 : 0)
+    const back = this.ring.position.copy(cam.position).sub(p).setY(0).normalize().multiplyScalar(duo ? -3 : -0.6), size = 0.95 + 0.25 * this.flare + (duo ? 2.1 : 0)
     back.add(p); back.y += 0.4 + size * 0.52 + Math.sin(L.uT.value * 1.6) * 0.04; this.ring.quaternion.copy(cam.quaternion); this.ring.scale.setScalar(size)
     const r = this.ring.material.uniforms; r.uK.value = duo ? 1 : near(r.uK.value, this.bond, 6, dt); r.uTone.value = this.tone; r.uA.value = this.presence * fade
     this.wave.visible = this.duoT > 0.55 && this.duoT < 1.9; this.wave.material.uniforms.uQ.value = (this.duoT - 0.55) / 1.35

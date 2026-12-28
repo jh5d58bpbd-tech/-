@@ -3,7 +3,7 @@ const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySele
 const el = (t: string, c = '', x = '') => { const e = document.createElement(t); e.className = c; e.textContent = x; return e }
 /** 画面の文字とボタン */
 export class UI {
-  act = $('#act'); wave = $('#wave'); dark = $('#dark'); dog = $('#dog'); private sayN = 0; private last = ''
+  act = $('#act'); wave = $('#wave'); dark = $('#dark'); dog = $('#dog'); dash = $('#dash'); ult = $('#ult'); private was = ''; private sayN = 0; private last = ''
   hud(on: boolean) { document.body.classList.toggle('play', on) }
   title(seen: boolean, go: () => void, anew: () => void) { const t = $('#title'), a = $<HTMLButtonElement>('#go'), b = $<HTMLButtonElement>('#anew'); t.hidden = false; a.textContent = seen ? 'つづきから' : 'はじめる'; b.hidden = !seen; a.onclick = go; b.onclick = () => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'はじめから'; anew() } else { b.dataset.sure = '1'; b.textContent = 'いまの灯りは消えます。もう一度おすと、はじめから' } } }
   closeTitle() { $('#title').hidden = true }
@@ -19,5 +19,12 @@ export class UI {
   lamps(lit: number, hold: number) { const e = $('#lamps'); e.replaceChildren(); for (let i = 0; i < 12; i++) e.append(el('u', i < lit ? 'on' : i < lit + hold ? 'hold' : '')); e.setAttribute('aria-label', `街の灯り ${lit}、手もとの灯り ${hold}、全部で12`) }
   action(t: string | null) { if (t === this.last) return; this.last = t ?? ''; this.act.hidden = !t; if (t) this.act.textContent = t }
   dogReady(r: boolean, w: boolean, both = false) { this.dog.classList.toggle('wait', !r && !w); this.dog.classList.toggle('both', both && !w); const t = w ? 'おいで' : both ? 'ふたり' : 'モク'; if (this.dog.textContent !== t) this.dog.textContent = t }
+  /** 連の数、段、陰陽のたまり、心 */
+  fight(n: number, tier: number, gauge: number, hearts: number, on: boolean, left: number) {
+    const k = `${n}|${tier}|${Math.round(gauge * 40)}|${hearts}|${on}|${Math.round(left * 20)}`; if (k === this.was) return; const old = +this.was.split('|')[0] || 0; this.was = k; const c = $('#combo'); c.hidden = n < 2; c.className = `t${tier}`; if (n > 1) { $('#combo b').textContent = String(n); if (n > old) $('#combo b').animate([{ transform: `scale(${1.35 + tier * 0.12}) rotate(${(n % 2 ? -1 : 1) * (2 + tier)}deg)` }, { transform: 'none' }], 170); $('#combo i').style.transform = `scaleX(${left})` }
+    this.ult.style.setProperty('--g', String(gauge)); this.ult.classList.toggle('full', gauge >= 1); const h = $('#hearts'); h.hidden = !on; if (h.dataset.n !== String(hearts)) { h.dataset.n = String(hearts); h.replaceChildren(...[0, 1, 2, 3, 4].map((i) => el('s', i < hearts ? 'on' : ''))); h.setAttribute('aria-label', `心 ${hearts}、全部で5`) }
+  }
+  tier(t: string) { const e = $('#tier'); e.textContent = t; e.getAnimations().forEach((a) => a.cancel()); e.animate([{ opacity: 0, transform: 'scale(1.9)', letterSpacing: '.6em' }, { opacity: 1, transform: 'scale(1)', letterSpacing: '.22em', offset: 0.18 }, { opacity: 1, transform: 'scale(1)', offset: 0.7 }, { opacity: 0, transform: 'scale(.96)' }], { duration: 1150, easing: 'cubic-bezier(.2,.8,.2,1)' }) }
+  boss(name: string | null, left = 0) { const b = $('#boss'); b.hidden = !name; if (name) { if ($('#boss b').textContent !== name) $('#boss b').textContent = name; $('#boss i').style.transform = `scaleX(${left.toFixed(3)})` } }
   flash() { $('#hurt').animate([{ opacity: 0.8 }, { opacity: 0 }], 600) }
 }
