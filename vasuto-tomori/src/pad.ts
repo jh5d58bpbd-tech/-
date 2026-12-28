@@ -2,7 +2,7 @@ export type Key = 'act' | 'wave' | 'dark' | 'dog' | 'dash' | 'ult' | 'swap' | 'g
 /** 指・鍵盤・マウスを、向きと四つの操作にまとめる */
 export class Pad {
   x = 0; y = 0; on = false; touch = matchMedia('(pointer: coarse)').matches; private buf = new Map<Key, number>(); private down = new Set<string>(); private st: { id: number; x: number; y: number } | null = null; /** 押しつづけている技。離すまで、連がつづく */
-  held = new Map<Key, string | number>(); private sx = 0; private sy = 0
+  held = new Map<Key, string | number>(); private sx = 0; private sy = 0; /** ゲームパッドの向き */ gx = 0; gy = 0
   constructor(el: HTMLElement, private knob: HTMLElement) {
     const K: Record<string, Key> = { KeyE: 'act', Enter: 'act', Space: 'wave', KeyJ: 'wave', KeyK: 'dark', ShiftLeft: 'dash', ShiftRight: 'dash', KeyL: 'dash', KeyF: 'ult', KeyI: 'ult', KeyC: 'swap', KeyU: 'swap', KeyT: 'grow', KeyG: 'grow', KeyR: 'dog', KeyQ: 'dog' }
     addEventListener('keydown', (e) => { if (!this.on || (e.target as HTMLElement).closest('button')) { if (this.on && /^(Arrow|Key[WASD])/.test(e.code)) this.down.add(e.code); return } if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); this.down.add(e.code); if (K[e.code] && !e.repeat) { this.hit(K[e.code]); this.held.set(K[e.code], e.code) } }); addEventListener('keyup', (e) => { this.down.delete(e.code); this.held.forEach((v, k) => { if (v === e.code) this.held.delete(k) }) }); addEventListener('blur', () => this.clear())
@@ -16,5 +16,5 @@ export class Pad {
   take(k: Key) { const t = this.buf.get(k); if (t === undefined) return false; this.buf.delete(k); return performance.now() - t < 300 }
   private lift() { this.st = null; this.sx = this.sy = 0; this.knob.classList.remove('on'); (this.knob.firstElementChild as HTMLElement).style.transform = '' }
   clear() { this.down.clear(); this.buf.clear(); this.held.clear(); this.lift() }
-  read() { for (const k of ['wave', 'dark'] as Key[]) if (this.held.has(k) && !this.buf.has(k)) this.hit(k);  const k = (a: string, b: string) => (this.down.has(a) || this.down.has(b) ? 1 : 0); let x = this.sx + k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = this.sy + k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp'); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l } this.x = x; this.y = y }
+  read() { for (const k of ['wave', 'dark'] as Key[]) if (this.held.has(k) && !this.buf.has(k)) this.hit(k);  const k = (a: string, b: string) => (this.down.has(a) || this.down.has(b) ? 1 : 0); let x = this.sx + this.gx + k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), y = this.sy + this.gy + k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp'); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l } this.x = x; this.y = y }
 }

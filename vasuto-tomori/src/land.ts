@@ -7,7 +7,7 @@ import { AQUA, COL, FIRE, PINK, VIO, WARM, crate, foot, gear, house, lantern, po
 const sm = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 const wob = (x: number, z: number) => Math.sin(x * 0.23 + z * 0.31) * 0.5 + Math.sin(x * 0.11 - z * 0.17 + 2) * 0.6 + Math.sin(x * 0.53 + z * 0.47) * 0.25
 const mul = (c: C3, k: number) => c.map((v) => v * k) as C3
-export type Land = { P: Place; id: number; name: string; inside: (x: number, z: number) => number; A: [number, number]; B: [number, number]; C: [number, number]; door: [number, number]; plate: [number, number]; inner: [number, number]; start: [number, number]; rain: boolean; motes: C3; seeds: [number, number][] }
+export type Land = { fire: [number, number];  P: Place; id: number; name: string; inside: (x: number, z: number) => number; A: [number, number]; B: [number, number]; C: [number, number]; door: [number, number]; plate: [number, number]; inner: [number, number]; start: [number, number]; rain: boolean; motes: C3; seeds: [number, number][] }
 type Theme = { name: string; line: string; skin: Skin; side: 'shore' | 'cliff'; low: number; flip: 1 | -1; motes: C3; rain?: boolean; stone: string; grass?: C3; bloom?: C3; hue?: C3[]; deco: (P: Place, out: (x: number, z: number) => number) => void }
 
 /** 旗。二つの土地の色が、同じ場所に立っている */
@@ -167,5 +167,5 @@ export const makeLand = (id: number): Land => {
   // 広場のふちの草むらと小石
   for (const [[X, Z], R] of [[A, 8.6], [B, 7], [C, 9]] as [[number, number], number][]) for (let i = 0; i < 150; i++) { const a = P.r() * 6.283, cl = Math.floor(a * 2.4), q = R * (0.62 + 0.42 * Math.pow(P.r(), 0.6)) * (0.88 + 0.12 * Math.sin(cl * 3.1)), x = X + Math.sin(a) * q, z = Z + Math.cos(a) * q; if (cl % 3 === 0 && q < R * 0.86) continue; if (near(way, x, z).d < 2.4 || out(x, z) > 0) continue; if (i % 19 === 0) { rock(P, x, z, P.rr(0.1, 0.24), false); continue } const fl = P.r() < 0.13; P.f.card(fl ? 2 : 1, x, P.h(x, z) + 0.2, z, P.rr(0.4, 0.8), fl ? T.bloom ?? (id === 3 ? [1, 0.45, 0.5] : id === 1 ? [0.6, 0.6, 0.58] : [0.8, 0.7, 0.85]) : mul(gr, P.rr(0.6, 1.4)), { tilt: 0.4, sway: 0.05 }) }
   void WW; P.hits = P.hits.filter((q) => !keep.includes(q as (typeof keep)[0])); P.done(); if (T.side === 'shore') P.root.add(lake(230, 0, -29, -1.05))
-  return { P, id, name: T.name, inside, A, B, C, door, plate: p(10.6, -26.4), inner: p(5.6, -36), start: [0, 27], rain: !!T.rain, motes: T.motes, seeds: way }
+  return { P, id, fire: [B[0] + 4.6 * s, B[1] + 2.4], name: T.name, inside, A, B, C, door, plate: p(10.6, -26.4), inner: p(5.6, -36), start: [0, 27], rain: !!T.rain, motes: T.motes, seeds: way }
 }
