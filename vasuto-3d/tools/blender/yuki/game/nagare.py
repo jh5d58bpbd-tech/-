@@ -125,7 +125,20 @@ def matome(ix,n,wmax,g,cu,k0,ends):
 matome(bk,30,35,'BK',(.8,1.),.56,(.88,.97)); matome(np.where(ga=='FR')[0],5,25,'FR',(.6,.9),.55,(.88,1.)); matome(np.where(ga=='FL')[0],3,25,'FL',(.6,.9),.55,(.86,1.))
 # 左の耳のまわり：前のもみあげ、耳の上を通る束、耳の後ろから首へ落ちる束（設定画の左横から）
 for P,hw in(([(100,70,84),(116,105,64),(122,132,52),(121,165,46),(116,215,48),(110,275,60)],[12,17,18,15,13,8]),([(90,62,88),(103,115,76),(108,165,68),(109,225,60),(106,285,58),(101,360,82),(104,450,132),(104,560,176)],[14,17,17,20,23,20,15,9]),([(92,44,48),(114,92,40),(123,124,18),(125,152,-12),(120,205,-44),(100,275,-88),(62,340,-150),(-6,410,-220)],[16,22,24,25,27,27,25,18]),([(119,186,0),(119,232,-12),(112,282,-34),(92,328,-76),(44,378,-150),(-30,440,-235)],[10,19,22,24,24,14])):
-    Q=rs(P,40); t_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(P,float),axis=0),axis=1))]; Z=finish(Q.copy(),13,300); d,j=tr.query(Z); n_=hn[j]*1.; far=np.clip((d-30)/40,0,1)[:,None]; n_=n_*(1-far)+np.array([.95,0,-.3])*far; h_=np.interp(np.linspace(0,1,len(Z)),t_/t_[-1],hw); fusa(Z,n_,h_,'MI')
+    Q=rs(P,40); t_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(P,float),axis=0),axis=1))]; Z=finish(Q.copy(),13,300); d,j=tr.query(Z); n_=hn[j]*1.; far=np.clip((d-30)/40,0,1)[:,None]; n_=n_*(1-far)+np.array([.95 if P[0][0]>0 else -.95,0,-.3])*far; h_=np.interp(np.linspace(0,1,len(Z)),t_/t_[-1],hw); fusa(Z,n_,h_,'MI')
+# 遊び毛：外がわの毛に沿って出て、ゆるい弓なりに離れ、先がすっと細る
+rh=np.random.default_rng(23); mx_=-G[bk][:,12,0]*.8-G[bk][:,12,2]*.6; ot=bk[np.argsort(-mx_)[:46]]; fr2=np.where(np.isin(ga,['FR','FL']))[0]
+for n_,i in enumerate(list(rh.choice(ot,9,False))+list(rh.choice(fr2,3,False))):
+    t=np.linspace(0,1,M); C=G[i].copy(); b_=ga[i]=='BK'; k_=rh.uniform(38,92) if b_ else rh.uniform(10,20); d_=np.array([-1.,-.25,-.9]) if b_ else np.array([-.6 if ga[i]=='FR' else .6,0,.8]); th=rh.uniform(-.7,.7); d_=np.array([d_[0]*np.cos(th)-d_[2]*np.sin(th),d_[1],d_[0]*np.sin(th)+d_[2]*np.cos(th)]) if b_ else d_
+    C=C+d_*(k_*np.clip((t-.25)/.75,0,1)**1.3*(1-.55*np.clip((t-.70)/.30,0,1)**1.5))[:,None]; C[:,1]-=(40*np.clip((t-.6)/.4,0,1)**2*rh.random()); q=np.linspace(.22,rh.uniform(.80,1.),M); C=np.stack([PI(t,C[:,d])(q) for d in range(3)],1); N=np.stack([np.interp(q,t,NP_[i][:,d]) for d in range(3)],1); fusa(C,N,rh.uniform(3.2,5.2),'HT')
+# 右耳を髪の間から出す：耳の窓にかかる毛は、耳のうしろへ逃がす（上のへりと前のへりは少し隠れたまま）
+def nige(P,r0,r1):
+    r=np.hypot((P[...,2]+8)/27,(P[...,1]-268)/35); t=np.clip((r1-r)/(r1-r0),0,1); t=t*t*(3-2*t)*(P[...,0]<0); P[...,0]=P[...,0]*(1-t)+np.maximum(P[...,0],-22)*t
+for i in range(len(FC)):
+    if FC[i][0][0]<0 or FG[i]=='BK': nige(FC[i],1.35,1.9)
+Q_=np.stack([w[...,0]/U,(1.72-w[...,1])/U,w[...,2]/U],-1); nige(Q_,1.2,1.7); w=np.stack([Q_[...,0]*U,1.72-Q_[...,1]*U,Q_[...,2]*U],-1)
+for P,hw in(([(-108,150,112),(-114,214,82),(-114,268,48),(-104,314,14),(-96,350,-46),(-96,392,-116)],[9,14,16,15,12,7]),([(-104,120,96),(-112,185,64),(-113,222,34),(-112,238,14)],[10,15,13,6]),([(-84,300,-30),(-88,345,4),(-98,392,56),(-108,450,108),(-114,530,142)],[8,13,14,12,7])):
+    Q=rs(P,40); t_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.array(P,float),axis=0),axis=1))]; Z=finish(Q.copy(),12,300); d,j=tr.query(Z); n_=hn[j]*1.; far=np.clip((d-30)/40,0,1)[:,None]; n_=n_*(1-far)+np.array([-.95,0,0])*far; fusa(Z,n_,np.interp(np.linspace(0,1,len(Z)),t_/t_[-1],hw),'MI')
 FC,FN,FW=map(np.array,(FC,FN,FW)); print('房',FC.shape)
 # 帯は房の下地にまわる：先を短くして、房の先だけが見えるようにする
 cut=np.where(np.isin(ga,['FR','FL']),.80,.80)*np.random.default_rng(6).uniform(.92,1.06,len(G)); tt_=np.linspace(0,1,M)

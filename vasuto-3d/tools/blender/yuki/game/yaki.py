@@ -65,7 +65,7 @@ for i,n in enumerate(names):
         if n=='head': # 髪の下の地肌は、髪の影の色
             hv_=H['v']; hu=H['uv']; sc=sk[((1-hu[:,1])*2047).astype(int).clip(0,2047),(hu[:,0]*2047).astype(int).clip(0,2047)]; sp_=((sc[:,0]-sc[:,2])<.10)&(hv_[:,1]>1.72-262*U)&~(H['ear']>.3); da=cKDTree(hv_[sp_]).query(q)[0]; db=cKDTree(hv_[~sp_]).query(q)[0]; g_=(np.clip((db-da)/.006+.5,0,1)*np.clip(1-near(H['v'],H['ear'][:,None],q)[:,0]*4,0,1))[:,None]; y_e,z_e=(1.72-q[:,1])/U,q[:,2]/U; g_=np.maximum(g_,(np.clip((186-y_e)/8,0,1)*np.clip((92-z_e)/10,0,1)*(q[:,0]>.05)*np.clip(1-near(H['v'],H['ear'][:,None],q)[:,0]*4,0,1))[:,None]); c=c*(1-g_)+np.array([.87,.85,.89])*g_
         if n=='head': # 耳は肌の色で塗り、くぼみだけ赤く沈める
-            E_=np.clip(near(H['v'],H['ear'][:,None],q)[:,0]*2.2-.3,0,1)[:,None]*(q[:,0]>0)[:,None]; g0=np.clip(Nq[s][:,0]*.8+Nq[s][:,2]*.45+.25,0,1)[:,None]; c=c*(1-E_)+(np.array([.80,.44,.36])*(1-g0)+np.array([.96,.70,.60])*g0)*E_
+            E_=np.clip(near(H['v'],H['ear'][:,None],q)[:,0]*2.2-.3,0,1)[:,None]; g0=np.clip(np.abs(Nq[s][:,0])*np.sign(Nq[s][:,0]*q[:,0])*.8+Nq[s][:,2]*.45+.25,0,1)[:,None]; c=c*(1-E_)+(np.array([.80,.44,.36])*(1-g0)+np.array([.96,.70,.60])*g0)*E_
         if n=='head': # 髪が落とす影と、あごの下・首の影
             dl=cKDTree(z['loose_v']).query(q,workers=4)[0]; yy,zz=(1.72-q[:,1])/U,q[:,2]/U; nk_=np.clip((yy-262)/60,0,1)*np.clip((70-zz)/60,0,1); un=np.clip(-Nq[s][:,1]-.15,0,1)*np.clip((yy-300)/30,0,1); sg_=np.clip((db-da)/.006+.5,0,1); a_=np.clip(.34*np.exp(-(dl/.007)**2)*(1-ez)+.62*nk_+.7*un,0,.72)[:,None]*(1-sg_[:,None]*.75); c=c*(1-a_+a_*np.array([.66,.46,.47]))
     elif n=='loose': continue

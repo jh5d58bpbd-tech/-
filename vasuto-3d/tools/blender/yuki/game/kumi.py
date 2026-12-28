@@ -39,7 +39,7 @@ for a,k in enumerate(ng['grp']): SHD.append(np.repeat(ng['SH'][a],3)); RK.append
 def ito(c,nn,w0): # 風にほつれる細い毛（二枚の点で細い線）
     global n0
     m=len(c); tg=np.gradient(c,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True)+1e-9; x=np.cross(tg,nn); x/=np.linalg.norm(x,axis=1,keepdims=True)+1e-9; w=w0*(1-np.linspace(0,1,m)**2*.85); P=np.stack([c-x*w[:,None],c+x*w[:,None]],1); V.append(P.reshape(-1,3)); q=np.arange(m)*2; q=q[:-1]; F.append(np.concatenate([np.stack([q,q+1,q+3],-1),np.stack([q,q+3,q+2],-1)])+n0); LU.append(np.tile([[3054.,3092.]],(m*2,1))); CN.append(np.repeat(nn,2,0)); Ax.append(np.repeat(c,2,0)); SHD.append(np.full(m*2,.98)); RK.append(np.full(m*2,.5)); n0+=m*2
-for a in rg.choice(len(ng['G']),14,False):
+for a in []: # 遊び毛は nagare.py の房（HT）で作る
     c=ng['G'][a].copy(); t=np.linspace(0,1,len(c))[:,None]; o_=ng['N'][a]; fg=.35 if str(ng['grp'][a]) in('FR','FL') else 1.; t=np.clip((t-.30)/.70,0,1); c=c+o_*(.049*fg*t**1.4-.006)*rg.uniform(.5,1.2)+rg.normal(0,.026*fg,3)*t**2+np.array([-.03,.02,-.01])*t**3*rg.random()*(str(ng['grp'][a])=='BK'); q5=np.linspace(len(c)*.30,len(c)-1,34); c=np.stack([__import__('scipy.interpolate',fromlist=['x']).PchipInterpolator(np.arange(len(c)),c[:,d])(q5) for d in range(3)],1); o_=np.stack([np.interp(q5,np.arange(len(o_)),o_[:,d]) for d in range(3)],1); ito(c,o_,rg.uniform(.0013,.0019))
 # 房：平たいレンズの形の筒。絵は抜きのない12番目の帯を使う
 NX=5; xs=np.linspace(-1,1,NX); fr_=np.random.default_rng(8)
