@@ -15,7 +15,7 @@ def target(n,y,an,r):
 P=can(V); c0=np.array([0,.035,-.05]); d=P-c0; az=np.degrees(np.arctan2(d[:,0],d[:,2])); el=np.degrees(np.arctan2(d[:,1],np.hypot(d[:,0],d[:,2])))
 line=np.interp(np.abs(az),[0,20,42,58,72,84,96,115,180],[37,36,29,14,-8,-22,-14,-52,-50]); sc=(el>line)&(h['ear']<.1); sv=np.where(sc)[0]; sharp=can(V[sc]); print('頭皮の点',len(sv),'てっぺん',P[:,1].max())
 _e=(h['ear']<.3)|(P[:,0]<0); hd=cKDTree(V[_e]); Vh,Nh=V[_e],N[_e] # 右耳は髪の下、左耳は出す
-z=np.load(D+'low_00.npz'); nm=[str(a) for a in z['names']]; bm=np.isin(z['part'],[nm.index(a) for a in('core','pack','armR','armL')]); bd=cKDTree(z['P'][bm]); Vb,Nb=z['P'][bm],z['N'][bm]
+z=np.load(D+'low_00.npz'); nm=[str(a) for a in z['names']]; bm=np.isin(z['part'],[nm.index(a) for a in('core','pack','armR','armL')]); kz=np.load(S+'f1/katachi.npz'); Vb=np.vstack([kz[a+'_v'][::3] for a in('body','hood','collar')]+[z['P'][z['part']==nm.index('pack')]]).astype(float); Nb=np.vstack([vnorm(kz[a+'_v'].astype(float),kz[a+'_f'])[::3] for a in('body','hood','collar')]+[z['N'][z['part']==nm.index('pack')]]); bd=cKDTree(Vb) # 新しい上着の上を通す
 def push(p,off,tree,VV,NN):
     dd,i=tree.query(p); s=((p-VV[i])*NN[i]).sum(1); g=np.where((dd<.05)&(s<off),off-s,0); return p+NN[i]*g[:,None]
 # 根もとを均等に選ぶ

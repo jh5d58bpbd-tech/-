@@ -30,9 +30,10 @@ dl=np.full((T,T),1.); dl[mm]=np.minimum(cKDTree(lo).query(pos[mm])[0],cKDTree(lo
 q_=pos-np.array([0,.035,-.05]); el=np.degrees(np.arctan2(q_[...,1],np.hypot(q_[...,0],q_[...,2]))); az=np.degrees(np.arctan2(np.abs(q_[...,0]),q_[...,2])); mix(np.clip((el-np.interp(az,[0,20,42,58,72,84,96,115,180],[37,36,29,14,-8,-22,-14,-52,-50])-1)/6,0,1)*(pos[...,2]<9)*.92,'c9c2cc')
 cv2.imwrite('skin.png',im.clip(0,255).astype(np.uint8))
 # --- 立ち姿へ ---
-u=1.72/2400; R,s,T3=q['R0'],float(q['s0']),q['T0']; z=np.load(D+'low_00.npz'); nm=[str(a) for a in z['names']]; hd=z['part']==nm.index('head'); Pl=z['P'][hd]
+u=1.72/2400; R,s,T3=q['R0'],float(q['s0']),q['T0']; z=np.load(D+'low_00.npz'); nm=[str(a) for a in z['names']]
 to=lambda P: np.stack([((s*P@R.T)[:,0]+T3[0]-1000)*u,1.72+((s*P@R.T)[:,1]+T3[1])*u,(s*P@R.T)[:,2]*u],1)
-tip=to(X[[4]])[0]; near=np.hypot(Pl[:,0]-tip[0],Pl[:,1]-tip[1])<.006; z0=np.median(Pl[near&(Pl[:,2]>.05),2])-tip[2]; print('奥行き',z0,'鼻先',tip,'倍率',s*u)
+tip=to(X[[4]])[0]; z0=.09643095743 # 立ち姿の中での顔の奥行き
+print('奥行き',z0,'鼻先',tip,'倍率',s*u)
 W=lambda P: to(P)+[0,0,z0]; Rw=R; k=s*u
 def ringUp(n=60): t=np.linspace(0,1,n); return np.stack([np.interp(t,np.linspace(0,1,len(up)),up[:,c]) for c in range(3)],1)
 rr_=np.hypot(V[:,0],V[:,2]+.055); cut=(V[:,1]<-.105)&(rr_>.052)|(V[:,1]<-.15); f2=f[~cut[f].any(1)]

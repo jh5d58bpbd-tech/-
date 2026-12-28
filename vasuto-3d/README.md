@@ -71,7 +71,7 @@ npm run build    # dist/ に完成版
 
 - `bash tools/blender/setup.sh` で本体（5.3.1、無料、登録なし、約1GB）が入る。画面のない場所でも動く。作業場所が新しくなったら入れ直す。
 - `tools/blender/studio.py` が `glb/people/` の人物を読み込み、光とカメラを置いて撮る。`--save` で Blender の作業ファイル、`--movie 秒` で動画用の連番の絵。
-- `tools/blender/yuki/` は、Blender で撮る用のユキ（頭・瞳・まつ毛・一本ずつの髪）。`bash tools/blender/yuki/build.sh fq` で正面と斜めを描く。頭は MakeHuman（CC0）の形を設定画の正面と顔の拡大図へ合わせたもので、Tripo の形は使っていない。`hakaru.py` は設定画と描いた絵の顔の目印をくらべて、ずれを数字で出す（顔の目印の学習データは別に要る）。服と体は今までの軽い形のまま。ゲームにはまだ入れていない。
+- `tools/blender/yuki/` は、Blender で撮る用のユキ（頭・瞳・まつ毛・一本ずつの髪）。`bash tools/blender/yuki/build.sh fq` で正面と斜めを描く。頭は MakeHuman（CC0）の形を設定画の正面と顔の拡大図へ合わせたもので、Tripo の形は使っていない。`hakaru.py` は設定画と描いた絵の顔の目印をくらべて、ずれを数字で出す（顔の目印の学習データは別に要る）。上着は `fuku/` で設定画の寸法と線から作る（`katachi.py` が形、`nuri.py` が柄、`fuku.py` が着せる所）。鞄・脚・靴・手は今までの軽い形のまま。ゲームにはまだ入れていない。
 - Blender は GPL だが、対象は道具そのもの。作った絵や立体は作者のもの。
 
 ## 人物の動きと持ち運び用のGLB

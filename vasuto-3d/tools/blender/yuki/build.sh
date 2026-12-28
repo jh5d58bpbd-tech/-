@@ -5,10 +5,11 @@
 set -e
 Y=$(cd "$(dirname "$0")" && pwd); V=${1:-f}; SZ=${2:-640x800}; SPP=${3:-16}
 export YUKI_WORK=${4:-$HOME/.cache/vasuto-yuki} YUKI_KATA=$Y/../../people/kata/yh.py
-PY=${YUKI_PY:-python3}; BL=${BLENDER_ENV:-$HOME/.cache/vasuto-blender}/bin/python   # PY には numpy scipy opencv が要る
-mkdir -p "$YUKI_WORK"/{h5,n9,ev}; cp "$Y"/*.py "$YUKI_WORK/h5/"; cp "$Y"/data/{yuki_head.npz,skin.png,fit.npz,lm_front.npy,lm_close.npy} "$YUKI_WORK/h5/"; cp "$Y"/data/{low_00.npz,tpl_female_asian.npz} "$YUKI_WORK/n9/"
+PY=${YUKI_PY:-python3}; BL=${BLENDER_ENV:-$HOME/.cache/vasuto-blender}/bin/python   # PY には numpy scipy opencv と scikit-image が要る
+mkdir -p "$YUKI_WORK"/{h5,n9,ev,f1}; cp "$Y"/*.py "$YUKI_WORK/h5/"; cp "$Y"/fuku/*.py "$YUKI_WORK/f1/"; cp "$Y"/data/{yuki_head.npz,skin.png,fit.npz,lm_front.npy,lm_close.npy} "$YUKI_WORK/h5/"; cp "$Y"/data/{low_00.npz,tpl_female_asian.npz} "$YUKI_WORK/n9/"
 "$PY" -c "import cv2,sys; cv2.imwrite(sys.argv[2],cv2.imread(sys.argv[1]))" "$Y/data/col_00.webp" "$YUKI_WORK/n9/col_00.png"
 gcc -O3 -shared -fPIC -o "$YUKI_WORK/n9/ras.so" "$Y/ras.c" -lm
+(cd "$YUKI_WORK/f1"; "$PY" nuri.py; "$PY" katachi.py)   # 上着の柄と形
 cd "$YUKI_WORK/h5"
 # 顔の形や肌を変えた時は YUKI_HEAD=1 を付ける（頭と肌から作り直す）
 [ -z "$YUKI_HEAD" ] || { "$PY" head2.py; "$PY" paint.py; }
