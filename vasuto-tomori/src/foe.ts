@@ -1,4 +1,5 @@
-import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three'
+import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector3 } from 'three'
+import { LOOK } from './being'
 import { Spirit, loadSpirit } from '@hito/actors/spirit'
 import { flat, shadow, turn } from './being'
 import { Build, V } from './build'
@@ -21,6 +22,15 @@ const SF = `varying vec3 vW,vN; varying float vK,vY; uniform float uHit,uGo,uS,u
       else if(vK>3.5) c=vec3(1.,.42,.5)*.8; else if(vK>2.5) c=vec3(.03,.025,.09); else if(vK<1.5) c=mix(vec3(.72,.82,1.),vec3(1.,.55,.4),uW)*1.25*(1.-uCalm*.55); else c=mix(vec3(.10,.09,.11),vec3(1.6,.85,.3),clamp(uGo*2.+uCalm*.75,0.,1.))+f*.2;
       c=mix(c,vec3(1.3,1.05,.8),uHit*.7); c=mix(c,vec3(1.5,.95,.45),uGo); gl_FragColor=vec4(c,a*(1.-uGo)); }`
 const SG: Record<string, BufferGeometry> = {}; const KG: Record<string, BufferGeometry> = {}; let KM: ReturnType<typeof paint> | null = null
+/** 頭の上の、しるし。効く技の順に、日と月がならぶ */
+const signs = () => new ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uN: { value: 0 }, uQ: { value: new Float32Array(8) }, uA: { value: 0 }, uB: { value: 0 }, uS: { value: 1 } },
+  vertexShader: 'varying vec2 vP; uniform float uS,uN; void main(){ vP=position.xy*vec2(4.6,1.); vec4 q=viewMatrix*modelMatrix*vec4(0.,0.,0.,1.); q.xy+=vP*uS; gl_Position=projectionMatrix*q; }',
+  fragmentShader: `varying vec2 vP; uniform float uN,uQ[8],uA,uB;
+    vec4 mk(vec2 p,float q){ float d=length(p),a=atan(p.y,p.x); float back=smoothstep(.98,.90,d); vec3 c=vec3(.035,.03,.10); float al=back*.82;
+      if(q<.5){ float s=smoothstep(.44,.38,d),r=smoothstep(.12,.0,abs(fract(a/6.2832*8.)-.5)*d*1.6-.02)*smoothstep(.50,.54,d)*smoothstep(.80,.74,d); c=mix(c,vec3(1.5,1.02,.42),max(s,r)); c=mix(c,vec3(1.3,.85,.35),smoothstep(.05,.0,abs(d-.92))); }
+      else { float m=smoothstep(.62,.56,d)*smoothstep(.46,.52,length(p-vec2(.26,.14))); c=mix(c,vec3(1.02,.86,1.7),m); c=mix(c,vec3(.72,.55,1.45),smoothstep(.05,.0,abs(d-.92))); } return vec4(c,al+back*.18*step(.1,c.r)); }
+    void main(){ vec4 o=vec4(0.); int n=int(uN+.5); float w=.62+float(max(n-1,0))*.46, x=-w*.5+.31; for(int i=0;i<8;i++){ if(i>=n) break; float r=i==0?.36+.07*uB:.22; vec2 p=(vP-vec2(x*1.25,0.))/r; if(length(p)<1.) o=mk(p,uQ[i]); x+=i==0?.52:.46; } if(o.a*uA<.01) discard; gl_FragColor=vec4(o.rgb,o.a*uA); }` })
+const board = new PlaneGeometry(2, 1)
 /** 小さな影、怨霊、ぬし、赤と藍の番人 */
 export type Sort = 'chibi' | 'mid' | 'big' | 'red' | 'blue'
 export type El = 'light' | 'dark'
@@ -32,16 +42,17 @@ export const STAT: Record<Sort, Stat> = {
 export type Way = 'leap' | 'shots' | 'slam' | 'call' | 'blink'
 /** 怨霊と番人。殻に傷が入り、割れるたびに色が替わる。全部ほどけると静かになり、空へ帰る */
 export class Foe {
-  m: Mesh; pos = new Vector3(); yaw = 0; st: 'rest' | 'come' | 'wind' | 'leap' | 'back' | 'calm' | 'gone' = 'come'; t = 0; push = new Vector3(); hit = 0; stun = 0; rush = 1; pace = 1; air = 0; vy = 0; way: Way = 'leap'; ev: Way | 'shoot' | null = null; goal = new Vector3(); max: number; hp: number; k: Stat; body: Spirit | null = null; sh = new Mesh(flat, shadow); sp = new Mesh(ball, aura()); born = 0.5; still = false; ways: Way[] = ['leap']; private wi = 0; private s = Math.random() * 9; private pop = 0; private lean = 0; private dead = false; private n0: number
+  m: Mesh; pos = new Vector3(); yaw = 0; st: 'rest' | 'come' | 'wind' | 'leap' | 'back' | 'calm' | 'gone' = 'come'; t = 0; push = new Vector3(); hit = 0; stun = 0; rush = 1; pace = 1; air = 0; vy = 0; way: Way = 'leap'; ev: Way | 'shoot' | null = null; goal = new Vector3(); max: number; hp: number; k: Stat; body: Spirit | null = null; sh = new Mesh(flat, shadow); sp = new Mesh(ball, aura()); sg = new Mesh(board, signs()); born = 0.5; still = false; ways: Way[] = ['leap']; private wi = 0; private s = Math.random() * 9; private pop = 0; private lean = 0; private dead = false; private n0: number
   constructor(x: number, y: number, z: number, public sort: Sort, public shells: Shell[], public words: string, spirit = -1, tough = 1) {
     this.pos.set(x, y, z); this.n0 = shells.length; const k = (this.k = STAT[sort]), keep = sort === 'red' || sort === 'blue'; this.max = this.hp = k.hp * tough
     const g = !keep ? (SG[sort] ??= shadeGeo(sort === 'chibi')) : (KG[sort] ??= keeper(sort === 'red' ? [0.46, 0.08, 0.06] : [0.07, 0.15, 0.44], sort === 'red' ? [1.6, 0.8, 0.25] : [0.35, 0.7, 1.5]))
-    this.m = new Mesh(g, keep ? (KM ??= paint(WORLD, { veil: false })) : new ShaderMaterial({ transparent: true, uniforms: { ...L, uS: { value: this.s }, uHit: { value: 0 }, uGo: { value: 0 }, uW: { value: 0 }, uCalm: { value: 0 } }, vertexShader: SV, fragmentShader: SF })); this.m.castShadow = false; this.m.scale.setScalar(k.size); this.sh.scale.setScalar(1.4 * k.size); this.sh.renderOrder = 1; this.sp.renderOrder = 4; this.sp.scale.set(0.95, 1.15, 0.95).multiplyScalar(k.size); this.tint()
+    this.m = new Mesh(g, keep ? (KM ??= paint(WORLD, { veil: false })) : new ShaderMaterial({ transparent: true, uniforms: { ...L, uS: { value: this.s }, uHit: { value: 0 }, uGo: { value: 0 }, uW: { value: 0 }, uCalm: { value: 0 } }, vertexShader: SV, fragmentShader: SF })); this.m.castShadow = false; this.m.scale.setScalar(k.size); this.sh.scale.setScalar(1.4 * k.size); this.sh.renderOrder = 1; this.sp.renderOrder = 4; this.sg.renderOrder = 9; this.sg.frustumCulled = false; this.sg.material.uniforms.uS.value = sort === 'big' ? 0.95 : sort === 'chibi' ? 0.62 : 0.76; this.sp.scale.set(0.95, 1.15, 0.95).multiplyScalar(k.size); this.tint()
     if (spirit >= 0) void loadSpirit(spirit).then((d) => { if (this.dead) return; const b = (this.body = new Spirit(d, spirit)); b.mesh.material.fragmentShader = b.mesh.material.fragmentShader.replace('L>19.', 'L>90.').replace('if(uMir>.5&&vW.y<0.) discard;', ''); b.u.uGain.value = 3.1; b.mesh.scale.setScalar(sort === 'big' ? 1.55 : 0.92); this.m.parent?.add(b.mesh); this.m.visible = false }).catch(() => { /* 影の姿のまま */ })
   }
   get live() { return this.st !== 'gone' && this.st !== 'calm' }
   get big() { return this.sort === 'big' }
   get left() { return (this.shells.length - 1 + this.hp / this.max) / this.n0 }
+  private mark(dt: number, w: number) { const u = this.sg.material.uniforms, on = this.live && !this.born && LOOK.cute > 0.5; u.uN.value = Math.min(8, this.shells.length); for (let i = 0; i < 8; i++) u.uQ.value[i] = this.shells[i] === 'gold' ? 1 : 0; u.uA.value += ((on ? 1 : 0) - u.uA.value) * Math.min(1, dt * 8); u.uB.value = Math.max(this.pop, this.hit * 0.6, w * (0.5 + 0.5 * Math.sin(this.t * 22))); this.sg.visible = u.uA.value > 0.02 && this.shells.length > 0; this.sg.position.set(this.pos.x, this.m.position.y + (this.body && this.big ? 3.7 : this.k.tall * (this.sort === 'chibi' ? 1.05 : 1) + 0.62), this.pos.z) }
   private tint() { const c = this.shells[0]; if (c) this.sp.material.uniforms.uC.value.set(...HUE[c]) }
   private to(s: typeof this.st) { this.st = s; this.t = 0 }
   /** 近づき、ためて、仕かける。may は、いま仕かけてよい番か */
@@ -65,7 +76,7 @@ export class Foe {
     const k = this.k, soft = !!(this.m.material as ShaderMaterial).uniforms?.uGo, slam = this.st === 'leap' && this.way === 'slam' ? Math.sin(Math.min(1, this.t / 0.34) * 3.14) * 3 : 0, y = this.air + slam + (soft ? 0.12 + Math.sin(this.t * 2.2 + this.s) * 0.07 : v ? Math.abs(Math.sin(this.t * 9)) * 0.09 : 0), sq = 1 + this.hit * 0.22, b0 = 1 - this.born * 1.6
     if (this.st !== 'gone') this.m.scale.set(k.size * sq * b0, (k.size * b0) / sq, k.size * sq * b0); this.m.position.set(this.pos.x, this.pos.y + y, this.pos.z); this.m.rotation.order = 'YXZ'; this.lean += ((!this.live ? 0.42 : this.air ? -0.7 : w ? -0.35 : this.st === 'leap' ? 0.45 : 0.05 - this.hit * 0.5) - this.lean) * Math.min(1, dt * 12); this.m.rotation.set(soft ? this.lean * 0.5 : this.lean, this.yaw + (this.air ? this.air * 2 : 0), v && !soft ? Math.sin(this.t * 9) * 0.09 : 0)
     this.sh.position.set(this.pos.x, this.pos.y + 0.04, this.pos.z); this.sp.position.set(this.pos.x, this.pos.y + y + 0.85 * k.size, this.pos.z)
-    const b = this.body; if (b) { b.mesh.position.copy(this.m.position); b.mesh.position.y -= 0.1; b.mesh.rotation.set(this.lean * 0.45, this.yaw, 0); b.u.uHit.value = this.hit * 0.75; b.u.uPre.value += (w - b.u.uPre.value) * Math.min(1, dt * 10); b.play(!this.live ? 'unravel' : w || this.st === 'leap' ? 'attack' : v > 0.3 ? 'move' : 'idle', 0.18); b.update(dt); if (this.st === 'gone' && this.t >= 1.5) b.mesh.visible = false }
+    this.mark(dt, w); const b = this.body; if (b) { b.mesh.position.copy(this.m.position); b.mesh.position.y -= 0.1; b.mesh.rotation.set(this.lean * 0.45, this.yaw, 0); b.u.uHit.value = this.hit * 0.75; b.u.uPre.value += (w - b.u.uPre.value) * Math.min(1, dt * 10); b.play(!this.live ? 'unravel' : w || this.st === 'leap' ? 'attack' : v > 0.3 ? 'move' : 'idle', 0.18); b.update(dt); if (this.st === 'gone' && this.t >= 1.5) b.mesh.visible = false }
   }
   /** 合う技は殻をけずる。合わない技でも傷は入るが、割れるのは合う技だけ */
   touch(by: El, dmg: number, x: number, z: number, up: number, both = false): 'no' | 'weak' | 'hit' | 'pop' | 'calm' {
@@ -75,6 +86,6 @@ export class Foe {
     this.pop = 1; this.shells.shift(); this.hp = this.max; if (!this.shells.length) { this.to('calm'); this.hp = 0; this.stun = 0; return 'calm' } this.stun = this.big ? 1.5 : 0.7; this.to('back'); return 'pop'
   }
   send() { this.to('gone') }
-  add(to: { add: (...o: Mesh[]) => unknown }) { to.add(this.m, this.sh, this.sp) }
-  drop() { this.dead = true; this.body?.dispose(); for (const o of [this.m, this.sh, this.sp]) o.removeFromParent(); this.sp.material.dispose(); if ((this.m.material as ShaderMaterial).uniforms?.uGo) (this.m.material as ShaderMaterial).dispose() }
+  add(to: { add: (...o: Mesh[]) => unknown }) { to.add(this.m, this.sh, this.sp, this.sg) }
+  drop() { this.dead = true; this.body?.dispose(); for (const o of [this.m, this.sh, this.sp, this.sg]) o.removeFromParent(); this.sp.material.dispose(); this.sg.material.dispose(); if ((this.m.material as ShaderMaterial).uniforms?.uGo) (this.m.material as ShaderMaterial).dispose() }
 }

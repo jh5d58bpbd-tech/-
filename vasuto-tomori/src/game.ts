@@ -124,7 +124,7 @@ export class Game {
     if (g[1]) this.latch = true; this.place(D.start[0], D.start[1], Math.PI); for (let i = 0; i < (id === TOWER ? N : own); i++) this.orbs.push({ p: this.me.pos.clone(), state: 'carry', i: id === TOWER ? -2 : -1, t: 0 }); const say = (n: string, q: string) => { if (visit < 0 && id < N && CHAPTERS[id].a.who.concat(CHAPTERS[id].c.who).some((o) => o.id === q)) return; this.join(this.person(q, this.me.pos.x + 1, this.me.pos.z + 1.4, Math.PI), n, true) }; if (this.gift(3)) say('アカリ', 'cosmos'); if (this.gift(5)) say('オト', 'oto'); if (visit === 2) for (const o of [...CHAPTERS[id].a.who, ...CHAPTERS[id].c.who]) if (o.id && o.id !== 'cat') this.join(this.person(o.id, this.me.pos.x - 1.4, this.me.pos.z + 1.2, Math.PI), o.name); { const q = this.save.guests[this.save.with]; if (q && !this.cast.some((c) => c.w?.id === q.id)) { const w = this.person(q.id, this.me.pos.x - 1, this.me.pos.z + 1.6, Math.PI); this.mates.push({ w, name: `旅の${NAMES[q.id]}`, cd: 1, yours: false, guest: q }) } } for (const s of this.coop.seats) this.sit(s); if (id === 5 && !g[2] && visit < 0) sound.hush(); else sound.air(AIR[id]); this.ui.lamps(this.save.lit, this.carry); this.doors(9)
   }
   /** 殻のほどき方を、はじめて会った時にだけ伝える */
-  teach(k: string, t: string, s = 5) { if (this.taught.has(k)) return false; this.taught.add(k); this.ui.say('', t, s); return true }
+  teach(k: string, t: string, s = 5) { if (this.yume_ || this.taught.has(k)) return false; this.taught.add(k); this.ui.say('', t, s); return true }
   /** 自分のものになった灯り。落とした分も数え、なくさない */
   private get own() { return this.orbs.filter((o) => o.i === -1).length }
   get carry() { return this.orbs.filter((o) => o.state === 'carry').length }
@@ -135,7 +135,15 @@ export class Game {
   title() { this.state = 'title'; this.view.fade = 0; this.view.pitch = 0.36; this.view.far = 1.0; this.ui.title(this.save.seen, () => void this.begin(false), () => void this.begin(true)) }
   private async begin(anew: boolean) {
     sound.home(); sound.air(-1); if (anew) { this.save = fresh(); for (const f of this.folk.splice(0)) if (f.w) this.gone(f.w); this.people(); this.shelf.show([]); this.orbs = []; this.lights(); this.town.lm.bake(L.uOn.value as Float32Array) } this.ui.closeTitle(); this.state = 'busy'
-    if (!this.save.seen) { sound.play('seal'); await this.roll(F.pro); this.save.seen = true; this.keep(); await this.cine(0); this.save.cine.push(1) } this.play(); this.hint(); }
+    if (!this.save.seen) { sound.play('seal'); await this.yume(); await this.roll(F.pro); this.save.seen = true; this.keep(); await this.cine(0); this.save.cine.push(1) } this.play(); this.hint(); }
+  /** はじめての人は、旅立ちの前の夜の夢から。歩くこと、しるし、光と闇、陰陽を、手でおぼえる */
+  private yume_ = false
+  private async yume() {
+    this.yume_ = true; await this.fade(() => { this.enter(0); for (const c of this.cast) if (c.w) this.gone(c.w); this.cast = []; const D = this.land!, q = D.seeds.reduce((a, b) => (Math.abs(b[1] - 17) < Math.abs(a[1] - 17) ? b : a)); this.place(q[0], q[1], Math.PI); this.bt.gauge = 0 }); this.ui.name('旅立ちの前の夜'); const me = this.me.pos, at: [number, number] = [me.x, me.z]
+    this.play(); this.ui.goal('ほどいて みよう'); this.ui.say('', 'ユキは、夢をみていた。', 2.4); await wait(1.5); this.ui.say('', 'しるしが、日なら「光」。月なら「闇」。', 60)
+    const war = (w: Parameters<Battle['begin']>[1]) => new Promise<void>((f) => this.bt.begin(at, w, 'yume', f, 9)); await war([[['chibi', 4]]]); this.ui.goal('まとめて ほどく'); this.bt.gauge = 1; this.ui.say('', '輪が満ちた。「陰陽」で ひといきに。', 60); await war([[['chibi', 7], ['mid', 1]]])
+    this.state = 'busy'; this.pad.clear(); this.pad.on = false; await wait(0.9); this.ui.say('', '', 0); await this.talk([['', 'ほどけた影が、鐘の音になって、空へのぼっていく。']]); await this.fade(() => { this.yume_ = false; this.home(true); this.place(0, 7.4, Math.PI) })
+  }
   private hint() { const s = this.save, n = this.carry; this.ui.goal(this.land ? (this.visit >= 0 ? (this.ended ? '街へ 帰る' : `${FACES[this.visit]}を 歩く`) : this.land.id === TOWER ? '塔の奥へ' : this.left() ? `${CHAPTERS[this.land.id].mind}の怨霊を さがす` : '灯りを もって 街へ 帰る') : n ? '結晶に 灯りを わたす' : s.end ? '灯りの もどった街を 歩く' : this.done >= N ? '北の門から 古代塔へ' : '北の門から 旅に出る') }
   private left() { return this.land && this.land.id < N && this.visit < 0 ? this.save.got[this.land.id].filter((g) => !g).length : 0 }
   private async go(id: number, visit = -1) {
@@ -344,7 +352,7 @@ export class Game {
     { const s = this.bt.foes.find((q) => q.big && q.st === 'calm' && Math.hypot(q.pos.x - p.x, q.pos.z - p.z) < 4.5); if (s) { this.act = { label: D.id === TOWER ? '灯りを 返す' : '聞く', f: () => void this.hear(s) }; return } }
     if (!this.latch && !this.dogWait && Math.hypot(p.x - D.plate[0], p.z - D.plate[1]) < 2.6) { this.act = { label: 'モクに たのむ', f: () => { this.dogWait = new Vector3(D.plate[0], 0, D.plate[1]); sound.play('ui'); this.ui.say('', 'モクが石の上で待っている。いまのうちに、扉のむこうへ。', 4) } }; return }
     if (this.yoriAct()) return
-    if ((this.over() || (p.z > 28.6 && Math.abs(p.x) < 3.2)) && !this.bt.fighting) this.act = { label: '街へ帰る', f: () => void this.back() }
+    if (!this.yume_ && (this.over() || (p.z > 28.6 && Math.abs(p.x) < 3.2)) && !this.bt.fighting) this.act = { label: '街へ帰る', f: () => void this.back() }
   }
   // ---- 寄り道
   private side: { from: Vector3; pts: Vector3[]; on: boolean; got: number } | null = null
@@ -365,7 +373,7 @@ export class Game {
   private async thanks(a: Line[], at: Vector3) { const D = this.land!; await this.hush(at, a); this.save.side |= 1 << D.id; this.side = null; this.gain(45, at); sound.play('clear'); this.dots.burst(at, 40, 3, GOLD, 0.45); this.bt.blaze.ring(at, 4, GOLD, BLUE, 0.9); this.keep(); this.play(); this.hint(); this.ui.say('', '暮らしの、ひとこま。時計塔の下の「言の葉」に残った。', 4) }
   /** 道をすすむと、人に会い、怨霊が波になって押しよせる */
   private meetFoes(p: Vector3) {
-    const D = this.land!, B = this.bt, id: number = D.id; if (B.run || B.foes.length || this.over()) return; const g = this.save.got[id] ?? [false, false, false], m = id === 0 ? 3 : id === 1 ? -1 : 0, x = id > 3 ? 1 : 0, mid = (z: number) => D.seeds.reduce((a, b) => (Math.abs(b[1] - z) < Math.abs(a[1] - z) ? b : a)), go = (k: string, c: [number, number], near: number, f: () => void) => { if (this.state !== 'play' || this.fought.has(k) || Math.hypot(p.x - c[0], p.z - c[1]) > near) return; this.fought.add(k); f() }, war = (k: string, c: [number, number], w: Parameters<Battle['begin']>[1], f: () => void = () => {}, r = 9) => B.begin(c, w, k, () => { this.hint(); f() }, r), S = mid(17), R = mid((D.B[1] + D.C[1]) / 2)
+    if (this.yume_) return; const D = this.land!, B = this.bt, id: number = D.id; if (B.run || B.foes.length || this.over()) return; const g = this.save.got[id] ?? [false, false, false], m = id === 0 ? 3 : id === 1 ? -1 : 0, x = id > 3 ? 1 : 0, mid = (z: number) => D.seeds.reduce((a, b) => (Math.abs(b[1] - z) < Math.abs(a[1] - z) ? b : a)), go = (k: string, c: [number, number], near: number, f: () => void) => { if (this.state !== 'play' || this.fought.has(k) || Math.hypot(p.x - c[0], p.z - c[1]) > near) return; this.fought.add(k); f() }, war = (k: string, c: [number, number], w: Parameters<Battle['begin']>[1], f: () => void = () => {}, r = 9) => B.begin(c, w, k, () => { this.hint(); f() }, r), S = mid(17), R = mid((D.B[1] + D.C[1]) / 2)
     if (id === TOWER) { go('A', D.A, 6.5, () => void this.open_('A', ROAD[1], () => war('A', D.A, [[['mid', 2], ['chibi', 4]], [['mid', 3], ['chibi', 3]]], () => this.piece(0, '四つの感情が、灯りのまわりを静かに回っている。')))); go('B', D.B, 5.5, () => void this.open_('B', ROAD[2], () => war('B', D.B, [[['mid', 3], ['chibi', 4]], [['mid', 3], ['red', 1], ['blue', 1]]], () => void (async () => { this.state = 'busy'; this.pad.clear(); await wait(1.4); this.ui.film(true); await this.act_(FILMS[F.girl].talk!); this.reel = null; this.ui.film(false); if (!this.save.film.includes(F.girl)) this.save.film.push(F.girl); this.play(); this.hint() })()))); go('C', D.C, 7, () => void this.eclipse()); return }
     const C = CHAPTERS[id]
     if (this.visit >= 0) { const v = this.visit, k = (n: number, q: number): Parameters<Battle['begin']>[1][0] => (v === 1 ? [['red', q + 1], ['blue', q + 1], ['chibi', n - 3]] : [['chibi', n], ['mid', q]]); go('S', S, 6, () => war('S', S, [k(6, 1)], undefined, 8)); go('A', D.A, 6, () => war('A', D.A, [k(6, 1), k(5, 2)])); go('B', D.B, 6, () => war('B', D.B, [k(6, 2), k(5, 2)])); go('R', R, 5, () => war('R', R, [k(7, 1)], undefined, 8)); go('C', D.C, 7.6, () => war('C', D.C, [k(7, 2), [['big', 1]]], undefined, 9.2)); return }
