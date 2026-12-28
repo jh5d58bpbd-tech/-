@@ -85,6 +85,8 @@ for k_ in range(NS):
         L_=(.965 if not thr else rg.choice([.80,1.0]))-(0 if thr else (.16+.14*np.clip((tt-.3)/.4,0,1))*np.abs(u_)**2.4)+(.030*fi+.035*fw)*(not thr); lum=lum*(1-a_)+L_*a_; al=np.maximum(al,a_)
     top_=np.clip(1-y_/.30,0,1); al=al if thin_ else np.maximum(al,np.clip(top_*3,0,1)*(np.abs(X_-.5)<.46)); dk_=.90+.028*k_ if und else 1.; rt_=np.clip(1-(y_-.10)/.30,0,1); lum=((lum*(1-rt_*.72)+.90*rt_*.72)*(1-(1-dk_)*(1-rt_))).clip(0,1.03); a2=al; f_=cv2.GaussianBlur(lum*a2,(0,0),6)/(cv2.GaussianBlur(a2,(0,0),6)+1e-3); lo_=np.where(a2>.3,lum,np.maximum(f_,.84)); x0=k_*SW; im[BO+4:BO+4+hh,x0:x0+SW]=lo_[...,None]; AL[BO+4:BO+4+hh,x0:x0+SW]=a2
 im[BO+4:BO+38,RES-36:RES-2]=[.88,.87,.91]; AL[BO+4:BO+38,RES-36:RES-2]=1
+y_=np.linspace(0,1,hh)[:,None]; r3=np.random.default_rng(14); fb_=np.stack([np.interp(np.arange(SW),np.linspace(0,SW,n_),r3.normal(size=n_)) for n_ in(9,26,80)]).T@np.array([.020,.022,.014]); x_=np.linspace(-1,1,SW)[None] # 房の絵：抜きなし、流れる筋だけ
+l_=(.955+fb_[None]*(1+.6*y_)-.10*np.abs(x_)**3).clip(.70,1.03).astype(np.float32); im[BO+4:BO+4+hh,11*SW:12*SW]=cv2.GaussianBlur(l_,(0,0),.8)[...,None]; AL[BO+4:BO+4+hh,11*SW:12*SW]=1
 cv2.imwrite('kami_e.png',np.dstack([im[BO:,:,::-1]*255,AL[BO:]*255]).astype(np.uint8))
 cv2.imwrite('col.png',(im[...,::-1]*255).round().astype(np.uint8)); print('%.0fs'%(time.time()-t0))
 # 書き出し

@@ -155,7 +155,7 @@ void main(){
   // 設定画を焼きつけた一枚を、そのまま巻く
   if(hc_<.5&&vS<.98&&vS<.08+.9*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; // 毛先だけ透かす
   vec4 t4=texture2D(uTexC,vT); vec3 t0=t4.rgb;
-  if(hc_>.5&&abs(dot(normalize(cross(dFdx(vW),dFdy(vW))+1e-12),v))<.13) discard; // 真横を向いた帯は、線のように見えるので描かない
+  if(hc_>.5&&vT.x<.9167&&abs(dot(normalize(cross(dFdx(vW),dFdy(vW))+1e-12),v))<.13) discard; // 真横を向いた帯は、線のように見えるので描かない
   if(hc_>.5){ // 髪：毛のない所を抜く。遠くでは抜きすぎないように太らせる
     vec2 tz=vT*vec2(textureSize(uTexC,0)); float lod=clamp(log2(max(length(dFdx(tz)),length(dFdy(tz)))+1e-6),0.,4.); t4=textureLod(uTexC,vT,lod); float str_=dot(t4.rgb,vec3(.333)); if(t4.a*(1.+lod*.35)<.40+.10*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard;
     float low=smoothstep(1.5,1.0,vP.y); t0*=mix(vec3(1.),mix(vec3(.90,.93,1.),vec3(1.,.83,.91),smoothstep(-.02,-.24,vP.x+vP.z*.15)),low*.9); t0*=mix(vec3(.95,.94,1.01),vec3(1.),smoothstep(.80,1.,vS))*vS*0.+1.;
