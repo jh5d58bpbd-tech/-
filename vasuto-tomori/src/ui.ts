@@ -3,17 +3,23 @@ const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySele
 const el = (t: string, c = '', x = '') => { const e = document.createElement(t); e.className = c; e.textContent = x; return e }
 /** 読むのにかかる時間。ムービーでは、これだけ待って次へ。おせば早く進む */
 export const READ = (t: string) => Math.max(2600, 1500 + t.length * 125)
-const ART = import.meta.glob<string>('./art/*.webp', { eager: true, import: 'default', query: '?url' }), FACE: Record<string, string> = { ユキ: 'yuki', サクラ: 'aya', ミライ: 'neo', ウキヨ: 'matsu', マチオ: 'machi', ソラ: 'hoshi', オト: 'oto', アカリ: 'cosmos', ネコ: 'cat', モク: 'moku', シグレ: 'ame', オボロ: 'tsuki', コノハ: 'mori', ナギ: 'nami', ヨイ: 'yoi' }
+const ART = import.meta.glob<string>('./art/*.webp', { eager: true, import: 'default', query: '?url' }), FACE: Record<string, string> = { ユキ: 'yuki', サクラ: 'aya', ミライ: 'neo', ウキヨ: 'matsu', マチオ: 'machi', ソラ: 'hoshi', オト: 'oto', アカリ: 'cosmos', ネコ: 'cat', モク: 'moku', シグレ: 'ame', オボロ: 'tsuki', コノハ: 'mori', ナギ: 'nami', ヨイ: 'yoi', レン: 'ren', エナ: 'ena', リノ: 'rino' }
+const KAO = import.meta.glob<string>('./kao/*.webp', { eager: true, import: 'default', query: '?url' })
 /** 画面の文字とボタン */
 export class UI {
   act = $('#act'); wave = $('#wave'); dark = $('#dark'); dog = $('#dog'); dash = $('#dash'); ult = $('#ult'); swap = $('#swap'); grow = $('#grow'); private was = ''; private sayN = 0; private last = ''
   hud(on: boolean) { document.body.classList.toggle('play', on) }
   /** 会話では、設定画がそのまま前に立つ。左にユキとモク、右に相手。話していない人は、少し沈む */
   constructor() { for (const k in ART) { const i = new Image(); i.src = ART[k]; this.pre.push(i) } }
+  /** いっしょにいる人の顔。先頭が、いま動かしている人。モクの輪は、次に駆けられるまでの間 */
+  private kao = ''
+  faces(ids: string[], dog: number) { const e = $('#faces'), k = ids.join(); if (k !== this.kao) { this.kao = k; e.replaceChildren(...ids.map((id, i) => { const q = el('li', i ? '' : 'me'), m = el('img') as HTMLImageElement; m.alt = Object.keys(FACE).find((n) => FACE[n] === id) ?? ''; m.src = KAO[`./kao/${id}.webp`] ?? ''; if (id === 'moku') q.id = 'inu'; q.append(m); return q })) } document.getElementById('inu')?.style.setProperty('--g', dog.toFixed(2)) }
+  /** 会話に入る時の花びら。可愛い姿から、絵の姿へのつなぎ */
+  hira() { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const b = $('#hira'); b.replaceChildren(); for (let i = 0; i < 26; i++) { const p = el('i'), x = 8 + Math.random() * 84, r = Math.random() * 360, s = 0.7 + Math.random() * 1.1; p.style.cssText = `left:${x}%;top:${46 + Math.random() * 34}%`; if (i % 5 === 0) p.className = 'hi'; b.append(p); p.animate([{ opacity: 0, transform: `rotate(${r}deg) scale(${s * 0.4})` }, { opacity: 1, offset: 0.18 }, { opacity: 0, transform: `translate(${(Math.random() - 0.3) * 46}vw,${-22 - Math.random() * 46}vh) rotate(${r + 300}deg) scale(${s})` }], { duration: 1000 + Math.random() * 900, delay: Math.random() * 160, easing: 'cubic-bezier(.15,.6,.4,1)', fill: 'both' }).onfinish = () => p.remove() } }
   private pre: HTMLImageElement[] = []; portraits = true; private on = ['', '']
   stand(who: string | null) {
     const b = $('#stand'), I = [...b.querySelectorAll('img')]; if (who === null || !this.portraits) { b.className = ''; this.on = ['', '']; I.forEach((q) => (q.className = '')); return } const id = FACE[who], k = who === 'ユキ' || who === 'モク' ? 0 : 1
-    if (id) { const q = I[k]; if (this.on[k] !== id) { this.on[k] = id; q.src = ART[`./art/${id}.webp`]; q.dataset.id = id; q.getAnimations().forEach((a) => a.cancel()); q.animate([{ opacity: 0, translate: `${k ? 5 : -5}% 0` }, { opacity: 1, translate: '0 0' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }) } }
+    if (id && b.className !== 'on') this.hira(); if (id) { const q = I[k]; if (this.on[k] !== id) { this.on[k] = id; q.src = ART[`./art/${id}.webp`]; q.dataset.id = id; q.getAnimations().forEach((a) => a.cancel()); q.animate([{ opacity: 0, translate: `${k ? 5 : -5}% 0` }, { opacity: 1, translate: '0 0' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }) } }
     I.forEach((q, i) => { q.className = this.on[i] ? (id && i === k ? 'say' : 'rest') : '' }); b.className = this.on.some(Boolean) ? 'on' : ''
   }
   /** ムービーの始まりと終わり。cutoff は「とばす」がおされた印 */

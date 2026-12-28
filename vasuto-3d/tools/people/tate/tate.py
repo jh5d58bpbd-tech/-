@@ -129,7 +129,17 @@ for v in 'fbs':
         g=np.clip(face,0,1)**4*np.exp(-smp(dt)[:,0]/14)+1e-5*np.clip(face+.3,0.02,1)*np.exp(-smp(dt)[:,0]/60)+1e-9; col[s]+=smp(im)*g[:,None]; wt[s]+=g
 for n,cc in c.get('sol',{}).items():
     s=pq==names.index(n); col[s]=np.array(cc)*(.78+.22*np.clip(Nq[s,1:2]*.5+.6,0,1)); wt[s]=1
-col/=wt[:,None]+1e-12; tx=np.zeros((RES,RES,3),np.float32); tx[m]=col; dt,lb=cv2.distanceTransformWithLabels((~m).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); yx=np.zeros((lb.max()+1,2),int); ys,xs=np.where(m); yx[lb[ys,xs]]=np.c_[ys,xs]; tx=tx[yx[lb][...,0],yx[lb][...,1]].clip(0,255).astype(np.uint8); lv=c.get('lift',1.); tx=(255*(tx/255.)**(1/lv)).clip(0,255).astype(np.uint8); cv2.imwrite(f't{k}.png',tx); print('写し %.0f秒'%(time.time()-t0))
+col/=wt[:,None]+1e-12;
+if 'kao' in c: # 描き起こした正面の顔
+    g=cv2.imread(c['kao']).astype(np.float32); s=np.where(pq==names.index('head'))[0]; xy=np.stack([(Pq[s,0]-X(H['cx']))/u+80,(Y(H['eye'])-Pq[s,1])/u+70],1).astype(np.float32)*10; b_=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REPLICATE).reshape(-1,3) for j in range(0,len(xy),30000)]); w=ss(.05,.35,Nq[s,2])[:,None]; col[s]=b_*w+np.where(Nq[s,2:3]<-.25,np.array([34,31,31.]),np.array([172,184,192.]))*(1-w)
+if 'sk' in c: # 袖の後ろも同じ柄、結った髪の後ろは夜空の青を抜く
+    g=cv2.imread(c['sk']).astype(np.float32)[:1200]
+    for n,x0 in(('armL',1150),('armR',250)):
+        s=np.where(pq==names.index(n))[0]; w=(ss(.05,-.35,Nq[s,2])*ss(662,650,1200-Pq[s,1]/u))[:,None]; xy=np.stack([x0+Pq[s,0]/u*2,(1200-Pq[s,1]/u-150)*2],1).astype(np.float32); b_=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REFLECT).reshape(-1,3) for j in range(0,len(xy),30000)]); col[s]=b_*w+col[s]*(1-w)
+    s=pq==names.index('bun'); col[s,0]=np.minimum(col[s,0],col[s,2]*1.08); col[s,1]=np.minimum(col[s,1],col[s,2])
+if 'sk' in c: # 裾まで描き足した着物。前から後ろまで一枚で巻く
+    g=cv2.imread(c['sk']).astype(np.float32); s=np.where(pq==names.index('skirt'))[0]; th=np.arctan2(Pq[s,0]-X(502),Pq[s,2]-ZZ(520)); R_=c['parts']['skirt']['R']; xy=np.stack([(th/(2*np.pi)+.5)*(g.shape[1]-1),(1200-Pq[s,1]/u-R_[0][0])/(R_[-1][0]-R_[0][0])*(g.shape[0]-1)],1).astype(np.float32); col[s]=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REPLICATE).reshape(-1,3) for j in range(0,len(xy),30000)])
+tx=np.zeros((RES,RES,3),np.float32); tx[m]=col; dt,lb=cv2.distanceTransformWithLabels((~m).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); yx=np.zeros((lb.max()+1,2),int); ys,xs=np.where(m); yx[lb[ys,xs]]=np.c_[ys,xs]; tx=tx[yx[lb][...,0],yx[lb][...,1]].clip(0,255).astype(np.uint8); lv=c.get('lift',1.); tx=(255*(tx/255.)**(1/lv)).clip(0,255).astype(np.uint8); cv2.imwrite(f't{k}.png',tx); print('写し %.0f秒'%(time.time()-t0))
 # 見くらべ
 o=[]
 for yw in(0,45,90,135,180,270):

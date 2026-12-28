@@ -6,12 +6,12 @@ export const L: Record<string, IUniform> = {
   uT: { value: 0 }, uLm: { value: null }, uAo: { value: null }, uPm: { value: null }, uLs: { value: 80 }, uLc: { value: new Vector3() }, uNz: { value: null }, uOn: { value: new Float32Array(16).fill(1) },
   uMan: { value: new Vector3() }, uHand: { value: new Vector4(0, 0, 0, 0) }, uMist: { value: new Color('#2c3a72') }, uLow: { value: -2.5 }, uEye: { value: new Vector3(0, 12, 12) }, uRing: { value: 0 }, uInk: { value: 0 }, uFar: { value: 0.0105 }, uDusk: { value: new Vector4(0, 0, 0, 0) }, /** 場面の空。地平、天頂、まぜ具合と銀河 */ uSkA: { value: new Vector3() }, uSkB: { value: new Vector3() }, uSkK: { value: new Vector4(0, 0, 0, 0) },
   // 地面の色：石二つ、草二つ、土二つ。水二つ
-  uCo: { value: Array.from({ length: 8 }, () => new Color()) }, uGrid: { value: 0 },
+  uCo: { value: Array.from({ length: 8 }, () => new Color()) }, uGrid: { value: 0 }, /** 道の敷き方。0 石畳、1 乱張り、2 板、3 網代、4 亀甲、5 市松、6 鉄板、7 四半敷き、8 青海波 */ uTile: { value: 0 },
   // 波動が放つ、動く光。三つまで
   uFx: { value: [0, 1, 2].map(() => new Vector4(0, 0, 0, 0)) }, uFc: { value: [0, 1, 2].map(() => new Vector3(1, 1, 1)) },
 }
 export const HEAD = /* glsl */ `
-uniform float uT,uLs,uLow,uRing,uInk,uFar,uGrid; uniform vec3 uCo[8]; uniform sampler2D uLm,uPm,uNz,uAo; uniform vec3 uLc,uMan,uMist,uEye; uniform vec4 uHand,uDusk,uFx[3]; uniform vec3 uFc[3]; uniform float uOn[16];
+uniform float uT,uLs,uLow,uRing,uInk,uFar,uGrid,uTile; uniform vec3 uCo[8]; uniform sampler2D uLm,uPm,uNz,uAo; uniform vec3 uLc,uMan,uMist,uEye; uniform vec4 uHand,uDusk,uFx[3]; uniform vec3 uFc[3]; uniform float uOn[16];
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float tn(vec2 p){ return texture2D(uNz,p/64.).r; } float cl(vec2 p){ return texture2D(uNz,p/8.).g; }
 vec3 lm(vec2 p){ vec3 a=texture2D(uLm,(p-uLc.xz)/uLs+.5).rgb; return a*a*vec3(4.9,4.2,3.6); }

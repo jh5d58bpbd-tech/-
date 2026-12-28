@@ -10,7 +10,7 @@ import { Matsuyoi } from './katana'
 
 /** 等身。1 は、旅と戦いの可愛い等身。0 は、設定画のままの等身（ムービー）。顔も服も色も同じで、比率だけが変わる */
 export const LOOK = { cute: 1 }
-const CUT = { head: 0.86, leg: 0.24, foot: 0.24, hand: 0.22, body: 0.1, all: 0.2 }
+const CUT = { head: 1.42, leg: 0.4, foot: 0.36, hand: 0.4, body: 0.2, all: 0.2 }
 
 export const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
 export const shadow = new ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec2 v; void main(){ v=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ float d=length(v*vec2(1.,1.15))*2.; gl_FragColor=vec4(.008,.01,.03,.62*smoothstep(1.,.12,d)); }' })
