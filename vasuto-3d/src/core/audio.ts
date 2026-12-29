@@ -44,6 +44,13 @@ export class Sound {
     if (n === 'listen') [294, 440, 587, 740].forEach((f, i) => this.tone(f * p, t + i * 0.1, 1.5, 0.075, { wet: 1, at: 0.12 }))
     if (n === 'ui') { this.tone(1175, t, 0.12, 0.1, { type: 'triangle' }); this.tone(1760, t + 0.05, 0.3, 0.07, { type: 'triangle', wet: 0.6 }) }
   }
+  /** 当たりの、からだ。光は鈴と小太鼓、闇は低い太鼓。強い時は、曲がひと呼吸ゆずる */
+  body(dark: boolean, k = 0.5) { const c = this.c; if (!c || !this.on) return; const t = c.currentTime + 0.003; if (dark) { this.tone(118, t, 0.34, 0.55 * k, { to: 41 }); this.noise(t, 0.09, 0.3 * k, 420, 120, 0.8); this.tone(466, t, 0.3, 0.05 * k, { type: 'triangle', to: 440, wet: 0.8 }) } else { this.tone(236, t, 0.17, 0.42 * k, { to: 92 }); this.noise(t, 0.05, 0.34 * k, 5200, 2600, 1.2); this.tone(2349, t + 0.01, 0.42, 0.045 * k, { wet: 0.9 }); this.tone(3136, t + 0.02, 0.3, 0.025 * k, { wet: 0.9 }) } if (k > 0.9 && t > this.dip) { this.dip = t + 0.3; const v = (this.music / 0.7) ** 1.6, g = this.bed.gain; g.setTargetAtTime(v * 0.45, t, 0.012); g.setTargetAtTime(v, t + 0.1, 0.16) } }
+  private dip = 0
+  /** 曲を、すうっと遠くする。もどす時は 1 */
+  far(k: number, s = 0.6) { const c = this.c; if (c) { this.dip = k < 1 ? Infinity : c.currentTime + s; this.bed.gain.setTargetAtTime((this.music / 0.7) ** 1.6 * k, c.currentTime, s) } }
+  /** 胸の音 */
+  heart(g = 0.6) { const c = this.c; if (!c || !this.on) return; const t = c.currentTime + 0.01; this.tone(64, t, 0.22, g, { to: 38 }); this.tone(56, t + 0.24, 0.26, g * 0.7, { to: 34 }) }
   /** 曲。題字を押したときに始まり、題字へ戻ると静かに止めて捨てる */
   private song: Ambient | null = null; private place = -1
   home() { this.start(); const c = this.c; if (!c) return; this.song?.dispose(); this.song = new Ambient(c, this.bed); this.song.set(this.place, 0); this.song.fade(0.9, 5) }

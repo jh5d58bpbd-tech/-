@@ -84,7 +84,7 @@ export class Foe {
   }
   private show(dt: number, v: number, w: number) {
     const k = this.k, soft = !!(this.m.material as ShaderMaterial).uniforms?.uGo, slam = this.st === 'leap' && this.way === 'slam' ? Math.sin(Math.min(1, this.t / 0.34) * 3.14) * 3 : 0, y = this.air + slam + (soft ? 0.12 + Math.sin(this.t * 2.2 + this.s) * 0.07 : v ? Math.abs(Math.sin(this.t * 9)) * 0.09 : 0), sq = 1 + this.hit * 0.22, b0 = 1 - this.born * 1.6
-    if (this.st !== 'gone') this.m.scale.set(k.size * sq * b0, (k.size * b0) / sq, k.size * sq * b0); this.m.position.set(this.pos.x, this.pos.y + y, this.pos.z); this.m.rotation.order = 'YXZ'; this.lean += ((!this.live ? 0.42 : this.air ? -0.7 : w ? -0.35 : this.st === 'leap' ? 0.45 : 0.05 - this.hit * 0.5) - this.lean) * Math.min(1, dt * 12); this.m.rotation.set(soft ? this.lean * 0.5 : this.lean, this.yaw + (this.air ? this.air * 2 : 0), v && !soft ? Math.sin(this.t * 9) * 0.09 : 0)
+    if (this.st !== 'gone') this.m.scale.set(k.size * sq * b0, (k.size * b0) / sq, k.size * sq * b0); { const j = this.hit > 0.55 ? (this.hit - 0.55) * (this.big ? 0.16 : 0.3) * (++this.tk % 2 ? 1 : -1) : 0; this.m.position.set(this.pos.x + j, this.pos.y + y, this.pos.z) } this.m.rotation.order = 'YXZ'; this.lean += ((!this.live ? 0.42 : this.air ? -0.7 : w ? -0.35 : this.st === 'leap' ? 0.45 : 0.05 - this.hit * 0.5) - this.lean) * Math.min(1, dt * 12); this.m.rotation.set(soft ? this.lean * 0.5 : this.lean, this.yaw + (this.air ? this.air * 2 : 0), v && !soft ? Math.sin(this.t * 9) * 0.09 : 0)
     this.sh.position.set(this.pos.x, this.pos.y + 0.04, this.pos.z); this.sp.position.set(this.pos.x, this.pos.y + y + 0.85 * k.size, this.pos.z)
     this.mark(dt, w); const b = this.body; if (b) { b.mesh.position.copy(this.m.position); b.mesh.position.y -= 0.1; b.mesh.rotation.set(this.lean * 0.45, this.yaw, 0); b.u.uHit.value = this.hit * 0.75; b.u.uPre.value += (w - b.u.uPre.value) * Math.min(1, dt * 10); b.play(!this.live ? 'unravel' : w || this.st === 'leap' ? 'attack' : v > 0.3 ? 'move' : 'idle', 0.18); b.update(dt); if (this.st === 'gone' && this.t >= 1.5) b.mesh.visible = false }
   }
@@ -101,6 +101,7 @@ export class Foe {
   ease() { if (this.live && this.st !== 'come') this.to('come'); if (this.live) this.t = Math.min(this.t, -0.8) }
   /** その場で、息だけしている */
   hold(dt: number, p: Vector3, place: (v: Vector3, r: number) => void) { const { x, z } = this.pos, s = this.st, t = this.t; this.push.set(0, 0, 0); this.step(dt, p, place, false); this.pos.x = x; this.pos.z = z; this.st = s; this.t = t; this.ev = null }
+  private tk = 0
   send() { this.to('gone') }
   add(to: { add: (...o: Mesh[]) => unknown }) { to.add(this.m, this.sh, this.sp, this.sg) }
   drop() { this.dead = true; this.body?.dispose(); for (const o of [this.m, this.sh, this.sp, this.sg]) o.removeFromParent(); this.sp.material.dispose(); this.sg.material.dispose(); if ((this.m.material as ShaderMaterial).uniforms?.uGo) (this.m.material as ShaderMaterial).dispose() }
