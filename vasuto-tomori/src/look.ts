@@ -6,18 +6,19 @@ export const L: Record<string, IUniform> = {
   uT: { value: 0 }, uLm: { value: null }, uAo: { value: null }, uPm: { value: null }, uLs: { value: 80 }, uLc: { value: new Vector3() }, uNz: { value: null }, uOn: { value: new Float32Array(16).fill(1) },
   uMan: { value: new Vector3() }, uHand: { value: new Vector4(0, 0, 0, 0) }, uMist: { value: new Color('#2c3a72') }, uLow: { value: -2.5 }, uEye: { value: new Vector3(0, 12, 12) }, uRing: { value: 0 }, uInk: { value: 0 }, uFar: { value: 0.0105 }, uDusk: { value: new Vector4(0, 0, 0, 0) }, /** 場面の空。地平、天頂、まぜ具合と銀河 */ uSkA: { value: new Vector3() }, uSkB: { value: new Vector3() }, uSkK: { value: new Vector4(0, 0, 0, 0) },
   // 地面の色：石二つ、草二つ、土二つ。水二つ
-  uCo: { value: Array.from({ length: 8 }, () => new Color()) }, uGrid: { value: 0 }, /** 道の敷き方。0 石畳、1 乱張り、2 板、3 網代、4 亀甲、5 市松、6 鉄板、7 四半敷き、8 青海波 */ uTile: { value: 0 },
+  uCo: { value: Array.from({ length: 8 }, () => new Color()) }, uGrid: { value: 0 }, /** ムービーの、石のぬれと、灯りのちらつき */ uNure: { value: 0 }, uYure: { value: 0 }, /** 道の敷き方。0 石畳、1 乱張り、2 板、3 網代、4 亀甲、5 市松、6 鉄板、7 四半敷き、8 青海波 */ uTile: { value: 0 },
   // 波動が放つ、動く光。三つまで
   uFx: { value: [0, 1, 2].map(() => new Vector4(0, 0, 0, 0)) }, uFc: { value: [0, 1, 2].map(() => new Vector3(1, 1, 1)) },
 }
 export const HEAD = /* glsl */ `
-uniform float uT,uLs,uLow,uRing,uInk,uFar,uGrid,uTile; uniform vec3 uCo[8]; uniform sampler2D uLm,uPm,uNz,uAo; uniform vec3 uLc,uMan,uMist,uEye; uniform vec4 uHand,uDusk,uFx[3]; uniform vec3 uFc[3]; uniform float uOn[16];
+uniform float uT,uLs,uLow,uRing,uInk,uFar,uGrid,uTile,uNure,uYure; uniform vec3 uCo[8]; uniform sampler2D uLm,uPm,uNz,uAo; uniform vec3 uLc,uMan,uMist,uEye; uniform vec4 uHand,uDusk,uFx[3]; uniform vec3 uFc[3]; uniform float uOn[16];
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float tn(vec2 p){ return texture2D(uNz,p/64.).r; } float cl(vec2 p){ return texture2D(uNz,p/8.).g; }
 vec3 lm(vec2 p){ vec3 a=texture2D(uLm,(p-uLc.xz)/uLs+.5).rgb; return a*a*vec3(4.9,4.2,3.6); }
 float ao(vec2 p){ return 1.-texture2D(uAo,(p-uLc.xz)/uLs+.5).r*.78; }
 // 灯りの地図から、その場所に届く光を読む。壁は、向いている側の光を受ける
-vec3 lamps(vec3 w,vec3 n){ vec3 a=lm(w.xz+n.xz*1.1); a*=exp(-max(w.y-uLc.y-1.8,0.)*.34)*(.62+.38*abs(n.y)); vec3 d=uHand.xyz+vec3(0.,1.1,0.)-w; float q=dot(d,d); a+=vec3(1.,.6,.24)*uHand.w*(.35+.65*max(dot(n,normalize(d)),0.))*2.2/(1.+q*.32); for(int i=0;i<3;i++) if(uFx[i].w>.01){ vec3 e=uFx[i].xyz-w; float g=dot(e,e); a+=uFc[i]*uFx[i].w*(.3+.7*max(dot(n,normalize(e)),0.))/(1.+g*.16); } return a; }
+float yure(vec2 p){ vec2 c=floor(p/5.+.5); float t=uT*5.+h21(c)*60.; return 1.-uYure*.34*smoothstep(.42,.9,.5+.28*sin(t)+.22*sin(t*2.37)+.2*sin(t*.31+c.x)); }
+vec3 lamps(vec3 w,vec3 n){ vec3 a=lm(w.xz+n.xz*1.1); if(uYure>.01){ vec2 q=w.xz/5.,f=smoothstep(0.,1.,fract(q)); vec2 o=floor(q)*5.; a*=mix(mix(yure(o),yure(o+vec2(5.,0.)),f.x),mix(yure(o+vec2(0.,5.)),yure(o+5.),f.x),f.y); } a*=exp(-max(w.y-uLc.y-1.8,0.)*.34)*(.62+.38*abs(n.y)); vec3 d=uHand.xyz+vec3(0.,1.1,0.)-w; float q=dot(d,d); a+=vec3(1.,.6,.24)*uHand.w*(.35+.65*max(dot(n,normalize(d)),0.))*2.2/(1.+q*.32); for(int i=0;i<3;i++) if(uFx[i].w>.01){ vec3 e=uFx[i].xyz-w; float g=dot(e,e); a+=uFc[i]*uFx[i].w*(.3+.7*max(dot(n,normalize(e)),0.))/(1.+g*.16); } return a; }
 // 人物をかくす物は、細かな点で透かす
 // 流れる雲の影
 float kumo(vec2 p){ return mix(.66,1.12,smoothstep(.34,.62,texture2D(uNz,(p+uT*vec2(.35,.2))/210.).g)); }

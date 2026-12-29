@@ -1,4 +1,4 @@
-import { BloomEffect, BlendFunction, Effect, EffectComposer, EffectPass, RenderPass } from 'postprocessing'
+import { BloomEffect, BlendFunction, DepthOfFieldEffect, Effect, EffectComposer, EffectPass, RenderPass } from 'postprocessing'
 import { BackSide, Color, DirectionalLight, HalfFloatType, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, Scene, ShaderMaterial, SphereGeometry, Uniform, Vector2, Vector3, WebGLRenderer } from 'three'
 import { HEAD, L } from './look'
 import { PX } from './place'
@@ -12,7 +12,7 @@ class Finish extends Effect { constructor() { super('Finish', `uniform float fad
 /** 見る側。真上に近い角度から、模型の街をのぞくように見下ろす。向きは変えない */
 export class View {
   r: WebGLRenderer; scene = new Scene(); cam = new PerspectiveCamera(34, 1, 0.5, 400); comp: EffectComposer; fin = new Finish(); private fin2 = new Finish(); sun: DirectionalLight; hemi: HemisphereLight; sky: Mesh; pr: number; port = false
-  at = new Vector3(); far = 1; pitch = 0.8; /** まわりこみ。ふだんは 0、ムービーの時だけ動く */ yaw = 0; auto = true; private log: number[] = []; private good = 0; private wall = -1; /** 下げる前の、一こまの長さ。下げても速くならなければ、端末が決めたこま数なので、元にもどす */ private was = 0; private fix = 0; private glow!: EffectPass; private bare!: EffectPass
+  at = new Vector3(); far = 1; pitch = 0.8; /** まわりこみ。ふだんは 0、ムービーの時だけ動く */ yaw = 0; /** レンズ。小さいほど長い */ lens = 1; auto = true; private log: number[] = []; private good = 0; private wall = -1; /** 下げる前の、一こまの長さ。下げても速くならなければ、端末が決めたこま数なので、元にもどす */ private was = 0; private fix = 0; private glow!: EffectPass; private bokeh: { e: DepthOfFieldEffect; p: EffectPass } | null = null; private bare!: EffectPass
   /** 画質の段。0 が最高。重ければ下げ、余裕が続けば一段だけ戻す。段は端末に覚えておく */
   q = 0; static readonly Q = [[2, 4, 1], [1.7, 4, 1], [1.45, 4, 1], [1.25, 4, 1]] as const
   /** 粒の量 */ get thin() { return [1, 1, 0.8, 0.6][this.q] }
@@ -24,11 +24,17 @@ export class View {
     this.comp = new EffectComposer(this.r, { frameBufferType: HalfFloatType, multisampling: View.Q[this.q][1] }); this.comp.addPass(new RenderPass(this.scene, this.cam)); this.glow = new EffectPass(this.cam, new BloomEffect({ mipmapBlur: true, luminanceThreshold: 0.55, luminanceSmoothing: 0.4, intensity: 0.85, radius: 0.74, levels: 6 }), this.fin); this.bare = new EffectPass(this.cam, this.fin2); this.comp.addPass(this.glow); this.comp.addPass(this.bare); this.set(this.q); addEventListener('resize', () => this.size())
   }
   size() { const w = innerWidth, h = innerHeight; this.port = h > w; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); this.comp.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = this.port ? 40 : 34; this.cam.updateProjectionMatrix(); PX.value = (h * this.pr) / 2 }
+  /** ピント。ムービーの寄りの時だけ、奥と手前をやわらかく。いちばん上の画質だけ。s は、見る相手までの距離。0 で切る */
+  focus(s: number) {
+    const on = s > 0 && this.q === 0; if (!on) { if (this.bokeh) this.bokeh.p.enabled = false; return }
+    if (!this.bokeh) { const e = new DepthOfFieldEffect(this.cam, { worldFocusDistance: s, worldFocusRange: 3, bokehScale: 2.4, resolutionScale: 0.5 }), p = new EffectPass(this.cam, e); this.comp.addPass(p, 1); this.bokeh = { e, p } }
+    const b = this.bokeh; b.p.enabled = true; b.e.cocMaterial.worldFocusDistance = s; b.e.cocMaterial.worldFocusRange = Math.max(2.2, s * 0.75)
+  }
   /** 影は場所を移った時に一度だけ焼く */
   shade(x: number, z: number, s: number, k: Skin) { this.hemi.color.set(k.hemi[0]); this.hemi.groundColor.set(k.hemi[1]); this.hemi.intensity = k.hemi[2]; this.sun.color.set(k.sun[0]); this.sun.intensity = k.sun[1]; const c = this.sun.shadow.camera; c.left = c.bottom = -s; c.right = c.top = s; c.near = 1; c.far = 160; c.updateProjectionMatrix(); this.sun.target.position.set(x, 0, z); this.sun.position.set(x + k.sun[2][0], 48, z + k.sun[2][1]); this.sun.target.updateMatrixWorld(); this.r.shadowMap.needsUpdate = true }
   look(p: Vector3, dt: number, ahead: [number, number] = [0, 0]) { const k = dt < 0 ? 1 : 1 - Math.exp(-3.2 * dt); this.at.x += (p.x + ahead[0] - this.at.x) * k; this.at.y += (p.y - this.at.y) * k; this.at.z += (p.z + ahead[1] - this.at.z) * k; const d = (this.port ? 23 : 22) * this.far, c = this.cam, r = Math.cos(this.pitch) * d; c.position.set(this.at.x + Math.sin(this.yaw) * r, this.at.y + 0.9 + Math.sin(this.pitch) * d, this.at.z + Math.cos(this.yaw) * r); c.lookAt(this.at.x, this.at.y + 0.9, this.at.z) }
   /** ゆれと、寄り */
-  jolt(s: number, z: number, t: number) { const c = this.cam, k = Math.min(1, s) ** 2 * 0.42; c.position.x += Math.sin(t * 61) * k; c.position.y += Math.sin(t * 73 + 1) * k; c.position.z += Math.sin(t * 53 + 2) * k * 0.6; const f = (this.port ? 40 : 34) * (1 - z * 0.05); if (Math.abs(c.fov - f) > 0.01) { c.fov = f; c.updateProjectionMatrix() } }
+  jolt(s: number, z: number, t: number) { const c = this.cam, k = Math.min(1, s) ** 2 * 0.42; c.position.x += Math.sin(t * 61) * k; c.position.y += Math.sin(t * 73 + 1) * k; c.position.z += Math.sin(t * 53 + 2) * k * 0.6; const f = (this.port ? 40 : 34) * (1 - z * 0.05) * this.lens; if (Math.abs(c.fov - f) > 0.01) { c.fov = f; c.updateProjectionMatrix() } }
   set fade(v: number) { this.fin.uniforms.get('fade')!.value = v; this.fin2.uniforms.get('fade')!.value = v }
   private set(q: number) { this.q = q; const [p, m, b] = View.Q[q]; this.pr = Math.min(devicePixelRatio, p); if (this.comp.multisampling !== m) this.comp.multisampling = m; this.glow.enabled = !!b; this.bare.enabled = !b; this.glow.renderToScreen = !!b; this.bare.renderToScreen = !b; this.size() }
   lower(n = 1) { this.keep(this.q + n) }

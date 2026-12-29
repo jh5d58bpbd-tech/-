@@ -289,6 +289,8 @@ export class Battle {
       if (f.live && f.t > 0.4) g.teach(f.shells[0], f.shells[0] === 'gold' ? '金の殻は、まぶしさに疲れた心。闇の技で割れる。' : '藍の殻は、閉じこもった心。光の技で割れる。')
       if (f.st === 'calm' && !f.big && f.t > (f.sort === 'chibi' ? 0.55 : 0.8)) this.bye(f)
     }
+    // 輪の外へ出たら、内へもどす。外で静まると、手が届かなくなる
+    { const R = this.run; if (R) for (const f of this.foes) { if (f.st === 'gone') continue; const x = f.pos.x - R.c[0], z = f.pos.z - R.c[1], l = Math.hypot(x, z), m = R.r - (f.big ? 0.6 : 0); if (l > m) { const k = Math.max(m, l - 14 * dt) / l; f.pos.x = R.c[0] + x * k; f.pos.z = R.c[1] + z * k; g.fit(f.pos, f.k.r * 0.6) } } }
     // 重ならないように、たがいに押しあう
     for (let i = 0; i < L0.length; i++) for (let j = i + 1; j < L0.length; j++) { const a = L0[i], b = L0[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 0.01, m = (a.k.r + b.k.r) * 1.08; if (d < m) { const q = ((m - d) / d) * 0.5; a.pos.x -= dx * q; a.pos.z -= dz * q; b.pos.x += dx * q; b.pos.z += dz * q } }
     // 自分と仲間の体には、重ならない

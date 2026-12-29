@@ -208,3 +208,21 @@ Z['2']['parts']['scarf']['R']=[(max(r[0],0)+(16 if i<2 else 8 if i<3 else 0),*r[
 
 # 正面の顔は、設定画を見て描き起こす（nuri.py の yonin）。横と後ろの肌は、正面と同じ色で続ける
 for k,q in {'1':(168,185,214),'6':(180,195,219),'7':(194,207,231),'8':(190,203,229)}.items(): Z[k].update(kao=f'kao{k}.png',kaoc=q)
+
+# 顔の幅。設定画の前の顔から測って合わせる。w は目の高さ、wc はあご
+Z['8']['head'].update(w=1.5,wc=1.16); Z['8']['hiro']=70; Z['8']['fusa']=[(a,b,c_,d-(9 if abs(a)<26 and d<130 else 0),*r_) for a,b,c_,d,*r_ in Z['8']['fusa']]
+Z['7']['head'].update(w=1.32,wc=1.08); Z['7']['hiro']=58; Z['7']['fusa']=[(a,b,c_,d-(5 if abs(a)<24 and d<130 else 0),*r_) for a,b,c_,d,*r_ in Z['7']['fusa']]
+Z['1']['head'].update(w=Z['1']['head'].get('w',1.)*1.22,wc=1.02); Z['1']['hiro']=74
+Z['6']['head'].update(w=Z['6']['head'].get('w',1.)*1.07,wc=1.0)
+# 前髪。硬いふちの代わりに、束の先で形を作る
+def maegami(k,up,L,wd):
+    F=Z[k]['parts']['hair']['face']; e=Z[k]['head']['eye']; Z[k]['parts']['hair']['face']=[(y-up if y<e-14 else y,*r_) for y,*r_ in F]; Z[k]['fusa']=Z[k]['fusa']+[(a*.6,28,a,end,wd,4,2,a*.1) for a,end in L]
+Z['8']['head'].update(w=1.4,wc=1.0); Z['8']['hiro']=62; maegami('8',14,[(-36,142),(-30,126),(-22,116),(-13,113),(-5,110),(4,114),(12,110),(21,116),(29,124),(36,142),(-43,176),(43,176)],15)
+Z['7']['head'].update(w=1.26,wc=.98); Z['7']['hiro']=52; maegami('7',10,[(-34,134),(-27,120),(-18,112),(-9,106),(0,104),(9,107),(18,110),(27,118),(34,132),(-42,166),(42,166)],14)
+Z['1']['hiro']=48; maegami('1',6,[(-40,168),(40,168),(-30,146),(30,140)],12)
+Z['6']['fusa']=[(a,b,c_,d-(14 if abs(c_)<34 else 8 if abs(c_)<50 else 0),*r_) for a,b,c_,d,*r_ in Z['6']['fusa']]; maegami('6',8,[(-34,116),(33,114),(-21,97),(20,94),(-10,92),(9,104),(-46,138),(46,138)],13)
+for k_,q_ in (('1',39.4),('6',39.6),('7',40.5),('8',44.4)): Z[k_]['kuchi']=q_
+# ナギは結い上げ。耳の前の短い後れ毛だけを残し、あごまでの横髪は作らない
+Z['4']['fusa']=[q for q in Z['4']['fusa'] if not(abs(q[2])>58 and q[3]>150)]; Z['4']['parts']['hair']['R'][-2:]=[(118,452,556,492,570),(140,466,540,520,562)]; Z['4']['hiro']=36
+Z['4']['fusa']=[(a,b,c_,d,e,min(f,2),min(g,2),h) if abs(a)<70 else (a,b,c_,d,e,f,g,h) for a,b,c_,d,e,f,g,h in Z['4']['fusa']]
+Z['4']['parts']['hair']['R']=[(y,502+(a-502)*q,502+(b-502)*q,zf,zb) for (y,a,b,zf,zb),q in ((r_,.90 if r_[0]<=90 else .86) for r_ in Z['4']['parts']['hair']['R'])]; Z['4']['fusa']=[(a,b,c_*.9,max(d,40) if d<b else d,e*(.8 if d<b else 1),1.5 if d<b else min(f,3),0 if d<b else g,h) for a,b,c_,d,e,f,g,h in Z['4']['fusa']]

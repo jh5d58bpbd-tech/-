@@ -27,6 +27,8 @@ export class UI {
   film(on: boolean) { this.cutoff = false; document.body.classList.toggle('film', on); const b = $<HTMLButtonElement>('#skip'); b.hidden = !on; b.onclick = () => { this.cutoff = true; b.hidden = true; sound.play('ui') } }
   /** とばせる間 */
   async beat(s: number) { const e = performance.now() + s * 1000; while (!this.cutoff && performance.now() < e) await new Promise((r) => setTimeout(r, 60)) }
+  /** 余韻。言葉を消して、音と景色だけ。おせば先へ */
+  async yoin(s: number) { let go = false; const f = () => (go = true), e = performance.now() + s * 1000, a = performance.now() + 250; addEventListener('pointerup', f); addEventListener('keydown', f); while (!this.cutoff && performance.now() < e && !(go && performance.now() > a)) await new Promise((r) => setTimeout(r, 40)); removeEventListener('pointerup', f); removeEventListener('keydown', f) }
   title(seen: boolean, go: () => void, anew: () => void, place = '') { const t = $('#title'), a = $<HTMLButtonElement>('#go'), b = $<HTMLButtonElement>('#anew'); t.hidden = false; a.textContent = seen ? (place ? `つづきから　${place}` : 'つづきから') : 'はじめる'; b.hidden = !seen; a.onclick = go; b.onclick = () => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'はじめから'; anew() } else { b.dataset.sure = '1'; b.textContent = 'いまの灯りは消えます。もう一度おすと、はじめから' } } }
   closeTitle() { $('#title').hidden = true }
   /** 一文ずつ。押すと次へ */

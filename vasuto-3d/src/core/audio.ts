@@ -50,6 +50,8 @@ export class Sound {
   foot(k: number) { const c = this.c; if (!c || !this.on) return; const t = c.currentTime + 0.003, r = 0.9 + Math.random() * 0.2; if (k === 5) { this.tone(74 * r, t, 0.1, 0.05, { to: 50 }); return }
     const [f, to, len, g, q] = [[2300, 700, 0.11, 0.05, 0.8], [3400, 1500, 0.09, 0.045, 0.7], [1900, 900, 0.1, 0.036, 0.6], [1100, 420, 0.15, 0.06, 0.6], [2600, 1700, 0.05, 0.02, 1.4], [0, 0, 0, 0, 0], [900, 500, 0.06, 0.05, 2], [800, 300, 0.14, 0.05, 0.6], [1300, 500, 0.06, 0.045, 1]][k] ?? [1300, 500, 0.06, 0.045, 1]; this.noise(t, len, g, f * r, to, q)
     if (k === 0) this.tone(1050 * r, t + 0.03, 0.07, 0.012, { to: 1700, wet: 0.5 }); if (k === 4) this.tone(2093 * r, t, 0.5, 0.016, { type: 'triangle', wet: 1 }); if (k === 6) { this.tone(410 * r, t, 0.16, 0.028, { type: 'triangle', wet: 0.6 }); this.tone(1130 * r, t, 0.1, 0.01, { wet: 0.6 }) } if (k === 8 || k === 6) this.tone(150 * r, t, 0.06, 0.06, { to: 70 }) }
+  /** 軒のしずくが、水たまりに落ちる */
+  shizuku() { const c = this.c; if (!c || !this.on) return; const t = c.currentTime + 0.003, f = 900 + Math.random() * 700; this.tone(f, t, 0.09, 0.045, { to: f * 1.7, wet: 1, at: 0.004 }); this.tone(f * 0.5, t, 0.05, 0.02, { wet: 0.6 }) }
   /** なでた時の、うれしい声 */
   kuun() { const c = this.c; if (!c || !this.on) return; const t = c.currentTime + 0.01; for (const [d, f, u] of [[0, 520, 1.35], [0.34, 600, 1.22]]) { this.tone(f, t + d, 0.26, 0.09, { type: 'triangle', to: f * u, wet: 0.5, at: 0.05 }); this.tone(f * 2, t + d, 0.22, 0.02, { to: f * 2 * u, wet: 0.5, at: 0.05 }) } }
   private dip = 0
