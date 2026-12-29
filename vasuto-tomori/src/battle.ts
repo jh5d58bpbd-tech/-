@@ -10,7 +10,7 @@ import type { Game } from './game'
 import { L } from './look'
 import { CHAPTERS } from './story'
 import { Dress } from './dress'
-import { KUSE, pose } from './kuse'
+import { KUSE, TAME, pose, put } from './kuse'
 import { petals } from './katana'
 import { Blaze } from './waza'
 import type { Blow } from './waza'
@@ -23,7 +23,7 @@ export const TIER = [0, 8, 20, 40, 70], TNAME = ['', 'そよぎ', 'うねり', '
 export const GHOST = [0, 2, 1, 4, 5, 6, 3, 7]
 export const BOSS = (id: number) => CHAPTERS[id]?.boss ?? '終焉'
 const WAYS: Foe['ways'][] = [['shots', 'leap', 'slam', 'leap', 'call'], ['blink', 'blink', 'slam', 'call', 'shots'], ['call', 'slam', 'shots', 'leap'], ['slam', 'slam', 'shots', 'call'], ['shots', 'blink', 'slam', 'shots'], ['slam', 'shots', 'slam', 'call'], ['leap', 'slam', 'leap', 'call', 'shots'], ['blink', 'shots', 'call', 'slam', 'blink'], ['slam', 'shots', 'blink', 'call', 'leap', 'slam']]
-type Bolt = { o: Blow | null; p: Vector3; yaw: number; v: number; w: number; dmg: number; kb: number; up: number; t: number; l: number; el: El; hit: Set<Foe>; end?: number; soft?: boolean }
+type Bolt = { o: Blow | null; p: Vector3; yaw: number; v: number; w: number; dmg: number; kb: number; up: number; t: number; l: number; el: El; hit: Set<Foe>; end?: number; soft?: boolean; any?: boolean }
 type Shot = { p: Vector3; vx: number; vz: number; t: number; mine: boolean; c: C3 }
 type Wave = [Sort, number][]
 export type Run = { c: [number, number]; r: number; waves: Wave[]; i: number; wait: number; key: string; boss?: boolean; tide: number; done: () => void }
@@ -35,7 +35,7 @@ const amp = (p: Pose, k: number, tw: number): Pose => { const o: Pose = { ...p }
 export class Battle {
   blaze: Blaze; foes: Foe[] = []; bolts: Bolt[] = []; shots: Shot[] = []; shocks: Shock[] = []; run: Run | null = null; dress: Dress | null = null; private stood = false; private more = 0
   n = 0; best = 0; since = 9; sore = 0; tier = 0; gauge = 0; hearts = 5; stop = 0; slow = 0; shake = 0; zoom = 0; cd = 0; dashCd = 0; dash = 0; edge = 0
-  private chain = -1; private ct = 9; private len = 0.4; private el: El = 'light'; private last: El = 'light'; private lastHit: El | '' = ''; private dir = new Vector3(); private well: { p: Vector3; t: number; dmg: number } | null = null; private later: { t: number; f: () => void; dim?: boolean }[] = []; private burst = -1; private bt = 0; private tick = 0; private song = 0; private said = 0; private word = 0; private flip = 0; down = 0; private healed = 0
+  private chain = -1; private ct = 9; private len = 0.4; private el: El = 'light'; private last: El = 'light'; private lastHit: El | '' = ''; private dir = new Vector3(); private well: { p: Vector3; t: number; dmg: number } | null = null; private later: { t: number; f: () => void; dim?: boolean; any?: boolean; pw?: number }[] = []; private burst = -1; private bt = 0; private tick = 0; private song = 0; private said = 0; private word = 0; private flip = 0; down = 0; private healed = 0
   constructor(public g: Game) { this.blaze = new Blaze(g.view.scene) }
   get busy() { return this.burst >= 0 || this.down > 0 || this.lost >= 0 }
   /** 一章のぬしに、いちど倒されているあいだの時間。-1 は、立っている */
@@ -63,7 +63,12 @@ export class Battle {
   private echoed = false
   // ---- 人ごとの戦い方（kuse.ts）が使う道具
   /** すこし後で */
-  after(t: number, f: () => void) { this.later.push({ t, f, dim: this.blaze.dim < 1 }) }
+  after(t: number, f: () => void) { this.later.push({ t, f, dim: this.blaze.dim < 1, any: this.any, pw: this.pw }) }
+  /** どの殻にも届くか。締めの、連の長さぶんの強さ */
+  private any = false; private pw = 1
+  deal(f: Foe, el: El, dmg: number, dx: number, dz: number, kb: number, up: number) { this.strike(f, el, dmg, dx, dz, kb, up) }
+  /** まっすぐな帯で、幻と敵の灯にも届かせる */
+  pok_(p: Vector3, y: number, L: number, r: number) { const s = Math.sin(y), c = Math.cos(y); for (let d = 1; d < L; d += 1.6) this.pok.push({ p: new Vector3(p.x + s * d, p.y, p.z + c * d), r }); for (const q of this.shots) if (!q.mine) { const x = q.p.x - p.x, z = q.p.z - p.z, v = x * s + z * c; if (v > 0 && v < L && Math.abs(x * c - z * s) < r + 0.3) this.back(q, y) } }
   /** 円の中の敵へ、とどける。to があれば、そこへ引きよせる。光なら、敵の灯も打ち返す */
   hit(p: Vector3, r: number, el: El, dmg: number, kb = 4, up = 0, to: Vector3 | null = null) {
     this.pok.push({ p: p.clone(), r }); this.around(p, r, (f, dx, dz, d) => { if (to) { const x = to.x - f.pos.x, z = to.z - f.pos.z, l = Math.hypot(x, z) || 1; this.strike(f, el, dmg, x / l, z / l, Math.min(kb, l * 5), up) } else this.strike(f, el, dmg, d < 0.3 ? Math.sin(this.g.me.yaw) : dx, d < 0.3 ? Math.cos(this.g.me.yaw) : dz, kb, up) })
@@ -128,7 +133,7 @@ export class Battle {
   // ---- 当たり
   private aim(far = 13) { const p = this.g.me.pos, yaw = this.g.me.yaw; let b: Foe | null = null, m = 1e9; for (const s of this.mist.length ? [...this.foes, ...this.mist] : this.foes) if (s.live) { const dx = s.pos.x - p.x, dz = s.pos.z - p.z, d = Math.hypot(dx, dz), a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw))), q = d + a * 1.7 + (s.shells[0] === (this.el === 'light' ? 'ink' : 'gold') ? 0 : 2.5); if (d < far && q < m) { m = q; b = s } } return b }
   private strike(f: Foe, el: El, dmg: number, dx: number, dz: number, kb: number, up = 0, both = false, soft = this.blaze.dim < 1) {
-    const g = this.g, sharp = this.edge > 0 ? 2 : 1, r = f.touch(el, dmg * (1 + this.mercy * 0.3) * (soft ? 0.6 : 1) * this.mult * sharp * (both ? 1 : this.knack(el)), dx * kb, dz * kb, up, both); if (r === 'no') return; const mix = this.lastHit && this.lastHit !== el; this.lastHit = el
+    both ||= this.any; dmg *= this.pw; const g = this.g, sharp = this.edge > 0 ? 2 : 1, r = f.touch(el, dmg * (1 + this.mercy * 0.3) * (soft ? 0.6 : 1) * this.mult * sharp * (both ? 1 : this.knack(el)), dx * kb, dz * kb, up, both); if (r === 'no') return; const mix = this.lastHit && this.lastHit !== el; this.lastHit = el
     if (r !== 'weak') this.n += mix ? 2 : 1; this.best = Math.max(this.best, this.n); if (r !== 'weak') this.since = 0; if (!both && r !== 'weak') this.gauge = Math.min(1, this.gauge + (0.017 + (mix ? 0.035 : 0)) * (this.g.gift(4) ? 1.4 : 1) * (this.sk(2) > 0 ? 1.35 : 1) * (this.g.lean === 1 ? 1.2 : 1)); const [a, b] = COL2(el), p = f.pos.clone(); p.y += f.air + 0.8 * f.k.size
     const big = dmg > 2; this.stop = Math.max(this.stop, r === 'pop' || r === 'calm' ? 0.085 : big ? 0.07 : 0.03); this.shake = Math.min(0.7, this.shake + (big ? 0.22 : 0.05))
     g.dots.burst(new Vector3(p.x, p.y - 0.7, p.z), r === 'weak' ? 4 : 7 + this.tier * 2, 5 + this.tier, r === 'weak' ? [0.6, 0.6, 0.7] : a, 0.34, 2); this.blaze.lamp(p, 1.6 + this.tier * 0.4, a, 0.25)
@@ -140,7 +145,7 @@ export class Battle {
   private around(p: Vector3, r: number, f: (s: Foe, dx: number, dz: number, d: number) => void) { for (const s of [...this.foes]) if (s.live) { const dx = s.pos.x - p.x, dz = s.pos.z - p.z, d = Math.hypot(dx, dz); if (d < r + s.k.r * 0.6) f(s, dx / (d || 1), dz / (d || 1), d) } }
   // ---- 光の技。三日月の波動を放つ
   private crescent(yaw: number, w: number, dmg: number, o: { v?: number; kb?: number; up?: number; l?: number; el?: El; roll?: number; off?: number; from?: Vector3; end?: number } = {}) {
-    const el = o.el ?? 'light', [a, b] = COL2(el), me = this.g.me, off = o.off ?? 0.7,  l = o.l ?? 0.48, at = o.from ?? me.pos, p = new Vector3(at.x + Math.sin(yaw) * off, at.y + 0.95, at.z + Math.cos(yaw) * off), B: Bolt = { o: null, p, yaw, v: o.v ?? 19, w, dmg, kb: o.kb ?? 4, up: o.up ?? 0, t: 0, l, el, hit: new Set(), end: o.end, soft: this.blaze.dim < 1 }, z = Math.min(w, 0.55 + w * 0.5) * (this.blaze.dim < 1 ? 0.8 : 1)
+    const el = o.el ?? 'light', [a, b] = COL2(el), me = this.g.me, off = o.off ?? 0.7,  l = o.l ?? 0.48, at = o.from ?? me.pos, p = new Vector3(at.x + Math.sin(yaw) * off, at.y + 0.95, at.z + Math.cos(yaw) * off), B: Bolt = { o: null, p, yaw, v: o.v ?? 19, w, dmg: dmg * this.pw, kb: o.kb ?? 4, up: o.up ?? 0, t: 0, l, el, hit: new Set(), end: o.end, soft: this.blaze.dim < 1, any: this.any }, z = Math.min(w, 0.55 + w * 0.5) * (this.blaze.dim < 1 ? 0.8 : 1)
     B.o = this.blaze.put(0, a, b, l, (q, g) => { q.m.position.copy(B.p); q.m.scale.setScalar(z * (0.75 + g * 0.45)) }); B.o.m.rotation.set(0.12, yaw, o.roll ?? 0); B.o.m.position.copy(p); B.o.m.scale.setScalar(z * 0.75); this.bolts.push(B); this.blaze.lamp(p, 1.8 + w * 0.6, a, 0.35)
   }
   private light(s: number, yaw: number) {
@@ -168,8 +173,36 @@ export class Battle {
     if (this.dashCd <= 0 && P.take('dash')) { const l = Math.hypot(P.x, P.y); this.dir.set(l > 0.2 ? P.x / l : Math.sin(me.yaw), 0, l > 0.2 ? P.y / l : Math.cos(me.yaw)); me.yaw = Math.atan2(this.dir.x, this.dir.z); this.dash = this.dl = KUSE[me.id]?.dash?.[1] ?? 0.27; if (this.sk(3) > 1 && this.twice <= 0) { this.dashCd = 0.16; this.twice = 0.9 } else this.dashCd = 0.5; if (this.sk(3) > 0) this.scent(me.pos.clone()); g.safe = Math.max(g.safe, 0.32); this.ct = 9; this.cd = 0.12; sound.play('dodge'); const near = this.foes.some((f) => f.live && (f.st === 'leap' || (f.st === 'wind' && f.t > f.k.wind * 0.45)) && f.pos.distanceTo(me.pos) < f.k.r + 3.2) || this.shots.some((s) => !s.mine && s.p.distanceTo(me.pos) < 2.6) || this.shocks.some((s) => Math.abs(me.pos.distanceTo(s.p) - s.r) < 1.6); if (near && this.know > 4) this.see(); return }
     if (this.gauge >= 1 && P.take('ult')) { this.gauge = 0; this.burst = 0; this.bt = 0; g.safe = 4; const t = this.aim(16); if (t) me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); sound.play('charge'); g.ui.cutin(me.id); if (KUSE[me.id]) g.ui.tier(KUSE[me.id].big); this.slow = 1; return }
     if (this.cd > 0) return; if (this.know < 1) P.take('dark'); const el: El | null = P.take('wave') ? 'light' : P.take('dark') ? 'dark' : null; if (!el) return
-    const T = this.tier, K = KUSE[me.id]; this.chain = this.ct < this.len + (K ? 0.55 : 0.42) ? (this.chain + 1) % (this.know > 6 ? 4 : this.know > 2 ? 3 : 2) : 0; const s = this.chain; this.el = this.last = el; this.ct = 0; const sp = (1 + T * 0.11) * (K?.fast ?? 1); this.len = (s === 3 ? 0.56 : 0.34) / sp; this.cd = (s === 3 ? 0.46 : [0.23, 0.21, 0.27][s]) / sp; const t = this.aim(); if (K) { if (t) { me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); const d = t.pos.distanceTo(me.pos), v = d > K.far ? Math.min(12, (d - K.far) * 3 + 3) : K.back && d < K.far * 0.72 ? -K.back : 0; g.kick.set(Math.sin(me.yaw), 0, Math.cos(me.yaw)).multiplyScalar(v) } this.cast(me, el, s, t, true); return } if (t) { me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); const d = t.pos.distanceTo(me.pos), far = el === 'dark' ? 2.2 : 3.4; g.kick.set(Math.sin(me.yaw), 0, Math.cos(me.yaw)).multiplyScalar(d > far ? Math.min(13, (d - far) * 3 + 4) : d < 1.6 ? -3 : 1.5) } else g.kick.set(Math.sin(me.yaw) * 4, 0, Math.cos(me.yaw) * 4); if (el === 'light') this.light(s, me.yaw); else this.dark(s, me.yaw)
+    const T = this.tier, K = KUSE[me.id]; this.chain = this.ct < this.len + (K ? 0.55 : 0.42) ? (this.chain + 1) % this.reach : 0; const i = this.chain, N = this.reach, s = (this.s = i === N - 1 && this.know > 6 ? 3 : i % 3); this.el = this.last = el; this.ct = 0; const sp = (1 + T * 0.11) * (K?.fast ?? 1) * (1 + Math.min(0.4, i * (this.sk(7) > 2 ? 0.07 : 0.03))); this.pw = s === 3 ? 1 + (N - 4) * 0.16 : 1; this.len = (s === 3 ? 0.56 : 0.34) / sp; this.cd = (s === 3 ? 0.46 : [0.23, 0.21, 0.27][s]) / sp; const t = this.aim(); if (K) { if (t) { me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); const d = t.pos.distanceTo(me.pos), v = d > K.far ? Math.min(12, (d - K.far) * 3 + 3) : K.back && d < K.far * 0.72 ? -K.back : 0; g.kick.set(Math.sin(me.yaw), 0, Math.cos(me.yaw)).multiplyScalar(v) } this.cast(me, el, s, t, true); this.pw = 1; return } if (t) { me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); const d = t.pos.distanceTo(me.pos), far = el === 'dark' ? 2.2 : 3.4; g.kick.set(Math.sin(me.yaw), 0, Math.cos(me.yaw)).multiplyScalar(d > far ? Math.min(13, (d - far) * 3 + 4) : d < 1.6 ? -3 : 1.5) } else g.kick.set(Math.sin(me.yaw) * 4, 0, Math.cos(me.yaw) * 4); if (el === 'light') this.light(s, me.yaw); else this.dark(s, me.yaw); this.pw = 1
   }
+  /** いまの、連の長さ。旅で五つのび、「連ね」を育てると、さらに三つ */
+  get reach() { const k = this.know, n = this.g.save.nobi; return (k > 6 ? 4 : k > 2 ? 3 : 2) + (n > 1 ? 1 : 0) + (n > 3 ? 1 : 0) + (n > 4 ? 1 : 0) + this.sk(7) }
+  private s = 0
+  // ---- ため。長押しでたまり、はなすと出る
+  private hold: { el: El; t: number; lv: number } | null = null
+  /** たまる段の上限と、かかる時間 */
+  get deep() { const n = this.g.save.nobi; return n < 1 ? 0 : (n > 2 ? 2 : 1) + (n > 2 && this.sk(8) > 2 ? 1 : 0) }
+  need(lv: number) { return [0, 0.62, 1.3, 2][lv] * (this.sk(8) > 0 ? 0.75 : 1) }
+  get tamed() { return this.hold && this.hold.t > 0.28 ? this.hold : null }
+  private tame(dt: number, play: boolean) {
+    const g = this.g, P = g.pad, me = g.me, max = this.deep; P.tame = max > 0; if (!max || !play || !g.land || this.busy) { this.hold = null; g.ui.tame(null, 0, 0); return }
+    const el: El | null = P.held.has('wave') ? 'light' : P.held.has('dark') && this.know > 0 ? 'dark' : null, h = this.hold
+    if (el && (!h || h.el !== el)) { this.hold = { el, t: 0, lv: 0 }; if (h?.lv) this.loose(h.el, h.lv) }
+    else if (el && h) {
+      h.t += dt; const lv = [3, 2, 1].find((q) => q <= max && h.t >= this.need(q)) ?? 0, [a, b] = COL2(el); if (h.t > 0.28 && this.cd <= 0) { const k = Math.min(1, h.t / this.need(max)); this.ct = 9; for (let i = 0; i < 2; i++) { const q = Math.random() * 6.28, r = 1.4 + Math.random() * 1.2 + h.lv * 0.4; g.dots.add(me.pos.x + Math.sin(q) * r, me.pos.y + 0.2 + Math.random() * 1.3, me.pos.z + Math.cos(q) * r, -Math.sin(q) * r * 2.8, 0.2, -Math.cos(q) * r * 2.8, 0.24 + h.lv * 0.06, i ? a : KUSE[me.id]?.tone ?? b, 0.36) } this.blaze.lamp(me.pos, 0.6 + k * 1.8, a, 0.06); this.orb(me, el, h.t, k, h.lv) }
+      if (lv > h.lv) { h.lv = lv; this.blaze.ring(me.pos, 1.8 + lv * 0.7, a, KUSE[me.id]?.tone ?? b, 0.45); this.blaze.pillar(me.pos, 0.5 + lv * 0.15, 2.4 + lv, a, b, 0.4); sound.play('just', 0.9 + lv * 0.25); if (lv === max) g.teach('tame', 'たまった。はなすと、ため技。') }
+    } else if (h) { this.hold = null; if (h.lv) this.loose(h.el, h.lv) }
+    const q = this.tamed; g.ui.tame(q?.el ?? null, q ? Math.min(1, q.t / this.need(max)) : 0, q?.lv ?? 0)
+  }
+  /** 手もとに集まる玉と、まわりをまわる光の弧。たまるほど、大きく速く */
+  private spin = 0
+  private orb(me: Walker, el: El, t: number, k: number, lv: number) {
+    const [a, b] = COL2(el), c = KUSE[me.id]?.tone ?? b, y = me.yaw, x = me.pos.x + Math.sin(y) * 0.45, z = me.pos.z + Math.cos(y) * 0.45, h = me.pos.y + 0.8, q = 0.45 + k * 0.75 + Math.sin(t * 26) * 0.06; this.g.dots.add(x, h, z, 0, 0, 0, q, a, 0.09); this.g.dots.add(x, h, z, 0, 0, 0, q * 0.5, [1, 0.97, 0.9], 0.09)
+    if ((this.spin -= 1 / 60) > 0) return; this.spin = 0.15 - k * 0.05; const w = t * 7, r = 1.1 + k * 0.5; for (let i = 0; i < 1 + lv; i++) put(this, 14, el, i % 2 ? b : c, me.pos.clone(), 0, 1, 0.34, (o, g) => { const e = w + i * 2.1 + g * 3; o.m.position.set(me.pos.x, me.pos.y + 0.3 + g * 0.7, me.pos.z); o.m.rotation.y = e; o.m.scale.setScalar(r * (1.15 - g * 0.65)) })
+  }
+  private loose(el: El, lv: number) { const g = this.g, me = g.me, t = this.aim(15); if (t) me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); this.el = this.last = el; this.chain = -1; this.s = 3; this.ct = 0; this.len = 0.62; this.cd = 0.5; this.dash = 0; this.shake += 0.15 * lv; this.zoom = 1; if (lv > 1) g.ui.tier(TAME[me.id]?.name ?? TAME.yuki.name); this.ripen(me, el, lv, t, true) }
+  /** ため技を出す。二段からは、どの殻にも届く */
+  ripen(w: Walker, el: El, lv: number, f: Foe | null, mine: boolean) { if (f) w.yaw = Math.atan2(f.pos.x - w.pos.x, f.pos.z - w.pos.z); const o = TAME[w.id] ?? TAME.yuki; this.any = lv > 1; this.pw = o.w * (mine ? 1 : 0.6); o.f(this, { w, s: 3, yaw: w.yaw, f, T: mine ? this.tier : 0, el, mine }, lv); this.any = false; this.pw = 1 }
   /** よけた跡に残る灯り。触れた敵へ、はじける */
   private scent(p: Vector3) { const o = this.blaze.ring(p, 1.2, SUN, YAMI, 1.1, 0.4, 0.2); void o; for (let k = 1; k <= 4; k++) this.later.push({ t: k * 0.22, f: () => { this.blaze.lamp(p, 1.6, SUN, 0.25); if (k > 3 || this.foes.some((f) => f.live && f.pos.distanceTo(p) < 1.7 + f.k.r)) { if (!this.pops.has(p)) { this.pops.add(p); setTimeout(() => this.pops.delete(p), 3000); this.blaze.ring(p, 2.8, SUN, SNOW, 0.4); this.blaze.pillar(p, 0.7, 3.4, SUN, SNOW, 0.4); this.g.dots.burst(p, 12, 5, GOLD, 0.35, 2); this.around(p, 2.5, (f, dx, dz) => this.strike(f, this.lastHit === 'light' ? 'dark' : 'light', 1.1, dx, dz, 6, 2, true)) } } } }) }
   private pops = new Set<Vector3>()
@@ -179,6 +212,7 @@ export class Battle {
   private see() { const calm = this.g.land!.id === 1; const more = this.g.gift(0) ? 0.5 : 0; this.slow = (calm ? 1.7 : 1.1) + more; this.edge = (calm ? 2.4 : 1.7) + more; this.n += 5; this.since = 0; this.gauge = Math.min(1, this.gauge + 0.12); this.g.ui.tier('見切り'); sound.play('just'); this.blaze.ring(this.g.me.pos, 4.5, SNOW, YAMI, 0.6); this.g.dots.burst(this.g.me.pos, 20, 6, SNOW, 0.35, 2); if (this.sk(3) > 2) for (let i = 0; i < 8; i++) this.crescent(i * 0.785, 1.5, 1.2, { v: 16, el: i % 2 ? 'dark' : 'light', roll: 0.3 }) }
   hurt(dx: number, dz: number) {
     const g = this.g; if (g.safe > 0 || this.busy) return; if (g.me.id === 'machi' && (this.tough = !this.tough)) { g.safe = 1; this.blaze.ring(g.me.pos, 2.4, GOLD, [0.8, 0.5, 0.25], 0.4); this.shake += 0.2; sound.play('guard', 0.6); return } if (this.ward > 0) { this.ward = 0; g.safe = 0.9; petals.burst(g.me.pos, 34, 5, 0, 0.11, 2.6); this.blaze.ring(g.me.pos, 3, [1, 0.7, 0.72], SUN, 0.5); sound.play('guard', 1.4); return } g.safe = this.know < 8 ? 1.9 : 1.4; this.sore = 0.7; g.kick.set(dx * 10, 0, dz * 10); sound.play('hurt'); g.ui.flash(); this.hearts--; if (this.hearts <= 0 && g.gift(7) && !this.stood) { this.stood = true; this.hearts = 1; g.safe = 2.4; g.ui.tier('踏みとどまる'); this.blaze.ring(me0(g), 5, SNOW, SUN, 0.8); this.blaze.pillar(me0(g), 1.4, 5, SNOW, SUN, 1); return } this.stop = 0.1; this.shake = 1; this.n = Math.floor(this.n / 2); this.tier = Math.min(this.top, TIER.filter((q) => this.n >= q).length - 1); this.ct = 9; this.chain = -1
+    if (this.hold && this.sk(8) < 2 && g.me.id !== 'ren' && g.me.id !== 'machi') this.hold = null
     if (this.hearts <= 0 && this.trial > 0) { this.trial = 99; this.hearts = 1; return }
     if (this.hearts <= 0) { this.mercy = Math.min(3, this.mercy + 1); this.down = 3; this.n = this.tier = 0; this.slow = 0; sound.play('over'); g.pad.clear(); g.ui.say('', '闇に包まれて、少しだけ休む。……まだ、歩ける。', 3) }
   }
@@ -187,15 +221,15 @@ export class Battle {
   // ---- 一こま
   step(dt: number, play: boolean): number {
     const g = this.g, me = g.me; if (this.stop > 0) { this.stop -= dt; dt *= 0.06 } this.slow = Math.max(0, this.slow - dt); this.edge -= dt; this.sore = Math.max(0, this.sore - dt * 3); const fd = dt * (this.slow > 0 ? 0.28 : 1) * (play ? 1 : g.reel ? 0.8 : 0.1); this.cd -= dt; this.dashCd -= dt; this.twice -= dt; this.ct += dt; this.since += dt; this.shake = Math.max(0, this.shake - dt * 2.8); this.zoom = Math.max(0, this.zoom - dt * 3)
-    if (this.since > (this.fighting ? this.keep : 2) && this.n) { this.n = this.tier = 0 } { const a = this.later; this.later = []; for (const q of a) { if ((q.t -= dt) > 0) { this.later.push(q); continue } if (q.dim) this.blaze.dim = 0.5; q.f(); this.blaze.dim = 1 } }; g.dots.thin = this.fighting ? 0.45 : 1
+    if (this.since > (this.fighting ? this.keep : 2) && this.n) { this.n = this.tier = 0 } { const a = this.later; this.later = []; for (const q of a) { if ((q.t -= dt) > 0) { this.later.push(q); continue } if (q.dim) this.blaze.dim = 0.5; this.any = !!q.any; this.pw = q.pw ?? 1; q.f(); this.blaze.dim = 1; this.any = false; this.pw = 1 } }; g.dots.thin = this.fighting ? 0.45 : 1
     if (this.lost >= 0) { this.lost += dt; me.act = sample(me.moves.fall, Math.min(0.8, this.lost)) } else this.fate(dt, play)
     if (this.down > 0) { this.down -= dt; me.act = sample(me.moves.fall, Math.min(0.8, 3 - this.down)); if (this.down <= 0) this.rise() }
     if (this.know < 4) this.gauge = 0
-    this.input(play)
+    this.tame(dt, play); this.input(play)
     if (this.dash > 0) { this.dash -= dt; const dv = KUSE[me.id]?.dash?.[0] ?? 17; me.pos.x += this.dir.x * dv * dt; me.pos.z += this.dir.z * dv * dt; if (Math.random() < 0.9) g.dots.add(me.pos.x, me.pos.y + 0.4 + Math.random() * 1.1, me.pos.z, 0, 0.2, 0, 0.5, [0.55, 0.7, 1], 0.4) }
     this.beam(dt, play); this.swirl(dt); this.haze_(fd, play)
     // 波動
-    const back: Bolt[] = []; this.bolts = this.bolts.filter((b) => { b.t += dt; b.p.x += Math.sin(b.yaw) * b.v * dt; b.p.z += Math.cos(b.yaw) * b.v * dt; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), w = b.w * (0.75 + (b.t / b.l) * 0.45); for (const f of [...this.foes]) if (f.live && !b.hit.has(f)) { const dx = f.pos.x - b.p.x, dz = f.pos.z - b.p.z, u = dx * c - dz * s, v = dx * s + dz * c; if (Math.abs(u) < w * 0.85 + f.k.r * 0.6 && v > -w * 0.5 - f.k.r - 0.5 && v < w * 0.3 + f.k.r) { b.hit.add(f); this.strike(f, b.el, b.dmg, s, c, b.kb, b.up, false, b.soft) } } for (const q of this.shots) if (!q.mine && Math.hypot(q.p.x - b.p.x, q.p.z - b.p.z) < w) this.back(q, b.yaw); if (b.t >= b.l) { b.o = null; if (b.end) back.push(b) } return b.t < b.l }); back.forEach((b) => this.wane(b))
+    const back: Bolt[] = []; this.bolts = this.bolts.filter((b) => { b.t += dt; b.p.x += Math.sin(b.yaw) * b.v * dt; b.p.z += Math.cos(b.yaw) * b.v * dt; const s = Math.sin(b.yaw), c = Math.cos(b.yaw), w = b.w * (0.75 + (b.t / b.l) * 0.45); for (const f of [...this.foes]) if (f.live && !b.hit.has(f)) { const dx = f.pos.x - b.p.x, dz = f.pos.z - b.p.z, u = dx * c - dz * s, v = dx * s + dz * c; if (Math.abs(u) < w * 0.85 + f.k.r * 0.6 && v > -w * 0.5 - f.k.r - 0.5 && v < w * 0.3 + f.k.r) { b.hit.add(f); this.strike(f, b.el, b.dmg, s, c, b.kb, b.up, !!b.any, b.soft) } } for (const q of this.shots) if (!q.mine && Math.hypot(q.p.x - b.p.x, q.p.z - b.p.z) < w) this.back(q, b.yaw); if (b.t >= b.l) { b.o = null; if (b.end) back.push(b) } return b.t < b.l }); back.forEach((b) => this.wane(b))
     this.shots = this.shots.filter((s) => { s.t += s.mine ? dt : fd; const k = s.mine ? dt : fd; s.p.x += s.vx * k; s.p.z += s.vz * k; g.dots.add(s.p.x, s.p.y, s.p.z, 0, 0, 0, 1.25, s.c, 0.16); if (s.mine) { for (const f of this.foes) if (f.live && Math.hypot(f.pos.x - s.p.x, f.pos.z - s.p.z) < f.k.r + 0.3) { this.strike(f, 'light', f.big ? 0.8 : 2.5, s.vx / 19, s.vz / 19, 6, 0, true); return false } } else if (play && Math.hypot(me.pos.x - s.p.x, me.pos.z - s.p.z) < 0.55) { if (g.safe <= 0) { const l = Math.hypot(s.vx, s.vz); this.hurt(s.vx / l, s.vz / l); return false } } return s.t < 2.6 })
     this.shocks = this.shocks.filter((s) => { s.r += 9.5 * fd; const d = me.pos.distanceTo(s.p); if (play && !s.hit && Math.abs(d - s.r) < 0.45) { s.hit = true; this.hurt((me.pos.x - s.p.x) / (d || 1), (me.pos.z - s.p.z) / (d || 1)) } return s.r < s.max })
     this.dress?.step(fd); if (this.dress?.done) { this.dress.drop(); this.dress = null } this.crowd(fd, play); this.flow(dt, play); this.look(dt, play); this.blaze.step(dt); return dt
@@ -265,9 +299,9 @@ export class Battle {
   /** 振りと、見え方。段が上がるほど、ひねりと回りと跳びが大きくなる */
   private look(dt: number, play: boolean) {
     const me = this.g.me, T = this.tier, x = this.ct / this.len, K = KUSE[me.id]; let spin = 0, lift = 0, tilt = 0; if (!this.busy) {
-      if (this.dash > 0) { me.act = sample(me.moves.dodge, 0.44 - (this.dash / this.dl) * 0.44); tilt = 0.25 } else if (x < 1.25 && K?.pose) { const s = this.chain, e = 1 - Math.pow(1 - Math.min(1, x), 3); me.act = pose(K, s, x, this.last); spin = -K.turn[s] * 6.2832 * (1 - e); lift = K.hop[s] * Math.sin(Math.min(1, x) * 3.14) } else if (x < 1.25) { const s = this.chain, side = s % 2 ? -1 : 1, h = me.moves.hit, clip = s === 3 ? h[2] : h[s % 2], e = Math.min(1, x), ease = 1 - Math.pow(1 - e, 3), k = 1.08 + T * 0.09, tw = side * (1 - ease * 2) * (20 + T * 11) * (s === 3 ? 0.3 : 1); me.act = amp(sample(clip, 0.08 + x * (s === 3 ? 0.5 : 0.36)), k, tw)
-        const turns = s === 3 ? 1 + (T >= 3 ? 1 : 0) : s === 2 ? 1 : this.last === 'dark' ? 1 : T >= 3 ? 1 : 0; spin = turns ? side * 6.2832 * turns * (1 - ease) * -1 : side * (1 - ease) * -(0.7 + T * 0.22); lift = Math.sin(Math.min(1, x) * 3.14) * (s === 3 ? 0.7 + T * 0.2 : s === 2 ? 0.25 + T * 0.1 : T * 0.07); tilt = Math.sin(e * 3.14) * (0.16 + T * 0.05) } else me.act = null }
-    me.spin = spin; me.lift = lift; me.tilt = tilt; void play; const d = this.dk, v = L.uDusk.value as Vector4; if (d.t < d.l) { d.t += dt; v.set(d.p.x, d.p.z, d.r * Math.min(1, 0.35 + d.t * 4), d.k * Math.sin(Math.min(1, 0.12 + d.t / d.l) * 3.14)) } else v.w = 0; this.g.ui.fight(this.n, this.tier, this.gauge, this.hearts, this.fighting || this.n > 0, Math.max(0, 1 - this.since / this.keep)); const B = this.foes.find((f) => f.big && f.live); this.g.ui.boss(B ? BOSS(this.g.land!.id) : null, B?.left ?? 0)
+      if (this.dash > 0) { me.act = sample(me.moves.dodge, 0.44 - (this.dash / this.dl) * 0.44); tilt = 0.25 } else if (x < 1.25 && K?.pose) { const s = this.s, e = 1 - Math.pow(1 - Math.min(1, x), 3); me.act = pose(K, s, x, this.last); spin = -K.turn[s] * 6.2832 * (1 - e); lift = K.hop[s] * Math.sin(Math.min(1, x) * 3.14) } else if (x < 1.25) { const s = this.s, side = s % 2 ? -1 : 1, h = me.moves.hit, clip = s === 3 ? h[2] : h[s % 2], e = Math.min(1, x), ease = 1 - Math.pow(1 - e, 3), k = 1.08 + T * 0.09, tw = side * (1 - ease * 2) * (20 + T * 11) * (s === 3 ? 0.3 : 1); me.act = amp(sample(clip, 0.08 + x * (s === 3 ? 0.5 : 0.36)), k, tw)
+        const turns = s === 3 ? 1 + (T >= 3 ? 1 : 0) : s === 2 ? 1 : this.last === 'dark' ? 1 : T >= 3 ? 1 : 0; spin = turns ? side * 6.2832 * turns * (1 - ease) * -1 : side * (1 - ease) * -(0.7 + T * 0.22); lift = Math.sin(Math.min(1, x) * 3.14) * (s === 3 ? 0.7 + T * 0.2 : s === 2 ? 0.25 + T * 0.1 : T * 0.07); tilt = Math.sin(e * 3.14) * (0.16 + T * 0.05) } else { const h = this.tamed, still = Math.hypot(this.g.pad.x, this.g.pad.y) < 0.2; me.act = h && still ? (K?.pose ? pose(K, 3, 0.05 + Math.sin(h.t * 30) * 0.02 * h.lv, h.el) : me.moves.charge(h.t, Math.min(1, h.t / this.need(this.deep)))) : null } }
+    me.spin = spin; me.lift = lift; me.tilt = tilt; void play; const d = this.dk, v = L.uDusk.value as Vector4; if (d.t < d.l) { d.t += dt; v.set(d.p.x, d.p.z, d.r * Math.min(1, 0.35 + d.t * 4), d.k * Math.sin(Math.min(1, 0.12 + d.t / d.l) * 3.14)) } else v.w = 0; this.g.ui.fight(this.n, this.tier, this.gauge, this.hearts, this.fighting || this.n > 0, Math.max(0, 1 - this.since / this.keep)); this.g.ui.hand(this.ct < this.len + 0.5 ? this.chain + 1 : 0, this.reach, this.fighting); const B = this.foes.find((f) => f.big && f.live); this.g.ui.boss(B ? BOSS(this.g.land!.id) : null, B?.left ?? 0)
   }
 }
 const i2 = (t: number): C3 => (Math.sin(t * 24) > 0 ? SUN : YAMI)

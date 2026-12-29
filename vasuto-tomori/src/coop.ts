@@ -12,7 +12,7 @@ export class Coop {
       let x = g.axes[0] ?? 0, y = g.axes[1] ?? 0; const l = Math.hypot(x, y); if (l < 0.22) x = y = 0; else if (l > 1) { x /= l; y /= l }
       if (s) { s.x = x; s.y = y; s.wave = !!now[0]; s.dark = !!now[2]; s.dash ||= hit(1) || hit(5); continue }
       if (!play) { if (hit(0)) press('ok'); if (hit(12)) press('up'); if (hit(13)) press('down'); continue }
-      if (x || y) { pad.gx = x; pad.gy = y } for (const [i, k] of [[2, 'dark'], [1, 'dash'], [5, 'dash'], [3, 'ult'], [4, 'dog'], [6, 'swap'], [8, 'grow']] as const) if (hit(i)) pad.hit(k); if (hit(0)) { pad.hit('act'); pad.hit('wave') } else if (now[0]) pad.hit('wave')
+      if (x || y) { pad.gx = x; pad.gy = y } for (const [i, k] of [[1, 'dash'], [5, 'dash'], [3, 'ult'], [4, 'dog'], [6, 'swap'], [8, 'grow']] as const) if (hit(i)) pad.hit(k); if (hit(0)) pad.hit('act'); for (const [i, k] of [[0, 'wave'], [2, 'dark']] as const) if (hit(i)) { pad.hit(k); pad.held.set(k, 'gp') } else if (!now[i] && pad.held.get(k) === 'gp') pad.held.delete(k)
     }
     this.seats = this.seats.filter((s) => { if (all[s.gp]?.connected) return true; join(false); return false })
   }
