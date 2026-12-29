@@ -100,3 +100,20 @@ body::before, body::after { content: ''; position: fixed; left: 0; right: 0; hei
 #wave.tame::after, #dark.tame::after { content: ''; position: absolute; inset: -.5rem; border-radius: 50%; background: conic-gradient(currentColor calc(var(--k, 0) * 360deg), #f3e9d826 0); -webkit-mask: radial-gradient(closest-side, #0000 86%, #000 88%); mask: radial-gradient(closest-side, #0000 86%, #000 88%) } #wave[data-lv='1'], #dark[data-lv='1'] { box-shadow: 0 0 18px currentColor } #wave[data-lv='2'], #dark[data-lv='2'], #wave[data-lv='3'], #dark[data-lv='3'] { box-shadow: 0 0 34px currentColor; transform: scale(1.08) }
 @media (max-height: 460px) { #hand { top: calc(9.5rem + env(safe-area-inset-top)) } }
 #learn span { text-wrap: balance }
+
+/* 読みやすさ。文字の下は、いつも暗く */
+#lines { background: linear-gradient(#0c0f2600 40%, #0c0f26d9 72%, #0c0f26f2) } #lines p, #lines b, #say { text-shadow: 0 1px 3px #0c0f26, 0 0 10px #0c0f26, 0 0 18px #0c0f26 } #say { background: linear-gradient(90deg, #0c0f2600, #0c0f26e6 12%, #0c0f26e6 88%, #0c0f2600) }
+.film #lines small { display: block; bottom: calc(3.4vh + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: .78rem; text-shadow: none }
+#lines small.auto::after, #talk small.auto::after { content: ''; display: block; width: 7rem; height: 3px; margin: .4rem auto 0; border-radius: 2px; background: var(--lamp); transform-origin: left; animation: susumu var(--d, 3s) linear both } @keyframes susumu { from { transform: scaleX(0) } }
+#talk small:not(.auto)::after, #lines small:not(.auto)::after { content: '▼'; margin-left: .5rem; color: var(--lamp); animation: matsu .7s ease-in-out infinite alternate } @keyframes matsu { to { transform: translateY(.25rem); opacity: .5 } } #talk small::after, #lines small::after { display: inline-block }
+/* 技の名は一行で、画面に入る大きさに。場所の名は、顔や心に重ならない高さに */
+#tier { white-space: nowrap; font-size: min(2.6rem, 6.4vw, calc(74vw / var(--n, 4) / 1.24)); top: 27% } .play #name { top: 21vh !important }
+@media (max-height: 460px) { #tier { top: 33% } .play #name { top: 24vh !important } }
+@media (prefers-reduced-motion: reduce) { #talk small::after, #lines small::after { animation: none !important } }
+
+/* 戦いのあいだは、画面をひろく使う。道しるべと操作の文は、ひっこめる */
+#top, #grow, #keys { transition: opacity .4s } .war #top, .war #grow, .war #keys { opacity: 0; pointer-events: none } .war #faces { top: calc(1rem + env(safe-area-inset-top)) } .war #hearts { top: calc(4.6rem + env(safe-area-inset-top)) !important } .war #hand { top: calc(6.3rem + env(safe-area-inset-top)) } #faces, #hearts, #hand { transition: top .4s }
+/* 戦いの教えは、小さく、画面のはしへ */
+.war #say { font-size: .82rem; line-height: 1.5; padding: .3rem 1.4rem; max-width: min(92vw, 40rem) } body.war:not(.touch) #say { bottom: .8rem }
+@media (orientation: landscape) { .touch.war #say { top: auto !important; bottom: calc(.6rem + env(safe-area-inset-bottom)); max-width: 46vw } }
+@media (orientation: portrait) { .touch.war #say { bottom: calc(17rem + env(safe-area-inset-bottom)); font-size: .82rem } }

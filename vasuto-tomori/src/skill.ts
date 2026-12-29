@@ -21,7 +21,7 @@ export const NOBI: [string, string][] = [
   ['六連', '連が、六つまでつづく'],
   ['七連', '連が、七つまでつづく'],
 ]
-export const COST = [30, 70, 130]
+export const COST = [18, 55, 120]
 /** その段を育てられるようになる章。いちどに、ぜんぶは育たない */
 export const STEP = (i: number, lv: number) => Math.min(8, PATHS[i].when + lv * 2)
 /** when は、育てられるようになる章の数（0 ははじめから） */
