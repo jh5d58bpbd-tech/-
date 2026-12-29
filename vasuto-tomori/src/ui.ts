@@ -53,7 +53,7 @@ export class UI {
   }
   /** まだおぼえていない技のボタンは、出さない */
   private kn = -1
-  known(n: number) { if (n === this.kn) return; this.kn = n; const c = document.body.classList; c.toggle('no-dark', n < 1); c.toggle('no-dog', n < 2); c.toggle('no-ult', n < 5); $('#keys').textContent = ['歩く WASD', '光 J・クリック', n > 0 ? '闇 K・右クリック' : '', 'よける Shift', n > 4 ? '陰陽 F' : '', n > 1 ? 'モク R' : '', '交代 C', '技 T', '話す E'].filter(Boolean).join('　') }
+  known(n: number) { if (n === this.kn) return; this.kn = n; const c = document.body.classList; c.toggle('no-dark', n < 1); c.toggle('no-dog', n < 2); c.toggle('no-ult', n < 4); $('#keys').textContent = ['歩く WASD', '光 J・クリック', n > 0 ? '闇 K・右クリック' : '', 'よける Shift', n > 3 ? '陰陽 F' : '', n > 1 ? 'モク R' : '', '交代 C', '技 T', '話す E'].filter(Boolean).join('　') }
   /** 陰陽を放つ一瞬、元の絵の顔が細い帯で走る */
   cutin(id: string) { const e = $('#cutin'), m = e.firstElementChild as HTMLImageElement; m.src = ART[`./art/${id}.webp`] ?? ''; m.dataset.id = id; for (const q of [e, m]) q.getAnimations().forEach((a) => a.cancel()); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; e.animate([{ opacity: 0, clipPath: 'polygon(0 50%, 100% 42%, 100% 50%, 0 58%)' }, { opacity: 1, clipPath: 'polygon(0 14%, 100% 0, 100% 86%, 0 100%)', offset: 0.16 }, { opacity: 1, clipPath: 'polygon(0 14%, 100% 0, 100% 86%, 0 100%)', offset: 0.8 }, { opacity: 0, clipPath: 'polygon(0 50%, 100% 42%, 100% 50%, 0 58%)' }], { duration: 880 }); m.animate([{ translate: '40% 0' }, { translate: '2% 0', offset: 0.2 }, { translate: '-3% 0', offset: 0.8 }, { translate: '-40% 0' }], { duration: 880 }) }
   /** 新しい技の札 */

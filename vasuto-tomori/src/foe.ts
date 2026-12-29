@@ -61,7 +61,8 @@ export class Foe {
     if (this.pop > 0) { this.pop = Math.max(0, this.pop - dt * 3.6); if (!this.pop) this.tint() } const A = this.sp.material.uniforms; A.uPop.value = this.pop > 0 ? 1 - this.pop : 0; A.uHp.value = this.pop > 0 ? 0.2 : this.hp / this.max; A.uA.value = (this.pop > 0 ? 1.8 : this.shells.length ? 0.95 + this.hit : 0) * (1 - this.born)
     if (soft) { u.uHit.value = this.hit; u.uCalm.value += ((calm ? 1 : 0) - u.uCalm.value) * Math.min(1, dt * 4) }
     if (this.air > 0 || this.vy > 0) { this.vy -= 24 * dt; this.air = Math.max(0, this.air + this.vy * dt); if (!this.air) this.vy = 0 }
-    if (this.st === 'gone') { const g = Math.min(1, this.t / 1.5); if (soft) u.uGo.value = g; else this.m.scale.setScalar(k.size * (1 - g * 0.96)); this.air = g * 2.6; if (this.body) this.body.u.uDis.value = g; this.show(dt, 0, 0); if (this.t >= 1.5) this.m.visible = this.sh.visible = false; return false }
+    if (this.sort === 'chibi' && this.st === 'calm') { this.yaw += dt * 22; this.pos.x += this.push.x * dt * 0.5; this.pos.z += this.push.z * dt * 0.5 }
+    if (this.st === 'gone') { const g = Math.min(1, this.t / 1.5); if (!this.big) this.yaw += dt * 14 * (1 - g); if (soft) u.uGo.value = g; else this.m.scale.setScalar(k.size * (1 - g * 0.96)); this.air = g * 2.6; if (this.body) this.body.u.uDis.value = g; this.show(dt, 0, 0); if (this.t >= 1.5) this.m.visible = this.sh.visible = false; return false }
     const dx = p.x - this.pos.x, dz = p.z - this.pos.z, d = Math.hypot(dx, dz); let v = 0, side = 0, bite = false; const shooter = this.sort === 'blue'
     if (this.stun <= 0 && !this.air && !this.born) {
       if (this.st === 'come') { const want = this.big ? 5 : shooter ? 7 : k.r + 1.9; v = this.still ? (d > want + 1.5 ? k.v : 0) : d > want ? k.v * this.rush : shooter && d < 4.5 ? -k.v * 0.9 : 0; side = this.still ? 0 : Math.sin(this.s) > 0 ? 0.9 : -0.9; if (d > want + 3) side = 0; if (may && d < (shooter ? 10 : want + 1) && this.t > 0.35) { this.way = this.ways[this.wi++ % this.ways.length]; this.goal.copy(p); this.to('wind') } }
@@ -79,11 +80,13 @@ export class Foe {
     this.mark(dt, w); const b = this.body; if (b) { b.mesh.position.copy(this.m.position); b.mesh.position.y -= 0.1; b.mesh.rotation.set(this.lean * 0.45, this.yaw, 0); b.u.uHit.value = this.hit * 0.75; b.u.uPre.value += (w - b.u.uPre.value) * Math.min(1, dt * 10); b.play(!this.live ? 'unravel' : w || this.st === 'leap' ? 'attack' : v > 0.3 ? 'move' : 'idle', 0.18); b.update(dt); if (this.st === 'gone' && this.t >= 1.5) b.mesh.visible = false }
   }
   /** 合う技は殻をけずる。合わない技でも傷は入るが、割れるのは合う技だけ */
+  /** はじめの国では、合わない技でも、時間をかければ割れる */
+  kind = false
   touch(by: El, dmg: number, x: number, z: number, up: number, both = false): 'no' | 'weak' | 'hit' | 'pop' | 'calm' {
     if (!this.live || this.born || (this.big && this.pop > 0)) return 'no'; const ok = both || by === (this.shells[0] === 'gold' ? 'dark' : 'light'), brace = this.sort !== 'chibi' && (this.st === 'wind' || this.st === 'leap') && dmg < 2, soft = ok && !brace, heavy = this.big ? 0.12 : soft ? 1 : 0.2; if (!soft) up = 0; this.hit = 1; this.push.x += x * heavy; this.push.z += z * heavy; if (up && !this.big) { this.vy = Math.max(this.vy, up); this.air = Math.max(this.air, 0.02) }
     if (!this.big && soft) { this.stun = Math.max(this.stun, 0.3); if (this.st === 'wind' || this.st === 'leap') this.to('come') }
-    this.hp -= dmg * (ok ? 1 : 0.3); if (!ok) { this.hp = Math.max(this.hp, 0.05 * this.max); return 'weak' } if (this.hp > 0) return 'hit'
-    this.pop = 1; this.shells.shift(); this.hp = this.max; if (!this.shells.length) { this.to('calm'); this.hp = 0; this.stun = 0; return 'calm' } this.stun = this.big ? 1.5 : 0.7; this.to('back'); return 'pop'
+    this.hp -= dmg * (ok ? 1 : this.kind ? 0.5 : 0.3); if (!ok && !(this.kind && this.hp <= 0)) { this.hp = Math.max(this.hp, 0.05 * this.max); return 'weak' } if (this.hp > 0) return 'hit'
+    this.pop = 1; this.shells.shift(); this.hp = this.max; if (!this.shells.length) { this.to('calm'); this.hp = 0; this.stun = 0; if (!this.big) { this.vy = this.sort === 'chibi' ? 10.5 : 7; this.air = Math.max(this.air, 0.02); this.push.x += x * 7; this.push.z += z * 7 } return 'calm' } this.stun = this.big ? 1.5 : 0.7; this.to('back'); return 'pop'
   }
   send() { this.to('gone') }
   add(to: { add: (...o: Mesh[]) => unknown }) { to.add(this.m, this.sh, this.sp, this.sg) }

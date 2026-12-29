@@ -5,9 +5,9 @@ import type { Line } from './story'
  *  カメラは [基準, x, 高さ, z, 見下ろし, 距離, まわりこみ]。基準は、街なら ''、国なら start・A・B・C・fire・door */
 export type At = '' | 'start' | 'A' | 'B' | 'C' | 'fire' | 'door'
 export type Cam = [At, number, number, number, number, number, number]
-export type Shot = { a: Cam; b?: Cam; s?: number; lines?: Line[]; me?: [At, number, number, number]; go?: [At, number, number]; ges?: keyof typeof GES; fx?: 'bell' | 'map' | 'fear' | 'lamps' | 'wane' | 'orb' | 'song' | 'wish' | 'star' | 'michi' }
+export type Shot = { a: Cam; b?: Cam; s?: number; lines?: Line[]; me?: [At, number, number, number]; go?: [At, number, number]; ges?: keyof typeof GES; fx?: 'bell' | 'map' | 'fear' | 'lamps' | 'wane' | 'orb' | 'song' | 'wish' | 'star' | 'michi' | 'lay' | 'free' }
 type Cam3 = [At, number, number, number]
-export type Film = { title: string; sub: string; land: number; shots: Shot[]; /** 空と光。無ければ、その場所のまま */ sky?: keyof typeof SKY; /** 場面だけに立つ人。[だれ, 基準, x, z, 向き, 芝居] */ who?: [string, At, number, number, number, (keyof typeof GES)?][]; dog?: [At, number, number]; /** 手もとの灯り、絵、灯籠 */ spark?: Cam3; prop?: ['easel' | 'lantern', At, number, number, number]; /** ひとことずつ、話す人へカメラを切りかえる */ talk?: Line[] }
+export type Film = { title: string; sub: string; land: number; shots: Shot[]; /** 空と光。無ければ、その場所のまま */ sky?: keyof typeof SKY; /** 場面だけに立つ人。[だれ, 基準, x, z, 向き, 芝居] */ who?: [string, At, number, number, number, (keyof typeof GES)?][]; dog?: [At, number, number]; /** 手もとの灯り、絵、灯籠 */ spark?: Cam3; prop?: ['easel' | 'lantern' | 'ken', At, number, number, number]; /** ひとことずつ、話す人へカメラを切りかえる */ talk?: Line[] }
 /** 芝居。立ち姿に重ねる */
 export const GES: Record<'up' | 'reach' | 'bow' | 'heart' | 'draw', Pose> = {
   up: { head: [-24, 0, 0], spine: [-5, 0, 0] }, reach: { armR: [-72, 0, -8], foreR: [-22, 0, 0], head: [-4, 0, 0] },
@@ -132,8 +132,13 @@ export const FILMS: Film[] = [
     { a: ['C', -0.8, 0.5, 0.3, 0.06, 0.17, 0.7], b: ['C', -0.8, 0.5, 0.3, 0.05, 0.14, 0.85], lines: [['ユキ', '……切るの？'], ['サクラ', 'ええ。言えなかった言葉と、後悔だけを。人は、切りません。']] },
     { a: ['C', 0.75, 0.4, 0.1, 0.05, 0.27, -0.55], b: ['C', 0.75, 0.62, 0.1, 0.04, 0.2, -0.95], fx: 'michi', lines: [['', '柄の鈴が、ひとつ鳴った。月の光が、花びらになって、道に降りる。'], ['サクラ', '別れの夜に抜くと、また会う道が、見えるんですって。']] },
     { a: ['C', 0, 0.9, 1.5, 0.3, 0.26, N + 0.3], b: ['C', 0, 1.3, 2.8, 0.36, 0.36, N + 0.12], fx: 'michi', s: 6, lines: [['ユキ', '見える？'], ['サクラ', '……あなたの歩くほうへ、のびています。']] } ] },
+  { title: 'レンの選んだこと', sub: '名シーン', land: 6, who: [['ren', 'C', 0.8, 0, -0.5]], prop: ['ken', 'C', -3, 0.6, 0.9], shots: [
+    { a: ['C', 0, 1.6, 0, 0.12, 0.8, 0.5], b: ['C', 0.2, 1, 0, 0.1, 0.52, 0.25], me: ['C', -1, 0.7, 1.9], lines: [['', '倉の扉は、鉄の匂いがした。中で、集められた灯りが、押しあっている。'], ['レン', '守るために、斬った。守れたものも、壊したものも、同じ手の中にある。']] },
+    { a: ['C', 0.8, 0.62, 0, 0.04, 0.135, -0.9], b: ['C', 0.8, 0.66, 0, 0.02, 0.105, -0.65], lines: [['', '指が、一本ずつ、柄からはなれる。'], ['レン', '……もう、これで灯りは守らない。']] },
+    { a: ['C', -3, -0.8, 0.6, 0.62, 0.17, 0.5], b: ['C', -3, -0.85, 0.6, 0.5, 0.135, 0.2], s: 4.5, fx: 'lay', lines: [['', '地面に置いた剣の音は、思っていたより、ずっと小さかった。']] },
+    { a: ['C', 0, 2, 0, 0.1, 0.9, 0.2], b: ['C', 0, 6, 0, -0.04, 1.5, 0], s: 6, fx: 'free', lines: [['', '扉がひらく。灯りは、待ちきれない子どものように、街へ駆けだした。']] } ] },
 ]
-export const F = { mei: 22, pro: 0, in: 1, road: 9, girl: 10, moon: 11, home: 12, window: 13, out: 14, michi: 32 }
+export const F = { mei: 22, pro: 0, in: 1, road: 9, girl: 10, moon: 11, home: 12, window: 13, out: 14, michi: 32, ken: 33 }
 /** 後日譚は、寄り添い方で言葉が変わる */
 export const window_ = (light: number, dark: number): Shot[] => { const E = EPILOGUE(light, dark); return [
   { a: ['', 0, 4, 0, 0.5, 2.6, -0.5], b: ['', 0, 3, 0, 0.4, 2, 0], s: 6, me: ['', 0, 7.4, N], lines: E.slice(0, 1) },

@@ -36,7 +36,15 @@ export class Battle {
   n = 0; best = 0; since = 9; sore = 0; tier = 0; gauge = 0; hearts = 5; stop = 0; slow = 0; shake = 0; zoom = 0; cd = 0; dashCd = 0; dash = 0; edge = 0
   private chain = -1; private ct = 9; private len = 0.4; private el: El = 'light'; private last: El = 'light'; private lastHit: El | '' = ''; private dir = new Vector3(); private well: { p: Vector3; t: number; dmg: number } | null = null; private later: { t: number; f: () => void; dim?: boolean }[] = []; private burst = -1; private bt = 0; private tick = 0; private song = 0; private said = 0; private word = 0; private flip = 0; down = 0; private healed = 0
   constructor(private g: Game) { this.blaze = new Blaze(g.view.scene) }
-  get busy() { return this.burst >= 0 || this.down > 0 }
+  get busy() { return this.burst >= 0 || this.down > 0 || this.lost >= 0 }
+  /** 一章のぬしに、いちど倒されているあいだの時間。-1 は、立っている */
+  lost = -1; private trial = 0
+  /** はじめのぬしには、陰陽なしでは届かない。倒されて、そこで目覚める */
+  private fate(dt: number, play: boolean) { const f = this.foes.find((q) => q.big && q.live); if (!f || this.g.land?.id !== 0 || this.g.visit >= 0 || this.know > 3) { this.trial = 0; return } if (play && !f.born) this.trial += dt; if (this.trial > 16 || (this.trial > 3 && f.left < 0.78)) { this.trial = 0; void this.g.awaken(f) } }
+  /** 倒れる */
+  fell() { const g = this.g; this.lost = 0; this.shots = []; this.shocks = []; this.bolts = []; this.later = []; this.hearts = 0; this.n = this.tier = 0; this.shake = 1.3; sound.play('hurt'); g.ui.flash() }
+  /** 目覚めて、立つ */
+  wake(f: Foe) { this.lost = -1; this.g.me.act = null; this.hearts = 5; this.gauge = 1; this.mercy = 1; this.g.safe = 3; f.stun = 4; f.st = 'come' }
   get mult() { return 1 + this.tier * 0.25 }
   /** おぼえた技の数（skill.ts の LEARN） */
   private get know() { return this.g.save.waza }
@@ -45,6 +53,10 @@ export class Battle {
   /** 仲間の技。ひかえめに描き、力もユキより軽くする */
   aid(f: () => void) { const n = this.later.length; this.blaze.dim = 0.5; f(); this.blaze.dim = 1; for (const q of this.later.slice(n)) q.dim = true }
   private sk(i: number) { return this.g.save.skill[i] ?? 0 }
+  /** 倒れるたびに、次は少し楽になる。その戦いが終われば、もとにもどる */
+  private mercy = 0
+  /** 灯りを見送るたびに、心がもどるまでの数。はじめの国ほど早い */
+  private get mend() { return this.know < 4 ? 3 : this.know < 8 ? 5 : 7 }
   private twice = 0; private wells = 0
   /** 前の国の言葉が、一度だけ届く */
   private echoed = false
@@ -74,12 +86,14 @@ export class Battle {
   ward = 0; private wardCd = 0; private turn_ = 0
   // ---- 月の守護者の幻。姿は同じ。ふれると、花びらになって消える
   mist: Foe[] = []
+  /** 鈴で幻を見破る人がいるか。月の国では、サクラがそばで鳴らしてくれる */
+  private get bell() { return this.g.land?.id === 1 || this.g.mates.some((m) => m.w.id === 'aya') }
   private clear_(seen = false) { for (const m of this.mist) { petals.burst(m.pos, 26, 3, seen ? 0 : 2, 0.12, 2.6); m.drop() } this.mist = []; if (seen) { this.g.ui.tier('見破り'); for (const f of this.foes) if (f.big && f.live) f.stun = Math.max(f.stun, 1.6) } }
-  private haunt(f: Foe) { const g = this.g, n = 2 - this.mist.length; for (let i = 0; i < n; i++) { const a = g.me.yaw + (i ? 1.9 : -1.9), m = new Foe(g.me.pos.x + Math.sin(a) * 5, g.me.pos.y, g.me.pos.z + Math.cos(a) * 5, 'big', [...f.shells], f.words, GHOST[1]); g.fit(m.pos, 0.8); m.rush = 0.7; m.add(g.view.scene); this.mist.push(m); this.blaze.pillar(m.pos, 1.4, 3.4, YAMI, YAMI2, 0.6) } if (g.mates.some((m) => m.w.id === 'aya')) g.teach('mist', '幻がまじった。鈴の輪がひろがるのが、ほんものの守護者。') }
+  private haunt(f: Foe) { const g = this.g, n = 2 - this.mist.length; for (let i = 0; i < n; i++) { const a = g.me.yaw + (i ? 1.9 : -1.9), m = new Foe(g.me.pos.x + Math.sin(a) * 5, g.me.pos.y, g.me.pos.z + Math.cos(a) * 5, 'big', [...f.shells], f.words, GHOST[1]); g.fit(m.pos, 0.8); m.rush = 0.7; m.add(g.view.scene); this.mist.push(m); this.blaze.pillar(m.pos, 1.4, 3.4, YAMI, YAMI2, 0.6) } if (this.bell) g.teach('mist', '幻がまじった。鈴の輪がひろがるのが、ほんものの守護者。') }
   private haze_(dt: number, play: boolean) {
     this.ward = Math.max(0, this.ward - dt); this.wardCd -= dt; const g = this.g, me = g.me.pos; if (this.ward > 0) { this.turn_ += dt * 2.6; if (Math.random() < 0.8) { const a = this.turn_ + Math.floor(Math.random() * 5) * 1.2566; petals.add(new Vector3(me.x + Math.sin(a) * 1.15, me.y + 0.35 + Math.random() * 0.9, me.z + Math.cos(a) * 1.15), new Vector3(Math.cos(a) * 1.9, 0.12, -Math.sin(a) * 1.9), 0, 0.075, 0.7) } }
     if (!this.mist.length) return; const real = this.foes.find((f) => f.big && f.live); if (!real) { this.clear_(); return }
-    if (g.mates.some((m) => m.w.id === 'aya') && Math.floor(g.time / 1.5) !== Math.floor((g.time - dt) / 1.5)) { this.blaze.ring(real.pos, 3.2, [1, 0.86, 0.55], [1, 0.55, 0.6], 0.9); sound.play('just', 1.7) }
+    if (this.bell && Math.floor(g.time / 1.5) !== Math.floor((g.time - dt) / 1.5)) { this.blaze.ring(real.pos, 3.2, [1, 0.86, 0.55], [1, 0.55, 0.6], 0.9); sound.play('just', 1.7) }
     this.mist = this.mist.filter((m) => { const bite = m.step(dt, me, (v, r) => g.fit(v, r), play), hit = this.bolts.some((b) => b.p.distanceTo(m.pos) < b.w * 0.8 + 1.2) || (this.el === 'dark' && this.ct < 0.16 && m.pos.distanceTo(me) < 3.6) || this.burst >= 0; if (!bite && !hit && m.t < 60) return true; petals.burst(m.pos, 26, 3, 2, 0.12, 2.6); this.blaze.ring(m.pos, 2, SNOW, YAMI2, 0.5); sound.play('swirl', 1.8); m.drop(); return false })
   }
   // ---- 二人目からの技
@@ -88,11 +102,11 @@ export class Battle {
   /** その人の得意。アカリは闇、オトは光の数 */
   private knack(el: El) { const w = this.g.me.id, a = this.g.save.ask.filter((k) => k === (el === 'light' ? 0 : 1)).length * 0.04 + this.sk(el === 'light' ? 0 : 1) * 0.07 + [el === 'dark' ? 0.14 : 0, 0.05, el === 'light' ? 0.14 : 0][this.g.lean]; return (w === 'cosmos' ? (el === 'dark' ? 1.35 : 0.8) : w === 'oto' ? (el === 'light' ? 0.95 : 0.85) : 1) + a }
   get fighting() { return !!this.run || this.foes.some((f) => f.live) }
-  clear() { this.clear_(); this.ward = 0; this.foes.forEach((f) => f.drop()); this.foes = []; this.dress?.drop(); this.dress = null; this.stood = false; this.bolts = []; this.shots = []; this.shocks = []; this.later = []; this.run = null; this.n = this.tier = 0; this.burst = -1; this.well = null; this.stop = this.slow = this.dash = this.down = 0; this.hearts = 5; this.blaze.clear(); this.g.ui.boss(null); this.g.me.spin = this.g.me.lift = this.g.me.tilt = 0 }
+  clear() { this.clear_(); this.ward = 0; this.foes.forEach((f) => f.drop()); this.foes = []; this.dress?.drop(); this.dress = null; this.stood = false; this.bolts = []; this.shots = []; this.shocks = []; this.later = []; this.run = null; this.n = this.tier = 0; this.burst = -1; this.well = null; this.stop = this.slow = this.dash = this.down = 0; this.lost = -1; this.trial = 0; this.hearts = 5; this.blaze.clear(); this.g.ui.boss(null); this.g.me.spin = this.g.me.lift = this.g.me.tilt = 0 }
   // ---- 敵を出す
   spawn(sort: Sort, x: number, z: number, who = -1) {
-    const g = this.g, id = g.land!.id, v = new Vector3(x, 0, z); g.fit(v, 0.6); const v3 = g.visit, a: Shell[] = v3 === 2 && this.flip % 4 ? (this.flip++, ['gold', 'gold']) : v3 === 0 && this.flip % 4 ? (this.flip++, ['ink', 'ink']) : this.flip++ % 2 ? ['gold', 'ink'] : ['ink', 'gold'], sh: Shell[] = sort === 'red' ? ['gold', 'gold'] : sort === 'blue' ? ['ink', 'ink'] : sort === 'chibi' ? [a[0]] : sort === 'big' ? (id === 8 ? [...a, ...a, ...a, ...a] : id === 6 ? [...a, ...a, ...a] : [...a, ...a]) : id === 6 ? [...a, a[0]] : a; if (this.know < 1) sh.fill('ink'); const C = CHAPTERS[id] ?? CHAPTERS[who >= 0 ? GHOST.indexOf(who) : this.word % 8], tough = id === 0 ? 0.62 : id === 1 ? 0.88 : 1 + Math.min(id, 8) * 0.06
-    const f = new Foe(v.x, v.y, v.z, sort, sh, sort === 'red' || sort === 'blue' ? C[sort] : C.unsaid[this.word++ % 6], sort === 'mid' ? (who >= 0 ? who : GHOST[id] ?? GHOST[this.more++ % 8]) : sort === 'big' ? GHOST[id] ?? -1 : -1, tough * (sort === 'big' ? (id === 6 ? 0.7 : id === 8 ? 0.62 : 1) : 1)); f.still = id === 1 && sort !== 'chibi'; f.rush = f.pace = (id === 0 ? 0.92 : 1) + Math.min(id, 8) * 0.022
+    const g = this.g, id = g.land!.id, v = new Vector3(x, 0, z); g.fit(v, 0.6); const v3 = g.visit, a: Shell[] = v3 === 2 && this.flip % 4 ? (this.flip++, ['gold', 'gold']) : v3 === 0 && this.flip % 4 ? (this.flip++, ['ink', 'ink']) : this.flip++ % 2 ? ['gold', 'ink'] : ['ink', 'gold'], sh: Shell[] = sort === 'red' ? ['gold', 'gold'] : sort === 'blue' ? ['ink', 'ink'] : sort === 'chibi' ? [a[0]] : sort === 'big' ? (id === 8 ? [...a, ...a, ...a, ...a] : id === 6 ? [...a, ...a, ...a] : [...a, ...a]) : id === 6 ? [...a, a[0]] : a; if (this.know < 1) sh.fill('ink'); const C = CHAPTERS[id] ?? CHAPTERS[who >= 0 ? GHOST.indexOf(who) : this.word % 8], tough = [0.45, 0.68, 0.82, 0.92][id] ?? 0.9 + Math.min(id, 8) * 0.045
+    const f = new Foe(v.x, v.y, v.z, sort, sh, sort === 'red' || sort === 'blue' ? C[sort] : C.unsaid[this.word++ % 6], sort === 'mid' ? (who >= 0 ? who : GHOST[id] ?? GHOST[this.more++ % 8]) : sort === 'big' ? GHOST[id] ?? -1 : -1, tough * (sort === 'big' ? (id === 6 ? 0.7 : id === 8 ? 0.62 : 1) : 1)); f.still = id === 1 && sort !== 'chibi'; f.rush = f.pace = ([0.68, 0.8, 0.88][id] ?? 0.92) + Math.min(id, 8) * 0.012; f.kind = id === 0
     if (sort === 'big') { f.ways = WAYS[id]; this.dress?.drop(); this.dress = new Dress(id, f); g.view.scene.add(this.dress.g) } f.yaw = Math.atan2(g.me.pos.x - x, g.me.pos.z - z); f.add(g.view.scene); this.foes.push(f); this.blaze.ring(v, f.k.r * 2.2, HUE[sh[0]], YAMI2, 0.6); return f
   }
   begin(c: [number, number], waves: Wave[], key: string, done: () => void, r = 10) { this.echoed = false; this.run = { c, r, waves, i: 0, wait: 0.2, key, tide: 5, done }; sound.play('warn') }
@@ -100,7 +114,7 @@ export class Battle {
   // ---- 当たり
   private aim(far = 13) { const p = this.g.me.pos, yaw = this.g.me.yaw; let b: Foe | null = null, m = 1e9; for (const s of this.mist.length ? [...this.foes, ...this.mist] : this.foes) if (s.live) { const dx = s.pos.x - p.x, dz = s.pos.z - p.z, d = Math.hypot(dx, dz), a = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw))), q = d + a * 1.7 + (s.shells[0] === (this.el === 'light' ? 'ink' : 'gold') ? 0 : 2.5); if (d < far && q < m) { m = q; b = s } } return b }
   private strike(f: Foe, el: El, dmg: number, dx: number, dz: number, kb: number, up = 0, both = false, soft = this.blaze.dim < 1) {
-    const g = this.g, sharp = this.edge > 0 ? 2 : 1, r = f.touch(el, dmg * (soft ? 0.6 : 1) * this.mult * sharp * (both ? 1 : this.knack(el)), dx * kb, dz * kb, up, both); if (r === 'no') return; const mix = this.lastHit && this.lastHit !== el; this.lastHit = el
+    const g = this.g, sharp = this.edge > 0 ? 2 : 1, r = f.touch(el, dmg * (1 + this.mercy * 0.3) * (soft ? 0.6 : 1) * this.mult * sharp * (both ? 1 : this.knack(el)), dx * kb, dz * kb, up, both); if (r === 'no') return; const mix = this.lastHit && this.lastHit !== el; this.lastHit = el
     if (r !== 'weak') this.n += mix ? 2 : 1; this.best = Math.max(this.best, this.n); if (r !== 'weak') this.since = 0; if (!both && r !== 'weak') this.gauge = Math.min(1, this.gauge + (0.017 + (mix ? 0.035 : 0)) * (this.g.gift(4) ? 1.4 : 1) * (this.sk(2) > 0 ? 1.35 : 1) * (this.g.lean === 1 ? 1.2 : 1)); const [a, b] = COL2(el), p = f.pos.clone(); p.y += f.air + 0.8 * f.k.size
     const big = dmg > 2; this.stop = Math.max(this.stop, r === 'pop' || r === 'calm' ? 0.085 : big ? 0.07 : 0.03); this.shake = Math.min(0.7, this.shake + (big ? 0.22 : 0.05))
     g.dots.burst(new Vector3(p.x, p.y - 0.7, p.z), r === 'weak' ? 4 : 7 + this.tier * 2, 5 + this.tier, r === 'weak' ? [0.6, 0.6, 0.7] : a, 0.34, 2); this.blaze.lamp(p, 1.6 + this.tier * 0.4, a, 0.25)
@@ -136,7 +150,7 @@ export class Battle {
   // ---- 押したとき
   input(play: boolean) {
     const g = this.g, P = g.pad, me = g.me; if (!play || !g.land || this.busy) return
-    if (this.dashCd <= 0 && P.take('dash')) { const l = Math.hypot(P.x, P.y); this.dir.set(l > 0.2 ? P.x / l : Math.sin(me.yaw), 0, l > 0.2 ? P.y / l : Math.cos(me.yaw)); me.yaw = Math.atan2(this.dir.x, this.dir.z); this.dash = 0.27; if (this.sk(3) > 1 && this.twice <= 0) { this.dashCd = 0.16; this.twice = 0.9 } else this.dashCd = 0.5; if (this.sk(3) > 0) this.scent(me.pos.clone()); g.safe = Math.max(g.safe, 0.32); this.ct = 9; this.cd = 0.12; sound.play('dodge'); const near = this.foes.some((f) => f.live && (f.st === 'leap' || (f.st === 'wind' && f.t > f.k.wind * 0.45)) && f.pos.distanceTo(me.pos) < f.k.r + 3.2) || this.shots.some((s) => !s.mine && s.p.distanceTo(me.pos) < 2.6) || this.shocks.some((s) => Math.abs(me.pos.distanceTo(s.p) - s.r) < 1.6); if (near && this.know > 3) this.see(); return }
+    if (this.dashCd <= 0 && P.take('dash')) { const l = Math.hypot(P.x, P.y); this.dir.set(l > 0.2 ? P.x / l : Math.sin(me.yaw), 0, l > 0.2 ? P.y / l : Math.cos(me.yaw)); me.yaw = Math.atan2(this.dir.x, this.dir.z); this.dash = 0.27; if (this.sk(3) > 1 && this.twice <= 0) { this.dashCd = 0.16; this.twice = 0.9 } else this.dashCd = 0.5; if (this.sk(3) > 0) this.scent(me.pos.clone()); g.safe = Math.max(g.safe, 0.32); this.ct = 9; this.cd = 0.12; sound.play('dodge'); const near = this.foes.some((f) => f.live && (f.st === 'leap' || (f.st === 'wind' && f.t > f.k.wind * 0.45)) && f.pos.distanceTo(me.pos) < f.k.r + 3.2) || this.shots.some((s) => !s.mine && s.p.distanceTo(me.pos) < 2.6) || this.shocks.some((s) => Math.abs(me.pos.distanceTo(s.p) - s.r) < 1.6); if (near && this.know > 4) this.see(); return }
     if (this.gauge >= 1 && P.take('ult')) { this.gauge = 0; this.burst = 0; this.bt = 0; g.safe = 4; const t = this.aim(16); if (t) me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); sound.play('charge'); g.ui.cutin(me.id); this.slow = 1; return }
     if (this.cd > 0) return; if (this.know < 1) P.take('dark'); const el: El | null = P.take('wave') ? 'light' : P.take('dark') ? 'dark' : null; if (!el) return
     const T = this.tier; this.chain = this.ct < this.len + 0.42 ? (this.chain + 1) % (this.know > 6 ? 4 : this.know > 2 ? 3 : 2) : 0; const s = this.chain; this.el = this.last = el; this.ct = 0; const sp = 1 + T * 0.11; this.len = (s === 3 ? 0.56 : 0.34) / sp; this.cd = (s === 3 ? 0.46 : [0.23, 0.21, 0.27][s]) / sp; const t = this.aim(); if (t) { me.yaw = Math.atan2(t.pos.x - me.pos.x, t.pos.z - me.pos.z); const d = t.pos.distanceTo(me.pos), far = el === 'dark' ? 2.2 : 3.4; g.kick.set(Math.sin(me.yaw), 0, Math.cos(me.yaw)).multiplyScalar(d > far ? Math.min(13, (d - far) * 3 + 4) : d < 1.6 ? -3 : 1.5) } else g.kick.set(Math.sin(me.yaw) * 4, 0, Math.cos(me.yaw) * 4); if (el === 'light') this.light(s, me.yaw); else this.dark(s, me.yaw)
@@ -149,8 +163,9 @@ export class Battle {
   /** 見切り。ぎりぎりでよけると、敵の時間がゆるみ、つぎの技が倍になる */
   private see() { const calm = this.g.land!.id === 1; const more = this.g.gift(0) ? 0.5 : 0; this.slow = (calm ? 1.7 : 1.1) + more; this.edge = (calm ? 2.4 : 1.7) + more; this.n += 5; this.since = 0; this.gauge = Math.min(1, this.gauge + 0.12); this.g.ui.tier('見切り'); sound.play('just'); this.blaze.ring(this.g.me.pos, 4.5, SNOW, YAMI, 0.6); this.g.dots.burst(this.g.me.pos, 20, 6, SNOW, 0.35, 2); if (this.sk(3) > 2) for (let i = 0; i < 8; i++) this.crescent(i * 0.785, 1.5, 1.2, { v: 16, el: i % 2 ? 'dark' : 'light', roll: 0.3 }) }
   hurt(dx: number, dz: number) {
-    const g = this.g; if (g.safe > 0 || this.busy) return; if (this.ward > 0) { this.ward = 0; g.safe = 0.9; petals.burst(g.me.pos, 34, 5, 0, 0.11, 2.6); this.blaze.ring(g.me.pos, 3, [1, 0.7, 0.72], SUN, 0.5); sound.play('guard', 1.4); return } g.safe = 1.1; this.sore = 0.7; g.kick.set(dx * 10, 0, dz * 10); sound.play('hurt'); g.ui.flash(); this.hearts--; if (this.hearts <= 0 && g.gift(7) && !this.stood) { this.stood = true; this.hearts = 1; g.safe = 2.4; g.ui.tier('踏みとどまる'); this.blaze.ring(me0(g), 5, SNOW, SUN, 0.8); this.blaze.pillar(me0(g), 1.4, 5, SNOW, SUN, 1); return } this.stop = 0.1; this.shake = 1; this.n = Math.floor(this.n / 2); this.tier = Math.min(this.top, TIER.filter((q) => this.n >= q).length - 1); this.ct = 9; this.chain = -1
-    if (this.hearts <= 0) { this.down = 3; this.n = this.tier = 0; this.slow = 0; sound.play('over'); g.pad.clear(); g.ui.say('', '闇に包まれて、少しだけ休む。……まだ、歩ける。', 3) }
+    const g = this.g; if (g.safe > 0 || this.busy) return; if (this.ward > 0) { this.ward = 0; g.safe = 0.9; petals.burst(g.me.pos, 34, 5, 0, 0.11, 2.6); this.blaze.ring(g.me.pos, 3, [1, 0.7, 0.72], SUN, 0.5); sound.play('guard', 1.4); return } g.safe = this.know < 8 ? 1.9 : 1.4; this.sore = 0.7; g.kick.set(dx * 10, 0, dz * 10); sound.play('hurt'); g.ui.flash(); this.hearts--; if (this.hearts <= 0 && g.gift(7) && !this.stood) { this.stood = true; this.hearts = 1; g.safe = 2.4; g.ui.tier('踏みとどまる'); this.blaze.ring(me0(g), 5, SNOW, SUN, 0.8); this.blaze.pillar(me0(g), 1.4, 5, SNOW, SUN, 1); return } this.stop = 0.1; this.shake = 1; this.n = Math.floor(this.n / 2); this.tier = Math.min(this.top, TIER.filter((q) => this.n >= q).length - 1); this.ct = 9; this.chain = -1
+    if (this.hearts <= 0 && this.trial > 0) { this.trial = 99; this.hearts = 1; return }
+    if (this.hearts <= 0) { this.mercy = Math.min(3, this.mercy + 1); this.down = 3; this.n = this.tier = 0; this.slow = 0; sound.play('over'); g.pad.clear(); g.ui.say('', '闇に包まれて、少しだけ休む。……まだ、歩ける。', 3) }
   }
   /** 倒れたら、その波のはじめからやり直す */
   private rise() { this.clear_(); this.foes.forEach((f) => f.drop()); this.foes = []; this.shots = []; this.shocks = []; this.bolts = []; this.hearts = 5; this.gauge = Math.max(this.gauge, 0.5); this.g.safe = 2; this.g.ui.boss(null); if (this.run) { this.run.wait = 0.9; this.run.i = Math.max(0, this.run.i); (this.run as Run & { on?: boolean }).on = false } this.blaze.pillar(this.g.me.pos, 1.6, 5, SNOW, SUN, 1.2); sound.play('seal') }
@@ -158,8 +173,9 @@ export class Battle {
   step(dt: number, play: boolean): number {
     const g = this.g, me = g.me; if (this.stop > 0) { this.stop -= dt; dt *= 0.06 } this.slow = Math.max(0, this.slow - dt); this.edge -= dt; this.sore = Math.max(0, this.sore - dt * 3); const fd = dt * (this.slow > 0 ? 0.28 : 1) * (play ? 1 : g.reel ? 0.8 : 0.1); this.cd -= dt; this.dashCd -= dt; this.twice -= dt; this.ct += dt; this.since += dt; this.shake = Math.max(0, this.shake - dt * 2.8); this.zoom = Math.max(0, this.zoom - dt * 3)
     if (this.since > (this.fighting ? this.keep : 2) && this.n) { this.n = this.tier = 0 } this.later = this.later.filter((q) => { if ((q.t -= dt) > 0) return true; if (q.dim) this.blaze.dim = 0.5; q.f(); this.blaze.dim = 1; return false }); g.dots.thin = this.fighting ? 0.45 : 1
+    if (this.lost >= 0) { this.lost += dt; me.act = sample(me.moves.fall, Math.min(0.8, this.lost)) } else this.fate(dt, play)
     if (this.down > 0) { this.down -= dt; me.act = sample(me.moves.fall, Math.min(0.8, 3 - this.down)); if (this.down <= 0) this.rise() }
-    if (this.know < 5) this.gauge = 0
+    if (this.know < 4) this.gauge = 0
     this.input(play)
     if (this.dash > 0) { this.dash -= dt; me.pos.x += this.dir.x * 17 * dt; me.pos.z += this.dir.z * 17 * dt; if (Math.random() < 0.9) g.dots.add(me.pos.x, me.pos.y + 0.4 + Math.random() * 1.1, me.pos.z, 0, 0.2, 0, 0.5, [0.55, 0.7, 1], 0.4) }
     this.beam(dt, play); this.swirl(dt); this.haze_(fd, play)
@@ -171,13 +187,13 @@ export class Battle {
   }
   private near(p: Vector3) { let b: Foe | null = null, m = 1e9; for (const f of this.foes) if (f.live) { const d = f.pos.distanceTo(p); if (d < m) { m = d; b = f } } return b }
   private crowd(dt: number, play: boolean) {
-    const g = this.g, me = g.me, L0 = this.foes.filter((f) => f.live); let busy = L0.filter((f) => f.st === 'wind' || f.st === 'leap').length; const cap = this.know < 4 ? 1 : this.know < 7 ? 2 : 3 + (this.tier >= 2 ? 1 : 0); const red = L0.filter((f) => f.sort === 'red').length, blue = L0.filter((f) => f.sort === 'blue').length
+    const g = this.g, me = g.me, L0 = this.foes.filter((f) => f.live); let busy = L0.filter((f) => f.st === 'wind' || f.st === 'leap').length; const cap = Math.max(1, (this.know < 5 ? 1 : this.know < 9 ? 2 : 3) - (this.mercy > 1 ? 1 : 0)); const red = L0.filter((f) => f.sort === 'red').length, blue = L0.filter((f) => f.sort === 'blue').length
     for (const f of [...this.foes]) {
       if (f.sort === 'red' || f.sort === 'blue') f.rush = f.pace * (!red || !blue ? 1.35 : 1); if (f.big) f.rush = f.pace * (f.left < 0.5 ? 1.35 : 1); const was = f.st, bite = f.step(dt, me.pos, g.fit, play && !this.busy && busy < cap)
       if (f.st === 'wind' && was !== 'wind') { busy++; sound.play('warn', 1); this.omen(f) }
       if (f.ev && f.live) this.act(f, f.ev); if (bite && play) { const dx = me.pos.x - f.pos.x, dz = me.pos.z - f.pos.z, d = Math.hypot(dx, dz) || 1; this.hurt(dx / d, dz / d) }
       if (f.live && f.t > 0.4) g.teach(f.shells[0], f.shells[0] === 'gold' ? '金の殻は、まぶしさに疲れた心。闇の技で割れる。' : '藍の殻は、閉じこもった心。光の技で割れる。')
-      if (f.st === 'calm' && !f.big && f.t > (f.sort === 'chibi' ? 0.15 : 0.8)) this.bye(f)
+      if (f.st === 'calm' && !f.big && f.t > (f.sort === 'chibi' ? 0.55 : 0.8)) this.bye(f)
     }
     // 重ならないように、たがいに押しあう
     for (let i = 0; i < L0.length; i++) for (let j = i + 1; j < L0.length; j++) { const a = L0[i], b = L0[j], dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz) || 0.01, m = (a.k.r + b.k.r) * 0.8; if (d < m) { const q = ((m - d) / d) * 0.5; a.pos.x -= dx * q; a.pos.z -= dz * q; b.pos.x += dx * q; b.pos.z += dz * q } }
@@ -196,11 +212,11 @@ export class Battle {
   /** 月の遠吠え。小さな敵の殻を、一枚ほどく */
   howl(p: Vector3, r: number) { this.around(p, r, (f, dx, dz) => { if (!f.big) this.strike(f, f.shells[0] === 'gold' ? 'dark' : 'light', 6, dx, dz, 4, 6, true) }) }
   /** 見送る。言えなかった言葉を残して、光の柱になって空へ帰る */
-  bye(f: Foe) { const g = this.g; f.send(); g.gain(Math.round(({ chibi: 2, mid: 6, red: 6, blue: 6, big: 40 } as Record<Sort, number>)[f.sort] * (1 + this.tier * 0.2)), f.pos); const s = f.k.size; this.blaze.pillar(f.pos, 0.8 * s, 5 * s + 1, SUN, SNOW, 1.5); for (let i = 0; i < (f.sort === 'chibi' ? 5 : 14); i++) g.dots.add(f.pos.x + (Math.random() - 0.5) * s, f.pos.y + 0.5, f.pos.z + (Math.random() - 0.5) * s, 0, 2 + Math.random() * 2.5, 0, 0.45, GOLD, 1.6, -0.3); sound.play(f.sort === 'chibi' ? 'listen' : 'die', 1.3); if (f.sort !== 'chibi' && g.time - this.said > 2.6) { this.said = g.time; g.ui.say('', `「${f.words.replace(/[「」]/g, '')}」`, 3) } if (++this.healed % 7 === 0 && this.hearts < 5) { this.hearts++; this.blaze.ring(g.me.pos, 1.6, [1, 0.5, 0.6], SUN, 0.6) } }
+  bye(f: Foe) { const g = this.g; f.send(); if (!f.big) { const p = f.pos.clone(); p.y += f.air; petals.burst(p, f.sort === 'chibi' ? 9 : 16, 3.4, 0, 0.1, 2.2); this.blaze.ring(p, 1.6 * f.k.size + 0.4, SUN, SNOW, 0.35, 0.6) } g.gain(Math.round(({ chibi: 2, mid: 6, red: 6, blue: 6, big: 40 } as Record<Sort, number>)[f.sort] * (1 + this.tier * 0.2)), f.pos); const s = f.k.size; this.blaze.pillar(f.pos, 0.8 * s, 5 * s + 1, SUN, SNOW, 1.5); for (let i = 0; i < (f.sort === 'chibi' ? 5 : 14); i++) g.dots.add(f.pos.x + (Math.random() - 0.5) * s, f.pos.y + 0.5, f.pos.z + (Math.random() - 0.5) * s, 0, 2 + Math.random() * 2.5, 0, 0.45, GOLD, 1.6, -0.3); sound.play(f.sort === 'chibi' ? 'listen' : 'die', 1.3); if (f.sort !== 'chibi' && g.time - this.said > 2.6) { this.said = g.time; g.ui.say('', `「${f.words.replace(/[「」]/g, '')}」`, 3) } if (++this.healed % this.mend === 0 && this.hearts < 5) { this.hearts++; this.blaze.ring(g.me.pos, 1.6, [1, 0.5, 0.6], SUN, 0.6) } }
   private flow(dt: number, play: boolean) {
     const R = this.run as (Run & { on?: boolean }) | null, g = this.g; if (!R || !play || this.down > 0) return
     if (!R.on) { if ((R.wait -= dt) <= 0) { R.on = true; this.wave(R); if (R.waves.length > 1) g.ui.goal(`灯りを めぐる 波 ${R.i + 1}/${R.waves.length}`) } }
-    else if (!this.foes.some((f) => f.live || f.st === 'calm') && !this.later.length) { if (++R.i >= R.waves.length) { this.run = null; this.slow = 0.6; this.blaze.ring(g.me.pos, 10, SUN, SNOW, 1.2); this.stood = false; sound.play('clear'); g.ui.tier('しずまった'); this.hearts = 5; R.done() } else { R.on = false; R.wait = 0.7 } }
+    else if (!this.foes.some((f) => f.live || f.st === 'calm') && !this.later.length) { if (++R.i >= R.waves.length) { this.run = null; this.mercy = 0; this.slow = 0.6; this.blaze.ring(g.me.pos, 10, SUN, SNOW, 1.2); this.stood = false; sound.play('clear'); g.ui.tier('しずまった'); this.hearts = 5; R.done() } else { R.on = false; R.wait = 0.7 } }
     if (!this.echoed) { const b = this.foes.find((f) => f.big && f.live && f.left < 0.55); if (b) { this.echoed = true; const w = g.echo; if (w) { g.ui.say('', `前の国の言葉が、届いた。「${w}」`, 4); b.stun = Math.max(b.stun, 2.6); b.st = 'come'; this.shots = []; this.shocks = []; this.gauge = Math.min(1, this.gauge + 0.4); this.hearts = Math.min(5, this.hearts + 1); this.blaze.ring(b.pos, 6, SNOW, GOLD, 0.9); this.blaze.pillar(g.me.pos, 1, 6, GOLD, SNOW, 1); sound.play('memory') } } }
     this.field(dt, R)
     // 夕日の海では、潮が場を横切り、敵を押し流す
