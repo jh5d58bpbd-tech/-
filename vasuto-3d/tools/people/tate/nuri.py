@@ -48,4 +48,37 @@ def oboro():
     ink([(-3.4,2),(-1.6,2),(-3.2,20),(-6.6,25)],S,.5,1.1); ink([(-5,26.6),(0,28.6),(5,26.6),(0,30)],(96,100,108),.65,.6)
     ink(cur((-12.5,39.7),(-5,38.6),(5,40.4),(12.5,39.5)),(56,54,58),.95,.2,.9); ink(cur((-9,40.5),(-4,45.4),(4,45.4),(9,40.5)),(140,146,164),.42,.8); ink([(-6,47.5),(6,47.5),(4,50),(-4,50)],S,.55,1.2); ink([(-46,56),(46,56),(46,80),(-46,80)],S,.65,4)
     cv2.imwrite('kao2.png',o.clip(0,255).astype(np.uint8))
-yoi(); oboro()
+def kaoe(out,skin,iris,ink_,eye,brow,mouth,hoho=.3,mabu=.35,mu=(150,150,196)):
+    # 設定画の顔を、大きな紙に描き直す。形と色は設定画から読み、ぼけた画素は写さない。eye=(内,外,上,下,まぶたの下がり,瞳の横,瞳の縦)
+    K=10; N=160*K; o=np.zeros((N,N,3),np.float32)+np.array(skin,float); sh=np.array(skin)*np.array([.70,.74,.86]); P=lambda q:(np.array([(x+80,y+70) for x,y in q])*K*16).astype(np.int32)
+    def mask(poly,b=0,line=0):
+        m=np.zeros((N,N),np.uint8); (cv2.polylines(m,[P(poly)],False,255,max(1,int(line*K)),cv2.LINE_AA,4) if line else cv2.fillPoly(m,[P(poly)],255,cv2.LINE_AA,4)); m=m.astype(np.float32)/255; return cv2.GaussianBlur(m,(0,0),b*K) if b else m
+    def lay(m,c,k): o[:]=o*(1-m[...,None]*k)+np.array(c,float)*m[...,None]*k
+    cur=lambda *q:[tuple(((1-t)**3*np.array(q[0])+3*(1-t)**2*t*np.array(q[1])+3*(1-t)*t*t*np.array(q[2])+t**3*np.array(q[3])).tolist()) for t in np.linspace(0,1,40)]; el=lambda x,y,a,b:[(x+a*np.sin(t),y+b*np.cos(t)) for t in np.linspace(0,6.2832,60)]
+    lay(mask([(-46,-46),(46,-46),(46,-27),(0,-31),(-46,-27)],4),sh,.55); lay(mask([(-46,58),(46,58),(46,85),(-46,85)],3),sh,.6)
+    x0,x1,yt,yb,sag,ra,rb=eye; xm=(x0+x1)/2; ix=xm-.4; iy=(yb-yt)*.5+yt+.4
+    for e in(-1,1):
+        F=lambda q:[(x*e,y) for x,y in q]
+        lay(mask(F([(29,8),(46,2),(46,62),(18,66),(27,44)]),5),sh,.4); lay(mask(F(el(xm+3,16.5,8,4)),2.6),np.array(mu)*.92,hoho)
+        up=cur((x0,1.6),(x0+3.4,yt*1.32+sag),(x1-6,yt*1.36+sag),(x1,.4)); lo=cur((x1,.4),(x1-3,yb*1.3),(x0+4,yb*1.3),(x0,1.6))
+        lay(mask(F(cur((x0-1,-1),(x0+4,yt*2.1),(x1-5,yt*2.1),(x1+3,-2))+cur((x1+3,-2),(x1-5,yt),(x0+4,yt),(x0-1,-1))),1.1),np.array(ink_)*.5+sh*.5,mabu)
+        W=mask(F(up+lo),.12); lay(W,(236,238,242),1); q=np.zeros_like(o); q0=o.copy()
+        # 瞳。上は濃く、下へ明るく。まん中に黒、上に光、下に照り返し
+        yy=((np.arange(N)/K-70-(iy-rb))/(2*rb)).clip(0,1)[:,None,None]; A,B=[np.array(c,float) for c in iris]; g=A*(1-yy)+B*yy; m=mask(F(el(ix,iy,ra,rb)),.15)[...,None]*W[...,None]; o[:]=o*(1-m)+g*m
+        lay(mask(F(el(ix,iy,ra,rb)),.15,.7)*W,A*.55,.85); lay(mask(F(el(ix,iy-.3,ra*.44,rb*.46)),.35)*W,A*.35,.95); lay(mask(F(el(ix,iy+rb*.56,ra*.6,rb*.24)),.7)*W,np.minimum(B*1.22+14,255),.75)
+        lay(mask(F([(x0-2,yt*1.6),(x1+3,yt*1.6),(x1+3,yt*.30+sag*.8),(x0-2,yt*.42+sag*.8)]),.9)*W,np.array(ink_)*.8,.42)
+        lay(mask(el(ix*e-ra*.34,iy-rb*.40,ra*.27,rb*.25),.1)*W,(255,253,250),.98); lay(mask(el(ix*e+ra*.36,iy+rb*.36,ra*.13,rb*.12),.1)*W,(250,248,246),.85)
+        # まつ毛は、目じりへ向けて太く。下まぶたは、細く途切れる
+        th=1.5+.09*(yb-yt); lay(mask(F(up+[(x1+2.6,-1.6)]+[(x+.5*(i/39),y-th*(.35+.65*np.sin(min(1,.25+(1-i/39)*1.0)*1.57)) if 0 else y-th*(.45+.55*(1-i/39))) for i,(x,y) in enumerate(up[::-1])]),.12),ink_,.97)
+        lay(mask(F(cur((x1-.4,1),(x1-3,yb*1.28),(xm+2,yb*1.42),(xm-1,yb*1.12))),.15,.5),ink_,.62); lay(mask(F(cur((x0+1,yt*1.55+sag),(x0+5,yt*2.0+sag),(x1-5,yt*2.05+sag),(x1+1,yt*.95+sag))),.18,.42),np.array(ink_)*.6+sh*.4,.7)
+        bx,by=zip(*brow); lay(mask(F(cur(*brow)+[(x,y+(1.9 if i<26 else 1.9*(39-i)/13)*min(1,.5+i/14)) for i,(x,y) in list(enumerate(cur(*brow)))[::-1]]),.22),ink_,.9)
+        lay(mask(F([(2.4,24.6),(4.6,24.0),(4.2,25.6)]),.35),sh*.72,.6)
+    lay(mask([(-4.5,27.2),(0,29),(4.5,27.2),(0,30.4)],.8),sh,.7); lay(mask(el(.6,21.6,1.7,2.2),.7),np.minimum(np.array(skin)*1.12+10,255),.8)
+    w,my,cv_,lip=mouth; lay(mask(cur((-w*.8,my+.6),(-w*.4,my+4.4),(w*.4,my+4.4),(w*.8,my+.6)),.7),mu,lip); lay(mask(cur((-w*.72,my),(-w*.3,my-2.4),(w*.3,my-2.4),(w*.72,my)),.6),np.array(mu)*.9,lip*.7); lay(mask(cur((-w,my-cv_),(-w*.4,my+cv_*.6),(w*.4,my+cv_*.6),(w,my-cv_)),.16,.75),np.array(ink_)*.45+np.array(mu)*.42,.92); lay(mask([(-5,my+7),(5,my+7),(3,my+9),(-3,my+9)],1.2),sh,.5)
+    cv2.imwrite(out,o.clip(0,255).astype(np.uint8))
+def yonin():
+    kaoe('kao1.png',(178,196,226),((40,34,62),(84,86,140)),(38,26,42),(8.5,28.8,-1.7,3.6,1.5,4.7,5.0),[(6,-10.6),(13,-13.0),(23,-14.0),(31,-10.6)],(8.6,39.4,.1,.6),.42,.55,(134,138,196))
+    kaoe('kao6.png',(190,206,230),((50,48,54),(104,122,142)),(44,32,32),(9,28.5,-4.0,4.0,.5,4.7,5.0),[(6,-8.2),(13,-11.2),(23,-13.6),(32,-11.6)],(9.4,39.6,.0,.16),.12,.42,(150,160,200))
+    kaoe('kao7.png',(204,218,242),((98,78,76),(196,180,172)),(78,56,62),(8,29,-7.0,6.6,.2,6.3,7.7),[(6,-17.6),(12,-19.2),(22,-19.0),(31,-15.0)],(5.4,40,-.5,.3),.34,.34,(150,156,222))
+    kaoe('kao8.png',(200,214,240),((128,62,60),(232,184,190)),(66,44,46),(8,29.5,-7.6,7.2,.2,6.7,8.4),[(6,-19.0),(12,-20.6),(22,-20.4),(31,-16.4)],(8.6,44.6,.3,.26),.36,.30,(146,152,220))
+if __name__=='__main__': yoi(); oboro(); yonin()

@@ -46,6 +46,12 @@ export class Sound {
   }
   /** 当たりの、からだ。光は鈴と小太鼓、闇は低い太鼓。強い時は、曲がひと呼吸ゆずる */
   body(dark: boolean, k = 0.5) { const c = this.c; if (!c || !this.on) return; const t = c.currentTime + 0.003; if (dark) { this.tone(118, t, 0.34, 0.55 * k, { to: 41 }); this.noise(t, 0.09, 0.3 * k, 420, 120, 0.8); this.tone(466, t, 0.3, 0.05 * k, { type: 'triangle', to: 440, wet: 0.8 }) } else { this.tone(236, t, 0.17, 0.42 * k, { to: 92 }); this.noise(t, 0.05, 0.34 * k, 5200, 2600, 1.2); this.tone(2349, t + 0.01, 0.42, 0.045 * k, { wet: 0.9 }); this.tone(3136, t + 0.02, 0.3, 0.025 * k, { wet: 0.9 }) } if (k > 0.9 && t > this.dip) { this.dip = t + 0.3; const v = (this.music / 0.7) ** 1.6, g = this.bed.gain; g.setTargetAtTime(v * 0.45, t, 0.012); g.setTargetAtTime(v, t + 0.1, 0.16) } }
+  /** 足音。国ごとに、踏むものがちがう。0 雨の石 1 枯れ葉 2 草 3 砂 4 星の硝子 5 音のない床 6 鉄 7 灰 8 石 */
+  foot(k: number) { const c = this.c; if (!c || !this.on) return; const t = c.currentTime + 0.003, r = 0.9 + Math.random() * 0.2; if (k === 5) { this.tone(74 * r, t, 0.1, 0.05, { to: 50 }); return }
+    const [f, to, len, g, q] = [[2300, 700, 0.11, 0.05, 0.8], [3400, 1500, 0.09, 0.045, 0.7], [1900, 900, 0.1, 0.036, 0.6], [1100, 420, 0.15, 0.06, 0.6], [2600, 1700, 0.05, 0.02, 1.4], [0, 0, 0, 0, 0], [900, 500, 0.06, 0.05, 2], [800, 300, 0.14, 0.05, 0.6], [1300, 500, 0.06, 0.045, 1]][k] ?? [1300, 500, 0.06, 0.045, 1]; this.noise(t, len, g, f * r, to, q)
+    if (k === 0) this.tone(1050 * r, t + 0.03, 0.07, 0.012, { to: 1700, wet: 0.5 }); if (k === 4) this.tone(2093 * r, t, 0.5, 0.016, { type: 'triangle', wet: 1 }); if (k === 6) { this.tone(410 * r, t, 0.16, 0.028, { type: 'triangle', wet: 0.6 }); this.tone(1130 * r, t, 0.1, 0.01, { wet: 0.6 }) } if (k === 8 || k === 6) this.tone(150 * r, t, 0.06, 0.06, { to: 70 }) }
+  /** なでた時の、うれしい声 */
+  kuun() { const c = this.c; if (!c || !this.on) return; const t = c.currentTime + 0.01; for (const [d, f, u] of [[0, 520, 1.35], [0.34, 600, 1.22]]) { this.tone(f, t + d, 0.26, 0.09, { type: 'triangle', to: f * u, wet: 0.5, at: 0.05 }); this.tone(f * 2, t + d, 0.22, 0.02, { to: f * 2 * u, wet: 0.5, at: 0.05 }) } }
   private dip = 0
   /** 曲を、すうっと遠くする。もどす時は 1 */
   far(k: number, s = 0.6) { const c = this.c; if (c) { this.dip = k < 1 ? Infinity : c.currentTime + s; this.bed.gain.setTargetAtTime((this.music / 0.7) ** 1.6 * k, c.currentTime, s) } }

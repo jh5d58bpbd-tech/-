@@ -105,6 +105,12 @@ export class Ambient {
       if (!this.hush && s % 4 === 2 && R() < a.pluck * 0.22) { this.last = Math.max(1, Math.min(12, this.last + Math.round((R() - 0.5) * 5))); this.koto(hz(note(this.last)), t, 0.05 + R() * 0.03, (R() - 0.5) * 0.9); }
       if (s === 6 && R() < a.flute * 0.3) { const d = 5 + Math.floor(R() * 5), l = 3.4 + R() * 1.6; this.flute(hz(note(d)), t, l, 0.072); if (R() < 0.5) this.flute(hz(note(d - 1)), t + l * 0.72, l * 0.9, 0.058) }
       if (s % 3 === 1 && R() < a.bell * 0.3) this.bell(hz(note(14 + Math.floor(R() * 6))), t, 0.028 + R() * 0.02, (R() - 0.5) * 1.6)
+      // 戦い。太鼓は使わず、低い弦のはじきと、速い琴で、胸を急がせる。連がのびるほど、音が細かくなる
+      const h = this.lift; if (h > 0.4) {
+        if (s % 4 === 0 || (h > 0.7 && s % 8 === 6)) { const f = hz(a.root - (s === 12 ? 5 : 12)); this.voice('triangle', f, this.next, 0.004, 0.62, 0.24 * h, this.g.tone, { bend: 18 }); this.voice('sine', f / 2, this.next, 0.006, 0.5, 0.26 * h, this.g.tone) }
+        const W = [0, 2, 4, 2, 5, 4, 2, 1], k = (this.n >> 3) % 4 === 3 ? 1 : 0; this.koto(hz(note(5 + W[s % 8] + k)), this.next, 0.05 + 0.05 * h, s % 2 ? 0.35 : -0.35); if (h > 0.58) this.koto(hz(note(7 + W[(s + 3) % 8] + k)), this.next + STEP / 2, 0.034 + 0.04 * h, s % 2 ? -0.5 : 0.5)
+        if (h > 0.85 && s % 8 === 0) this.flute(hz(note(9 + W[(this.n >> 3) % 8])), t, 2.6, 0.05)
+      }
       this.n++; this.next += STEP
     }
   }

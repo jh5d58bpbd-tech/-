@@ -87,5 +87,8 @@ export class UI {
   tame(e: 'light' | 'dark' | null, k: number, lv: number) { const q = `${e}|${Math.round(k * 30)}|${lv}`; if (q === this.tm) return; this.tm = q; for (const [id, o] of [['#wave', 'light'], ['#dark', 'dark']]) { const b = $(id); b.classList.toggle('tame', e === o); b.dataset.lv = String(e === o ? lv : 0); b.style.setProperty('--k', String(k)) } }
   tier(t: string) { const e = $('#tier'); e.textContent = t; e.style.setProperty('--n', String(Math.max(4, t.length))); e.getAnimations().forEach((a) => a.cancel()); e.animate([{ opacity: 0, transform: 'scale(1.9)', letterSpacing: '.6em' }, { opacity: 1, transform: 'scale(1)', letterSpacing: '.22em', offset: 0.18 }, { opacity: 1, transform: 'scale(1)', offset: 0.7 }, { opacity: 0, transform: 'scale(.96)' }], { duration: 1150, easing: 'cubic-bezier(.2,.8,.2,1)' }) }
   boss(name: string | null, left = 0) { const b = $('#boss'); b.hidden = !name; if (name) { if ($('#boss b').textContent !== name) $('#boss b').textContent = name; $('#boss i').style.transform = `scaleX(${left.toFixed(3)})` } }
+  /** 画面の外の敵。ふちに、しるしを出す。構えている敵は、大きく、とがる */
+  private edge: HTMLElement[] = []
+  far(a: { x: number; y: number; r: number; hot: boolean; gold: boolean }[]) { while (this.edge.length < a.length) { const e = el('div', 'soto'); $('#hud').append(e); this.edge.push(e) } this.edge.forEach((e, i) => { const q = a[i]; e.hidden = !q; if (q) { e.className = `soto${q.hot ? ' hot' : ''}${q.gold ? ' kin' : ''}`; e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) rotate(${q.r.toFixed(3)}rad)` } }) }
   flash() { $('#hurt').animate([{ opacity: 0.8 }, { opacity: 0 }], 600) }
 }

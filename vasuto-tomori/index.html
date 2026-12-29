@@ -27,7 +27,11 @@
     <section id="tree" aria-label="技を育てる" hidden><h2>技を育てる<em></em></h2><p id="lean"><i></i><b></b><span></span></p><div></div><button class="no" type="button">もどる</button></section>
     <section id="letter" aria-label="旅の手紙" hidden><h2></h2><p aria-live="polite"></p><input type="text" aria-label="合い言葉" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="80" /><button class="ok" type="button"></button><button class="no" type="button">とじる</button></section>
     <section id="title" hidden><div><h1>VASUTO</h1><p>月の帰り道</p></div><nav><button id="go" type="button">はじめる</button><button id="anew" type="button" hidden>はじめから</button></nav></section>
-    <button id="mute" type="button" aria-pressed="false">音 入</button>
+    <button id="mute" type="button">整える</button>
+    <section id="tune-in" role="dialog" aria-label="整える" hidden><h2>整える</h2><div></div><nav><button class="ok" type="button">旅の写真をとる</button><button class="no" type="button">もどる</button></nav></section>
+    <div id="wash" aria-hidden="true"></div>
+    <section id="photo" aria-label="旅の写真" hidden><div class="pad"></div><p>なぞって まわす</p><nav><button class="kamae" type="button"></button><button class="iro" type="button"></button><button class="near" type="button">寄る</button><button class="away" type="button">離れる</button><button class="snap" type="button">とる</button><button class="no" type="button">もどる</button></nav></section>
+    <section id="hagaki" role="dialog" aria-label="絵はがき" hidden><img alt="いま撮った旅の写真" /><p>写真を長くおすと、端末に保存できます</p><nav><button class="ok" type="button">保存・送る</button><button class="no" type="button">もう一枚</button></nav></section>
     <div id="load">灯りをともしています</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
