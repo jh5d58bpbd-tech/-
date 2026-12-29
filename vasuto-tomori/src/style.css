@@ -102,7 +102,7 @@ body::before, body::after { content: ''; position: fixed; left: 0; right: 0; hei
 #learn span { text-wrap: balance }
 
 /* 読みやすさ。文字の下は、いつも暗く */
-#lines { background: linear-gradient(#0c0f2600 40%, #0c0f26d9 72%, #0c0f26f2) } #lines p, #lines b, #say { text-shadow: 0 1px 3px #0c0f26, 0 0 10px #0c0f26, 0 0 18px #0c0f26 } #say { background: linear-gradient(90deg, #0c0f2600, #0c0f26e6 12%, #0c0f26e6 88%, #0c0f2600) }
+#lines { background: linear-gradient(#0c0f2600 46%, #0c0f2673 78%, #0c0f26bf) } #lines p, #lines b, #say { text-shadow: 0 1px 3px #0c0f26, 0 0 10px #0c0f26, 0 0 18px #0c0f26 } #say { background: linear-gradient(90deg, #0c0f2600, #0c0f26e6 12%, #0c0f26e6 88%, #0c0f2600) }
 .film #lines small { display: block; bottom: calc(3.4vh + env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; font-size: .78rem; text-shadow: none }
 #lines small.auto::after, #talk small.auto::after { content: ''; display: block; width: 7rem; height: 3px; margin: .4rem auto 0; border-radius: 2px; background: var(--lamp); transform-origin: left; animation: susumu var(--d, 3s) linear both } @keyframes susumu { from { transform: scaleX(0) } }
 #talk small:not(.auto)::after, #lines small:not(.auto)::after { content: '▼'; margin-left: .5rem; color: var(--lamp); animation: matsu .7s ease-in-out infinite alternate } @keyframes matsu { to { transform: translateY(.25rem); opacity: .5 } } #talk small::after, #lines small::after { display: inline-block }
