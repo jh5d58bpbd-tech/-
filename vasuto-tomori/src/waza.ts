@@ -3,8 +3,8 @@ import type { Scene } from 'three'
 import type { C3 } from './build'
 import { L } from './look'
 
-/** 波動の形。0 三日月、1 地をはう輪、2 太い波動、3 空へのぼる柱、4 地面の予告 */
-export type Form = 0 | 1 | 2 | 3 | 4
+/** 波動の形。0 三日月、1 地をはう輪、2 太い波動、3 空へのぼる柱、4 地面の予告。ここから人ごとの形：5 針と槍、6 星、7 波の壁、8 頁、9 筆のあと、10 葉と花びら、11 盾、12 立った音の輪、13 石の柱、14 三日の月 */
+export type Form = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14
 const grid = (nu: number, nv: number, f: (u: number, v: number) => [number, number, number]) => { const P: number[] = [], U: number[] = [], I: number[] = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { P.push(...f(i / nu, j / nv)); U.push(i / nu, j / nv); if (i < nu && j < nv) { const a = j * (nu + 1) + i; I.push(a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1) } } const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(P, 3)); g.setAttribute('uv', new Float32BufferAttribute(U, 2)); g.setIndex(I); return g }
 const TAU = 6.28318
 const GEO = [
@@ -13,6 +13,16 @@ const GEO = [
   grid(20, 10, (u, v) => { const r = Math.min(1, 0.35 + v * 5) * (v > 0.94 ? Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.94) / 0.06, 2))) : 1); return [Math.sin(u * TAU) * r, Math.cos(u * TAU) * r, v] }),
   grid(20, 6, (u, v) => { const r = 1 - v * 0.35; return [Math.sin(u * TAU) * r, v, Math.cos(u * TAU) * r] }),
   grid(48, 1, (u, v) => { const r = v; return [Math.sin(u * TAU) * r, 0, Math.cos(u * TAU) * r] }),
+  grid(4, 6, (u, v) => { const w = 0.12 * (v < 0.72 ? v / 0.72 : (1 - v) / 0.28), a = u * TAU; return [Math.sin(a) * w, Math.cos(a) * w, v] }),
+  grid(10, 2, (u, v) => { const i = Math.round(u * 10), r = (i % 2 ? 0.44 : 1) * v; return [Math.sin(u * TAU) * r, (1 - v) * 0.22, Math.cos(u * TAU) * r] }),
+  grid(24, 8, (u, v) => { const a = (u - 0.5) * 2, h = 1 - a * a * 0.55, t = v * 1.9; return [a, Math.sin(Math.min(1.571, t)) * h * (v > 0.83 ? 1 - (v - 0.83) * 0.9 : 1), -a * a * 0.5 + (1 - Math.cos(t)) * 0.42] }),
+  grid(6, 6, (u, v) => { const x = u - 0.5; return [x * 1.15, (v - 0.5) * 1.5, Math.sin(u * 3.14) * 0.16] }),
+  grid(24, 4, (u, v) => { const x = (u - 0.5) * 2; return [x, 0, Math.sin(x * 2.2) * 0.22 + (v - 0.5) * 0.52 * (0.55 + 0.45 * Math.sin(u * 3.14)) ] }),
+  grid(10, 4, (u, v) => { const x = (v - 0.5) * 2, w = Math.sin(Math.pow(u, 0.75) * 3.14) * 0.3; return [x * w, 0.1 * Math.sin(u * 3.14) + Math.abs(x) * 0.07, u] }),
+  grid(6, 3, (u, v) => { const a = u * TAU + 0.5236; return [Math.sin(a) * v * 0.85, Math.cos(a) * v, (1 - v) * 0.28] }),
+  grid(36, 4, (u, v) => { const a = u * TAU, t = (v - 0.5) * 6.28, r = 1 + Math.cos(t) * 0.07; return [Math.sin(a) * r, Math.cos(a) * r, Math.sin(t) * 0.07] }),
+  grid(6, 4, (u, v) => { const a = u * TAU, r = v > 0.99 ? 0.001 : 0.5 * (1 - v * 0.42) * (Math.round(u * 6) % 2 ? 0.86 : 1); return [Math.sin(a) * r, v > 0.99 ? 0.82 : v * 1.05, Math.cos(a) * r] }),
+  grid(24, 4, (u, v) => { const a = (u - 0.5) * 4.2, w = Math.cos((u - 0.5) * 3.14) * 0.42, r = 1 - w * (1 - v); return [Math.sin(a) * r, 0, Math.cos(a) * r] }),
 ]
 const VS = 'varying vec2 vU; varying float vF; varying vec3 vP; void main(){ vU=uv; vP=(modelMatrix*vec4(position,1.)).xyz; vec4 q=modelViewMatrix*vec4(position,1.); vec3 c=(modelViewMatrix*vec4(0.,position.y*0.,position.z,1.)).xyz; vF=1.-clamp(length((q.xyz-c).xy)/max(length((modelViewMatrix*vec4(1.,0.,0.,0.)).xyz),.001),0.,1.); gl_Position=projectionMatrix*q; }'
 const FS = `varying vec2 vU; varying float vF; varying vec3 vP; uniform vec3 uMan; uniform sampler2D uNz; uniform float uT,uK,uG,uS,uO; uniform vec3 uA,uB;
@@ -22,11 +32,22 @@ void main(){ float u=vU.x,v=vU.y,a=0.; vec3 c=vec3(0.);
   else if(uK<1.5){ float s=n(vec2(u*40.+uS,v*3.-uT*5.)); float e=smoothstep(0.,.72,v)*smoothstep(1.,.84,v); a=e*(.35+1.05*s)*pow(1.-uG,1.3); c=mix(uB,uA,v)*1.7+vec3(1.)*smoothstep(.7,.86,v)*smoothstep(1.,.9,v)*.6; }
   else if(uK<2.5){ float s=n(vec2(u*12.+v*5.+uS,v*26.-uT*42.)),s2=n(vec2(u*26.-v*9.,v*44.-uT*64.)); float f=vF; float core=smoothstep(.42,.86,f); a=(smoothstep(.0,.42,f)*(.35+.9*s)+core)*smoothstep(0.,.10,uG)*smoothstep(1.,.86,uG); c=mix(uB,uA,smoothstep(.1,.7,f+s2*.35))*1.35+vec3(1.,.97,.93)*core*.75; }
   else if(uK<3.5){ float s=n(vec2(u*22.+uS,v*7.-uT*6.)); float s3=n(vec2(u*46.+uS*2.,v*1.6-uT*3.)); a=pow(1.-v,1.9)*smoothstep(0.,.12,v+.03)*smoothstep(.30,.80,s3*.7+s*.45)*smoothstep(0.,.2,uG)*pow(1.-uG,1.2)*1.05; c=mix(uA,uB,v)*1.6; }
+  else if(uK>4.5){ float s=n(vec2(u*20.+uS,v*6.-uT*3.)),e;
+    if(uK<5.5){ e=smoothstep(.2,.95,v); a=.45+.6*e; c=mix(uB,uA,e*.45)*1.5+vec3(1.)*smoothstep(.62,.86,v)*.32; }
+    else if(uK>6.5&&uK<7.5){ e=smoothstep(.62,.86,v+(s-.5)*.35); a=(.34+.55*s*v+e*.7)*smoothstep(0.,.14,u)*smoothstep(1.,.86,u); c=mix(uB*.8,mix(uB,uA,.2),v)*1.25+vec3(1.)*e*.42; }
+    else if(uK>7.5&&uK<8.5){ float m=step(.12,u)*step(u,.88)*step(.1,v)*step(v,.9),ln=step(.62,fract(u*7.))*m*step(.32,n(vec2(u*7.,v*26.+uS))); a=.95; c=mix(vec3(1.05,1.,.9),uA,(1.-m)*.75)-vec3(.55,.5,.38)*ln; }
+    else if(uK>8.5&&uK<9.5){ float br=n(vec2(v*34.+uS,u*3.+uS)); a=smoothstep(.3,.55,br+.32-u*.25)*smoothstep(uG*9.,uG*9.-.12,u)*smoothstep(0.,.12,v)*smoothstep(1.,.88,v)*1.1; c=mix(uB,uA,smoothstep(.35,.7,br))*1.25; }
+    else if(uK>9.5&&uK<10.5){ float x=abs(v-.5)*2.; e=1.-smoothstep(.0,.12,x); a=.72+.2*s; c=mix(uB,uA,smoothstep(.25,1.,x)*.75)*(.8+.45*u)+vec3(1.)*(e*.2+smoothstep(.8,1.,x)*.18); }
+    else if(uK>12.5&&uK<13.5){ float k=floor(u*6.); e=smoothstep(.72,.95,v); a=1.; c=mix(uB*(.35+.22*mod(k,2.)+.25*s),uA*1.1,e)+uA*smoothstep(.86,1.,fract(u*6.))*.2; }
+    else if(uK>13.5){ e=smoothstep(.0,.25,v); a=(.75+.25*s)*smoothstep(0.,.05,v); c=mix(uB,uA,.35)*1.2+vec3(1.)*smoothstep(.7,1.,v)*.35; }
+    else if(uK>11.5){ a=.95; c=mix(uB,uA,.3+.3*s)*1.5+vec3(1.)*.08; }
+    else { e=smoothstep(.60,1.,v); a=.42+.22*s+e*.6; c=mix(uB,uA,e*.6)*1.35+vec3(1.)*smoothstep(.85,.97,v)*.3; }
+    a*=smoothstep(0.,.05,uG)*smoothstep(1.,.72,uG); }
   else { float e=smoothstep(.90,.95,v)*smoothstep(1.,.97,v); float f=step(v,uG)*.32; a=e*.95+f+.10; c=mix(uB,uA,e); a*=smoothstep(1.,.97,v); }
   if(uK<1.5) a*=mix(.16,1.,smoothstep(.45,1.7,length((vP-uMan).xz))); else if(uK>2.5&&uK<3.5) a*=mix(.35,1.,smoothstep(.3,1.4,length((vP-uMan).xz)));
   a=clamp(a,0.,1.)*uO; gl_FragColor=vec4(c*a,a*.72); }`
 /** 形ごとの濃さ。敵の赤い予告だけは、いつもそのまま濃く描く */
-const VEIL = [0.72, 0.5, 0.82, 0.5, 1]
+const VEIL = [0.72, 0.5, 0.82, 0.5, 1, 0.95, 0.95, 0.85, 0.95, 0.9, 0.92, 0.8, 0.85, 1, 0.9]
 export type Blow = { m: Mesh<BufferGeometry, ShaderMaterial>; t: number; l: number; f?: (o: Blow, g: number) => void; on: boolean }
 /** 波動や輪の見た目。使い終えたものを使い回す */
 export class Blaze {
