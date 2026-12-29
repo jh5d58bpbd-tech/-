@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>出面と請求　今日の手順（自分用）</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:0}
+:root{--accent:#c2410c;--soft:#fff1e8;--ink:#1a1a1a;--sub:#555;--line:#e2e2e2;--warn:#c0261b;--warn-bg:#fdeceb}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:'M PLUS Rounded 1c',"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;padding:11mm 14mm 8mm;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2.5px solid var(--ink);padding-bottom:3mm}
+h1{margin:0;font-size:22pt;font-weight:800}
+header span{font-size:9.5pt;font-weight:700;color:var(--warn)}
+.st{display:grid;grid-template-columns:11mm 1fr;gap:3mm;padding:4mm 0;border-bottom:1px solid var(--line)}
+.n{width:10mm;height:10mm;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:14pt;display:flex;align-items:center;justify-content:center}
+h2{margin:0 0 1.5mm;font-size:14pt;font-weight:800;line-height:1.4}
+h2 small{font-size:9.5pt;font-weight:700;color:var(--sub);margin-left:2mm}
+ul{margin:0;padding:0;list-style:none}
+li{position:relative;padding-left:6.5mm;font-size:10.3pt;line-height:1.7;font-weight:500}
+li:before{content:"";position:absolute;left:0;top:1.3mm;width:4mm;height:4mm;border:1.5px solid var(--ink);border-radius:1mm}
+b{font-weight:800}
+.key{background:var(--warn-bg);border:2px solid var(--warn);border-radius:3mm;padding:2.5mm 3.5mm;margin:2mm 0;font-size:10.3pt;line-height:1.7}
+.key b.h{color:var(--warn);display:block}
+.key code{font-family:inherit;font-weight:800}
+.url{border:1.5px dashed #999;border-radius:2mm;padding:2mm 3mm;font-size:11pt;font-weight:700;margin-top:2mm}
+.say{background:var(--soft);border-radius:3mm;padding:2.5mm 3.5mm;font-size:11pt;font-weight:800;line-height:1.6;margin:1.5mm 0}
+.ng{font-size:10pt;line-height:1.7;margin:1.5mm 0 0}
+.late{border:2px solid var(--ink);border-radius:4mm;padding:3.5mm 4.5mm;margin-top:4.5mm}
+.late h2{font-size:12.5pt}.late p{margin:0;font-size:10.3pt;line-height:1.75}
+table{width:100%;border-collapse:collapse;font-size:10.3pt;line-height:1.55;margin-top:1mm}
+th,td{text-align:left;padding:2.1mm 2mm;border-bottom:1px solid var(--line);vertical-align:top;font-weight:500}
+th{font-weight:800;font-size:9.5pt;color:var(--sub)}
+td:first-child{font-weight:800}
+.qa td:first-child{width:62mm}
+.mt td{height:8.5mm;border:1px solid #bbb}.mt th{border:1px solid #bbb}
+h2.s{margin:5mm 0 0;font-size:13.5pt}
+footer{margin-top:auto;padding-top:2.5mm;font-size:8.6pt;color:var(--sub)}
+</style></head><body><section class="page">
+<header><h1>今日の手順</h1><span>自分用。人には渡さない</span></header>
+<div class="st"><div class="n">1</div><div><h2>公開する<small>パソコンで10分くらい</small></h2>
+  <ul><li><b>app.netlify.com</b> にログインする（無料のまま。カード登録を求められたら、そこで止める）</li>
+  <li>netlify-upload.zip を解凍して、出てきたフォルダを <b>app.netlify.com/drop</b> に入れる。前に載せたことがあれば、そのサイトの「Deploys」に入れる</li></ul>
+  <div class="key"><b class="h">ここを忘れると、相手は開けません</b><code>Project configuration → General → Visitor access → Project visibility</code> を開いて <code>Public（公開）</code> にする。新しく作った Netlify は、最初が非公開です。</div>
+  <div class="url">渡すURL： https://　　　　　　　　　　　　　　.netlify.app</div>
+  <p class="ng">名前を変えるなら、配る前だけ。配ったあとに変えると、相手の記録が見えなくなります。</p></div></div>
+<div class="st"><div class="n">2</div><div><h2>相手と同じ状態で開く<small>1分</small></h2>
+  <ul><li>スマホの <b>プライベートモード</b>（Android はシークレット）でURLを開く。アプリの画面が出たらOK</li></ul>
+  <p class="ng">Netlify のログイン画面が出たら、1の赤い枠に戻る。</p></div></div>
+<div class="st"><div class="n">3</div><div><h2>自分のスマホで3つ試す<small>5分</small></h2>
+  <ul><li><b>電波なし</b>：ホーム画面に追加 → 一度開く → 機内モード → アイコンから開いて1件記録できる</li>
+  <li><b>請求書のPDF</b>：LINE の Keepメモに送って、届いたPDFの金額が画面と同じ</li>
+  <li><b>バックアップ</b>：自分のメールに送る → 届いたファイルから戻せる</li></ul>
+  <p class="ng"><b>3つともできたら、渡してよい。</b>1つでもだめなら、今日は見せるだけにする（下の枠）。</p></div></div>
+<div class="st" style="border-bottom:0"><div class="n">4</div><div><h2>渡す</h2>
+  <ul><li>アプリの「設定」→「人に教える」→ <b>QRコードを出す</b> → 相手のカメラをかざしてもらう</li></ul>
+  <div class="say">「出面と請求、スマホで付けられるようにしたけぇ、よかったら触ってみて」</div>
+  <ul><li>帰るまでに1つだけ聞く：<b>「締め日、何日？」</b></li></ul></div></div>
+<div class="late"><h2>公開や確認が間に合わないとき</h2>
+  <p>今日はURLを渡さず、自分のスマホで「お試しデータ」を見せるだけにします。「あとでLINEで送るけぇ」と言っておき、1〜3が終わった日に「LINEで送る文」と「使い方_1枚説明」を送ります。</p></div>
+<footer>くわしい手順は「公開手順_1問ずつ」にあります。2枚目：聞かれたときの答え・声をかける日</footer>
+</section>
+<section class="page">
+<header><h1>聞かれたときと、そのあと</h1><span>自分用。人には渡さない</span></header>
+<h2 class="s">聞かれたときの答え</h2>
+<table class="qa">
+<tr><td>お金かかるん？</td><td>今はかからん。試してもらいよる段階。</td></tr>
+<tr><td>ログインとか要る？</td><td>要らん。名前と、元請・単価・締め日・現場を入れたら、すぐ記録できる。</td></tr>
+<tr><td>データはどこに行くん？</td><td>そのスマホの中だけ。こっちにもどこにも送られん。</td></tr>
+<tr><td>スマホ壊れたら？</td><td>月に1回、「設定」の「バックアップを取って、自分あてに送る」で自分のメールに送っといて。</td></tr>
+<tr><td>iPhone でも Android でも使える？</td><td>どっちも使える。Safari か Chrome で開いて「ホーム画面に追加」して。</td></tr>
+<tr><td>外注さんがおらんでも使える？</td><td>使える。外注さんの所は空けたままでええ。</td></tr>
+<tr><td>請求書はちゃんとしとる？</td><td>インボイスの書き方に合わせとる。最初は今の請求書と見くらべてみて。</td></tr>
+<tr><td>閉じとっても知らせてくれる？</td><td>閉じとる間は知らせられん。「スマホのカレンダーに入れる」で入れといて。</td></tr>
+</table>
+<h2 class="s">声をかける日（2回だけ。1月1日・5日には送らない）</h2>
+<table>
+<tr><th>相手の締め日</th><th>1回目「開けた？」</th><th>2回目「請求書で困らんかった？」</th></tr>
+<tr><td>15日</td><td>1月8日（金）ごろ</td><td>1月18日（月）ごろ</td></tr>
+<tr><td>20日</td><td>1月8日（金）ごろ</td><td>1月21日（木）〜22日（金）</td></tr>
+<tr><td>25日</td><td>1月8日（金）ごろ</td><td>1月26日（火）〜27日（水）</td></tr>
+<tr><td>月末</td><td>1月8日（金）ごろ</td><td>2月1日（月）〜2日（火）</td></tr>
+</table>
+<h2 class="s">渡した人のメモ</h2>
+<table class="mt"><tr><th style="width:58mm">名前</th><th style="width:28mm">締め日</th><th style="width:22mm">1回目</th><th style="width:22mm">2回目</th><th>止まったところ</th></tr>
+<tr><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+<footer>返事がない人には、それ以上は送らない。続けるかどうかとお金の話は、請求書を1枚送った人にだけ。</footer>
+</section></body></html>

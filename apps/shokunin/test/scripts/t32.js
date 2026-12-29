@@ -12,7 +12,7 @@ await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dezura-proto-v1')
   localStorage.setItem('dezura-proto-v1',JSON.stringify(s));});
 await p.reload();await p.waitForTimeout(300);
 const oldS=await p.evaluate(()=>localStorage.getItem('dezura-proto-v1'));
-await p.click('nav [data-v="sum"]');await p.waitForTimeout(250);
+await p.click('nav [data-v="sum"]');await p.waitForTimeout(250);await p.evaluate(()=>document.querySelectorAll('details.fold').forEach(d=>d.open=true));
 const oldAnn=await p.$$eval('#annTbl tfoot td',t=>t.map(x=>x.textContent));
 await p.click('#annPaid');await p.waitForTimeout(150);const oldAnnP=await p.$$eval('#annTbl tfoot td',t=>t.map(x=>x.textContent));
 const oldEarn=await p.textContent('#dEarn'),oldUnpaid=await p.textContent('#dUnpaid');

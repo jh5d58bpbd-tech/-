@@ -1,4 +1,12 @@
-# HANDOFF（v30・2026年12月25日）
+# HANDOFF（v31・2026年12月29日）
+
+## v31（本人の指示「渡せる形にしてください」「小さい会社向けはやめて 一人親方向けにして」）
+
+- 対象の言葉を **「一人親方向け」** にそろえた：1枚案内（アプリの中で作るPDF・`handout/1枚案内_QRコードを作る.html`）・使い方ガイド・README・販売説明文・モニター案内文。アプリの動き・金額・保存の形は変えていない
+- 当日用の1枚 `handout/今日の手順.pdf` と、`handout/LINEで送る文.txt` を足した
+- **公開手順の問4を直した**：2026年7月28日よりあとに作った Netlify のチームは、新しいサイトが最初から **非公開（Private）**。`Project configuration → General → Visitor access → Project visibility` を Public にしないと、相手は開けない（Netlify の公式の説明を検索で確かめた。画面そのものは未確認）
+- まとめ：`deliverables/出面と請求_渡すセット.zip`（公開用・相手に送るもの・紙で渡すとき・自分用）
+- 書類の作り直しは `node test/scripts/mkdocs.js`、全部のテストは `test/scripts/runall.sh 作業フォルダ`
 
 ## v30 で直したもの（本人の指示「締め日と前の日の抜けを先に直して」）
 

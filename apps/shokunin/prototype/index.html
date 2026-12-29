@@ -4545,7 +4545,8 @@ function qrSvg(text,px){var M=qrMake(text),n=M.length,q=4,W=n+q*2,d="";
   for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(M[y][x])d+="M"+(x+q)+" "+(y+q)+"h1v1h-1z";
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+W+'" width="'+(px||W*4)+'" height="'+(px||W*4)+'" shape-rendering="crispEdges" role="img" aria-label="QRコード"><rect width="'+W+'" height="'+W+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';}
 /* v26：版の数字と更新のきろく（sw.js の VERSION と同じにする） */
-var APPV="v30",VHIST=[
+var APPV="v31",VHIST=[
+  ["v31","12月29日","1枚案内の言葉を「一人親方向け」に"],
   ["v30","12月25日","はじめの1画面で締め日を選ぶ（分からないときは、請求書を作る前にもう一度聞く）・締めの途中から使い始めたときに、前の日の出面が抜けていないか知らせて、週の表から入れられる"],
   ["v29","12月25日","元請・単価・現場を1画面で入れたら、そのまま今日の出面を記録できる・お試しは3手（記録 → 未請求 → 請求書）だけ見せる・2つの現場の日は、記録する前にちがう現場だけ直せる・請求書を送る前に現場ごとの人工合計を見せる・元請の数字とくらべる欄・外注さんへ払う前の確認・締め日と入金予定日を1週間前から知らせる・請求書に「住所未入力」と出さない・外注費のCSVに登録番号"],
   ["v28","12月25日","お試しデータのあいだ「自分のデータで始める」が上に出たままになり、名前だけですぐ始められる・記録の画面のいちばん上に「未請求・入金待ち・外注支払い待ち」・締め日、請求書、入金、外注の支払いを 3日前／前の日／当日／すぎた で知らせる・バックアップは 作る → 自分あてに送る → 届いたか確かめる の1つの流れに・昨日と同じなら、いちばん上の1タップで終わり"],
@@ -4582,7 +4583,7 @@ function hoCanvas(u,koi){var k=2,W=PDF_W,H=PDF_H,cv=document.createElement("canv
   var F=getComputedStyle(document.body).fontFamily||"sans-serif",ink="#1a1a1a",ac="#c2410c";
   g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle=ac;g.fillRect(0,0,W,10);
   g.fillStyle=ink;g.textBaseline="alphabetic";g.font="900 54px "+F;g.fillText("出面と請求",40,90);
-  g.font="800 24px "+F;g.fillText("出面と請求書を、スマホで",42,128);g.font="600 18px "+F;g.fillStyle="#555";g.fillText("外注さんを使う一人親方・小さい会社向け",42,156);
+  g.font="800 24px "+F;g.fillText("出面と請求書を、スマホで",42,128);g.font="600 18px "+F;g.fillStyle="#555";g.fillText("一人親方向け",42,156);
   if(koi){try{g.drawImage(koi,W-160,24,120,120);}catch(e){}}
   var M=qrMake(u),n=M.length+8,qs=Math.floor(280/n)*n||n,cell=qs/n,qx=(W-qs)/2,qy=184;
   g.fillStyle="#fff";g.fillRect(qx,qy,qs,qs);g.fillStyle="#000";

@@ -90,7 +90,7 @@ await c.close();
 // ===== C 残り日数 =====
 c=await ctx();p=await open(c);await put(p,base());await p.reload();await p.waitForTimeout(300);
 const cds=async()=>{const m=p.locator('#hmCd [data-cd="more"]');if(await m.count()&&!(await m.textContent()).includes('少なく')){await m.click();await p.waitForTimeout(80);}
-  return p.$$eval('#hmCd .cd',bs=>bs.map(b=>{const k=b.querySelector('.k').textContent.replace(/^⚠ /,'');return {k:/請求書を出す期限/.test(k)?'請求書を出す期限':/外注/.test(k)&&/支払/.test(k)?'外注の支払日':/締め日/.test(k)?'締め日':k,k0:k,w:b.querySelector('.w').textContent,r:b.querySelector('.r').textContent,hot:b.classList.contains('hot')||b.classList.contains('late'),go:b.dataset.cd};}));};
+  return p.$$eval('#hmCd .cd',bs=>bs.map(b=>{const k=b.querySelector('.k').textContent.replace(/^⚠ /,'');return {k:/請求書を出す期限/.test(k)?'請求書を出す期限':/外注/.test(k)&&/支払/.test(k)?'外注の支払日':/締め日/.test(k)?'締め日':k,k0:k,w:b.querySelector('.w').textContent,r:b.querySelector('.r').textContent,hot:b.classList.contains('soon')||b.classList.contains('hot')||b.classList.contains('late'),go:b.dataset.cd};}));};
 let cd=await cds();
 const endM=ymd(new Date(T.getFullYear(),T.getMonth()+1,0)),lt=n=>n<0?(-n)+'日すぎ':n===0?'今日':n===1?'明日':'あと'+n+'日';
 const cl=cd.find(x=>x.k==='締め日');
