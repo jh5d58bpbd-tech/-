@@ -7,6 +7,8 @@ import { moves, sample } from '@hito/actors/moves'
 import { CAT, DOG, SWORD } from '@hito/actors/poses'
 import { B as BN } from '@hito/actors/rig'
 import { Matsuyoi } from './katana'
+// すその長い人は、歩幅を小さく。よろいの人は、重く
+for (const [id, o] of [['yoi', { lean: 6, arm: 0.45, out: 11, elbow: 36, bounce: 0.5, robe: 1 }], ['ena', { lean: 6, arm: 0.45, out: 11, elbow: 36, bounce: 0.5, robe: 1 }], ['ren', { lean: 11, arm: 0.8, out: 12, bounce: 0.7, pace: 0.95 }], ['rino', { lean: 15, arm: 1.1, bounce: 1.25, pace: 1.1 }]] as const) STYLE[id] ??= { ...STYLE.yuki, ...o }
 
 /** 等身。1 は、旅と戦いの可愛い等身。0 は、設定画のままの等身（ムービー）。顔も服も色も同じで、比率だけが変わる */
 export const LOOK = { cute: 1 }

@@ -28,12 +28,12 @@ VV={}
 for n,s in c['parts'].items(): VV[n]=path(s) if 'path' in s else table(s)
 # 髪は、顔の前を開ける
 F_=np.array(c['parts']['hair']['face'],float); H=c['head']; V=VV['hair']
-for i in np.where((py>=F_[0,0])&(py<=F_[-1,0]+30))[0]: a,b=[np.interp(py[i],F_[:,0],F_[:,j]) for j in(1,2)]; V[i]*=1-np.clip(1-(np.maximum(X(a)-GX,GX-X(b))/h+.5),0,1)*np.clip((GZ-ZZ(H['nose']+62))/h+.5,0,1)
+for i in np.where((py>=F_[0,0])&(py<=F_[-1,0]+30))[0]: a,b=[np.interp(py[i],F_[:,0],F_[:,j]) for j in(1,2)]; tp=c.get('taper',0)*np.clip(GZ-ZZ(H['nose']+62),0,1)*ss(F_[1,0]-4,F_[2,0]+6,py[i]); V[i]*=1-np.clip(1-(np.maximum(X(a)-tp-GX,GX-X(b)-tp)/h+.5),0,1)*np.clip((GZ-ZZ(H['nose']+62))/h+.5,0,1)
 def mesh(V,s):
     p,f,_,_=marching_cubes(gaussian_filter(np.pad(V,1),s),.5); p=p[:,[2,0,1]]-1; f=f[:,::-1]; P=np.stack([(p[:,0]-W+.5)*h,(p[:,1]+.5)*h,(p[:,2]-W+.5)*h],1); n=np.cross(P[f[:,1]]-P[f[:,0]],P[f[:,2]]-P[f[:,0]]); 
     return P,(f if (P[f[:,0]]*n).sum()>0 else f[:,::-1])
-TG=dict(core=7000,hair=4200,tail=2600,coat=5000,cape=5000,tunic=3500,sword=900,saya=700,pole=300,rib=600,rib2=500,kanzashi=250,lampB=400,bag=600,skirt=5000,scarf=2600,armR=2400,armL=2600,legR=2400,legL=2400,pack=2200,lamp=500,lamp2=400,neck=600,tailB=1400); M={}
-for n,V in VV.items(): p,f=mesh(V,.55 if c['parts'][n].get('shell') or n in('hana','tail','lamp','lamp2','pole','rib','rib2','kanzashi','saya','sword') or n[:3] in('kan','dan') else .9); q,g=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=min(TG.get(n,2000),len(f)-10),agg=4); M[n]=(q.astype(float),np.asarray(g),p,vnorm(p,f))
+TG=dict(core=7000,hair=4200,tail=2600,coat=5000,cape=5000,tunic=3500,sword=900,saya=700,pole=300,rib=600,rib2=500,kanzashi=250,lampB=400,bag=600,skirt=5000,scarf=2600,armR=2400,armL=2600,legR=2400,legL=2400,pack=2200,lamp=500,lamp2=400,neck=600,tailB=900,tailC=900,tail2=900,kenR=900,fudeR=300,tabaL=700,dronL=900,puraL=250,obi=900); M={}
+for n,V in VV.items(): p,f=mesh(V,.55 if c['parts'][n].get('shell') or n in('hana','tail','lamp','lamp2','pole','rib','rib2','kanzashi','saya','sword','kenR','fudeR','puraL') or n[:3] in('kan','dan') else .9); q,g=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=min(TG.get(n,2000),len(f)-10),agg=4); M[n]=(q.astype(float),np.asarray(g),p,vnorm(p,f))
 # 頭：正面と横の目印に合わせる
 t=np.load(D+f"tpl_{c['tpl']}.npz"); L=t['l']; v=t['v']; ey=(L[[33,133,362,263],1]).mean(); ch=L[152,1]; ex=(L[[33,133,362,263],0]).mean(); s_=(H['chin']-H['eye'])*u/(ey-ch); nz=v[np.abs(v[:,0]-ex)<.01][:,2].max(); p=np.vstack([v,t['ve']]); f=np.vstack([t['f'],t['fe']+len(v)]); hw=c['parts']['hair']
 p=np.stack([(p[:,0]-ex)*s_*H.get('w',1.)+X(H['cx']),(p[:,1]-ey)*s_+Y(H['eye']),(p[:,2]-nz)*s_+ZZ(H['nose'])],1); ok_=p[f][:,:,1].min(1)>Y(H['chin']+34); f=f[ok_]; f=f if (p[f[:,0]]*0+1).sum()==0 else f; p,f,_=compact(p,f)
@@ -49,16 +49,17 @@ bind['blade']=(bind['handR'][0],bind['handR'][1]-.04,bind['handR'][2]+.03)
 def weight(n,p):
     x,y,z=p.T; w=np.zeros((len(p),19)); wind=np.zeros(len(p))
     if (n in('head','hair','kanzashi','hana','bun') or n[:3] in('kan','dan')): a=ss(neck-.04,neck+.02,y) if n=='head' else np.ones(len(p)); w[:,2]=a; w[:,1]=1-a
-    elif n in('tail','rib','rib2'): a=ss(neck-.22,neck+.06,y); w[:,2]=.35+.65*a; w[:,1]=.65*(1-a); wind=(1-a)*.5
+    elif n in('tail','tail2','rib','rib2'): a=ss(neck-.22,neck+.06,y); w[:,2]=.35+.65*a; w[:,1]=.65*(1-a); wind=(1-a)*.5
     elif n in('armR','armL'):
         s=n[-1]; a=A[s]; d1=a[1]-a[0]; l1=np.linalg.norm(d1); d2=a[2]-a[1]; l2=np.linalg.norm(d2); f1=ss(-.05,.05,((p[:,:2]-a[1])@d1)/l1); f2=ss(-.015,.03,((p[:,:2]-a[2])@d2)/l2); sp=(1-ss(-.05,.03,((p[:,:2]-a[0])@d1)/l1))*.55; r=1-sp; w[:,1]=sp; w[:,ix['arm'+s]]=r*(1-f1); w[:,ix['fore'+s]]=r*f1*(1-f2); w[:,ix['hand'+s]]=r*f1*f2
     elif n in('legR','legL'):
         s=n[-1]; kk=1-ss(knee-.07,knee+.07,y); aa=1-ss(ank-.03,ank+.04,y); hh=ss(hip-.05,hip+.06,y)*.6; w[:,0]=hh; w[:,ix['leg'+s]]=(1-hh)*(1-kk); w[:,ix['shin'+s]]=(1-hh)*kk*(1-aa); w[:,ix['foot'+s]]=(1-hh)*kk*aa
-    elif n in('coat','cape','tunic','skirt','lamp','bag','saya','tailB'):
-        if n=='tailB': d=ss(wst+.25,wst-.25,y) if False else 1-ss(wst-.25,wst+.25,y); w[:,1]=1; wind=d*.7
+    elif n in('coat','cape','tunic','skirt','lamp','bag','saya','tailB','tailC'):
+        if n[:-1]=='tail': d=ss(wst+.25,wst-.25,y) if False else 1-ss(wst-.25,wst+.25,y); w[:,1]=1; wind=d*.7
         else: up=ss(hip-.02,wst+.03,y); d=np.clip((hip-y)/.55,0,1); l=ss(-.09,.09,x); q=.42*d; w[:,1]=up*.4; w[:,0]=1-up*.4-q; w[:,ix['legL']]=q*l; w[:,ix['legR']]=q*(1-l); wind=d*(.55 if n not in('lamp','bag','saya') else 0)
     else:
         hd=ss(neck-.02,neck+.05,y)*(.5 if n in('scarf','neck') else 0); lg=1-ss(hip-.10,hip+.04,y); sp=ss(wst-.10,wst+.05,y); l=ss(-.05,.05,x); r=1-hd; w[:,2]=hd; w[:,1]=r*sp; w[:,0]=r*(1-sp)*(1-lg*.7)+0; w[:,ix['legL']]=r*(1-sp)*lg*.7*l; w[:,ix['legR']]=r*(1-sp)*lg*.7*(1-l)
+        if n in('kenR','fudeR','tabaL','dronL','puraL'): w[:]=0; w[:,ix['hand'+n[-1]]]=1
         if n in('pack','sword','pole','lamp2'): w[:]=0; w[:,1]=1
     od=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,od,1); return od,ww/ww.sum(1,keepdims=True),wind
 names=list(M); P_,N_,F_,W_,K_,I_,Q_=[],[],[],[],[],[],[]; o=0
@@ -79,6 +80,8 @@ def proj(p,nn,v,n):
     if hd_ and n in('head','hair','bun','kanzashi','tail','rib','rib2','hana'):
         if n in('head','hair') and c.get('mir',1): p=p.copy(); p[:,0]=X(H['cx'])+np.abs(p[:,0]-X(H['cx']))-(c.get('mige',0) if n=='head' else 0)*np.exp(-((p[:,0]-X(H['cx']))/.03)**2)*ss(Y(H['chin'])+.35*(Y(H['eye'])-Y(H['chin'])),Y(H['eye'])-.004,p[:,1])
         a=np.radians(hd_['yaw']); o=np.array([X(H['cx']),0,ZZ(H['nose']+70)]); R=lambda w:np.stack([(w[:,0]-o[0])*np.cos(a)+(w[:,2]-o[2])*np.sin(a),w[:,1],-(w[:,0]-o[0])*np.sin(a)+(w[:,2]-o[2])*np.cos(a)],1); k2=R(np.array([[X(H['cx']),Y(H['eye']),ZZ(H['nose']+hd_.get('de',10))],[X(H['cx']),Y(H['chin']),ZZ(H['nose']+hd_.get('dc',14))]])); w=R(p); z=lambda t:t[:,0]-1j*t[:,1]; e_,c_=[complex(*t) for t in hd_['pt']]; k_=z(k2); g=(z(w)-k_[0])*(c_-e_)/(k_[1]-k_[0])+e_; return np.stack([g.real,g.imag],1),w[:,2]
+    ln=c.get('line',{}).get((v,n))
+    if ln: ln=np.array(ln,float); q=np.stack([500+p[:,0]/u-np.interp(q[:,1],ln[:,0],ln[:,1])+np.interp(q[:,1],ln[:,0],ln[:,3]),np.interp(q[:,1],ln[:,0],ln[:,2])],1)
     if tb is None: 
         if im is not None: q=q+np.array(im,float)
         return q,d
@@ -116,8 +119,9 @@ for v in 'fbs':
         # 見えていない所は、同じ部位の近い色で広げる
         dt,lb=cv2.distanceTransformWithLabels((~m).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); yx=np.zeros((lb.max()+1,2),int); ys,xs=np.where(m); yx[lb[ys,xs]]=np.c_[ys,xs]; e=im[yx[lb][...,0],yx[lb][...,1]].astype(np.float32); e=np.where(e.max(2,keepdims=True)>70,228-(228-e)*(.28+.72*np.clip((110-e.max(2,keepdims=True))/40,0,1)),e).astype(np.float32) if n=='head' and c.get('usui') else e; b=cv2.GaussianBlur(e,(0,0),7); a=np.clip(dt/10,0,1)[...,None]; SRC[v,i]=(e*(1-a)+b*a,dt)
 for a_,b_ in c.get('same',{}).items():
-    for w_ in c.get('samev','s'):
+    for w_ in ('fsb' if c.get('same2') and a_=='armR' else c.get('samev','s')):
         if (w_,names.index(b_)) in SRC: SRC[w_,names.index(a_)]=SRC[w_,names.index(b_)]
+for n_ in c.get('bf',()): SRC['b',names.index(n_)]=SRC['f',names.index(n_)]
 SRC={a:b for a,b in SRC.items() if names[a[1]] not in c.get('sol',{})}
 fb,bc,_=raster(uv*RES,np.zeros(len(uv)),F,RES,RES); m=fb>=0; f=F[fb[m]]; b=bc[m][...,None]; Pq=(P[f]*b).sum(1); Nq=(N[f]*b).sum(1); Nq/=np.linalg.norm(Nq,axis=1,keepdims=True)+1e-9; pq=part[f[:,0]]; col=np.zeros((len(Pq),3)); wt=np.zeros(len(Pq))
 for v in 'fbs':
@@ -126,6 +130,7 @@ for v in 'fbs':
         s=pq==i; nn=Nq[s]; nn=np.c_[nn[:,0]*np.where(Pq[s,0]<X(H['cx']),-1,1),nn[:,1:]] if v in c.get('face3',{}) and n in('head','hair') and c.get('mir',1) else nn; q=np.zeros((len(Pq),2)); q[s]=proj(Pq[s],nn,v,n)[0]; wr=v+n in c.get('wrap',()); yw=np.radians(c.get('face3',{}).get(v,{}).get('yaw',0)) if n in('head','hair') else 0; ft=(1200-Pq[s,1]/u>1108) if n[:3]=='leg' else np.zeros(len(nn),bool); wa=any(w_+n in c.get('wrap',()) for w_ in 'fbs'); face=np.where(ft,.02,.72) if wr else nn[:,2]*np.cos(yw)-nn[:,0]*np.sin(yw) if v=='f' else -nn[:,2] if v=='b' else np.abs(nn[:,0])*(c['parts'].get(n,{}).get('side',1) if n!='head' else c.get('hs',.72)); face=np.where(ft,face,0)*(1.) if wa and v=='s' and not wr else face; im,dt=SRC[v,i];
         def smp(a):
             xy=(q[s]-.5).astype(np.float32); return np.concatenate([cv2.remap(a.astype(np.float32),xy[j:j+30000,:1],xy[j:j+30000,1:],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE).reshape(-1,3 if a.ndim==3 else 1) for j in range(0,len(xy),30000)])
+        if c.get('kaof') and n=='head': fr=ss(ZZ(H['nose']+84),ZZ(H['nose']+66),Pq[s,2]); face=np.maximum(face,.8*fr) if v=='f' else face*(1-fr)
         g=np.clip(face,0,1)**4*np.exp(-smp(dt)[:,0]/14)+1e-5*np.clip(face+.3,0.02,1)*np.exp(-smp(dt)[:,0]/60)+1e-9; col[s]+=smp(im)*g[:,None]; wt[s]+=g
 for n,cc in c.get('sol',{}).items():
     s=pq==names.index(n); col[s]=np.array(cc)*(.78+.22*np.clip(Nq[s,1:2]*.5+.6,0,1)); wt[s]=1

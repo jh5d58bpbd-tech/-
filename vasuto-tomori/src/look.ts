@@ -40,7 +40,7 @@ export const paint = (paintCode: string, o: { vert?: string; pars?: string; map?
       .replace('#include <color_fragment>', `#include <color_fragment>\n${o.veil === false ? '' : 'if(veil(vWp)) discard;'}
         vec3 N=normalize(vWn),V=normalize(uEye-vWp); if(dot(N,V)<0.&&${o.map ? 'false' : 'true'}) N=-N; vec3 em=vec3(0.),b=diffuseColor.rgb; float spec=0.; ${paintCode} b*=mix(kumo(vWp.xz),1.,.3); b*=mix(.62,1.,smoothstep(0.,1.3,vWp.y-uLc.y+2.*step(vWp.y,uLc.y-.6))*.6+.4); diffuseColor.rgb=b;`)
       .replace('#include <emissivemap_fragment>', `vec3 la=lamps(vWp,N); totalEmissiveRadiance+=em+diffuseColor.rgb*la+la*spec;`)
-      .replace('#include <opaque_fragment>', '{ float q=length(vWp.xz-uDusk.xy); outgoingLight*=1.-.72*uDusk.w*smoothstep(uDusk.z,uDusk.z-1.2,q); outgoingLight+=vec3(.30,.24,.85)*uDusk.w*exp(-pow((q-uDusk.z)*3.,2.))*.8; } outgoingLight=mist(outgoingLight,vWp);\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', '{ float q=length(vWp.xz-uDusk.xy); outgoingLight*=1.-.72*uDusk.w*smoothstep(uDusk.z,uDusk.z-2.6,q); outgoingLight+=vec3(.30,.24,.85)*uDusk.w*exp(-pow((q-uDusk.z)*1.2,2.))*.1; } outgoingLight=mist(outgoingLight,vWp);\n#include <opaque_fragment>')
   }
   return m
 }
