@@ -10,3 +10,6 @@
 
 ## 第1話「おてつだいのあかり」
 素材 `src/tale_assets.py`、台本・歌 `src/episodes.py` の `ep4`、映像 `src/tale.mjs`、書き出し `./build.sh 作業フォルダ 4`
+
+## 第2〜6話
+台本・歌 `src/episodes.py` の `ep5`〜`ep9`、映像 `src/stories.mjs`、書き出し `./build.sh 作業フォルダ 5 6 7 8 9`（1つ目の素材づくりは第1話と同じ）

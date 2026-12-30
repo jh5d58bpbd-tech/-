@@ -22,7 +22,7 @@ def speak(t,alpha=.52,ht=2.5,speed=.92):
         k=[i for i,p in enumerate(P) if p in 'aiueoAIUEON'][-1];f[k]=(330,470)
     x,e=hts(L,f,0,alpha,ht,speed);s=[0]+e[:-1]
     m=[(round(a,3),mouth(p) if p not in('sil','pau','cl') else 'c') for a,p in zip(s,P)]
-    if EP==4:                          # 前後の無音を詰める
+    if EP>=4:                          # 前後の無音を詰める
         a,b=max(0,e[0]-.03),min(len(x)/SR,s[-1]+.07);x=x[int(a*SR):int(b*SR)];m=[(round(max(0,u-a),3),q) for u,q in m if u<b]
     return trim(x),m
 def trim(x):
@@ -139,6 +139,11 @@ def band(t,beat,bars,style='pop',bpb=4,v=1.):
             put(B,inst('bas',b,beat*3),t0,.13*v)
             for k,q in enumerate((0,1,2,1)):put(B,inst('mar',tr[q]+12,beat),t0+k*beat,.085*v,(-.4,.1,.4,0)[k])
             for m in tr:put(B,inst('pad',m,bpb*beat),t0,.022*v)
+        elif style=='sneak':           # そーっと
+            for k,q in enumerate((0,None,7,None)):
+                if q is not None:put(B,inst('uke',b+q,beat*.3)*np.exp(-np.arange(int(SR*(beat*.3+.6)))/SR*9),t0+k*beat,.30*v)
+            for k in range(4):
+                if k%2:put(B,inst('mar',tr[k//2]+12,.3),t0+k*beat,.10*v,.3);put(B,noise(.05,3000,9000,.012),t0+k*beat+beat/2,.05*v,-.3)
         elif style=='lull':
             put(B,inst('bas',b,beat*2.6),t0,.13*v)
             for k,q in enumerate((0,2,1)):put(B,inst('mbx',tr[q]+12,beat*1.5),t0+k*beat,.10*v,(-.35,.3,0)[k])

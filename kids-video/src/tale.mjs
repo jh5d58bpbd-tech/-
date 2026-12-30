@@ -1,10 +1,10 @@
 // 第1話「おてつだいのあかり」の映像。render.mjs から道具を受け取り、時刻→1コマを描く関数を返す。画面に文字は出さない
-export default async function({g,cv,TL,C,AS,W,H,createCanvas,loadImage,cl,mix,ease,back,rnd,last,star,twinkle,bubble,foam,shine,STEP,water,floats,rays}){
+export default async function({g,cv,TL,C,AS,W,H,EP,fc,createCanvas,loadImage,cl,mix,ease,back,rnd,last,star,twinkle,bubble,foam,shine,STEP,water,floats,rays}){
 for(const[n,t]of TL.sections)C[n]=t;
 const P2=Math.PI*2,sin=Math.sin,cos=Math.cos,S={};
 const load=async n=>S[n]=await loadImage(`${AS}/${n}`);
-for(const n of['room.jpg','street.jpg','dusk.jpg','lit.jpg','bibi_oo.png','cat_oo.png','sui_hand.png','cat_hand.png'])await load(n);
-for(const n of['sui','mir','ast','kim'])for(const e of n=='kim'?'o':'oc')for(const m of'ohc')await load(`${n}_${e}${m}.png`);
+for(const n of['room.jpg','street.jpg','dusk.jpg','lit.jpg','bibi_oo.png','cat_oo.png','sui_hand.png','cat_hand.png','bibi_tail.png','cat_tail.png','bibirun_oo.png'])await load(n);
+for(const n of['sui','mir','ast','kim'])for(const e of n=='kim'?'o':'oc')for(const m of'ohcnu')await load(`${n}_${e}${m}.png`);
 // 縮小・夜の色つけは一度だけ作って使い回す
 const cache={};
 function spr(n,h,night){const key=n+h+night;if(cache[key])return cache[key];const im=S[n+'.png'],k=h/im.height,c=createCanvas(Math.ceil(im.width*k),Math.ceil(h)),q=c.getContext('2d');q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(im,0,0,c.width,c.height);
@@ -16,17 +16,18 @@ const blink=(t,k)=>{const p=3.3+k*.4,i=Math.floor((t+k*1.3)/p),o=rnd(i+k*31)*2,x
 const said=(n,t)=>{const a=TL.who[n],i=last(a,t+.03,x=>x[0]);return i<0?['c',9]:[a[i][1],t-a[i][0]]};
 const talking=(n,t)=>{const a=TL.who[n],i=last(a,t+.05,x=>x[0]);if(i<0)return 0;for(let j=i;j>=0&&t-a[j][0]<.3;j--)if(a[j][1]!='c')return 1;return a[i][1]!='c'?1:0};
 const age=(t,nya)=>{let r=9;for(const[a,k]of TL.bark)if(t>=a&&(k=='nya')==!!nya)r=t-a;return r};
-const PIV={sui:[121,152,805],cat:[72,140,385]},ID={sui:0,kim:1,mir:2,ast:3,cat:4,bibi:5};
+const PIV={sui:[121,152,805],cat:[72,140,385]},TAIL={bibi:[199,208,365],cat:[286,337,385]},ID={sui:0,kim:1,mir:2,ast:3,cat:4,bibi:5};
 // キャラ: 足もと(x,y)・高さh。o: night, happy(口を開けて笑う), wave, beat(拍の長さ)
 function who(n,t,x,y,h,o={}){const id=ID[n];let im,hop=0,rot=sin(t*1.5+id*1.7)*.010,sq=.004*sin(t*2.6+id);
- if(n=='bibi'||n=='cat'){im=n+'_oo';const a=age(t,n=='cat'),j=a<.36?sin(a/.36*Math.PI):0;hop-=j*h*.13;rot+=(n=='cat'?-1:1)*j*.05;sq+=j*.03}
- else{const m=o.happy&&!talking(n,t)?'o':said(n,t)[0],e=n!='kim'&&(o.closed||blink(t,id))?'c':'o';im=`${n}_${e}${m}`;if(talking(n,t)){hop-=Math.abs(sin(t*6.2))*h*.008;rot+=sin(t*3.1)*.008}}
+ if(n=='bibi'||n=='cat'){im=(o.run?'bibirun':n)+'_oo';const a=age(t,n=='cat'),j=a<.36?sin(a/.36*Math.PI):0;hop-=j*h*.13;rot+=(n=='cat'?-1:1)*j*.05;sq+=j*.03}
+ else{const tk=talking(n,t),m=tk?said(n,t)[0]:o.mood=='sad'?'n':o.mood=='wow'?'u':o.happy?'o':'c',e=n!='kim'&&(o.closed||blink(t,id))?'c':'o';im=`${n}_${e}${m}`;if(talking(n,t)){hop-=Math.abs(sin(t*6.2))*h*.008;rot+=sin(t*3.1)*.008}}
  if(o.beat){const b=((t-o.t0)/o.beat)%2;hop-=Math.abs(sin(b*Math.PI))*h*(n=='bibi'||n=='cat'?.07:.022);rot+=sin((t-o.t0)/o.beat*Math.PI)*.022*(id%2?-1:1)}
  if(o.wave&&!(n in PIV))rot+=sin(t*5+id)*.022;
  const c=spr(im,h,o.night);g.save();g.translate(x,y);
  if(o.floor){const l=g.createRadialGradient(0,0,0,0,0,c.width*.5);l.addColorStop(0,'rgba(60,20,50,.40)');l.addColorStop(1,'rgba(60,20,50,0)');g.save();g.scale(1,.13);g.fillStyle=l;g.beginPath();g.arc(0,0,c.width*.5,0,P2);g.fill();g.restore()}
  g.translate(0,hop);g.rotate(rot);g.scale((o.flip?-1:1)*(1-sq),1+sq);g.globalAlpha*=o.a??1;
  g.shadowColor='rgba(70,30,60,.32)';g.shadowBlur=20;g.shadowOffsetY=6;
+ if(n in TAIL&&!o.run){const[px,py,ph]=TAIL[n],k=h/ph,q=spr(n+'_tail',h,o.night),a=o.mood=='sad'?0:n=='bibi'?sin(t*11)*.26:sin(t*1.8)*.10;g.save();g.translate(-c.width/2+px*k,-h+py*k);g.rotate(a);g.drawImage(q,-px*k,-py*k);g.restore();g.shadowColor='transparent'}
  if(n in PIV){const[px,py,ph]=PIV[n],k=h/ph,q=spr(n+'_hand',h,o.night),a=o.wave||(n=='cat'&&age(t,1)<1)?sin(t*9)*.22:sin(t*2+id)*.05,X=-c.width/2+px*k,Y=-h+py*k;g.save();g.translate(X,Y);g.rotate(a);g.drawImage(q,-px*k,-py*k);g.restore();g.shadowColor='transparent'}
  g.drawImage(c,-c.width/2,-h);g.restore()}
 // ---- おもちゃ
@@ -82,10 +83,10 @@ function thanks(t){cam(t,[[0,1.32,480,440],[C.light-.7,1,W/2,H/2]],1.0);const k=
  if(k<1)for(const[n,x,y,h]of cast)who(n,t,x,y,h,{...o,night:1});if(k>0)for(const[n,x,y,h]of cast)who(n,t,x,y,h,{...o,night:2,a:k,floor:0});
  if(k>0)for(let i=0;i<30;i++){const u=(t*(.05+.05*rnd(i))+rnd(i+9))%1;twinkle(rnd(i+30)*W+sin(t+i)*30,H-u*H,6+rnd(i+2)*14,sin(u*Math.PI)*.8*k,'255,232,150')}
  pop(W/2,420,t-C.light,undefined,26,820)}
-const SH=[[0,street],[C.shop,hello],[C.song1-.3,wash],[C.s2,tidy],[C.pets-.1,pets],[C.s3,moon],[C.s4,thanks]];
+const SH=EP>4?(await import('./stories.mjs')).default({g,TL,C,EP,S,W,H,P2,createCanvas,fc,cl,mix,ease,back,rnd,star,twinkle,bubble,foam,shine,floats,rays,spr,back_,who,talking,age,G,poly,toy,pop,petals,cam,street}):[[0,street],[C.shop,hello],[C.song1-.3,wash],[C.s2,tidy],[C.pets-.1,pets],[C.s3,moon],[C.s4,thanks]];
 const buf=createCanvas(W,H),bq=buf.getContext('2d');
 return t=>{const base=()=>{g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowColor='transparent'};
- let i=0;SH.forEach((s,j)=>{if(t>=s[0])i=j});const d=i>4?.7:.35,k=(t-SH[i][0])/d;base();
+ let i=0;SH.forEach((s,j)=>{if(t>=s[0])i=j});const d=EP>4?(SH[i][2]??.4):i>4?.7:.35,k=(t-SH[i][0])/d;base();
  if(i&&k<1){SH[i-1][1](t);base();bq.drawImage(cv,0,0)}
  SH[i][1](t);base();if(i&&k<1){g.globalAlpha=1-ease(k);g.drawImage(buf,0,0);g.globalAlpha=1}
  const f=Math.max(1-cl(t/.4),cl((t-TL.end+.9)/.85));if(f>0){g.fillStyle=`rgba(255,244,222,${f})`;g.fillRect(0,0,W,H)}}}

@@ -168,3 +168,101 @@ def ep4():
     b=.36;band(t,b,['F','G','C','C'],v=.9)
     for j,(n,d) in enumerate((('A4',1),('A4',1),('G4',1),('F4',1),('G4',1),('B4',1),('D5',2),('C5',4))):put(B,inst('glo',midi(n)+12,1.2),t+[0,1,2,3,4,5,6,8][j]*b,.12,.2)
     bed(s,t-.3,['F','C','G','C'],.55);slack.append(60-t);print('あまり',[round(x,2) for x in slack]);return 60.
+# ---- 第2〜6話（台本を上から順に並べる。 x=場面の切り替え, bed=後ろの曲, gap=間, fx=効果音）
+TITLES.update({5:'おつきさま たべたの だあれ？',6:'きえた にじの いろ',7:'かべの おおきな かげ',8:'しずくちゃんの だいぼうけん',9:'びびの おうちを つくろう'})
+VO['shz']=dict(alpha=.47,ht=4.,speed=.98)
+def sfx2(k):
+    n=lambda d:int(SR*d);T=lambda d:np.arange(n(d))/SR
+    if k=='rocket':x=rng.normal(size=n(3.2));x=sosfilt(butter(2,[60,900],'band',fs=SR,output='sos'),x);t=T(3.2);return x*np.minimum(1,t/.5)*np.minimum(1,(3.2-t)/1.6)*.8
+    if k=='wind':x=rng.normal(size=n(2.6));t=T(2.6);a=sosfilt(butter(2,[300,900],'band',fs=SR,output='sos'),x);b=sosfilt(butter(2,[900,2000],'band',fs=SR,output='sos'),x);m=.5+.5*np.sin(2*np.pi*.7*t-1);return (a*(1-m)+b*m)*np.sin(np.pi*t/2.6)**1.2*.6
+    if k=='boing':t=T(.5);return np.sin(2*np.pi*(180*t+60*np.sin(2*np.pi*7*t)/7+160*t*t))*np.exp(-t*7)*.5
+    if k=='crash':
+        x=np.zeros(n(1.1))
+        for i in range(6):
+            y=noise(.18,300,2600,.04)*.5;a=int(i*.1*SR*rng.uniform(.7,1.2));x[a:a+len(y)]+=y[:len(x)-a]
+        return x
+    if k=='ton':
+        x=np.zeros(n(.7))
+        for i in(0,.2):
+            y=inst('mar',55,.2)[:n(.4)]*.6;y[:n(.1)]+=noise(.1,700,3000,.012)[:n(.1)]*.5;x[int(i*SR):int(i*SR)+len(y)]+=y[:len(x)-int(i*SR)]
+        return x
+    if k=='drip':t=T(.25);return np.sin(2*np.pi*(700*t+2200*t*t))*np.exp(-t*20)*.6
+    if k=='rain':x=rng.normal(size=n(6));t=T(6);return sosfilt(butter(2,[1800,8000],'band',fs=SR,output='sos'),x)*np.minimum(1,t)*np.minimum(1,(6-t)/2)*.10
+    if k=='down':t=T(.6);return np.sin(2*np.pi*(520*t-260*t*t))*np.exp(-t*3)*.3
+    return sfx(k)
+def play(E):
+    W=TL['who']={k:[] for k in VO};st=dict(t=0.,n=0,bed=None)
+    def close(t):
+        if st['bed']:
+            a,pr,b,sty,v=st['bed'];bpb=3 if sty in('lull','grace') else 4;n=int((t-a)/(b*bpb)+.35);n and band(a,b,[pr[i%len(pr)] for i in range(n)],sty,bpb,v)
+        st['bed']=None
+    def sing_(rows,b,who):
+        for k,ns in rows:
+            m=len(TL['mouth']);st['t']=line('',[(k,q(ns))],st['t'],b,harm=True)
+            for w in who:W[w]+=TL['mouth'][m:]
+    def sp(w,text,t,gap):
+        n=len(TL['mouth']);e=say('',text,t,None,gap,**VO[w]);W[w]+=TL['mouth'][n:];return e
+    for e in E:
+        k=e[0];t=st['t']
+        if k=='x':
+            cue(f"x{st['n']}",t);st['n']+=1;st['t']+=e[1] if len(e)>1 else .35
+        elif k=='bed':close(t);st['bed']=(t,*e[1:],1.)if len(e)==4 else (t,*e[1:])
+        elif k=='gap':st['t']+=e[1]
+        elif k=='cue':cue(e[1],t+(e[2] if len(e)>2 else 0))
+        elif k=='fx':put(X,sfx2(e[1]),t+(e[3] if len(e)>3 else 0),e[2] if len(e)>2 else 1.)
+        elif k in('wan','kuu','nya'):
+            if len(e)>2:cue(e[2],t)
+            st['t']=bibi(t,k,n=e[1] if len(e)>1 else 1,gap=.15)
+        elif k=='all':
+            if len(e)>2 and e[2]:cue(e[2],t)
+            st['t']=max(sp(w,e[1],t+d,e[3] if len(e)>3 else .3) for w,d in(('sui',0),('mir',.03),('ast',.05)))
+        elif k=='jingle':
+            close(t);cue('j',t);b=.29;t+=.15;st['t']=t;band(t,b,['C','C','F','C'],'pop')
+            sing_([('スイトビビノ','E4 G4 G4:2 E4 G4 G4:2'),('アカリヤサン','A4 B4 C5 A4 G4:2 C5:2')],b,('sui',));fx('star',st['t']-.6);st['t']+=.25
+        elif k=='song':
+            _,name,b,sty,ch,rows=e[:6];close(t);cue(name,t);TL.setdefault('songbeat',{})[name]=b;band(t,b,ch,sty,3 if sty in('lull','grace') else 4);sing_(rows,b,('sui','mir','ast'));cue(name+'_e',st['t'])
+        elif k=='bye':
+            t=sp('sui','また、遊ぼうや！',t,.3);cue('bai',t);st['t']=t;t=sp('sui','ばいばい！',t,.1);t=bibi(t,n=2,gap=.1);b=.32;close(t);band(t,b,['F','G','C'],v=.9)
+            for j,n in ((0,'A4'),(1,'A4'),(2,'B4'),(3,'D5'),(4,'B4'),(6,'D5'),(8,'C5')):put(B,inst('glo',midi(n)+12,1.2),t+j*b,.12,.2)
+            st['t']=t+12*b+.4
+        else:
+            if len(e)>2 and e[2]:cue(e[2],t)
+            st['t']=sp(k,e[1],t,e[3] if len(e)>3 else .3)
+    close(st['t']);return st['t']
+SOFT_=['C','Am','F','G']
+def ep5():return play([('bed',['Am','Dm','Am','Em'],.42,'sneak'),('x',.6),('sui','あれ？お月さまが、欠けとる！','what'),('mir','ほんまじゃ！誰かが、食べたんかねえ？','eat'),('kuu',),('jingle',),
+ ('bed',['Am','Am','Dm','Em'],.40,'sneak'),('x',),('sui','見て。黄色い、かけらが落ちとる。','look',.1),('cue','c1'),('fx','pop'),('gap',.55),('cue','c2'),('fx','pop'),('gap',.55),('cue','c3'),('fx','pop'),('gap',.6),('mir','そーっと、追いかけてみよう。','go',.7),
+ ('x',.2),('nya',1,'cat'),('sui','ああっ！猫さん！お月さま、食べたん？','ask'),('nya',2),('bed',SOFT_,.5,'soft'),('fx','ok'),('kim','ふふふ。それわね、丸いクッキーじゃよ。','cook'),('sui','なあんだ！じゃあ、お月さまは、なんで欠けとるん？','why'),
+ ('x',.2),('ast','宇宙から、見てみよう！','space'),('all','さん！','r3',.25),('all','に！','r2',.25),('all','いち！','r1',.25),('cue','fire'),('fx','rocket',1.),('all','発射！',None,1.5),
+ ('bed',['F','C','G','Am'],.5,'lull'),('x',.7),('ast','お月さまわね、いつも、まん丸なんよ。','round'),('ast','お日さまに照らされて、明るいところの、見える形が、変わるんじゃ。','sun',.5),
+ ('ast','細い、三日月。','p1',.5),('ast','半分の、はんげつ。','p2',.5),('ast','まん丸、満月！','p3',.3),('fx','star'),('sui','わあ、すごい！','wow'),
+ ('song','sg',.32,'pop',['C','C','F','C','F','C','G','C'],[('マルイマルイ','C4 C4 E4:2 E4 E4 G4:2'),('オツキサマ','A4 A4 G4 F4 E4:4'),('ヒカルカタチガ','F4 F4 F4 E4 E4 E4 D4:2'),('カワルダケ','E4 D4 B3 D4 C4:4')]),
+ ('bed',SOFT_,.52,'soft'),('x',.6),('sui','お月さま、食べられとらんかったね。','home'),('kim','見えんところも、ちゃんと、そこにおるんよ。','there',.5),('sui','みんなも今夜、お月さまを、探してみてね！','find'),('nya',),('bye',)])
+def ep6():return play([('bed',SOFT_,.5,'soft'),('x',.6),('sui','わあ、虹じゃ！','niji'),('sui','あれ？色が、足りんよ！','less'),('mir','オレンジと、緑と、紫が、おらん！','three'),('jingle',),
+ ('bed',['F','C','G','C'],.48,'soft'),('x',),('kim','色わね、混ぜると、新しい色が、生まれるんよ。','mix'),('sui','ほんま？やってみよう！','try'),
+ ('bed',['Am','F','C','G'],.42,'sneak'),('x',.3),('mir','赤と、黄色を、混ぜたら？','q1',.2),('cue','m1'),('fx','bub'),('gap',1.7),('cue','a1'),('fx','ok'),('all','オレンジ！',None,.5),
+ ('x',.3),('mir','青と、黄色を、混ぜたら？','q2',.2),('cue','m2'),('fx','bub'),('gap',1.7),('cue','a2'),('fx','ok'),('all','緑！',None,.5),
+ ('x',.3),('mir','赤と、青を、混ぜたら？','q3',.2),('cue','m3'),('wan',2),('fx','boing'),('cue','jump'),('gap',.8),('fx','crash',.6),('cue','splash'),('sui','ありゃ！ビビが、飛び込んだ！','oops',.3),('cue','a3'),('fx','ok'),('all','紫！',None,.4),
+ ('song','sg',.30,'pop',['C','C','F','G','C','F','G','C'],[('マゼテマゼテ','G4 E4 G4:2 G4 E4 G4:2'),('ナニイロ','A4:2 G4:2 F4:2 D4:2'),('アタラシイ','E4 E4 F4 G4 A4:4'),('イロガデタ','B4 B4 A4 B4 C5:4')]),
+ ('bed',['C','G','Am','F'],.5,'lull'),('x',.6),('sui','虹に、色を、返してあげよう！','back',.3),('cue','b1'),('fx','pop'),('gap',.5),('cue','b2'),('fx','pop'),('gap',.5),('cue','b3'),('fx','pop'),('gap',.6),('fx','star',1.2),('all','わあ、きれい！','done'),
+ ('kim','違う色が出会うと、新しい色が生まれる。お友達も、同じじゃね。','moral',.5),('sui','みんなは、何と何を、混ぜてみたい？','you',.7),('bye',)])
+def ep7():return play([('bed',['Am','Dm','Am','Em'],.44,'sneak'),('x',.6),('sui','わっ！壁に、大きな何かが、おる！','big'),('mir','お耳がふたつ。しっぽも、あるよ。','ear',.4),('jingle',),
+ ('bed',['Am','Am','Dm','Em'],.42,'sneak'),('x',),('sui','誰じゃろう？そーっと、近づいてみよう。','near',.8),('wan',1,'w1'),('sui','今の声は？','voice',.4),('cue','rev'),('fx','star'),('all','ビビじゃ！','bibi'),('wan',2),
+ ('bed',SOFT_,.5,'soft'),('x',),('kim','光の前に立つと、後ろに、影ができるんよ。','lamp',.4),('kim','光に、近づくと？','close',.9),('fx','boing'),('all','大きい！','bigA',.5),('kim','光から、離れると？','far',.9),('fx','down'),('all','小さい！','smallA',.4),
+ ('bed',['Dm','G','C','Am'],.42,'sneak'),('x',.3),('sui','影の、クイズじゃ！これは、誰の影？','qz',1.5),('cue','z1'),('fx','ok'),('all','猫さん！',None,.1),('nya',),
+ ('x',.3),('sui','じゃあ、これは？','qz2',1.7),('cue','z2'),('fx','ok'),('all','宇宙飛行士さん！',None,.3),('ast','正解じゃ！','ok2'),
+ ('song','sg',.33,'pop',['Am','Am','Am','Em','Dm','G','Em','Am'],[('カゲカゲダアレ','E4 E4 A4 A4 G4 E4 E4:2'),('オオキクナッタリ','A4 B4 C5 B4 A4 G4 E4 E4'),('チイサクナッタリ','D4 D4 F4 F4 A4 A4 G4 G4'),('イツモイッショ','E4 G4 B4 B4 A4:2 A4:2')]),
+ ('bed',['C','G','Am','F'],.52,'lull'),('x',.6),('sui','影さんは、いつもそばにおる、お友達じゃね。','friend',.4),('kim','光があるから、影も、おるんよ。','light',.5),('sui','みんなの影も、探してみてね！','find'),('bye',)])
+def ep8():return play([('bed',['Am','F','C','G'],.5,'lull'),('fx','rain',1.),('x',.7),('cue','drop'),('fx','drip'),('gap',.6),('shz','ええん。お空に、帰りたいよう。','cry'),('sui','あなたは、だあれ？','whoq'),('shz','しずく、だよ。','name',.4),('jingle',),
+ ('bed',['F','C','G','C'],.46,'soft'),('x',),('mir','ジャンプしたら、届くかも！','jump',.2),('cue','j1'),('fx','boing'),('gap',1.),('fx','drip'),('cue','j2'),('gap',.2),('fx','boing',1.2),('gap',1.1),('fx','drip'),('shz','届かないよう。','no'),('kuu',),
+ ('bed',['C','Am','F','G'],.52,'lull'),('x',),('kim','お日さまに、温めてもらおうや。','warm',.6),('shz','ぽかぽか。わあ、体が、軽くなった！','light',.2),('cue','up'),('fx','star'),('sui','しずくちゃん！元気でね！','bye1',.8),
+ ('bed',['F','G','Em','Am'],.5,'lull'),('x',.9),('shz','ふわふわ。あ！お友達が、いっぱい！','friends',.3),('cue','join'),('fx','bub'),('ast','小さな粒が集まって、雲に、なったんじゃ。','cloud',.4),('cue','heavy'),('ast','もっと集まって、重くなったら？','heavyq',.8),('fx','rain',1.),('all','雨になる！','rain',.4),
+ ('song','sg',.29,'lull',['C','C','Am','C','F','F','C','C','F','G','Am','F','C','G','C','C'],[('ミズハグルグル','G4:2 E4 G4:2 E4 G4 A4 G4:4'),('タビヲスル','F4:2 F4 A4:2 G4 E4:6'),('ソラカラウミエ','C5:2 B4 A4:2 G4 A4 G4 F4:4'),('マタソラエ','E4:2 D4 D4:2 E4 C4:6')]),
+ ('bed',SOFT_,.5,'soft'),('x',.7),('cue','fall'),('gap',.7),('fx','drip'),('cue','land'),('fx','star',1.,.3),('gap',.8),('shz','ただいま！','tadaima'),('sui','しずくちゃん！おかえり！','okaeri',.4),('kim','水わね、ぐるぐる、旅をしとるんよ。','trip',.4),('sui','みんなの飲むお水も、旅をしてきたんじゃね。','drink',.4),('bye',)])
+def ep9():return play([('bed',['Am','F','C','G'],.46,'soft'),('x',.6),('fx','wind',1.2),('cue','w0'),('gap',1.3),('sui','ああっ！ビビのおうちが、飛んでいった！','fly'),('kuu',1,'sad'),('jingle',),
+ ('bed',['F','C','G','C'],.44,'soft'),('x',),('mir','新しいおうちを、作ろうや！','make',.4),('fx','ton'),('mir','四角は、壁。','s1',.4),('fx','ton'),('mir','三角は、屋根。','s2',.4),('fx','ton'),('mir','丸は、窓。','s3',.4),('fx','star'),('sui','できた！','ok1'),
+ ('bed',['Am','Dm','Am','Em'],.40,'sneak'),('x',.3),('fx','wind',1.2),('cue','w1'),('sui','風が来たよ！','wind',.2),('cue','shake'),('sui','ぐらぐら、ぐらぐら。','gura',.2),('cue','fall'),('fx','crash'),('gap',.8),('kuu',),
+ ('bed',SOFT_,.5,'soft'),('x',),('kim','四角は、横から押すと、つぶれるんよ。','sq',.5),('kim','三角は、押しても、つぶれん。','tri',.5),('sui','ひらめいた！四角の中に、三角を、作ろう！','idea',.4),('cue','brace'),('fx','ton'),('gap',.5),('fx','ok'),('gap',.4),
+ ('song','sg',.31,'pop',['C','C','F','C','F','C','G','C'],[('サンカクシカク','C4 C4 E4 E4 G4 G4 G4:2'),('マルモイレテ','A4 A4 G4 G4 E4:2 E4:2'),('トントンタテヨー','F4 F4 A4 A4 G4 G4 E4 E4'),('ツヨイオーチ','G4 A4 B4 B4 C5:2 C5:2')]),
+ ('bed',['Am','F','G','C'],.42,'sneak'),('x',.3),('fx','wind',1.4),('cue','w2'),('mir','また、風じゃ！','wind2',.9),('cue','stand'),('fx','star'),('all','倒れん！','strong',.3),('wan',2),
+ ('bed',['C','G','Am','F'],.52,'lull'),('x',.7),('kim','失敗しても、考えて、もう一回。それが、大工さんじゃ。','moral',.5),('sui','ビビ、おうちに、あかりがついたよ！','lamp',.3),('cue','on',-.9),('wan',),('bye',)])

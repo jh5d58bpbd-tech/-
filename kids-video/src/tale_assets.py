@@ -26,20 +26,28 @@ C=dict(
  ast=dict(skin=(85,145,230),eye=[(109.5,102,15,13.5,.1),(158,98,15,13.5,-.12)],lid=[((97,103),(109,111),(122,106)),((146,103),(158,107),(171,99))],mouth=(136.5,137,21,17,-.05),smile=((122,131),(136,142),(151,130)),col=(20,25,70)))
 # ふる手: (手の範囲, 回す中心, 半径)。中心のまわりは丸く残すので、回してもすき間が出ない
 HAND=dict(sui=([(45,60),(75,18),(172,60),(172,110),(152,166),(84,166)],(121,152),24),cat=([(0,30),(62,30),(70,100),(98,128),(72,168),(40,150)],(72,140),27))
+TAIL=dict(bibi=([(190,167),(205,158),(225,157),(244,170),(244,196),(230,211),(202,213),(188,202)],(199,208),13),cat=([(284,352),(284,320),(300,300),(300,150),(385,140),(385,300),(320,362)],(286,337),22))
 def save(n,bgr,a):
-    k=n.split('_')[0]
+    k=n if n in HAND else n.split('_')[0]
     if k in HAND:
         p,(cx,cy),r=HAND[k];m=mask(a.shape,np.array(p,float)*K)
         if k=='sui':h=cv2.cvtColor(bgr.clip(0,255).astype(np.uint8),cv2.COLOR_BGR2HSV);m=m*(1-cv2.dilate(((h[...,0]>70)&(h[...,0]<105)&(h[...,1]>80)).astype(np.uint8),np.ones((3,3))));m=m*(bgr.max(2)>105)
         Y,X=np.mgrid[:a.shape[0],:a.shape[1]];d=np.clip((r*K-np.hypot(X-cx*K,Y-cy*K))/3+.5,0,1)
         cv2.imwrite(f'{OUT}/{k}_hand.png',np.dstack([bgr.clip(0,255),a*m*255]).astype(np.uint8));a=a*(1-m*(1-d))
     cv2.imwrite(f'{OUT}/{n}.png',np.dstack([bgr.clip(0,255),a*255]).astype(np.uint8))
+_save=save
+def save(n,bgr,a):
+    k=n.split('_')[0]
+    if n in('bibi_oo','cat_oo'):
+        p,(cx,cy),r=TAIL[k];m=mask(a.shape,np.array(p,float)*K);Y,X=np.mgrid[:a.shape[0],:a.shape[1]];d=np.clip((r*K-np.hypot(X-cx*K,Y-cy*K))/3+.5,0,1)
+        cv2.imwrite(f'{OUT}/{k}_tail.png',np.dstack([bgr.clip(0,255),a*m*255]).astype(np.uint8));a=a*(1-m*(1-d))
+    _save(n,bgr,a)
 def up(x):return cv2.resize(x,None,fx=K,fy=K,interpolation=cv2.INTER_LANCZOS4)
-for n in('sui','bibi','kim','mir','ast','cat'):
+for n in('sui','bibi','kim','mir','ast','cat','bibirun'):
     k=cv2.imread(f'{CUT}/k_{n}.png',-1);o=cv2.imread(f'{CUT}/c_{n}.png').astype(np.float64);a=k[...,3]/255.
     if n=='sui':          # 髪のすき間に残った紙の白を抜く
         H,W=a.shape;Y,X=np.mgrid[:H,:W];mx,mn=o.max(2),o.min(2);sat=mx-mn
-        r=((X>143)&(Y<138)|(X<118)&(Y>170)&(Y<400)|(X>335)&(Y<400))&(sat<70)
+        r=((X>143)&(X<203)&(Y<138)|(X>=203)&(Y<72)|(X<118)&(Y>170)&(Y<400)|(X>335)&(Y<400))&(sat<70)
         r&=~((X>335)&(X<375)&(Y>118)&(Y<168))
         aa=np.clip((255-mn)/150.,0,1);hair=np.clip((o-(1-aa[...,None])*252)/np.maximum(aa,.08)[...,None],0,255)
         a=np.where(r,a*np.where(aa<.12,0,aa),a);o=np.where(r[...,None],np.minimum(hair,o),o)
@@ -55,8 +63,13 @@ for n in('sui','bibi','kim','mir','ast','cat'):
         if ey=='c':
             for l in c['lid']:B=curve(B,l,c['col'],2.6)
         cx,cy,ax,by,th=c['mouth'];M=cv2.GaussianBlur(mm,(0,0),.7);O=up(o)
-        for mo in 'ohc':
+        for mo in 'ohcnu':             # n=こまった口 u=おどろいた口
+            sm=np.array(c['smile'],float);md=(sm[0]+sm[2])/2
             if mo=='c':R=curve(B,c['smile'],c['col'],1.7)
+            elif mo=='n':R=curve(B,(sm[0]*.8+md*.2+[0,5],md+[1,0],sm[2]*.8+md*.2+[0,5]),c['col'],1.8)
+            elif mo=='u':
+                e=lambda a,b:cv2.GaussianBlur(mask(B.shape,rot(md[0]*K,(md[1]+4)*K,a*K,b*K,c['mouth'][4])),(0,0),.7)[...,None]
+                k=c['mouth'][3]/19.;R=B*(1-e(7.5*k,9.5*k))+np.array(c['col'],float)*e(7.5*k,9.5*k);R=R*(1-e(5.6*k,7.6*k))+np.array((95,85,215.))*e(5.6*k,7.6*k)
             else:
                 s=1 if mo=='o' else .52;px,py=(cx+by*.75*np.sin(th))*K,(cy-by*.75*np.cos(th))*K
                 Rm=np.array([[np.cos(th),-np.sin(th)],[np.sin(th),np.cos(th)]]);T=Rm@np.diag([1 if s==1 else .92,s])@Rm.T;p=np.array([px,py]);T=np.hstack([T,(p-T@p)[:,None]])
