@@ -89,6 +89,20 @@ if 'fusa' in c:
     if 'ke' in c: f2=kb.fusa(c['ke']); ff=np.vstack([ff,f2[1]+len(fv)]); fv=np.vstack([fv,f2[0]]); KA=np.vstack([KA,f2[2]])
     if 'ito' in c: f2=ito(c['ito'],X,Y,ZZ,u); ff=np.vstack([ff,f2[1]+len(fv)]); fv=np.vstack([fv,f2[0]]); KA=np.vstack([KA,f2[2]])
     rn_=np.stack([fv[:,0]-kb.cx,(fv[:,1]-float(Y(H['eye'])))*.55,fv[:,2]-zc],1); rn_/=np.linalg.norm(rn_,axis=1,keepdims=True); vo_=vnorm(fv,ff); rb_=np.full((len(fv),1),.8); ni=60*len(c.get('ito',())); nk=54*len(c.get('ke',())); rb_[len(fv)-ni-nk:]=.45; rb_[len(fv)-ni:]=.06; rn_=rn_*rb_+vo_*(1-rb_); M['kanfusa']=(fv,ff,fv,rn_/np.linalg.norm(rn_,axis=1,keepdims=True)); print('束',len(c['fusa']),'面',len(ff)); c.setdefault('sol',{})['kanfusa']=(0,0,0)
+def te(sg,x0,y0,z0): # 指のある手。力を抜いて下げた形。親指は前がわ
+    g=.0013; B=[]; q=lambda x,y,z:np.array([float(X(x0+sg*x)),float(Y(y0+y)),float(ZZ(z0+z))])
+    def cap(ps,rs):
+        for i in range(len(ps)-1): B.append((q(*ps[i]),q(*ps[i+1]),rs[i]*u,rs[i+1]*u))
+    cap([(-2,-46,2),(0,0,0)],[12.5,10.5]) # 手首から腕
+    TB=[(-15,45,1.),(-5.2,49,1.1),(5,47,1.04),(14.5,41,.84)]
+    for z,y,l in TB: cap([(0,2,z*.42),(1.5,y-8,z*.95)],[9.6,8.2]); cap([(1.5,y-6,z*.95),(.5,y+17*l,z*1.10),(-6,y+33*l,z*1.10),(-14,y+45*l,z*1.02)],[6.6,5.9,5.2,4.1])
+    cap([(-2,8,-8),(-5,24,-20),(-9,40,-25),(-14,53,-24)],[9.,7.8,6.4,4.8])
+    lo=np.min([np.minimum(a,b)-r for a,b,r,_ in B],0)-.006; hi=np.max([np.maximum(a,b)+r for a,b,r,_ in B],0)+.006; ax=[np.arange(l,h_,g) for l,h_ in zip(lo,hi)]; G=np.stack(np.meshgrid(*ax,indexing='ij'),-1).astype(np.float32); D_=np.full(G.shape[:3],9.,np.float32); kk_=.0022
+    for a,b,r0,r1 in B:
+        d=(b-a).astype(np.float32); t=np.clip(((G-a.astype(np.float32))@d)/(d@d),0,1); e=np.linalg.norm(G-(a.astype(np.float32)+t[...,None]*d),axis=-1)-(r0+(r1-r0)*t); h_=np.clip(.5+.5*(e-D_)/kk_,0,1); D_=e*(1-h_)+D_*h_-kk_*h_*(1-h_)
+    p,f,_,_=marching_cubes(D_,0.); p=p*g+lo; n=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]); f=f if ((p[f].mean(1)-p.mean(0))*n).sum()>0 else f[:,::-1]; q_,g_=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=1500,agg=3); return q_.astype(float),np.asarray(g_),p,vnorm(p,f)
+if 'te' in c:
+    for s_,sg in(('L',1),('R',-1)): M['te'+s_]=te(sg,500+sg*(c['te'][0]-500),*c['te'][1:3]); c.setdefault('sol',{})['te'+s_]=c['te'][3]
 # 骨
 J=c['J']; NM=['hips','spine','head','armL','foreL','handL','armR','foreR','handR','legL','shinL','footL','legR','shinR','footR','blade','skirt','hair','saya']; ix={n:i for i,n in enumerate(NM)}; neck,wst,hip,knee,ank=[float(Y(J[a])) for a in('neck','waist','hip','knee','ank')]
 bind={'hips':(0,hip+.09,0),'spine':(0,wst,0),'head':(0,neck,-.01),'skirt':(0,hip,-.06),'hair':(0,T-.1,-.08),'saya':(.15,hip+.12,0)}; A={}
@@ -102,6 +116,7 @@ def weight(n,p):
     if n!='kanfusa' and (n in('head','hair','kanzashi','hana','bun') or n[:3] in('kan','dan')): a=ss(neck-.04,neck+.02,y) if n=='head' else np.ones(len(p)); w[:,2]=a; w[:,1]=1-a
     elif n=='kanfusa': a=.35+.65*ss(neck-.22,neck-.03,y); w[:,2]=a; w[:,1]=1-a
     elif n in('tail','tail2','tail3','rib','rib2','rib3'): a=ss(neck-.22,neck+.06,y); w[:,2]=.35+.65*a; w[:,1]=.65*(1-a); wind=(1-a)*.5
+    elif n in('teL','teR'): w[:,ix['hand'+n[-1]]]=1
     elif n in('armR','armL'):
         s=n[-1]; a=A[s]; d1=a[1]-a[0]; l1=np.linalg.norm(d1); d2=a[2]-a[1]; l2=np.linalg.norm(d2); f1=ss(-.05,.05,((p[:,:2]-a[1])@d1)/l1); f2=ss(-.015,.03,((p[:,:2]-a[2])@d2)/l2); sp=(1-ss(-.05,.03,((p[:,:2]-a[0])@d1)/l1))*.55; r=1-sp; w[:,1]=sp; w[:,ix['arm'+s]]=r*(1-f1); w[:,ix['fore'+s]]=r*f1*(1-f2); w[:,ix['hand'+s]]=r*f1*f2
     elif n in('legR','legL'):
@@ -114,17 +129,21 @@ def weight(n,p):
         if n in('kenR','fudeR','tabaL','dronL','puraL'): w[:]=0; w[:,ix['hand'+n[-1]]]=1
         if n in('pack','sword','pole','lamp2'): w[:]=0; w[:,1]=1
     od=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,od,1); return od,ww/ww.sum(1,keepdims=True),wind
+for n_ in c.get('dasanai',()): M.pop(n_); c.get('sol',{}).pop(n_,None); c.get('same',{}).pop(n_,None) # 裾の中で見えない足
 names=list(M); FI=names.index('kanfusa') if KA is not None else -1; P_,N_,F_,W_,K_,I_,Q_=[],[],[],[],[],[],[]; o=0
 for i,n in enumerate(names):
     p,f,hp,hn=M[n]; p,f,_=compact(p,f); od,ww,wi=weight(n,p); wi=.4*np.clip(KA[cKDTree(M[n][0]).query(p)[1],0]-.45,0,1)*(p[:,1]<Y(H['chin']-40)) if n=='kanfusa' else wi; P_.append(p); N_.append(hn[cKDTree(hp).query(p)[1]]); F_.append(f+o); W_.append(ww); K_.append(od); I_.append(wi); Q_.append(np.full(len(p),i)); o+=len(p)
 P,N,F,Wt,K,wind,part=np.vstack(P_),np.vstack(N_),np.vstack(F_),np.vstack(W_),np.vstack(K_),np.concatenate(I_),np.concatenate(Q_)
 for n_ in('core','neck','coat'): # 胴のいちばん上のふちは、上向きに光らせない
     if n_ in names and n_ in c['parts'] and 'R' in c['parts'][n_]: z_=part==names.index(n_); t_=np.array(ss(26,10,1200-P[z_,1]/u-c['parts'][n_]['R'][0][0]))[:,None]; q_=N[z_]*np.array([1,.05,1]); q_/=np.linalg.norm(q_,axis=1,keepdims=True)+1e-6; q_=N[z_]*(1-t_)+q_*t_; N[z_]=q_/(np.linalg.norm(q_,axis=1,keepdims=True)+1e-9)
+if c.get('kata_n'): # 肩：腕と胴のさかいを光らせず、ひとつづきの丸みに見せる
+    for s_,sg in(('L',1),('R',-1)):
+        z_=part==names.index('arm'+s_); R0=c['parts']['arm'+s_]['R']; y_=1200-P[z_,1]/u; x_=sg*(P[z_,0]/u-(c['kata_n']-500)*sg); t_=(ss(R0[0][0]+105,R0[0][0]+30,y_)*ss(64,8,x_))[:,None]; q_=N[z_]*np.array([.12,.35,1])+np.c_[np.full(len(y_),sg*.32),np.full(len(y_),.12),np.zeros(len(y_))]; q_/=np.linalg.norm(q_,axis=1,keepdims=True)+1e-6; q_=N[z_]*(1-t_)+q_*t_; N[z_]=q_/(np.linalg.norm(q_,axis=1,keepdims=True)+1e-9)
 # どこからも見えない面を捨てる
 seen=np.zeros(len(F),bool)
 for a in range(0,360,24):
     for e in(-35,0,30,60): a_,e_=np.radians([a,e]); r=np.array([np.cos(a_),0,-np.sin(a_)]); fw=np.array([np.sin(a_)*np.cos(e_),np.sin(e_),np.cos(a_)*np.cos(e_)]); up=np.cross(fw,r); fb,_,_=raster(np.stack([450+P@r*480,520-(P@up-.86*up[1])*480],1),P@fw,F,900,1040); seen[np.unique(fb[fb>=0])]=True
-F=F[seen|np.isin(part[F[:,0]],[names.index(n) for n in names if n[:3] in('leg','arm') or n in('core','head')])]; print('点',len(P),'面',len(F),'%.0f秒'%(time.time()-t0))
+F=F[seen|np.isin(part[F[:,0]],[names.index(n) for n in names if n[:3] in('leg','arm','teL','teR') or n in('core','head')])]; print('点',len(P),'面',len(F),'%.0f秒'%(time.time()-t0))
 sc=np.array([dict(head=c.get('kaos',2.6),hair=1.3,lamp=1.5).get(names[i],1.) for i in part]); at=xatlas.Atlas(); at.add_mesh((P*sc[:,None]).astype(np.float32),F.astype(np.uint32),N.astype(np.float32)); co=xatlas.ChartOptions(); co.max_iterations=1; co.max_cost=3; RES=int(__import__('os').environ.get('RES',2048)); po=xatlas.PackOptions(); po.resolution=RES; po.padding=4; po.bilinear=True; at.generate(co,po); vm,Fi,uv=at[0]; uv=np.asarray(uv,float); uv=uv/[at.width,at.height] if uv.max()>2 else uv; P,N,Wt,K,wind,part=[a[vm] for a in(P,N,Wt,K,wind,part)]; F=Fi.astype(int); print('展開',at.chart_count,at.width,at.height,'%.0f秒'%(time.time()-t0))
 # 写す
 IM={v:cv2.imread(f'c{k}_{v}.png',-1) for v in 'fbs'}; import os; HI={v:cv2.resize(cv2.imread(f'../sr/I{k}_{v}_tai.png' if os.path.exists(f'../sr/I{k}_{v}_tai.png') else f'../sr/I{k}_{v}.png')[160:4960],(2000,2400),interpolation=cv2.INTER_AREA) for v in 'fbs' if c.get('hi') and (c['hi']==1 or v in c['hi']) and os.path.exists(f'../sr/I{k}_{v}.png')}; BAN={q:cv2.imread(f) for q,f in c.get('ban',{}).items()}
