@@ -109,7 +109,7 @@ void main(){
   vC=vec3(0.); vE=vec4(0.); vS=aS*2.;
   #ifdef MAP
   // 切り抜き髪の四枚（前・左・後ろ・右）は、見ている側の面だけを出す
-  vKi=1.; if(uKiri>.5&&uv.y>.5){ vec3 kd=aT.y<.5?(aT.x<.5?vec3(0.,0.,1.):vec3(1.,0.,0.)):(aT.x<.5?vec3(0.,0.,-1.):vec3(-1.,0.,0.)); float ke=clamp(1.-dot(normalize(normal.xz+1e-5),kd.xz)/.65,0.,1.); vec3 kn_=mat3(B)*normal; kd=mat3(B)*kd; vec3 kv=cameraPosition-(B*vec4(0.,1.52,0.,1.)).xyz; vec2 k2=normalize(kv.xz+1e-5); vKi=dot(normalize(kd.xz+1e-5),k2); if(aS>.9) vKi=step(.85,vKi); else vKi-=.95*ke*smoothstep(.0,.45,dot(normalize(kn_.xz+1e-5),k2)); } // となりの面の受け持ちの所は、ゆずる
+  vKi=1.; if(uKiri>.5&&uv.y>.5){ vec3 kd=aT.y<.5?(aT.x<.5?vec3(0.,0.,1.):vec3(1.,0.,0.)):(aT.x<.5?vec3(0.,0.,-1.):vec3(-1.,0.,0.)); float ke=clamp(1.-dot(normalize(normal.xz+1e-5),kd.xz)/.65,0.,1.); vec3 kn_=mat3(B)*normal; kd=mat3(B)*kd; vec3 kv=cameraPosition-(B*vec4(0.,1.52,0.,1.)).xyz; vec2 k2=normalize(kv.xz+1e-5); vKi=dot(normalize(kd.xz+1e-5),k2); if(aS>.9) vKi=step(.85,vKi); else { float kq=dot(normalize(kn_.xz+1e-5),k2); float ko=mix(.16,-.18,smoothstep(.8,.97,vKi)); vKi-=.95*ke*smoothstep(.0,.45,kq)+.8*(1.-smoothstep(ko-.24,ko,kq)); } } // となりの面の受け持ちの所は、ゆずる
   vT=aT; vM=nr_;
   #endif
   { vec4 e=1.-min(abs(aK-17.),1.); vH=dot(e,aWt); float d=max(uDroop>=0.?1.62-position.y:0.,0.); w.xyz+=vH*(vec3(0.,-1.,0.)*d*d*uDroop+vec3(sin(uTime*2.3-d*5.),0.,cos(uTime*1.9-d*4.))*d*d*(.02+.1*max(uDroop,0.))); } // 髪は一枚板でなく、先ほど垂れて、うねる
@@ -178,7 +178,7 @@ void main(){
   { vec2 dx=dFdx(vP.xy),dy=dFdy(vP.xy),tx=dFdx(vT),ty=dFdy(vT); float D=dx.x*dy.y-dx.y*dy.x; if(hc_<.5&&dist<7.&&abs(D)>1e-13) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; if(e.w<=0.||abs(vP.z-e.z)>.05) continue; vec2 q=(vP.xy-e.xy)/vec2(e.w,e.w*.72); float r=1.-min(dot(q,q),1.); if(r<=0.) continue; vec2 o=-uGaze*vec2(.24,.13)*e.w*r*(2.-r); vec2 uo=(o.x*dy.y-o.y*dy.x)/D*tx+(dx.x*o.y-dx.y*o.x)/D*ty; if(length(uo)<.03) t0=textureGrad(uTexC,vT+uo,tx,ty).rgb; } }
   if(uBlink>.01&&dist<9.) for(int i=0;i<2;i++){ vec4 e=i==0?uEyeL:uEyeR; vec2 d=vP.xz-e.xz; if(abs(d.x)>.06||abs(d.y)>.05) continue; vec2 q=vec2(d.x,e.y-vP.y+d.x*(i==0?uLidL.w:uLidR.w))/vec2(e.w,e.w*.72); float r=dot(q,q); if(r<1.){ float lid=mix(-.72,.50,uBlink)-q.x*q.x*.38,in_=smoothstep(1.,.62,r)*smoothstep(lid+.1,lid-.1,q.y); t0=mix(t0,(i==0?uLidL.rgb:uLidR.rgb)*vec3(.95,.885,.87)*(1.-.14*q.y),in_); t0*=1.-.72*smoothstep(.17,.03,abs(q.y-lid))*smoothstep(1.,.6,r)*smoothstep(.15,.5,uBlink); } }
   // 口。閉じた口の線から下へ開く。閉じている時は、絵のまま
-  if(uTalk.x>.01&&uMouth.w>0.&&dist<9.&&hc_<.5&&abs(vP.z-uMouth.z)<.05){ vec2 d=vP.xy-uMouth.xy; d.y-=d.x*uTalk.y; float w=uMouth.w*(.72-.10*uTalk.x),h=uMouth.w*.33*uTalk.x+.0002; d.y+=h*.70+d.x*d.x/uMouth.w*.10*uTalk.x; vec2 q=d/vec2(w,h); float r=dot(q,q),in_=smoothstep(1.12,.86,r); t0*=1.-.45*smoothstep(1.6,1.,r)*(1.-in_); t0=mix(t0,mix(vec3(.34,.10,.13),vec3(.74,.38,.40),smoothstep(-.05,-.75,q.y)),in_); }
+  if(uTalk.x>.01&&uMouth.w>0.&&dist<9.&&hc_<.5&&abs(vP.z-uMouth.z)<.05){ vec2 d=vP.xy-uMouth.xy; d.y-=d.x*uTalk.y; float w=uMouth.w*(.72-.10*uTalk.x),h=uMouth.w*.33*uTalk.x+.0002; d.y+=h*.70+d.x*d.x/uMouth.w*.10*uTalk.x; vec2 q=d/vec2(w,h); float r=dot(q,q),in_=smoothstep(1.12,.86,r); t0*=1.-.45*smoothstep(1.6,1.,r)*(1.-in_); t0=mix(t0,mix(vec3(.30,.11,.12),vec3(.60,.32,.32),smoothstep(-.05,-.75,q.y)),in_); }
   #endif
   #else
   // 設定画を、前・右・後ろ・左の四方から、元の立ち姿の位置のまま写す。描き直しはしない

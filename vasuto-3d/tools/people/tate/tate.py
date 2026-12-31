@@ -25,6 +25,8 @@ def path(s):
         q=np.sqrt(((GX-X(x))/a)[None]**2+((GZ-ZZ(z))/b)[None]**2+((gy[i0:i1]-c0)/max(b,a*.6))[:,None,None]**2)+(ns if not s.get('flat') else 0); V[i0:i1]=np.maximum(V[i0:i1],np.clip((1-q)*min(a,b)/h+.5,0,1))
     return V
 VV={}
+def kami_iro(): # 髪の色の所だけ（毛のすき間の紙を抜く）
+    i_=cv2.resize(cv2.imread(f'../sr/I{k}_f.png')[160:4960],(2000,2400),interpolation=cv2.INTER_AREA).astype(int); q_=((i_[...,0]>i_[...,2]+7)&(i_.max(2)<222))|(i_.max(2)<110); q_=cv2.morphologyEx(q_.astype(np.uint8)*255,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); return cv2.resize(q_,(1000,1200),interpolation=cv2.INTER_AREA)>105
 for n,s in c['parts'].items(): VV[n]=path(s) if 'path' in s else np.zeros((1,1,1),np.float32) if 'ita' in s else table(s)
 # 設定画の輪郭で彫る。筒を少しふくらませてから、前と横の絵の外へ出た所を落とす。肩のなだらかさ、髪と裾の先は、絵の形になる
 from scipy.ndimage import maximum_filter,distance_transform_edt
@@ -46,7 +48,7 @@ if c.get('horu',1):
         fr=Ff if n in('armR','armL') else np.maximum(Ff,Fb); cut=np.clip(fr+.5,0,1)[:,None,:]*(np.clip(Fs+.5,0,1)[:,:,None] if n not in('armR','armL') and n not in c.get('yokonashi',()) else 1.); VV[n]=b_*cut
 for n,p_ in c['parts'].items(): # 小物：設定画の輪郭のまま切り抜いて、厚みを付ける
     if 'ita' in p_:
-        m_=cv2.fillPoly(np.zeros((1200,1000),np.uint8),[np.array(p_['ita'],np.int32)],1)>0; m_&=cv2.imread(f'c{k}_f.png',-1)[...,3]>120; nb_,lb_,st_,_=cv2.connectedComponentsWithStats(m_.astype(np.uint8)); m_=np.isin(lb_,[i for i in range(1,nb_) if st_[i,4]>60]); a_=np.clip(utsu(soto(m_),gx/u+500)+.7,0,1); r_=np.clip(np.sqrt(np.maximum(distance_transform_edt(m_),.1))*.30,.35,1); r_=cv2.remap(cv2.GaussianBlur(r_.astype(np.float32),(0,0),2),np.repeat(np.asarray(gx/u+500,np.float32)[None],NY,0),np.repeat(np.asarray(py,np.float32)[:,None],2*W,1),1)
+        m_=cv2.fillPoly(np.zeros((1200,1000),np.uint8),[np.array(p_['ita'],np.int32)],1)>0; m_&=cv2.imread(f'c{k}_f.png',-1)[...,3]>120; m_&=kami_iro() if 'iro' in p_ else True; nb_,lb_,st_,_=cv2.connectedComponentsWithStats(m_.astype(np.uint8)); m_=np.isin(lb_,[i for i in range(1,nb_) if st_[i,4]>60]); a_=np.clip(utsu(soto(m_),gx/u+500)+.7,0,1); r_=np.clip(np.sqrt(np.maximum(distance_transform_edt(m_),.1))*.30,.35,1); r_=cv2.remap(cv2.GaussianBlur(r_.astype(np.float32),(0,0),2),np.repeat(np.asarray(gx/u+500,np.float32)[None],NY,0),np.repeat(np.asarray(py,np.float32)[:,None],2*W,1),1)
         d_=np.abs(cz-gz/u-p_['z']); VV[n]=np.minimum(a_[:,None,:],np.clip((p_['d']*r_[:,None,:]-d_[None,:,None])*u/h+.5,0,1)).astype(np.float32)
 for n,K_ in c.get('eri',{}).items(): K_=np.array(K_,float); VV[n]=VV[n]*np.maximum(np.clip((py[:,None]-np.interp(gx/u+500,K_[:,0],K_[:,1])[None])*u/h+.5,0,1)[:,None,:],np.clip((ZZ(cz-16)-gz)/h+.5,0,1)[None,:,None]) # えりの上の線
 # 髪は、顔の前を開ける
@@ -55,7 +57,7 @@ for i in np.where((py>=F_[0,0])&(py<=F_[-1,0]+30))[0]: a,b=[np.interp(py[i],F_[:
 def mesh(V,s):
     p,f,_,_=marching_cubes(gaussian_filter(np.pad(V,1),s),.5); p=p[:,[2,0,1]]-1; f=f[:,::-1]; P=np.stack([(p[:,0]-W+.5)*h,(p[:,1]+.5)*h,(p[:,2]-W+.5)*h],1); n=np.cross(P[f[:,1]]-P[f[:,0]],P[f[:,2]]-P[f[:,0]]); 
     return P,(f if (P[f[:,0]]*n).sum()>0 else f[:,::-1])
-TG=dict(core=7000,hair=4200,tail=2600,coat=5000,cape=5000,tunic=3500,sword=900,saya=700,pole=300,rib=600,rib2=500,rib3=500,kanzashi=250,lampB=400,bag=600,skirt=5000,scarf=2600,armR=2400,armL=2600,legR=2400,legL=2400,pack=2200,lamp=500,lamp2=400,neck=600,tailB=900,tailC=900,tail2=900,kenR=900,fudeR=300,tabaL=700,dronL=900,puraL=250,obi=900); M={}
+TG=dict(core=7000,hair=4200,tail=2600,coat=5000,cape=5000,tunic=3500,sword=900,saya=700,pole=300,rib=600,rib2=500,rib3=500,kanzashi=250,lampB=400,bag=600,skirt=5000,scarf=2600,armR=2400,armL=2600,legR=2400,legL=2400,pack=2200,lamp=500,lamp2=400,neck=600,tailB=900,tailC=900,tail2=900,tail3=1500,kenR=900,fudeR=300,tabaL=700,dronL=900,puraL=250,obi=900); M={}
 for n,V in VV.items(): p,f=mesh(V,.55 if c['parts'][n].get('shell') or n in('hana','tail','lamp','lamp2','pole','rib','rib2','rib3','kanzashi','saya','sword','kenR','fudeR','puraL') or n[:3] in('kan','dan') else .9); q,g=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=min(TG.get(n,2000),len(f)-10),agg=4); M[n]=(q.astype(float),np.asarray(g),p,vnorm(p,f))
 # 頭：正面と横の目印に合わせる
 t=np.load(D+f"tpl_{c['tpl']}.npz"); L=t['l']; v=t['v']; ey=(L[[33,133,362,263],1]).mean(); ch=L[152,1]; ex=(L[[33,133,362,263],0]).mean(); s_=(H['chin']-H['eye'])*u/(ey-ch); nz=v[np.abs(v[:,0]-ex)<.01][:,2].max(); p=np.vstack([v,t['ve']]); f=np.vstack([t['f'],t['fe']+len(v)])
@@ -99,7 +101,7 @@ def weight(n,p):
     x,y,z=p.T; w=np.zeros((len(p),19)); wind=np.zeros(len(p))
     if n!='kanfusa' and (n in('head','hair','kanzashi','hana','bun') or n[:3] in('kan','dan')): a=ss(neck-.04,neck+.02,y) if n=='head' else np.ones(len(p)); w[:,2]=a; w[:,1]=1-a
     elif n=='kanfusa': a=.35+.65*ss(neck-.22,neck-.03,y); w[:,2]=a; w[:,1]=1-a
-    elif n in('tail','tail2','rib','rib2','rib3'): a=ss(neck-.22,neck+.06,y); w[:,2]=.35+.65*a; w[:,1]=.65*(1-a); wind=(1-a)*.5
+    elif n in('tail','tail2','tail3','rib','rib2','rib3'): a=ss(neck-.22,neck+.06,y); w[:,2]=.35+.65*a; w[:,1]=.65*(1-a); wind=(1-a)*.5
     elif n in('armR','armL'):
         s=n[-1]; a=A[s]; d1=a[1]-a[0]; l1=np.linalg.norm(d1); d2=a[2]-a[1]; l2=np.linalg.norm(d2); f1=ss(-.05,.05,((p[:,:2]-a[1])@d1)/l1); f2=ss(-.015,.03,((p[:,:2]-a[2])@d2)/l2); sp=(1-ss(-.05,.03,((p[:,:2]-a[0])@d1)/l1))*.55; r=1-sp; w[:,1]=sp; w[:,ix['arm'+s]]=r*(1-f1); w[:,ix['fore'+s]]=r*f1*(1-f2); w[:,ix['hand'+s]]=r*f1*f2
     elif n in('legR','legL'):
@@ -126,6 +128,9 @@ F=F[seen|np.isin(part[F[:,0]],[names.index(n) for n in names if n[:3] in('leg','
 sc=np.array([dict(head=c.get('kaos',2.6),hair=1.3,lamp=1.5).get(names[i],1.) for i in part]); at=xatlas.Atlas(); at.add_mesh((P*sc[:,None]).astype(np.float32),F.astype(np.uint32),N.astype(np.float32)); co=xatlas.ChartOptions(); co.max_iterations=1; co.max_cost=3; RES=int(__import__('os').environ.get('RES',2048)); po=xatlas.PackOptions(); po.resolution=RES; po.padding=4; po.bilinear=True; at.generate(co,po); vm,Fi,uv=at[0]; uv=np.asarray(uv,float); uv=uv/[at.width,at.height] if uv.max()>2 else uv; P,N,Wt,K,wind,part=[a[vm] for a in(P,N,Wt,K,wind,part)]; F=Fi.astype(int); print('展開',at.chart_count,at.width,at.height,'%.0f秒'%(time.time()-t0))
 # 写す
 IM={v:cv2.imread(f'c{k}_{v}.png',-1) for v in 'fbs'}; import os; HI={v:cv2.resize(cv2.imread(f'../sr/I{k}_{v}.png')[160:4960],(2000,2400),interpolation=cv2.INTER_AREA) for v in 'fbs' if c.get('hi') and os.path.exists(f'../sr/I{k}_{v}.png')}; BAN={q:cv2.imread(f) for q,f in c.get('ban',{}).items()}
+def nobasu(a,al): # 輪郭の外の紙の色を、近い布の色でうめる（ふちの白いかけらを出さない）
+    m=cv2.erode((cv2.resize(al,a.shape[1::-1])>215).astype(np.uint8),np.ones((5,5))); _,lb=cv2.distanceTransformWithLabels(1-m,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); yx=np.zeros((lb.max()+1,2),int); ys,xs=np.where(m>0); yx[lb[ys,xs]]=np.c_[ys,xs]; q=yx[lb]; return a[q[...,0],q[...,1]]
+for v in HI: HI[v]=nobasu(HI[v],IM[v][...,3]); IM[v]=np.dstack([nobasu(IM[v][...,:3],IM[v][...,3]),IM[v][...,3]])
 def proj0(p,v): return (np.stack([p[:,0]/u+500,1200-p[:,1]/u],1),p[:,2]) if v=='f' else (np.stack([500-p[:,0]/u,1200-p[:,1]/u],1),-p[:,2]) if v=='b' else (np.stack([cz-p[:,2]/u,1200-p[:,1]/u],1),p[:,0])
 def proj(p,nn,v,n):
     q,d=proj0(p,v); im=c.get('im',{}).get((v,n)); tb=c['parts'].get(n,{}).get('R'); wr=v+n in c.get('wrap',()); hd_=c.get('face3',{}).get(v)

@@ -9,8 +9,8 @@ def yama(d,s): # となりより急に落ちこまないように、山のすそ
         if np.abs(e-d).max()<1e-3: break
         d=e
     return d
-def men(tile,Pm,Fm,cx,cz,eye,x0,step=5.,uki=2.6,S=300,YT=-40,kata=1.35,yoko=(484,86,448)): # Pm は設定画の単位(x,y,s:奥行。前が小さい)
-    A=cv2.imread(tile,-1)[...,3]; V=[];F=[];T=[];W=[];o=0
+def men(tile,Pm,Fm,cx,cz,eye,x0,step=5.,uki=2.6,S=300,YT=-40,kata=1.35,suna=0,yoko=(484,86,448)): # Pm は設定画の単位(x,y,s:奥行。前が小さい)
+    A=cv2.imread(tile,-1)[...,3]; V=[];F=[];T=[];W=[];OS=[];NS=[];o=0
     for j,v in enumerate(('f','s','b','r')):
         al=A[(j//2)*1024:(j//2)*1024+1024,(j%2)*1024:(j%2)*1024+1024]; vv='s' if v=='r' else v; X0=x0[vv]
         q,d={'f':(Pm[:,0],-Pm[:,2]),'b':(1000-Pm[:,0],Pm[:,2]),'s':(Pm[:,2],Pm[:,0]),'r':(Pm[:,2],-Pm[:,0])}[v]; d0=d.min(); n=int(S/2)
@@ -21,9 +21,9 @@ def men(tile,Pm,Fm,cx,cz,eye,x0,step=5.,uki=2.6,S=300,YT=-40,kata=1.35,yoko=(484
             for b in range(N-1): use[a,b]=at[int(a*step*px):int((a+1)*step*px)+1,int(b*step*px):int((b+1)*step*px)+1].max()>60
         id_=np.full((N,N),-1); ys,xs=np.where(use); 
         for a,b in((0,0),(1,0),(0,1),(1,1)): id_[ys+a,xs+b]=0
-        yy,xx=np.where(id_==0); id_[yy,xx]=np.arange(len(yy)); Q=gx[yy,xx]+X0; Yv=gy[yy,xx]+YT; dz=dd[yy,xx]
+        SO=cv2.distanceTransform((raw<-9e3).astype(np.uint8),cv2.DIST_L2,5)*2; so=cv2.remap(SO,(gx/2).astype(np.float32),(gy/2).astype(np.float32),1,borderMode=cv2.BORDER_REPLICATE); yy,xx=np.where(id_==0); OS.append(np.clip((so[yy,xx]-6)/10,0,1)); NS.append(np.tile({'f':(0,0,1.),'b':(0,0,-1.),'s':(1.,0,0),'r':(-1.,0,0)}[v],(len(yy),1))); id_[yy,xx]=np.arange(len(yy)); Q=gx[yy,xx]+X0; Yv=gy[yy,xx]+YT; dz=dd[yy,xx]
         p={'f':lambda:(Q,Yv,-dz),'b':lambda:(1000-Q,Yv,dz),'s':lambda:(dz,Yv,Q),'r':lambda:(-dz,Yv,Q)}[v](); V.append(np.stack(p,1))
         f=np.concatenate([np.stack([id_[ys,xs],id_[ys+1,xs],id_[ys,xs+1]],1),np.stack([id_[ys,xs+1],id_[ys+1,xs],id_[ys+1,xs+1]],1)]); F.append(f+o); o+=len(yy)
         T.append(np.stack([(j%2)*.5+gx[yy,xx]/S*.5,(j//2)*.5+gy[yy,xx]/S*.5],1)); W.append(np.where(Q<yoko[2]+(yoko[0]-yoko[2])*np.clip((Yv-yoko[1]+20)/60,0,1),9,j) if vv=='s' else np.full(len(yy),j))
-    V,F,T,W=np.vstack(V),np.vstack(F),np.vstack(T),np.concatenate(W); n=np.stack([(V[:,0]-cx),-(V[:,1]-eye)*.55,-(V[:,2]-cz)],1); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
+    V,F,T,W=np.vstack(V),np.vstack(F),np.vstack(T),np.concatenate(W); n=np.stack([(V[:,0]-cx),-(V[:,1]-eye)*.55,-(V[:,2]-cz)],1); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9; O_=np.concatenate(OS)[:,None]*suna; n=n*(1-O_)+np.vstack(NS)*O_; n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9 # 輪郭の外へ出た飾りは、面のまっすぐな向き
     return V,F,T,n,W
