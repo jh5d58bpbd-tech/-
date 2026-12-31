@@ -30,6 +30,19 @@ class Kami:
         k=np.arange(len(F))//(2*M*(N-1)); c=np.array([m[k==i].mean(0) for i in range(k.max()+1)])
         if ((m-c[k])*n).sum()<0: F=F[:,::-1]
         return V,F,A
+def ito(L,X,Y,ZZ,u):
+    # 道すじで決める束。L: (元, 曲がり, 先, 幅)。点は設定画の (前の横, 高さ, 横の奥行き)
+    V,F,A=[],[],[]; o=0; N,M=10,6; rg=np.random.default_rng(9)
+    for p0,p1,p2,w,*m_ in L:
+        t=np.linspace(0,1,N)[:,None]; Q=(1-t)**2*np.array(p0,float)+2*(1-t)*t*np.array(p1,float)+t*t*np.array(p2,float); C=np.stack([X(Q[:,0]),Y(Q[:,1]),ZZ(Q[:,2])],1); T=np.gradient(C,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9
+        S=np.cross(T,np.array([.25,.1,.96])); S/=np.linalg.norm(S,axis=1,keepdims=True)+1e-9; O=np.cross(S,T); W=w*u*.5*np.interp(t[:,0],[0,.2,.5,.8,1],[.6,.95,1.,.6,.02]); H=np.maximum(W*.6,.001); sh=rg.uniform(-1,1)
+        if m_: sh=9.; W=np.full(N,w*u*.5); H=W
+        for i in range(N):
+            for j in range(M): g=j/M*2*np.pi; V.append(C[i]+S[i]*W[i]*np.cos(g)+O[i]*H[i]*np.sin(g)); A.append((t[i,0],np.cos(g)*.5+.5,sh))
+        for i in range(N-1):
+            for j in range(M): a=o+i*M+j; b=o+i*M+(j+1)%M; F+=[(a,b,a+M),(b,b+M,a+M)]
+        o+=N*M
+    V,F,A=np.array(V),np.array(F),np.array(A); n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); m=V[F].mean(1); k=np.arange(len(F))//(2*M*(N-1)); c=np.array([m[k==i].mean(0) for i in range(k.max()+1)]); fl=np.bincount(k,((m-c[k])*n).sum(1))<0; F=np.where(fl[k][:,None],F[:,::-1],F); return V,F,A
 def iro(A,co):
     # co: (影, 地, 光) BGR。根もとは影、上の三分の一に天使の輪、筋を入れる
     t,x,sh=A.T; d,b,l=[np.array(q,float) for q in co]; st=.5+.5*np.sin(x*17+sh*9+np.sin(t*5+sh*4)*1.1); k=np.clip(t/.22,0,1); c=d+(b-d)*k[:,None]; g=np.exp(-((t-.36-.05*sh)/.10)**2)*(.35+.65*st)*np.exp(-((x-.5)/.36)**2); c=c*(1+.10*sh)[:,None]*(.80+.30*st)[:,None]; c=c+(l-c)*(.75*g)[:,None]; return c*(1-.22*np.abs(x*2-1)**3)[:,None]
