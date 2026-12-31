@@ -1,0 +1,8 @@
+// 街と国で、会話の場面を撮る: R=dist node hanasu.js 名
+(async()=>{const x=await require('../g.js').open(false,{width:900,height:506},{seen:true,lit:8,hold:0,got:Array.from({length:8},()=>[true,true,true]),ask:Array(8).fill(0),end:true,cine:[0,1,2,3,4,5,6,7,8,9],give:[1,1,1,1,1,1,1,1],walked:Array(8).fill(0),guests:[],with:-1,soul:0,skill:[0,0,0,0,0,0,0],film:Array.from({length:34},(_,i)=>i),side:255,pals:['ame','tsuki','mori','nami','yoi'],pal:'',waza:11,nobi:5}),{p}=x;const N=process.argv[2];p.on('pageerror',e=>console.log('ERR',e.message));
+await p.evaluate(()=>document.querySelector('#go').click());await p.waitForTimeout(300);
+console.log(await p.evaluate(async()=>{g.save.crew=['rino','matsu','ame'];g.enter(4);g.play();for(const m of g.mates)await m.w.ready;const c=g.land.A;g.me.pos.set(c[0],0,c[1]);g.fit(g.me.pos,.3);g.mates.forEach((m,i)=>{m.w.pos.set(c[0]+[-1.5,1.5,.2][i],0,c[1]+[1.1,1.2,2][i])});g.view.fade=0;g.ui.portraits=false;window.nm=g.mates.map(m=>m.name);return nm.join()}));
+const st=(n)=>p.evaluate(n=>{for(let i=0;i<n;i++)g.step(1/30);g.view.draw(0);const f=w=>[w.rig.talk.toFixed(1),(w.nod[0]*45.8).toFixed(0),w.rig.eye[0].toFixed(2)].join('/');return [g.lead,...g.mates.map(m=>m.w)].map(f).join('  ')},n);
+await p.evaluate(()=>{g.talk([[nm[0],'ここ、好き。星の音が、ぜんぶ聞こえるんだよ。'],['ユキ','ほんとうだ。……ちいさな鈴みたい。'],[nm[1],'では、少し足を止めましょう。急ぐ旅では、ないのですから。']])});
+for(let k=0;k<3;k++){console.log(await st(k?26:40));await p.screenshot({path:`ev/${N}_k${k}.png`});await p.waitForTimeout(300);await p.evaluate(()=>dispatchEvent(new PointerEvent('pointerup')));await p.waitForTimeout(200)}
+await x.done?.();process.exit(0)})()

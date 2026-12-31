@@ -19,3 +19,4 @@
 - 作ったら自分で確かめる：遊ぶ、スクリーンショット、OpenCVで設定画との輪郭と色の差（`vasuto-tomori/tools/hakaru/`）、重さ。直してまた確かめる。
 - 決めたことはこのファイルか company/COMPANY.md に書き足し、同じ説明をさせない。
 - 人物の作り：設定画の輪郭で彫り出す（`vasuto-3d/tools/people/tate/`）。表面の絵は 2048。顔と髪は描き起こさず、設定画を高精細にして切り抜いて使う（手順は `vasuto-tomori/docs/hakaru.md` の五回目）。
+- 動き：まばたき・目線・口・揺れは一次遅れとばねで少し遅れて追う。決まりは `vasuto-tomori/docs/ugoki.md`。人を作り直したら目と口の場所（`people.ts` の `KAO`）も読み直す。

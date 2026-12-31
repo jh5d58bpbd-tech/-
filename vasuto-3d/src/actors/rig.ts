@@ -30,22 +30,26 @@ export class Rig {
   wear(h: Hull | null) {
     this.mesh.visible = !!h; if (!h) return
     const b = h.bind; this.splay = h.splay; this.turn = h.turn; this.plain ??= this.mesh.material; const u = this.plain.uniforms; const mat = h.map ? (this.wrap ??= neon({ hero: true, hull: true, map: true })) : (this.flat ??= neon({ hero: true, hull: true })); mat.uniforms = u
-    this.mesh.geometry = h.geo; [u.uEyeL, u.uEyeR].forEach((o, i) => { const e = h.eyes[i], a = h.at?.[i]; if (a) o.value.set(a[0], a[1], a[2], h.er ?? 0.0215); else if (e) o.value.set(e[0] / 512, e[1] / 1024, e[2] / 512, (e[2] * 0.68) / 1024); else o.value.set(0, 0, 0, 0) }); u.uLidL.value.fromArray(h.lid?.[0] ?? [0.74, 0.46, 0.38, 0]); u.uLidR.value.fromArray(h.lid?.[1] ?? [0.9, 0.65, 0.55, 0.5]); u.uTexC.value = h.color; u.uKami.value = h.kami ?? null; u.uKiri.value = h.kiri ? 1 : 0; u.uPx.value.copy(h.px); this.mesh.material = mat
+    this.mesh.geometry = h.geo; [u.uEyeL, u.uEyeR].forEach((o, i) => { const e = h.eyes[i], a = h.at?.[i]; if (a) o.value.set(a[0], a[1], a[2], h.er ?? 0.0215); else if (e) o.value.set(e[0] / 512, e[1] / 1024, e[2] / 512, (e[2] * 0.68) / 1024); else o.value.set(0, 0, 0, 0) }); u.uLidL.value.fromArray(h.lid?.[0] ?? [0.74, 0.46, 0.38, 0]); u.uLidR.value.fromArray(h.lid?.[1] ?? [0.9, 0.65, 0.55, 0.5]); u.uTexC.value = h.color; u.uKami.value = h.kami ?? null; u.uKiri.value = h.kiri ? 1 : 0; { const m = h.mouth; u.uMouth.value.set(m?.[0] ?? 0, m?.[1] ?? 0, m?.[2] ?? 0, m?.[3] ?? 0); u.uTalk.value.set(0, m?.[4] ?? 0) } u.uPx.value.copy(h.px); this.mesh.material = mat
     if (this.bind !== b) { this.bind = b; NAMES.forEach((n, i) => { const par = PARENT[n], q = par ? b[par] : [0, 0, 0], v = b[n]; this.bones[i].position.set(v[0] - q[0], v[1] - q[1], v[2] - q[2]); this.inv[i].makeTranslation(-v[0], -v[1], -v[2]) }) }
   }
   /** 設定画で足を開いて立つ人は、動くときその分だけ閉じる。絵と見くらべる姿勢では 0 のまま */
   private splay = 0; private turn = 0; asDrawn = false
   /** 四本足なら、腕も足として扱う */
   four = false
-  private lid = 2; private eye = [0, 0, 0, 0, 1]
-  /** 視線。ときどき、ふっと別の所を見る。to は見たい向き（-1 から 1） */
-  gaze(dt: number, to = 0) { const e = this.eye; e[4] -= dt; if (e[4] < 0) { e[4] = 0.9 + Math.random() * 2.6; e[2] = Math.random() < 0.45 ? 0 : (Math.random() - 0.5) * 1.5; e[3] = Math.random() < 0.6 ? 0 : (Math.random() - 0.6) * 0.8 } const k = 1 - Math.exp(-22 * dt); e[0] += (Math.max(-1, Math.min(1, e[2] + to)) - e[0]) * k; e[1] += (e[3] - e[1]) * k; this.mesh.material.uniforms.uGaze.value.set(e[0], e[1]) }
-  /** まばたき。二秒半から六秒に一度、ときどき二度つづけて */
-  private blink(dt: number) { this.lid -= dt; const t = -this.lid; this.mesh.material.uniforms.uBlink.value = t < 0 ? 0 : t < 0.07 ? t / 0.07 : t < 0.11 ? 1 : Math.max(0, 1 - (t - 0.11) / 0.13); if (t > 0.24) this.lid = Math.random() < 0.15 ? 0.12 : 2.5 + Math.random() * 3.5 }
+  private lid = 2; private eye = [0, 0, 0, 0, 1]; private kuchi = [0, 0, 0]
+  /** 見たい向き。x は左右、y は上下（-1 から 1）。null なら、ときどき、ふっと別の所を見る */
+  look: [number, number] | null = null; /** あと何秒、話しているか */ talk = 0
+  /** 視線は、すぐに切りかえず、少し遅れて滑らかに追う（一次遅れ） */
+  private gaze(dt: number) { const e = this.eye, L = this.look, c = (v: number) => Math.max(-1, Math.min(1, v)); e[4] -= dt; if (e[4] < 0) { e[4] = 0.9 + Math.random() * 2.6; const w = L ? 0.22 : 1; e[2] = Math.random() < 0.45 ? 0 : (Math.random() - 0.5) * 1.5 * w; e[3] = Math.random() < 0.6 ? 0 : (Math.random() - 0.6) * 0.8 * w } const k = 1 - Math.exp(-9 * dt); e[0] += (c(e[2] + (L ? L[0] : 0)) - e[0]) * k; e[1] += (c(e[3] + (L ? L[1] : 0)) - e[1]) * k; this.mesh.material.uniforms.uGaze.value.set(e[0], e[1]) }
+  /** まばたき。間隔は指数分布で、二秒から六秒。同じ間では繰り返さない。ときどき二度つづけて */
+  private blink(dt: number) { this.lid -= dt; const t = -this.lid; this.mesh.material.uniforms.uBlink.value = t < 0 ? 0 : t < 0.07 ? t / 0.07 : t < 0.11 ? 1 : Math.max(0, 1 - (t - 0.11) / 0.13); if (t > 0.24) this.lid = Math.random() < 0.12 ? 0.12 : 2 - 1.8 * Math.log(1 - Math.random() * 0.8916) }
+  /** 口。話している間だけ、大きさと長さを変えながら開き、間に閉じる時を残す。開け閉めは、少し遅れて追う */
+  private mouth(dt: number) { const m = this.kuchi; if (this.talk > 0) { this.talk -= dt; m[2] -= dt; if (m[2] < 0) { const shut = m[1] > 0 && Math.random() < 0.34; m[1] = shut ? 0 : 0.25 + Math.random() * 0.75; m[2] = shut ? 0.1 + Math.random() * 0.16 : 0.08 + Math.random() * 0.1 } } else m[1] = m[2] = 0; m[0] += (m[1] - m[0]) * (1 - Math.exp(-19 * dt)); this.mesh.material.uniforms.uTalk.value.x = m[0] < 0.02 ? 0 : m[0] }
   get binds() { return this.bind }
   /** step は足と腰の高さだけの追いつく速さ。歩いている間は遅らせない */
   pose(p: Pose, rate: number, dt: number, step = rate) {
-    this.blink(dt); this.gaze(dt)
+    this.blink(dt); this.gaze(dt); this.mouth(dt)
     const k0 = 1 - Math.exp(-rate * dt), k1 = 1 - Math.exp(-step * dt), D = Math.PI / 180
     NAMES.forEach((n, i) => { const v = p[n], k = (i >= 9 && i <= 14) || (this.four && i >= 3 && i <= 8) ? k1 : k0; for (let a = 0; a < 3; a++) { const j = i * 3 + a; this.old[j] = this.cur[j]; this.cur[j] += ((v ? v[a] : 0) * D - this.cur[j]) * k } })
     this.was[0] = this.off[0]; this.was[1] = this.off[1]

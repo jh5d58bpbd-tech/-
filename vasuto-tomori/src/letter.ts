@@ -1,6 +1,6 @@
 /** 旅の手紙。育てた人の写しを、短い合い言葉にして、ほかの人のゲームへ送る。通信はしない。名前などの個人の情報は入れない */
 export const SEND = ['yuki', 'neo', 'aya', 'matsu', 'machi', 'cosmos', 'hoshi', 'oto', 'ame', 'tsuki', 'mori', 'nami', 'yoi'] as const
-export const NAMES: Record<string, string> = { yuki: 'ユキ', neo: 'ミライ', aya: 'サクラ', matsu: 'ウキヨ', machi: 'マチオ', cosmos: 'アカリ', hoshi: 'ソラ', oto: 'オト', ame: 'シグレ', tsuki: 'オボロ', mori: 'コノハ', nami: 'ナギ', yoi: 'ヨイ' }
+export const NAMES: Record<string, string> = { yuki: 'ユキ', neo: 'ミライ', aya: 'サクラ', matsu: 'ウキヨ', machi: 'マチオ', cosmos: 'アカリ', hoshi: 'ソラ', oto: 'オト', ame: 'シグレ', tsuki: 'オボロ', mori: 'コノハ', nami: 'ナギ', yoi: 'ヨイ', ren: 'レン', ena: 'エナ', rino: 'リノ' }
 /** trail は、前の人たちが残したひとことと、その灯りの色（0 闇、1 境目、2 光）。新しいものが後ろ */
 export type Guest = { id: string; lv: number[]; no: number; trail: [number, number][] }
 const A = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
