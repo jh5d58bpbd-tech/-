@@ -37,5 +37,10 @@ const pic={
   const k=70,x1=330,x2=690,y1=330,y2=640;g.fillStyle='#fff3d4';g.beginPath();g.moveTo(x1,y2);g.lineTo(x2,y2);g.lineTo(x2+k,y1);g.lineTo(x1+k,y1);g.fill();
   pole(x1,y2,x2,y2,26);pole(x1,y2,x1+k,y1,26);pole(x2,y2,x2+k,y1,26);pole(x1+k,y1,x2+k,y1,26);g.beginPath();g.moveTo(x1+k-60,y1);g.lineTo(x2+k+60,y1);g.lineTo((x1+x2)/2+k+45,150);g.closePath();g.fillStyle='#f0506e';g.strokeStyle='#8c2342';g.lineWidth=12;g.lineJoin='round';g.fill();g.stroke();face((x1+x2)/2+k+10,430,.95,'o');
   await put(['bibirun_oo'],170,730,330);await put(['sui_hand','sui_ou'],1050,1150,1090);T('びびの おうち',430,78,104,'#ff4f93');T('たおれちゃう！？',590,632,108,'#ff8a1e')},
+ '10-oto':async()=>{const l=g.createLinearGradient(0,0,0,H);l.addColorStop(0,'#ff8fbe');l.addColorStop(1,'#fff0c4');g.fillStyle=l;g.fillRect(0,0,W,H);rays(480,360);
+  const cup=(x,y,h,lv,f,m)=>{const w=h*.62,P=()=>{g.beginPath();g.moveTo(x-w/2,y-h);g.lineTo(x-w*.4,y);g.lineTo(x+w*.4,y);g.lineTo(x+w/2,y-h);g.closePath()};g.lineJoin='round';P();g.strokeStyle='#3a7bc8';g.lineWidth=22;g.stroke();P();g.fillStyle='#eefaff';g.fill();g.save();P();g.clip();g.fillStyle=f;g.fillRect(x-w,y-h*lv,w*2,h*lv);g.restore();P();g.strokeStyle='#fff';g.lineWidth=12;g.stroke();face(x,y-h*.52,h/480,m)};
+  const wv=(x,y,n,d,lw,f)=>{g.strokeStyle=f;g.lineWidth=lw;g.lineCap='round';for(let i=0;i<n;i++)for(const k of[0,Math.PI]){g.beginPath();g.arc(x,y,112+i*d,k-.5,k+.5);g.stroke()}};
+  wv(330,400,2,40,17,'#3f7fe6');wv(690,400,4,19,8,'#ff4f93');cup(330,545,310,.80,'#5aa8f5','o');cup(690,545,310,.22,'#ff9fc4','smile');
+  await put(['sui_hand','sui_ou'],1050,1150,1090);await put(['bibi_oo','bibi_tail'],140,725,300);T('どっちが',400,78,112,'#ff4f93');T('たかい おと？',590,640,116,'#ff8a1e')},
 };
 for(const n in pic){c=createCanvas(W,H);g=c.getContext('2d');g.imageSmoothingQuality='high';await pic[n]();fs.writeFileSync(`${O}/${n}.jpg`,c.toBuffer('image/jpeg',92))}

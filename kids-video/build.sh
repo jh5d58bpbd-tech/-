@@ -7,9 +7,9 @@ F=$Z/w/node/node_modules/@expo-google-fonts/mochiy-pop-one/400Regular/MochiyPopO
 cd $Z/w/node; 
 for e in $EPS; do N=$(python3 -c "import json,math;print(math.ceil(json.load(open('$Z/a/ep$e.json'))['end']*24))"); for s in $(seq 0 480 $((N-1))); do b=$((s+480)); [ $b -gt $N ] && b=$N; echo $e $s $b; done; done |
  xargs -P 4 -L 1 bash -c 'node render.mjs $0 '$D'/assets '$Z'/a/ep$0.json '$F' video '$W'/$0_$(printf %05d $1).mp4 $1 $2 || exit 255'
-N=(x tearai iro oyasumi otetsudai otsukisama niji kage shizuku ouchi); for i in $EPS; do n=${N[$i]}; ls $W/${i}_*.mp4 | sed "s/.*/file '&'/" > $W/l$i.txt
- ffmpeg -y -v error -xerror -f concat -safe 0 -i $W/l$i.txt -i $Z/a/ep$i.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart $O/0$i-$n.mp4
- python3 - $O/0$i-$n.mp4 $Z/a/ep$i.json <<'P'
+N=(x tearai iro oyasumi otetsudai otsukisama niji kage shizuku ouchi oto); for i in $EPS; do n=${N[$i]}; q=$(printf %02d $i); ls $W/${i}_*.mp4 | sed "s/.*/file '&'/" > $W/l$i.txt
+ ffmpeg -y -v error -xerror -f concat -safe 0 -i $W/l$i.txt -i $Z/a/ep$i.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart $O/$q-$n.mp4
+ python3 - $O/$q-$n.mp4 $Z/a/ep$i.json <<'P'
 import json,subprocess,sys
 d=float(subprocess.check_output(['ffprobe','-v','error','-select_streams','v','-show_entries','stream=duration','-of','csv=p=0',sys.argv[1]]));e=json.load(open(sys.argv[2]))['end']
 assert abs(d-e)<.2,f'長さが違う {d} {e}'

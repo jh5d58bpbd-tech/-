@@ -170,7 +170,7 @@ def ep4():
     bed(s,t-.3,['F','C','G','C'],.55);slack.append(60-t);print('あまり',[round(x,2) for x in slack]);return 60.
 # ---- 第2〜6話（台本を上から順に並べる。 x=場面の切り替え, bed=後ろの曲, gap=間, fx=効果音）
 TITLES.update({5:'おつきさま たべたの だあれ？',6:'きえた にじの いろ',7:'かべの おおきな かげ',8:'しずくちゃんの だいぼうけん',9:'びびの おうちを つくろう'})
-VO['shz']=dict(who='shz')
+VO['shz']=dict(who='shz');VO['cat']=dict(who='cat');TITLES[10]='ぽんぽん おとあそび'
 def sfx2(k):
     n=lambda d:int(SR*d);T=lambda d:np.arange(n(d))/SR
     if k=='rocket':x=rng.normal(size=n(3.2));x=sosfilt(butter(2,[60,900],'band',fs=SR,output='sos'),x);t=T(3.2);return x*np.minimum(1,t/.5)*np.minimum(1,(3.2-t)/1.6)*.8
@@ -188,6 +188,17 @@ def sfx2(k):
         return x
     if k=='drip':t=T(.25);return np.sin(2*np.pi*(700*t+2200*t*t))*np.exp(-t*20)*.6
     if k=='rain':x=rng.normal(size=n(6));t=T(6);return sosfilt(butter(2,[1800,8000],'band',fs=SR,output='sos'),x)*np.minimum(1,t)*np.minimum(1,(6-t)/2)*.10
+    if k=='bell':
+        x=np.zeros(n(1.1))
+        for i in range(7):
+            y=inst('glo',103+(i%2),.12,.25);a=int((i*.085+rng.uniform(0,.015))*SR);y=y[:len(x)-a];x[a:a+len(y)]+=y*(1-i*.09)
+        return x
+    if k=='kari':
+        x=np.zeros(n(.5))
+        for i in range(9):
+            y=noise(.05,1500,8000,.007);a=int((i*.022+(.12 if i>4 else 0))*SR);x[a:a+len(y)]+=y*rng.uniform(.5,1)
+        return x*.9
+    if k=='clap':return noise(.16,900,3800,.022)*.8
     if k=='down':t=T(.6);return np.sin(2*np.pi*(520*t-260*t*t))*np.exp(-t*3)*.3
     return sfx(k)
 def play(E):
@@ -202,8 +213,26 @@ def play(E):
             for w in who:W[w]+=TL['mouth'][m:]
     def sp(w,text,t,gap):
         n=len(TL['mouth']);e=say('',text,t,None,gap,**VO[w]);W[w]+=TL['mouth'][n:];return e
+    def clap(t):put(X,sfx2('clap'),t,.7,.2);TL.setdefault('claps',[]).append(round(t,3))
+    def tap(i,n,t,g=1.):
+        m=midi(n);x=inst('mar',m,.5)*1.3 if i in('L','H') else inst('glo',m,.9)+.35*inst('mbx',m,.9)
+        x=x/np.abs(x).max();put(X,x,t,(.62 if m<76 else .5)*g);TL.setdefault('taps',[]).append([round(t,3),str(i),m])
     for e in E:
         k=e[0];t=st['t']
+        if k=='tap':tap(e[1],e[2],t);st['t']+=e[3] if len(e)>3 else .7;continue
+        if k=='claps':
+            for j in range(e[1]):clap(t+j*e[2])
+            cue(e[3],t);st['t']+=e[1]*e[2];continue
+        if k=='play':                      # コップの演奏。2回目は声もいっしょに
+            _,name,b,mel,sg_=e;close(t);cue(name,t);TL.setdefault('songbeat',{})[name]=b;N=[(a.split(':')[0],float((a+':1').split(':')[1])) for a in mel.split()];tt=t
+            for a,d in N:tap(PENTA.index(a),a,tt,.9);tt+=d*b
+            nb=round((tt-t)/b/4);band(t,b,['C','F','G','G','C','F','G','C'][:nb],'soft' if not sg_ else 'pop',4,.9)
+            for j in range(nb*4):
+                if j%2:clap(t+j*b)
+                if j%4==0:put(X,sfx2('bell'),t+j*b,.35,-.4)
+                if j%4==2:put(X,sfx2('kari'),t+j*b,.35,.5)
+            if sg_:sing_([('ラ'*len(N),' '.join(f'{a[0]}{int(a[1])-1}:{d:g}' for a,d in N))],b,('sui','mir'))
+            st['t']=tt;cue(name+'_e',tt);continue
         if k=='x':
             cue(f"x{st['n']}",t);st['n']+=1;st['t']+=e[1] if len(e)>1 else .35
         elif k=='bed':close(t);st['bed']=(t,*e[1:],1.)if len(e)==4 else (t,*e[1:])
@@ -215,12 +244,12 @@ def play(E):
             st['t']=bibi(t,k,n=e[1] if len(e)>1 else 1,gap=.15)
         elif k=='all':
             if len(e)>2 and e[2]:cue(e[2],t)
-            st['t']=max(sp(w,e[1],t+d,e[3] if len(e)>3 else .3) for w,d in(('sui',0),('mir',.03),('ast',.05)))
+            st['t']=max(sp(w,e[1],t+d,e[3] if len(e)>3 else .3) for w,d in((('sui',0),('mir',.03),('ast',.05))[:2 if EP==10 else 3]))
         elif k=='jingle':
             close(t);cue('j',t);b=.29;t+=.15;st['t']=t;band(t,b,['C','C','F','C'],'pop')
             sing_([('スイトビビノ','E4 G4 G4:2 E4 G4 G4:2'),('アカリヤサン','A4 B4 C5 A4 G4:2 C5:2')],b,('sui',));fx('star',st['t']-.6);st['t']+=.25
         elif k=='song':
-            _,name,b,sty,ch,rows=e[:6];close(t);cue(name,t);TL.setdefault('songbeat',{})[name]=b;band(t,b,ch,sty,3 if sty in('lull','grace') else 4);sing_(rows,b,('sui','mir','ast'));cue(name+'_e',st['t'])
+            _,name,b,sty,ch,rows=e[:6];close(t);cue(name,t);TL.setdefault('songbeat',{})[name]=b;band(t,b,ch,sty,3 if sty in('lull','grace') else 4);[clap(t+j*b) for j in range(len(ch)*4) if EP==10 and j%2];sing_(rows,b,('sui','mir','ast')[:2 if EP==10 else 3]);cue(name+'_e',st['t'])
         elif k=='bye':
             t=sp('sui','また、遊ぼうや！',t,.3);cue('bai',t);st['t']=t;t=sp('sui','ばいばい！',t,.1);t=bibi(t,n=2,gap=.1);b=.32;close(t);band(t,b,['F','G','C'],v=.9)
             for j,n in ((0,'A4'),(1,'A4'),(2,'B4'),(3,'D5'),(4,'B4'),(6,'D5'),(8,'C5')):put(B,inst('glo',midi(n)+12,1.2),t+j*b,.12,.2)
@@ -266,3 +295,28 @@ def ep9():return play([('bed',['Am','F','C','G'],.46,'soft'),('x',.6),('fx','win
  ('song','sg',.31,'pop',['C','C','F','C','F','C','G','C'],[('サンカクシカク','C4 C4 E4 E4 G4 G4 G4:2'),('マルモイレテ','A4 A4 G4 G4 E4:2 E4:2'),('トントンタテヨー','F4 F4 A4 A4 G4 G4 E4 E4'),('ツヨイオーチ','G4 A4 B4 B4 C5:2 C5:2')]),
  ('bed',['Am','F','G','C'],.42,'sneak'),('x',.3),('fx','wind',1.4),('cue','w2'),('mir','また、風じゃ！','wind2',.9),('cue','stand'),('fx','star'),('all','倒れん！','strong',.3),('wan',2),
  ('bed',['C','G','Am','F'],.52,'lull'),('x',.7),('kim','失敗しても、考えて、もう一回。それが、大工さんじゃ。','moral',.5),('sui','ビビ、おうちに、あかりがついたよ！','lamp',.3),('cue','on',-.9),('wan',),('bye',)])
+PENTA=['C5','D5','E5','G5','A5']           # 五つのコップ（水が多い→少ない）
+HI,LO='C6','G4'
+MEL='E5 G5 A5 G5 E5 D5 C5:2 D5 E5 G5 E5 D5:4 E5 G5 A5 G5 E5 D5 C5:2 D5 E5 D5 E5 C5:4'
+OTO=[('ピンピンタカイネ','C5 C5 C5 C5 A4 B4 C5 C5'),('ポンポンヒクイネ','E4 E4 E4 E4 D4 D4 C4 C4'),('ミズガスクナイ','E4 E4 G4 G4 A4 A4 G4:2'),('ピンピンピン','C5 C5 C5 C5 C5 C5:3'),
+ ('ミズガオオイト','E4 E4 D4 D4 C4 C4 D4:2'),('ポンポンポン','C4 C4 C4 C4 C4 C4:3'),('スイトビビノ','G4 G4 A4 G4 E4 G4:3'),('オトアソビ','A4 B4 C5 B4 C5:4')]
+OCH=['C','F','C','G','C','F','C','C','C','G','C','C','C','C','G','C']
+def ep10():
+    a,b=('tap','a',HI),('tap','b',LO)
+    return play([('bed',['C','Am','F','G'],.40,'sneak'),('x',.35),('cue','run'),('fx','bell',.8),('gap',.55),('fx','bell',.8),('gap',.3),('sui','ビビ、待って！','wait',.35),('tap','L','C4',.8),('tap','H','C6',.9),('sui','あれ？音が、へんじゃ！','hen',.35),('tap','L','C4',.65),('tap','L','C4',.75),('tap','H','C6',.5),('tap','H','C6',.8),
+ ('sui','同じちょうちんなのに、音がちがう。','same',.35),('sui','なんでじゃろ？','why',.6),('cat','クッキーの音は、かりっ、じゃ！','cook',.15),('fx','kari',1.3),('cue','bite'),('gap',.55),('all','あはは！','laugh',.35),('jingle',),
+ ('bed',SOFT_,.50,'soft'),('x',.5),('mir','コップで、やってみよう！','try',.35),('cue','c1'),('fx','pop'),('gap',.45),('cue','c2'),('fx','pop'),('gap',.6),('mir','こっちは、水が少ない。','few',.1),('cue','p1'),('fx','bub',.9),('gap',1.3),('mir','こっちは、水が多い。','many',.1),('cue','p2'),('fx','bub',.9),('gap',2.0),
+ ('sui','たたいてみるね。','hit',.4),a+(.75,),a+(1.0,),b+(.75,),b+(1.1,),('sui','水が少ないと、高い音！','high',.3),a+(1.0,),('sui','水が多いと、低い音じゃ！','low',.3),b+(1.1,),
+ ('cue','drink'),('fx','bub',.8),('gap',1.5),('fx','bub',.6),('gap',.8),('sui','ありゃ！ビビが、飲んどる！','oops',.35),('tap','b','E5',.8),('tap','b','E5',1.0),('sui','ビビが飲んだら、音が変わった！','chg',.4),('wan',2),('gap',.3),
+ ('x',.4),('sui','みんなは、どっちが、高いと思う？','ask',.4),('tap','b',LO,1.1),('tap','a',HI,1.0),('cue','think'),('gap',3.0),('cue','ans'),('fx','ok'),('all','こっち！','kochi',.3),a+(.9,),('mir','水が、少ないほうじゃね。','sou',.5),
+ ('x',.4),('sui','手をたたいて、一緒に歌おう！','uta',.3),('claps',4,.36,'cl1'),('song','sg',.36,'pop',OCH,OTO),('gap',.3),('sui','もう一回！','again',.25),('claps',4,.36,'cl2'),('song','sg2',.36,'pop',OCH,OTO),('gap',.5),
+ ('bed',['Am','F','C','G'],.46,'sneak'),('x',.4),('kim','じゃあ、クイズじゃ。','quiz',.4),('kim','目をつぶって、聞いてみんさい。','close',1.0),
+ a+(.85,),b+(.85,),a+(.6,),('cue','w1'),('gap',3.0),('sui','高い。','r1',.1),('sui','低い。',None,.1),('sui','高い！',None,.3),('cue','o1'),a+(.6,),b+(.6,),a+(.8,),('fx','ok'),('kim','正解じゃ。','ok1',.7),
+ ('kim','もう一つ、いくよ。','q2',.9),b+(.85,),b+(.85,),a+(.6,),('cue','w2'),('gap',3.0),('all','低い。','r2',.1),('all','低い。',None,.1),('all','高い！',None,.3),('cue','o2'),b+(.6,),b+(.6,),a+(.8,),('fx','ok'),('kim','ようできたね。','ok2',.7),
+ ('kim','最後は、これじゃ。','q3',.9),('fx','kari',1.4),('gap',.8),('fx','kari',1.4),('gap',.5),('cue','w3'),('gap',2.6),('sui','今のは、なあに？','what',.5),('cue','o3'),('fx','star'),('cat','これは、クッキーの音じゃ！','cq',.2),('fx','kari',1.3),('gap',.5),('all','あはは！','laugh2',.6),
+ ('bed',['C','G','Am','F'],.54,'lull'),('x',.5),('sui','さくらばあちゃん、なんで、音がちがうん？','naze',.5),('kim','音はね、ふるえて、生まれるんよ。','furu',.4),('tap','b',LO,1.2),('kim','水が多いと、ゆっくりふるえて、低い音。','slow',.5),b+(1.0,),b+(1.6,),
+ ('kim','水が少ないと、はやくふるえて、高い音じゃ。','fast',.5),a+(1.0,),a+(1.6,),('sui','触ってみるね。','touch',.4),b+(.9,),('sui','ほんまじゃ！ふるえとる！','honma',.5),('fx','bell',1.),('cue','suzu'),('gap',1.0),('sui','ビビの鈴も、ふるえとる！','suzu2',.3),('wan',1),
+ ('kim','喉に手を当てて、あー、って言うてみんさい。','nodo',.5),('all','あーーーー。','aa',1.2),('kim','ほら、みんなの喉も、ふるえとるよ。','nodo2',.6),
+ ('bed',SOFT_,.48,'soft'),('x',.5),('mir','今度は、コップを五つ、並べたよ！','five',.3)]+[('tap',i,n,.5) for i,n in enumerate(PENTA)]+[('gap',.5),('sui','ビビは、鈴。うずちゃんは、クッキーの箱。','part',.35),('sui','みんなで、演奏しよう！','ens',.4),('claps',4,.38,'cl3'),
+ ('play','en',.38,MEL,0),('gap',.2),('sui','歌も、いっしょに！','la',.25),('claps',4,.38,'cl4'),('play','en2',.38,MEL,1),('fx','star',1.2),('gap',.5),('sui','みんなの音がそろうと、歌になるね。','sorou',.6),
+ ('bed',['C','G','Am','F'],.56,'lull'),('x',1.2),('cue','light'),('fx','star',1.),('gap',1.8),('kim','違う音が集まると、歌になる。','moral',.5),('kim','お友達も、同じじゃね。','moral2',1.1),('sui','今日も、ありがとう。','thanks',.6),('cue','bai'),('sui','ばいばい。','bai2',.4),('wan',1),('gap',7.)])

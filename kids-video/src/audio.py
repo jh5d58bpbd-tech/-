@@ -122,7 +122,7 @@ def sfx(k):
         for i,m in enumerate((79,84)):
             y=inst('mbx',m,.4,.5);a=int(i*.13*SR);x[a:a+len(y)]+=y[:len(x)-a]
         return x
-LEN=SR*215
+LEN=SR*(430 if EP>9 else 215)
 HALL=rng.normal(size=int(2.4*SR))*np.exp(-np.arange(int(2.4*SR))/SR/.6);HALL=sosfilt(butter(2,[250,5000],'band',fs=SR,output='sos'),HALL);HALL/=np.sqrt((HALL**2).sum())
 V=np.zeros((LEN,2));B=np.zeros((LEN,2));X=np.zeros((LEN,2))
 def put(bus,x,t,g=1.,pan=0.):
