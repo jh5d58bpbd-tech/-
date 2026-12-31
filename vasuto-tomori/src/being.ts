@@ -14,7 +14,7 @@ for (const [id, o] of [['yoi', { lean: 6, arm: 0.45, out: 11, elbow: 36, bounce:
 /** 等身。1 は、旅と戦いの可愛い等身。0 は、設定画のままの等身（ムービー）。顔も服も色も同じで、比率だけが変わる */
 const plus = (a: Pose, b: Pose): Pose => { const o: Pose = { ...a }; for (const [k, v] of Object.entries(b) as [keyof Pose, number[]][]) { const p = (o[k] as number[] | undefined) ?? [0, 0, 0]; (o as Record<string, unknown>)[k] = [p[0] + v[0], p[1] + v[1], p[2] + v[2]] } return o }
 export const LOOK = { cute: 1, /** ムービーの風 */ kaze: 0, /** 戦いの最中か。そうでなければ、設定画の立ち姿で立つ */ tatakai: false }
-const CUT = { head: 1.42, leg: 0.4, foot: 0.36, hand: 0.4, body: 0.2, all: 0.2 }
+const CUT = { head: 0.62, leg: 0.2, foot: 0.2, hand: 0.2, body: 0.1, all: 0.1, hair: 0.12 }
 
 export const turn = (a: number, b: number, k: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
 export const shadow = new ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec2 v; void main(){ v=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ float d=length(v*vec2(1.,1.15))*2.; gl_FragColor=vec4(.008,.01,.03,.62*smoothstep(1.,.12,d)); }' })
@@ -37,7 +37,7 @@ export class Walker {
   speak(t: string) { this.rig.talk = Math.min(5, 0.35 + t.replace(/[「」…。、\s]/g, '').length * 0.115) }
   private tz = 1
   /** 骨の大きさで、等身をかえる。返すのは、足が縮んだぶんの高さ */
-  private shape() { const b = this.rig.bones, q = LOOK.cute, S = (i: number, x: number, y = x, z = x) => b[i].scale.set(x, y, z); if (this.four) { S(BN.head, 1 + 0.34 * q); return 0 } const h = 1 + CUT.head * q * (this.id === 'hoshi' ? 0.7 : 1), l = 1 - CUT.leg * q, f = 1 + CUT.foot * q, w = 1 + CUT.body * q; S(BN.head, h / w); S(BN.hair, 1, 1 - 0.32 * q, 1); S(BN.hips, w, 1, w); S(BN.handL, 1 + CUT.hand * q); S(BN.handR, 1 + CUT.hand * q); for (const i of [BN.legL, BN.legR]) S(i, 1, l, 1); for (const i of [BN.footL, BN.footR]) S(i, f, f / l, f); return (this.rig.binds.legL[1] - this.rig.binds.footL[1]) * (1 - l) - this.rig.binds.footL[1] * (f - 1) }
+  private shape() { const b = this.rig.bones, q = LOOK.cute, S = (i: number, x: number, y = x, z = x) => b[i].scale.set(x, y, z); if (this.four) { S(BN.head, 1 + 0.34 * q); return 0 } const h = 1 + CUT.head * q * (this.id === 'hoshi' ? 0.7 : 1), l = 1 - CUT.leg * q, f = 1 + CUT.foot * q, w = 1 + CUT.body * q; S(BN.head, h / w); S(BN.hair, 1, 1 - CUT.hair * q, 1); S(BN.hips, w, 1, w); S(BN.handL, 1 + CUT.hand * q); S(BN.handR, 1 + CUT.hand * q); for (const i of [BN.legL, BN.legR]) S(i, 1, l, 1); for (const i of [BN.footL, BN.footR]) S(i, f, f / l, f); return (this.rig.binds.legL[1] - this.rig.binds.footL[1]) * (1 - l) - this.rig.binds.footL[1] * (f - 1) }
   /** 陰陽のとき、体の左が光、右が闇に染まる */
   private yy: { value: number } | null = null; private yx = { value: 0 }
   dye(k: number, x: number) { const m = this.rig.mesh.material; if (!m.uniforms.uYy) { if (k <= 0) return; this.yy = { value: 0 }; m.uniforms.uYy = this.yy; m.uniforms.uYx = this.yx; const s = m.fragmentShader, i = s.lastIndexOf('}'); m.fragmentShader = `uniform float uYy,uYx;\n${s.slice(0, i)} { float yl=dot(gl_FragColor.rgb,vec3(.3,.55,.15)); vec3 yc=mix(vec3(1.25,.86,.36),vec3(.62,.5,1.3),smoothstep(-6.,6.,gl_FragCoord.x-uYx)); gl_FragColor.rgb=mix(gl_FragColor.rgb,yc*(.22+yl*2.1),uYy); } }`; m.needsUpdate = true } m.uniforms.uYy.value = k; m.uniforms.uYx.value = x }
