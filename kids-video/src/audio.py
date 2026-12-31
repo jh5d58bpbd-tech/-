@@ -4,6 +4,8 @@ from scipy.signal import butter,sosfilt,fftconvolve
 EP=int(sys.argv[1]);SING=sys.argv[2];OUT=sys.argv[3];SR=48000;FR=240
 VOICE=os.path.join(os.path.dirname(oj.__file__),'htsvoice','mei_normal.htsvoice')
 rng=np.random.default_rng(EP)
+VV=EP>=4                              # 第1話からは声を VOICEVOX で作る（voice.py）
+if VV:sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import voice
 NN={'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11}
 def midi(s):return NN[s[0]]+(s[1:].count('#'))-(s.count('b'))+12*(int(s[-1])+1)
 hz=lambda m:440*2**((m-69)/12)
@@ -16,7 +18,10 @@ ph=lambda l:re.search(r'-(.+?)\+',l)[1]
 VOW='aiueoN'
 def mouth(p):return 'o' if p in('a','e','o') else 'h' if p in('i','u') else 'c'
 # ---- 台詞
-def speak(t,alpha=.52,ht=2.5,speed=.92):
+def speak(t,alpha=.52,ht=2.5,speed=.92,who=None):
+    if VV:
+        x,R,rate,rg,k=voice.talk(t,who);TL.setdefault('lines',[]).append(dict(who=who,text=voice.clean(t),mood=voice.mood(t),pat=k,rate=round(rate,2),range=round(rg,2)))
+        return trim(x),[(round(a,3),mouth(p.lower() if p in 'AIUEO' else p) if p not in('pau','cl') else 'c') for a,p in R]
     L=oj.extract_fullcontext(t);P=[ph(l) for l in L];f=[(0,0)]*len(L)
     if t[-1] in '？?':
         k=[i for i,p in enumerate(P) if p in 'aiueoAIUEON'][-1];f[k]=(330,470)
@@ -28,6 +33,7 @@ def speak(t,alpha=.52,ht=2.5,speed=.92):
 def trim(x):
     n=int(.02*SR);x=x.copy();x[:n]*=np.linspace(0,1,n);x[-n:]*=np.linspace(1,0,n);return x
 def bark(kind='wan'):
+    if VV:return trim(voice.cry(kind))
     if kind=='wan':L=oj.extract_fullcontext('ワン');P=[ph(l) for l in L];f={'w':(420,520),'a':(640,560),'N':(480,330)};T={'sil':.04,'w':.05,'a':.13,'N':.09}
     elif kind=='kuu':L=oj.extract_fullcontext('クゥン');P=[ph(l) for l in L];f={'k':(500,500),'u':(560,480),'N':(460,330)};T={'sil':.04,'k':.05,'u':.3,'N':.45}
     else:L=oj.extract_fullcontext('ニャア');P=[ph(l) for l in L];f={'ny':(480,560),'a':(640,430)};T={'sil':.04,'ny':.1,'a':.24}
@@ -43,9 +49,12 @@ def level(x,r):
     x=x*np.interp(np.arange(len(x)),np.arange(m)*k+k/2,g);return x/np.sqrt(np.mean(x[np.abs(x)>.1*ref]**2))*r
 # ---- 歌
 def moras(k):return re.findall(r'.[ァィゥェォャュョ]?',k)
-def sing(k,notes,beat,vib=.00028):
+def sing(k,notes,beat,vib=.00028,who=None):
     """k=カタカナ, notes=[(音名,拍)]。戻り: 波形, 先頭のずれ, 口, 1文字ごとの開始"""
     k=k.replace(' ','');M=moras(k);assert len(M)==len(notes),(k,len(M),len(notes))
+    if VV:
+        xs,lead,R,on=voice.song(M,notes,beat,midi,who or ('sui',));xs=[level(x,.15) for x in xs];n=max(map(len,xs));x=sum(np.pad(x,(0,n-len(x)))*(1. if i==0 else .42) for i,x in enumerate(xs))
+        return trim(x),lead,[(round(a-lead,3),mouth(p.lower() if p in 'AIUEO' else p) if p not in('pau','cl') else 'c') for a,p in R],[round(o-lead,3) for o in on]
     L=[l for l in oj.extract_fullcontext(k) if ph(l)!='pau'];P=[ph(l) for l in L]
     P=[p.lower() if p in('A','I','U','E','O') else p for p in P]
     L=[re.sub(r'-(.+?)\+',f'-{p}+',l,count=1) for l,p in zip(L,P)]
@@ -160,13 +169,13 @@ def band(t,beat,bars,style='pop',bpb=4,v=1.):
                     for dt in (0,.017):put(X,x/np.abs(x).max(),t0-ld+dt,.10*g,pan)
     return t+len(bars)*bpb*beat
 NAME=lambda m:['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][m%12]+str(m//12-1)
-def line(show,phr,t,beat,cue=None,harm=False,vib=.00028,vol=1.,wet=0.):
+def line(show,phr,t,beat,cue=None,harm=False,vib=.00028,vol=1.,wet=0.,who=None):
     """phr=[(カタカナ,"音名:拍 ...")] 空の歌詞は休み"""
     t0=t;ons=[]
     for k,ns in phr:
         N=[(a.split(':')[0],float(a.split(':')[1])) for a in ns.split()];d=sum(b for _,b in N)*beat
         if k:
-            x,lead,mo,on=sing(k,N,beat,vib);x=level(x,.15*vol)
+            x,lead,mo,on=sing(k,N,beat,vib,who);x=level(x,.15*vol)
             if wet:put(X,fftconvolve(x,HALL)[:len(x)+SR*2],t-lead,wet)
             put(V,x,t-lead,1.);put(V,x,t-lead+.013,.22,-.8);put(V,x,t-lead+.021,.22,.8)
             TL['mouth']+=[(round(t+a,3),m) for a,m in mo];ons+=[round(t+o,3) for o in on]
@@ -200,12 +209,16 @@ m.__dict__.update({k:v for k,v in globals().items() if not k.startswith('__')});
 END=getattr(m,f'ep{EP}')();TL['end']=round(END,3)
 # ---- 仕上げ
 n=int(END*SR);ir=rng.normal(size=(int(1.3*SR),2))*np.exp(-np.arange(int(1.3*SR))/SR/.32)[:,None];ir=sosfilt(butter(2,[300,6000],'band',fs=SR,output='sos'),ir,axis=0);ir/=np.sqrt((ir**2).sum(0))
-V=sosfilt(butter(2,110,'high',fs=SR,output='sos'),V[:n],axis=0);V+=sosfilt(butter(1,[2500,7000],'band',fs=SR,output='sos'),V,axis=0)*.25
+V=sosfilt(butter(2,110,'high',fs=SR,output='sos'),V[:n],axis=0);V+=sosfilt(butter(1,[2500,7000],'band',fs=SR,output='sos'),V,axis=0)*(.08 if VV else .25)
 w=lambda b,g:np.stack([fftconvolve(b[:,c],ir[:,c])[:n]*g for c in(0,1)],1)
-mix=V+B[:n]*.85+X[:n]*.6+w(V,.13)+w(B[:n]*.85+X[:n]*.6,.16)
+if VV:                                 # 声が出ている間は、音楽と効果音を下げる
+    e=np.abs(V).max(1);h=int(.02*SR);lv=np.sqrt(np.array([np.mean(e[i:i+h]**2) for i in range(0,n,h)]));a=(lv>.02).astype(float);a=np.convolve(np.pad(a,(9,9),'edge'),np.ones(19)/19,'valid');a=np.minimum(1,a*2)
+    g=1-.5*np.interp(np.arange(n),np.arange(len(a))*h+h/2,a);B[:n]*=g[:,None];X[:n]*=g[:,None]
+    act=lv>.02;bb=np.sqrt(np.array([np.mean((B[i:i+h]*.85+X[i:i+h]*.6)**2) for i in range(0,n,h)]));TL['snr']=round(float(20*np.log10(np.sqrt(np.mean(lv[act]**2))/max(1e-9,np.sqrt(np.mean(bb[act]**2))))),1)
+mix=V+B[:n]*.85+X[:n]*.6+w(V,.07 if VV else .13)+w(B[:n]*.85+X[:n]*.6,.16)
 f=int(1.5*SR);mix[-f:]*=np.linspace(1,0,f)[:,None]
 r=np.abs(mix).max(1);print('最大音量の位置',round(r.argmax()/SR,2),'秒',round(r.max(),2))
 bl=np.sqrt(np.mean(mix[:n//SR*SR].reshape(-1,SR,2)**2,axis=(1,2)));bl=bl[bl>.1*bl.max()];mix=np.tanh(mix*((.13 if EP==3 else .17)/np.sqrt(np.mean(bl**2))))*.80
 import soundfile as sf;sf.write(f'{OUT}/ep{EP}.wav',mix,SR)
 TL['mouth'].sort();TL['title']=m.TITLES[EP];json.dump(TL,open(f'{OUT}/ep{EP}.json','w'),ensure_ascii=False)
-print(EP,'END',END,TL['sections'],TL['cues'])
+print(EP,'END',round(END,2),'声と音楽の差dB',TL.get('snr'),TL['sections'],TL['cues'])

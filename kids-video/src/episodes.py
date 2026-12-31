@@ -131,7 +131,7 @@ def ep3():
     band(TL['cues']['feel'],b,['F','G','C','F','C','C'],'lull',3,.6);return t+4.5
 # ---- 第1話「おてつだいのあかり」（60秒・4場面。色と数の間をとるため2場面目だけ17.5秒・4場面目12.5秒・画面の文字なし）
 TITLES[4]='おてつだいのあかり'
-VO=dict(sui=dict(alpha=.52,ht=2.5,speed=1.0),kim=dict(alpha=.565,ht=-1.,speed=1.0),mir=dict(alpha=.50,ht=1.,speed=1.06),ast=dict(alpha=.58,ht=.5,speed=1.03))
+VO={k:dict(who=k) for k in('sui','kim','mir','ast')}
 def ep4():
     W=TL['who']={k:[] for k in VO}
     def sp(w,text,t,cue=None,gap=.25,**k):
@@ -139,14 +139,14 @@ def ep4():
     def allsay(text,t,cue,gap=.2):
         e=[sp(w,text,t+d,cue if w=='sui' else None,gap) for w,d in(('sui',0),('mir',.03),('ast',.05))];return max(e)
     def sg(k,n,t,b,cue=None,who=('sui',)):
-        m=len(TL['mouth']);e=line('',[(a,q(c)) for a,c in zip(k,n)],t,b,cue=cue,harm=True)
+        m=len(TL['mouth']);e=line('',[(a,q(c)) for a,c in zip(k,n)],t,b,cue=cue,harm=True,who=who)
         for w in who:W[w]+=TL['mouth'][m:]
         return e
     slack=[]
     # 1. 朝のあいさつと手洗い
-    sec('s1',0);fx('star',.25);cue('shop',2.0)
-    t=sp('kim','おはよう。今日は、お手伝いの日じゃよ。',2.3,'hello',.15);t=sp('sui','なにを、したらええ？',t,'what',.15)
-    t=sp('kim','まずは、手を洗おうや。',t,'wash',.12);b=.34;cue('song1',t);band(t,b,['C','F','G','C']);fx('water',t+.1,.7);fx('bub',t+1.4)
+    sec('s1',0);fx('star',.25);cue('shop',1.4)
+    t=sp('kim','おはよう。今日は、お手伝いの日じゃよ。',1.65,'hello',.15);t=sp('sui','なにを、したらええ？',t,'what',.15)
+    t=sp('kim','まずは、手を洗おうや。',t,'wash',.12);b=.33;cue('song1',t);band(t,b,['C','F','G','C']);fx('water',t+.1,.7);fx('bub',t+1.4)
     bed(0,t-.6,['C','Am','F','G'],.5)
     t=sg(['アワアワ','テアライ'],['G4 E4 G4 E4','F4 A4 G4 G4'],t,b);t=sg(['キレイニ','ナアレ'],['A4 A4 G4 F4','E4 D4 C4:2'],t,b,'song1b');fx('water',t-2.2,.7);slack.append(15-t)
     # 2. 色と数でお片付け
@@ -170,7 +170,7 @@ def ep4():
     bed(s,t-.3,['F','C','G','C'],.55);slack.append(60-t);print('あまり',[round(x,2) for x in slack]);return 60.
 # ---- 第2〜6話（台本を上から順に並べる。 x=場面の切り替え, bed=後ろの曲, gap=間, fx=効果音）
 TITLES.update({5:'おつきさま たべたの だあれ？',6:'きえた にじの いろ',7:'かべの おおきな かげ',8:'しずくちゃんの だいぼうけん',9:'びびの おうちを つくろう'})
-VO['shz']=dict(alpha=.47,ht=4.,speed=.98)
+VO['shz']=dict(who='shz')
 def sfx2(k):
     n=lambda d:int(SR*d);T=lambda d:np.arange(n(d))/SR
     if k=='rocket':x=rng.normal(size=n(3.2));x=sosfilt(butter(2,[60,900],'band',fs=SR,output='sos'),x);t=T(3.2);return x*np.minimum(1,t/.5)*np.minimum(1,(3.2-t)/1.6)*.8
@@ -198,7 +198,7 @@ def play(E):
         st['bed']=None
     def sing_(rows,b,who):
         for k,ns in rows:
-            m=len(TL['mouth']);st['t']=line('',[(k,q(ns))],st['t'],b,harm=True)
+            m=len(TL['mouth']);st['t']=line('',[(k,q(ns))],st['t'],b,harm=True,who=who)
             for w in who:W[w]+=TL['mouth'][m:]
     def sp(w,text,t,gap):
         n=len(TL['mouth']);e=say('',text,t,None,gap,**VO[w]);W[w]+=TL['mouth'][n:];return e

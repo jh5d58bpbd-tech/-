@@ -5,11 +5,26 @@ const P2=Math.PI*2,sin=Math.sin,cos=Math.cos,S={};
 const load=async n=>S[n]=await loadImage(`${AS}/${n}`);
 for(const n of['room.jpg','street.jpg','dusk.jpg','lit.jpg','bibi_oo.png','cat_oo.png','sui_hand.png','cat_hand.png','bibi_tail.png','cat_tail.png','bibirun_oo.png'])await load(n);
 for(const n of['sui','mir','ast','kim'])for(const e of n=='kim'?'o':'oc')for(const m of'ohcnu')await load(`${n}_${e}${m}.png`);
+// ポーズ集: 体1枚＋顔(口5種×目2種)。h は立ち姿の高さにそろえる
+const PJ=JSON.parse((await import('fs')).readFileSync(`${AS}/pose/poses.json`)),PM=38.4,PH={};
+for(const k in PJ){S['p_'+k]=await loadImage(`${AS}/pose/p_${k}.png`);if(PJ[k].fw)S['f_'+k]=await loadImage(`${AS}/pose/f_${k}.png`);if(k.endsWith('1'))PH[k.slice(0,-1)]=PJ[k].h-2*PM}
+function pspr(k,e,m,h,night){const key='P'+k+e+m+Math.round(h)+night;if(cache[key])return cache[key];const j=PJ[k],z=h/PH[k.slice(0,-1)],c=createCanvas(Math.ceil(j.w*z),Math.ceil(j.h*z)),q=c.getContext('2d');q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';
+ let im=S['p_'+k];if(j.fw&&(m!='c'||e!='o')){const b=createCanvas(j.w,j.h),r=b.getContext('2d');r.drawImage(im,0,0);r.globalCompositeOperation='source-atop';r.drawImage(S['f_'+k],'ohcnu'.indexOf(m)*j.fw,e=='c'?j.fh:0,j.fw,j.fh,j.x,j.y,j.fw,j.fh);im=b}
+ q.drawImage(im,0,0,c.width,c.height);tint(q,c,h,night);return cache[key]=c}
+function tint(q,c,h,night){if(night){q.globalCompositeOperation='source-atop';q.fillStyle=night==1?'rgba(52,34,120,.22)':'rgba(255,150,50,.10)';q.fillRect(0,0,c.width,c.height);if(night==1){const l=q.createLinearGradient(c.width,0,0,h*.7);l.addColorStop(0,'rgba(255,232,150,.26)');l.addColorStop(.7,'rgba(255,232,150,0)');q.fillStyle=l;q.fillRect(0,0,c.width,c.height)}}}
+// いま話しているか（文の途中の息つぎでは切れない）
+const recent=(n,t,d=.8)=>{const a=TL.who[n];if(!a)return 0;let i=last(a,t+.12,x=>x[0]);for(;i>=0&&a[i][0]>t-d;i--)if(a[i][1]!='c')return 1;return 0};
+// 場面と気持ちからポーズを選ぶ。0=これまでの絵（すいと猫は手をふる絵）
+function pick(n,t,o){if(o.pose!=null)return o.pose;if(o.run)return 0;const b=o.beat?Math.floor(((t-o.t0)/o.beat)/2):0,odd=b%2;
+ if(n=='sui')return o.wave?0:o.beat?(odd?4:1):o.happy&&recent(n,t)?4:1;
+ if(n=='mir')return o.wave?(EP==4?5:3):o.beat?(odd?5:3):o.mood=='sad'?4:recent(n,t)?3:o.happy?5:1;
+ if(n=='kim')return o.wave?5:recent(n,t)?3:1;
+ if(n=='ast')return o.wave?1:o.beat?(odd?1:4):recent(n,t)?2:o.happy?4:0;
+ if(n=='bibi')return o.beat&&odd?4:0;
+ if(n=='cat')return o.wave?0:o.beat&&odd?5:0;return 0}
 // 縮小・夜の色つけは一度だけ作って使い回す
 const cache={};
-function spr(n,h,night){const key=n+h+night;if(cache[key])return cache[key];const im=S[n+'.png'],k=h/im.height,c=createCanvas(Math.ceil(im.width*k),Math.ceil(h)),q=c.getContext('2d');q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(im,0,0,c.width,c.height);
- if(night){q.globalCompositeOperation='source-atop';q.fillStyle=night==1?'rgba(52,34,120,.22)':'rgba(255,150,50,.10)';q.fillRect(0,0,c.width,c.height);if(night==1){const l=q.createLinearGradient(c.width,0,0,h*.7);l.addColorStop(0,'rgba(255,232,150,.26)');l.addColorStop(.7,'rgba(255,232,150,0)');q.fillStyle=l;q.fillRect(0,0,c.width,c.height)}}
- return cache[key]=c}
+function spr(n,h,night){const key=n+h+night;if(cache[key])return cache[key];const im=S[n+'.png'],k=h/im.height,c=createCanvas(Math.ceil(im.width*k),Math.ceil(h)),q=c.getContext('2d');q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(im,0,0,c.width,c.height);tint(q,c,h,night);return cache[key]=c}
 function back_(n,x,y,w,blur,p=0,z=0){const key=[n,x,y,w,blur]+'';let c=cache[key];const M=1.08,cw=Math.round(W*M),ch=Math.round(H*M);if(!c){c=createCanvas(cw,ch);const q=c.getContext('2d');q.imageSmoothingQuality='high';if(blur)q.filter=`blur(${blur}px)`;const h=w*9/16;q.drawImage(S[n+'.jpg'],x,y,w,h,-8,-8,cw+16,ch+16);cache[key]=c}
  const s=1+z,dw=cw*s,dh=ch*s;g.drawImage(c,-(dw-W)*(.5+p*.45),-(dh-H)*.5,dw,dh)}
 const blink=(t,k)=>{const p=3.3+k*.4,i=Math.floor((t+k*1.3)/p),o=rnd(i+k*31)*2,x=t+k*1.3-i*p-o;return x>0&&x<.13};
@@ -18,18 +33,19 @@ const talking=(n,t)=>{const a=TL.who[n],i=last(a,t+.05,x=>x[0]);if(i<0)return 0;
 const age=(t,nya)=>{let r=9;for(const[a,k]of TL.bark)if(t>=a&&(k=='nya')==!!nya)r=t-a;return r};
 const PIV={sui:[121,152,805],cat:[72,140,385]},TAIL={bibi:[199,208,365],cat:[286,337,385]},ID={sui:0,kim:1,mir:2,ast:3,cat:4,bibi:5};
 // キャラ: 足もと(x,y)・高さh。o: night, happy(口を開けて笑う), wave, beat(拍の長さ)
-function who(n,t,x,y,h,o={}){const id=ID[n];let im,hop=0,rot=sin(t*1.5+id*1.7)*.010,sq=.004*sin(t*2.6+id);
+function who(n,t,x,y,h,o={}){const id=ID[n],ps=pick(n,t,o);let im,pe='o',pm='c',hop=0,rot=sin(t*1.5+id*1.7)*.010,sq=.004*sin(t*2.6+id);
  if(n=='bibi'||n=='cat'){im=(o.run?'bibirun':n)+'_oo';const a=age(t,n=='cat'),j=a<.36?sin(a/.36*Math.PI):0;hop-=j*h*.13;rot+=(n=='cat'?-1:1)*j*.05;sq+=j*.03}
- else{const tk=talking(n,t),m=tk?said(n,t)[0]:o.mood=='sad'?'n':o.mood=='wow'?'u':o.happy?'o':'c',e=n!='kim'&&(o.closed||blink(t,id))?'c':'o';im=`${n}_${e}${m}`;if(talking(n,t)){hop-=Math.abs(sin(t*6.2))*h*.008;rot+=sin(t*3.1)*.008}}
+ else{const tk=talking(n,t),m=tk?said(n,t)[0]:o.mood=='sad'?'n':o.mood=='wow'?'u':o.happy?'o':'c',e=n!='kim'&&(o.closed||blink(t,id))?'c':'o';im=`${n}_${e}${m}`;pe=e;pm=m;if(talking(n,t)){hop-=Math.abs(sin(t*6.2))*h*.008;rot+=sin(t*3.1)*.008}}
  if(o.beat){const b=((t-o.t0)/o.beat)%2;hop-=Math.abs(sin(b*Math.PI))*h*(n=='bibi'||n=='cat'?.07:.022);rot+=sin((t-o.t0)/o.beat*Math.PI)*.022*(id%2?-1:1)}
- if(o.wave&&!(n in PIV))rot+=sin(t*5+id)*.022;
- const c=spr(im,h,o.night);g.save();g.translate(x,y);
+ if(o.wave&&(ps||!(n in PIV)))rot+=sin(t*5+id)*.022;
+ for(const d of[.04,.08,.12])if(pick(n,t-d,o)!=ps){sq+=.035*(1-d/.16);break}   // ポーズが変わる瞬間は、少し縮んで伸びる
+ const c=ps?pspr(n+ps,pe,pm,h,o.night):spr(im,h,o.night),by=ps?PM*h/PH[n]:0;g.save();g.translate(x,y);
  if(o.floor){const l=g.createRadialGradient(0,0,0,0,0,c.width*.5);l.addColorStop(0,'rgba(60,20,50,.40)');l.addColorStop(1,'rgba(60,20,50,0)');g.save();g.scale(1,.13);g.fillStyle=l;g.beginPath();g.arc(0,0,c.width*.5,0,P2);g.fill();g.restore()}
  g.translate(0,hop);g.rotate(rot);g.scale((o.flip?-1:1)*(1-sq),1+sq);g.globalAlpha*=o.a??1;
  g.shadowColor='rgba(70,30,60,.32)';g.shadowBlur=20;g.shadowOffsetY=6;
- if(n in TAIL&&!o.run){const[px,py,ph]=TAIL[n],k=h/ph,q=spr(n+'_tail',h,o.night),a=o.mood=='sad'?0:n=='bibi'?sin(t*11)*.26:sin(t*1.8)*.10;g.save();g.translate(-c.width/2+px*k,-h+py*k);g.rotate(a);g.drawImage(q,-px*k,-py*k);g.restore();g.shadowColor='transparent'}
- if(n in PIV){const[px,py,ph]=PIV[n],k=h/ph,q=spr(n+'_hand',h,o.night),a=o.wave||(n=='cat'&&age(t,1)<1)?sin(t*9)*.22:sin(t*2+id)*.05,X=-c.width/2+px*k,Y=-h+py*k;g.save();g.translate(X,Y);g.rotate(a);g.drawImage(q,-px*k,-py*k);g.restore();g.shadowColor='transparent'}
- g.drawImage(c,-c.width/2,-h);g.restore()}
+ if(!ps&&n in TAIL&&!o.run){const[px,py,ph]=TAIL[n],k=h/ph,q=spr(n+'_tail',h,o.night),a=o.mood=='sad'?0:n=='bibi'?sin(t*11)*.26:sin(t*1.8)*.10;g.save();g.translate(-c.width/2+px*k,-h+py*k);g.rotate(a);g.drawImage(q,-px*k,-py*k);g.restore();g.shadowColor='transparent'}
+ if(!ps&&n in PIV){const[px,py,ph]=PIV[n],k=h/ph,q=spr(n+'_hand',h,o.night),a=o.wave||(n=='cat'&&age(t,1)<1)?sin(t*9)*.22:sin(t*2+id)*.05,X=-c.width/2+px*k,Y=-h+py*k;g.save();g.translate(X,Y);g.rotate(a);g.drawImage(q,-px*k,-py*k);g.restore();g.shadowColor='transparent'}
+ g.drawImage(c,-c.width/2,by-c.height);g.restore()}
 // ---- おもちゃ
 const G=(x0,y0,x1,y1,a,b)=>{const l=g.createLinearGradient(x0,y0,x1,y1);l.addColorStop(0,a);l.addColorStop(1,b);return l},OUTL='#7a3b2a';
 const poly=(p,f)=>{g.fillStyle=f;g.strokeStyle=OUTL;g.lineWidth=5;g.lineJoin='round';g.beginPath();p.forEach(q=>g.lineTo(...q));g.closePath();g.fill();g.stroke()};
@@ -50,7 +66,7 @@ function street(t){const k=cl(t/2.4),z=mix(1.12,1.0,ease(k)),w=W*z,h=H*z;g.drawI
 function hello(t){cam(t,[[0,1,W/2,H/2],[C.what-.35,1.32,1330,420],[C.wash-.35,1.22,560,400]]);back_('room',440,60,1340,3,sin(t*.2),.0);
  who('kim',t,540,1290,1230);const k=ease((t-C.shop+.2)/.9);who('sui',t,mix(1900,1300,k),1230,1070,{wave:t<C.what-.4&&t>C.hello+.6});who('bibi',t,mix(2300,1720,k),1060,430);petals(t,8)}
 const steps=()=>{const a=C.song1,d=(C.s2-a)/4.1;return[['v11',a-.3],['v12',a+d],['v20',a+2*d],['v30',a+3*d]]};
-function wash(t){cam(t,[[0,1,W/2,H/2]]);back_('room',0,470,1060,3,sin(t*.3));const o={beat:.34*2,t0:C.song1};
+function wash(t){cam(t,[[0,1,W/2,H/2]]);back_('room',0,470,1060,3,sin(t*.3));const o={beat:.33*2,t0:C.song1};
  who('sui',t,600,1230,1060,{...o,happy:0});who('bibi',t,1010,1050,390,o);
  // びびの前足ぱしゃぱしゃ
  for(let i=0;i<12;i++){const k=(t*1.6+rnd(i))%1,a=-Math.PI*(.1+.8*rnd(i+5));g.fillStyle='rgba(170,225,255,.95)';g.beginPath();g.arc(1000+cos(a)*k*190,1010+sin(a)*k*170+k*k*120,11*(1-k*.6),0,P2);g.fill()}foam(935,1035,40,1,t);foam(1070,1038,36,3,t);

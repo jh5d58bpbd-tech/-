@@ -20,9 +20,7 @@
 
 おうちの方へ：この動画で ふれること…手洗い、赤・青・黄色、1から3までの数。せりふは広島弁です。
 
-うた・こえ：HTS Voice "Mei" (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science / MMDAgent Project Team
-http://www.mmdagent.jp/
-CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ （音程・声質を加工しています）
+うた・こえ：VOICEVOX:満別花丸、VOICEVOX:九州そら、VOICEVOX:四国めたん、VOICEVOX:白上虎太郎、VOICEVOX:中国うさぎ、VOICEVOX:猫使ビィ、VOICEVOX:波音リツ
 曲の一部：「きらきら星」（フランス民謡）　歌詞はオリジナル
 声と映像は合成です。
 
@@ -46,9 +44,7 @@ CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ （音程・声質を加�
 
 おうちの方へ：この動画で ふれること…三日月・半月・満月、月の形が変わって見えるわけ。せりふは広島弁です。
 
-うた・こえ：HTS Voice "Mei" (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science / MMDAgent Project Team
-http://www.mmdagent.jp/
-CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ （音程・声質を加工しています）
+うた・こえ：VOICEVOX:満別花丸、VOICEVOX:九州そら、VOICEVOX:四国めたん、VOICEVOX:白上虎太郎、VOICEVOX:中国うさぎ、VOICEVOX:猫使ビィ、VOICEVOX:波音リツ
 声と映像は合成です。
 
 #こどもアニメ #知育 #広島弁
@@ -71,9 +67,7 @@ CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ （音程・声質を加�
 
 おうちの方へ：この動画で ふれること…赤と黄でオレンジ、青と黄で緑、赤と青で紫。せりふは広島弁です。
 
-うた・こえ：HTS Voice "Mei" (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science / MMDAgent Project Team
-http://www.mmdagent.jp/
-CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ （音程・声質を加工しています）
+うた・こえ：VOICEVOX:満別花丸、VOICEVOX:九州そら、VOICEVOX:四国めたん、VOICEVOX:白上虎太郎、VOICEVOX:中国うさぎ、VOICEVOX:波音リツ
 声と映像は合成です。
 
 #こどもアニメ #知育 #広島弁
@@ -96,9 +90,7 @@ CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ （音程・声質を加�
 
 おうちの方へ：この動画で ふれること…光に近づくと影は大きく、離れると小さくなること。せりふは広島弁です。
 
-うた・こえ：HTS Voice "Mei" (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science / MMDAgent Project Team
-http://www.mmdagent.jp/
-CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ （音程・声質を加工しています）
+うた・こえ：VOICEVOX:満別花丸、VOICEVOX:九州そら、VOICEVOX:四国めたん、VOICEVOX:白上虎太郎、VOICEVOX:中国うさぎ、VOICEVOX:猫使ビィ、VOICEVOX:波音リツ
 声と映像は合成です。
 
 #こどもアニメ #知育 #広島弁
@@ -121,9 +113,7 @@ CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ （音程・声質を加�
 
 おうちの方へ：この動画で ふれること…水が、空と雲と雨と海をめぐること。せりふは広島弁です。
 
-うた・こえ：HTS Voice "Mei" (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science / MMDAgent Project Team
-http://www.mmdagent.jp/
-CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ （音程・声質を加工しています）
+うた・こえ：VOICEVOX:満別花丸、VOICEVOX:九州そら、VOICEVOX:四国めたん、VOICEVOX:白上虎太郎、VOICEVOX:ずんだもん、VOICEVOX:中国うさぎ、VOICEVOX:波音リツ
 声と映像は合成です。
 
 #こどもアニメ #知育 #広島弁
@@ -146,9 +136,7 @@ CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ （音程・声質を加�
 
 おうちの方へ：この動画で ふれること…四角・三角・丸と、三角形の強さ。せりふは広島弁です。
 
-うた・こえ：HTS Voice "Mei" (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science / MMDAgent Project Team
-http://www.mmdagent.jp/
-CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ （音程・声質を加工しています）
+うた・こえ：VOICEVOX:満別花丸、VOICEVOX:九州そら、VOICEVOX:四国めたん、VOICEVOX:白上虎太郎、VOICEVOX:中国うさぎ、VOICEVOX:波音リツ
 声と映像は合成です。
 
 #こどもアニメ #知育 #広島弁
