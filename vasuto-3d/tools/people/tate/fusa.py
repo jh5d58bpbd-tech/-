@@ -37,6 +37,8 @@ def ito(L,X,Y,ZZ,u):
         t=np.linspace(0,1,N)[:,None]; Q=(1-t)**2*np.array(p0,float)+2*(1-t)*t*np.array(p1,float)+t*t*np.array(p2,float); C=np.stack([X(Q[:,0]),Y(Q[:,1]),ZZ(Q[:,2])],1); T=np.gradient(C,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-9
         S=np.cross(T,np.array([.25,.1,.96])); S/=np.linalg.norm(S,axis=1,keepdims=True)+1e-9; O=np.cross(S,T); W=w*u*.5*np.interp(t[:,0],[0,.2,.5,.8,1],[.6,.95,1.,.6,.02]); H=np.maximum(W*.6,.001); sh=rg.uniform(-1,1)
         if m_: sh=9.; W=np.full(N,w*u*.5); H=W
+        if m_ and m_[0]==2: # 飾り布。横から見て広い、うすい帯
+            sh=19.; e_=t[:,0]; S=np.cross(T,np.array([1.,.12*sh/19,.1])); S/=np.linalg.norm(S,axis=1,keepdims=True)+1e-9; C=C+S*(np.sin(e_*7+p2[1])*4*u*e_)[:,None]; C[:,0]+=np.sin(e_*6+p2[1]*.7)*5*u*e_; O=np.cross(S,T); W=w*u*.5*np.interp(e_,[0,.12,.6,.9,1],[.45,.8,1.,.85,.25]); H=np.full(N,.0022)
         for i in range(N):
             for j in range(M): g=j/M*2*np.pi; V.append(C[i]+S[i]*W[i]*np.cos(g)+O[i]*H[i]*np.sin(g)); A.append((t[i,0],np.cos(g)*.5+.5,sh))
         for i in range(N-1):

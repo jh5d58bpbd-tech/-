@@ -50,8 +50,8 @@ for i in np.where((py>=F_[0,0])&(py<=F_[-1,0]+30))[0]: a,b=[np.interp(py[i],F_[:
 def mesh(V,s):
     p,f,_,_=marching_cubes(gaussian_filter(np.pad(V,1),s),.5); p=p[:,[2,0,1]]-1; f=f[:,::-1]; P=np.stack([(p[:,0]-W+.5)*h,(p[:,1]+.5)*h,(p[:,2]-W+.5)*h],1); n=np.cross(P[f[:,1]]-P[f[:,0]],P[f[:,2]]-P[f[:,0]]); 
     return P,(f if (P[f[:,0]]*n).sum()>0 else f[:,::-1])
-TG=dict(core=7000,hair=4200,tail=2600,coat=5000,cape=5000,tunic=3500,sword=900,saya=700,pole=300,rib=600,rib2=500,kanzashi=250,lampB=400,bag=600,skirt=5000,scarf=2600,armR=2400,armL=2600,legR=2400,legL=2400,pack=2200,lamp=500,lamp2=400,neck=600,tailB=900,tailC=900,tail2=900,kenR=900,fudeR=300,tabaL=700,dronL=900,puraL=250,obi=900); M={}
-for n,V in VV.items(): p,f=mesh(V,.55 if c['parts'][n].get('shell') or n in('hana','tail','lamp','lamp2','pole','rib','rib2','kanzashi','saya','sword','kenR','fudeR','puraL') or n[:3] in('kan','dan') else .9); q,g=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=min(TG.get(n,2000),len(f)-10),agg=4); M[n]=(q.astype(float),np.asarray(g),p,vnorm(p,f))
+TG=dict(core=7000,hair=4200,tail=2600,coat=5000,cape=5000,tunic=3500,sword=900,saya=700,pole=300,rib=600,rib2=500,rib3=500,kanzashi=250,lampB=400,bag=600,skirt=5000,scarf=2600,armR=2400,armL=2600,legR=2400,legL=2400,pack=2200,lamp=500,lamp2=400,neck=600,tailB=900,tailC=900,tail2=900,kenR=900,fudeR=300,tabaL=700,dronL=900,puraL=250,obi=900); M={}
+for n,V in VV.items(): p,f=mesh(V,.55 if c['parts'][n].get('shell') or n in('hana','tail','lamp','lamp2','pole','rib','rib2','rib3','kanzashi','saya','sword','kenR','fudeR','puraL') or n[:3] in('kan','dan') else .9); q,g=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=min(TG.get(n,2000),len(f)-10),agg=4); M[n]=(q.astype(float),np.asarray(g),p,vnorm(p,f))
 # 頭：正面と横の目印に合わせる
 t=np.load(D+f"tpl_{c['tpl']}.npz"); L=t['l']; v=t['v']; ey=(L[[33,133,362,263],1]).mean(); ch=L[152,1]; ex=(L[[33,133,362,263],0]).mean(); s_=(H['chin']-H['eye'])*u/(ey-ch); nz=v[np.abs(v[:,0]-ex)<.01][:,2].max(); p=np.vstack([v,t['ve']]); f=np.vstack([t['f'],t['fe']+len(v)])
 for q_ in holes(t['f']): # 口の切れ目をふさぐ
@@ -68,6 +68,12 @@ q,g=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=5200,agg=3)
 KA=None
 if 'fusa' in c:
     hr=c['parts']['hair']['R']; zc=float(ZZ(np.mean([(r_[3]+r_[4])/2 for r_ in hr[2:]]))); kb=Kami([M['hair'][2],M['head'][2][M['head'][2][:,1]>Y(H['chin'])]],float(X(H['cx'])),zc,Y,u); fv,ff,KA=kb.fusa([q for q in c['fusa'] if abs(q[2])<c.get('mawari',90)])
+    if c.get('osa'):
+        m_=sf&sb if c['osa']==2 else sf; yb=1200-fv[:,1]/u; xb=fv[:,0]/u+500; cx_=H['cx']; ys_=np.arange(0,int(H['chin'])+60); E_=[]; G_=[]
+        for y_ in ys_:
+            q_=np.where(m_[y_])[0]; q_=q_[np.abs(q_-cx_)<150]; E_.append((cx_-q_.min()-4,q_.max()-cx_-4) if len(q_) else (20,20)); w_=np.abs(yb-y_)<7; G_.append([np.percentile(np.maximum(sg*(xb[w_]-cx_),0),98) if w_.sum()>9 else 1. for sg in(-1,1)])
+        E_,G_=gaussian_filter1d(np.array(E_,float),5,axis=0),gaussian_filter1d(np.array(G_,float),5,axis=0); print('はみ出し',[tuple(np.round(G_[y_]-E_[y_]).astype(int)) for y_ in range(20,len(ys_),30)])
+        for j_,sg in((0,-1),(1,1)): g_=np.interp(yb,ys_,np.clip(E_[:,j_]/np.maximum(G_[:,j_],1),.72,1)); z_=sg*(xb-cx_)>0; d_=np.abs(xb-cx_); t_=ss(.35,.95,d_/np.maximum(np.interp(yb,ys_,G_[:,j_]),1)); fv[z_,0]=((cx_+(xb-cx_)*(1-(1-g_)*t_)-500)*u)[z_]
     if 'ke' in c: f2=kb.fusa(c['ke']); ff=np.vstack([ff,f2[1]+len(fv)]); fv=np.vstack([fv,f2[0]]); KA=np.vstack([KA,f2[2]])
     if 'ito' in c: f2=ito(c['ito'],X,Y,ZZ,u); ff=np.vstack([ff,f2[1]+len(fv)]); fv=np.vstack([fv,f2[0]]); KA=np.vstack([KA,f2[2]])
     rn_=np.stack([fv[:,0]-kb.cx,(fv[:,1]-float(Y(H['eye'])))*.55,fv[:,2]-zc],1); rn_/=np.linalg.norm(rn_,axis=1,keepdims=True); vo_=vnorm(fv,ff); rb_=np.full((len(fv),1),.8); ni=60*len(c.get('ito',())); nk=54*len(c.get('ke',())); rb_[len(fv)-ni-nk:]=.45; rb_[len(fv)-ni:]=.06; rn_=rn_*rb_+vo_*(1-rb_); M['kanfusa']=(fv,ff,fv,rn_/np.linalg.norm(rn_,axis=1,keepdims=True)); print('束',len(c['fusa']),'面',len(ff)); c.setdefault('sol',{})['kanfusa']=(0,0,0)
@@ -81,8 +87,9 @@ for s in 'RL':
 bind['blade']=(bind['handR'][0],bind['handR'][1]-.04,bind['handR'][2]+.03)
 def weight(n,p):
     x,y,z=p.T; w=np.zeros((len(p),19)); wind=np.zeros(len(p))
-    if (n in('head','hair','kanzashi','hana','bun') or n[:3] in('kan','dan')): a=ss(neck-.04,neck+.02,y) if n=='head' else np.ones(len(p)); w[:,2]=a; w[:,1]=1-a
-    elif n in('tail','tail2','rib','rib2'): a=ss(neck-.22,neck+.06,y); w[:,2]=.35+.65*a; w[:,1]=.65*(1-a); wind=(1-a)*.5
+    if n!='kanfusa' and (n in('head','hair','kanzashi','hana','bun') or n[:3] in('kan','dan')): a=ss(neck-.04,neck+.02,y) if n=='head' else np.ones(len(p)); w[:,2]=a; w[:,1]=1-a
+    elif n=='kanfusa': a=.35+.65*ss(neck-.22,neck-.03,y); w[:,2]=a; w[:,1]=1-a
+    elif n in('tail','tail2','rib','rib2','rib3'): a=ss(neck-.22,neck+.06,y); w[:,2]=.35+.65*a; w[:,1]=.65*(1-a); wind=(1-a)*.5
     elif n in('armR','armL'):
         s=n[-1]; a=A[s]; d1=a[1]-a[0]; l1=np.linalg.norm(d1); d2=a[2]-a[1]; l2=np.linalg.norm(d2); f1=ss(-.05,.05,((p[:,:2]-a[1])@d1)/l1); f2=ss(-.015,.03,((p[:,:2]-a[2])@d2)/l2); sp=(1-ss(-.05,.03,((p[:,:2]-a[0])@d1)/l1))*.55; r=1-sp; w[:,1]=sp; w[:,ix['arm'+s]]=r*(1-f1); w[:,ix['fore'+s]]=r*f1*(1-f2); w[:,ix['hand'+s]]=r*f1*f2
     elif n in('legR','legL'):
@@ -112,7 +119,7 @@ IM={v:cv2.imread(f'c{k}_{v}.png',-1) for v in 'fbs'}
 def proj0(p,v): return (np.stack([p[:,0]/u+500,1200-p[:,1]/u],1),p[:,2]) if v=='f' else (np.stack([500-p[:,0]/u,1200-p[:,1]/u],1),-p[:,2]) if v=='b' else (np.stack([cz-p[:,2]/u,1200-p[:,1]/u],1),p[:,0])
 def proj(p,nn,v,n):
     q,d=proj0(p,v); im=c.get('im',{}).get((v,n)); tb=c['parts'].get(n,{}).get('R'); wr=v+n in c.get('wrap',()); hd_=c.get('face3',{}).get(v)
-    if hd_ and n in('head','hair','bun','kanzashi','tail','rib','rib2','hana'):
+    if hd_ and n in('head','hair','bun','kanzashi','tail','rib','rib2','rib3','hana'):
         if n in('head','hair') and c.get('mir',1): p=p.copy(); p[:,0]=X(H['cx'])+np.abs(p[:,0]-X(H['cx']))-(c.get('mige',0) if n=='head' else 0)*np.exp(-((p[:,0]-X(H['cx']))/.03)**2)*ss(Y(H['chin'])+.35*(Y(H['eye'])-Y(H['chin'])),Y(H['eye'])-.004,p[:,1])
         a=np.radians(hd_['yaw']); o=np.array([X(H['cx']),0,ZZ(H['nose']+70)]); R=lambda w:np.stack([(w[:,0]-o[0])*np.cos(a)+(w[:,2]-o[2])*np.sin(a),w[:,1],-(w[:,0]-o[0])*np.sin(a)+(w[:,2]-o[2])*np.cos(a)],1); k2=R(np.array([[X(H['cx']),Y(H['eye']),ZZ(H['nose']+hd_.get('de',10))],[X(H['cx']),Y(H['chin']),ZZ(H['nose']+hd_.get('dc',14))]])); w=R(p); z=lambda t:t[:,0]-1j*t[:,1]; e_,c_=[complex(*t) for t in hd_['pt']]; k_=z(k2); g=(z(w)-k_[0])*(c_-e_)/(k_[1]-k_[0])+e_; return np.stack([g.real,g.imag],1),w[:,2]
     ln=c.get('line',{}).get((v,n))
@@ -177,7 +184,7 @@ if KA is not None: # 束の色と、髪の地にのびた肌色を抜く
     for v_ in 'fsb':
         if (v_,hi_) not in SRC: continue
         im_,dt_=SRC[v_,hi_]; q0=proj(Pq[s],Nq[s],v_,'hair')[0]; xy=(q0-.5).astype(np.float32); im2=im_.astype(np.float32); g_=np.concatenate([cv2.remap(im2,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REPLICATE).reshape(-1,3) for j in range(0,len(xy),30000)]); a_=(np.clip(Nq[s,2:3],0,1) if v_=='f' else np.clip(-Nq[s,2:3],0,1) if v_=='b' else np.clip(np.abs(Nq[s,:1]),0,1))**2+1e-4; e_+=g_*a_; w_+=a_
-    e_/=w_; L1=ir.mean(1,keepdims=True); L2=np.array(c['kiro'][1],float).mean(); col[s]=e_*(1-c.get('suji',.55)+c.get('suji',.55)*np.clip(L1/L2,.45,1.9)); hm=qa[s][:,2]>5; tt=qa[s][:,0]; col[s]=np.where(hm[:,None],np.where((np.abs((tt*7)%1-.5)<.09)[:,None],np.array([150,176,70.]),np.array([52,62,188.])*(.72+.34*np.sin(tt*150+qa[s][:,1]*5))[:,None]),col[s]); s=np.where(pq==names.index('hair'))[0]; q_=col[s]; yy=1200-Pq[s,1]/u; ba=np.array(c['kiro'][1],float); L_=q_.max(1); sk=(q_[:,2]>q_[:,0]+c.get('hd',10))&(L_>c.get('hl',88)) if not c.get('mono') else L_>95; ear=np.abs(Nq[s,0])>.80 if c.get('mimi') else np.zeros(len(s),bool); w=(sk&~ear).astype(float); fr=ss(.35,.8,Nq[s,2])*ss(H['eye']-60,H['eye']-20,yy); w=np.maximum(w,fr); inn=ss(.30,-.1,(Nq[s]*np.stack([Pq[s,0]-X(H['cx']),0*yy,Pq[s,2]-zc],1)/(np.hypot(Pq[s,0]-X(H['cx']),Pq[s,2]-zc)+1e-6)[:,None]).sum(1)); inn=np.maximum(inn,ss(-.35,-.6,Nq[s,1])*(yy<H['chin']+10)); inn=inn*ss(H['eye']-62,H['eye']-20,yy); w=np.maximum(w,inn)[:,None]; us=ss(.2,-.3,Nq[s,2])[:,None]; q_=np.where(sk[:,None],np.array(c['kiro'][1],float),q_); w=w*(1-us*(1-.0)); q_=q_*(1-.45*inn[:,None]*us); col[s]=q_*(1-w)+np.array(c['kiro'][0],float)*(1-.15*inn[:,None])*w
+    e_/=w_; L1=ir.mean(1,keepdims=True); L2=np.array(c['kiro'][1],float).mean(); col[s]=e_*(1-c.get('suji',.55)+c.get('suji',.55)*np.clip(L1/L2,.45,1.9)); nm=qa[s][:,2]>14; hm=(qa[s][:,2]>5)&~nm; tt=qa[s][:,0]; col[s]=np.where(hm[:,None],np.where((np.abs((tt*7)%1-.5)<.09)[:,None],np.array([150,176,70.]),np.array([52,62,188.])*(.72+.34*np.sin(tt*150+qa[s][:,1]*5))[:,None]),col[s]); col[s]=np.where(nm[:,None],np.array([92,126,118.])*(.86+.16*np.sin(qa[s][:,1]*22+tt*3)-.10*np.sin(tt*9))[:,None],col[s]); s=np.where(pq==names.index('hair'))[0]; q_=col[s]; yy=1200-Pq[s,1]/u; ba=np.array(c['kiro'][1],float); L_=q_.max(1); sk=(q_[:,2]>q_[:,0]+c.get('hd',10))&(L_>c.get('hl',88)) if not c.get('mono') else L_>95; ear=np.abs(Nq[s,0])>.80 if c.get('mimi') else np.zeros(len(s),bool); w=(sk&~ear).astype(float); fr=ss(.35,.8,Nq[s,2])*ss(H['eye']-60,H['eye']-20,yy); w=np.maximum(w,fr); inn=ss(.30,-.1,(Nq[s]*np.stack([Pq[s,0]-X(H['cx']),0*yy,Pq[s,2]-zc],1)/(np.hypot(Pq[s,0]-X(H['cx']),Pq[s,2]-zc)+1e-6)[:,None]).sum(1)); inn=np.maximum(inn,ss(-.35,-.6,Nq[s,1])*(yy<H['chin']+10)); inn=inn*ss(H['eye']-62,H['eye']-20,yy); w=np.maximum(w,inn)[:,None]; us=ss(.2,-.3,Nq[s,2])[:,None]; q_=np.where(sk[:,None],np.array(c['kiro'][1],float),q_); w=w*(1-us*(1-.0)); q_=q_*(1-.45*inn[:,None]*us); col[s]=q_*(1-w)+np.array(c['kiro'][0],float)*(1-.15*inn[:,None])*w
 if 'fusa' in c and 'tail' in names and not c.get('kazari'): # 結い目に残った肌色と紙の色は、髪の地の色へ
     s=np.where(pq==names.index('tail'))[0]; q_=col[s]; w=np.maximum(ss(4,20,q_[:,2]-q_[:,0]),ss(max(c['kiro'][2]),max(c['kiro'][2])+30,q_.max(1)))[:,None]; col[s]=q_*(1-w)+np.array(c['kiro'][1],float)*w
 if 'fusa' in c and 'tail' in names: # 正面から見た、結い上げた髪の色を、束とそろえる
