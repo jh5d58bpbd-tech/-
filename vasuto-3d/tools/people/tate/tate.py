@@ -127,7 +127,7 @@ for a in range(0,360,24):
 F=F[seen|np.isin(part[F[:,0]],[names.index(n) for n in names if n[:3] in('leg','arm') or n in('core','head')])]; print('点',len(P),'面',len(F),'%.0f秒'%(time.time()-t0))
 sc=np.array([dict(head=c.get('kaos',2.6),hair=1.3,lamp=1.5).get(names[i],1.) for i in part]); at=xatlas.Atlas(); at.add_mesh((P*sc[:,None]).astype(np.float32),F.astype(np.uint32),N.astype(np.float32)); co=xatlas.ChartOptions(); co.max_iterations=1; co.max_cost=3; RES=int(__import__('os').environ.get('RES',2048)); po=xatlas.PackOptions(); po.resolution=RES; po.padding=4; po.bilinear=True; at.generate(co,po); vm,Fi,uv=at[0]; uv=np.asarray(uv,float); uv=uv/[at.width,at.height] if uv.max()>2 else uv; P,N,Wt,K,wind,part=[a[vm] for a in(P,N,Wt,K,wind,part)]; F=Fi.astype(int); print('展開',at.chart_count,at.width,at.height,'%.0f秒'%(time.time()-t0))
 # 写す
-IM={v:cv2.imread(f'c{k}_{v}.png',-1) for v in 'fbs'}; import os; HI={v:cv2.resize(cv2.imread(f'../sr/I{k}_{v}.png')[160:4960],(2000,2400),interpolation=cv2.INTER_AREA) for v in 'fbs' if c.get('hi') and os.path.exists(f'../sr/I{k}_{v}.png')}; BAN={q:cv2.imread(f) for q,f in c.get('ban',{}).items()}
+IM={v:cv2.imread(f'c{k}_{v}.png',-1) for v in 'fbs'}; import os; HI={v:cv2.resize(cv2.imread(f'../sr/I{k}_{v}_tai.png' if os.path.exists(f'../sr/I{k}_{v}_tai.png') else f'../sr/I{k}_{v}.png')[160:4960],(2000,2400),interpolation=cv2.INTER_AREA) for v in 'fbs' if c.get('hi') and (c['hi']==1 or v in c['hi']) and os.path.exists(f'../sr/I{k}_{v}.png')}; BAN={q:cv2.imread(f) for q,f in c.get('ban',{}).items()}
 def nobasu(a,al): # 輪郭の外の紙の色を、近い布の色でうめる（ふちの白いかけらを出さない）
     m=cv2.erode((cv2.resize(al,a.shape[1::-1])>215).astype(np.uint8),np.ones((5,5))); _,lb=cv2.distanceTransformWithLabels(1-m,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); yx=np.zeros((lb.max()+1,2),int); ys,xs=np.where(m>0); yx[lb[ys,xs]]=np.c_[ys,xs]; q=yx[lb]; return a[q[...,0],q[...,1]]
 for v in HI: HI[v]=nobasu(HI[v],IM[v][...,3]); IM[v]=np.dstack([nobasu(IM[v][...,:3],IM[v][...,3]),IM[v][...,3]])
@@ -183,6 +183,7 @@ for v in 'fbs':
 for a_,b_ in c.get('same',{}).items():
     for w_ in ('fsb' if c.get('same2') and a_=='armR' else c.get('samev','s')):
         if (w_,names.index(b_)) in SRC: SRC[w_,names.index(a_)]=SRC[w_,names.index(b_)]
+for n_ in c.get('fbu',()): SRC['f',names.index(n_)]=tuple(x_[:,::-1].copy() for x_ in SRC['b',names.index(n_)]) # 前から見えない部位は、後ろの絵を裏返して使う
 for n_ in c.get('bf',()): SRC['b',names.index(n_)]=SRC['f',names.index(n_)]
 SRC={a:b for a,b in SRC.items() if names[a[1]] not in c.get('sol',{})}
 fb,bc,_=raster(uv*RES,np.zeros(len(uv)),F,RES,RES); m=fb>=0; f=F[fb[m]]; b=bc[m][...,None]; Pq=(P[f]*b).sum(1); Nq=(N[f]*b).sum(1); Nq/=np.linalg.norm(Nq,axis=1,keepdims=True)+1e-9; pq=part[f[:,0]]; col=np.zeros((len(Pq),3)); wt=np.zeros(len(Pq))

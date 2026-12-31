@@ -6,7 +6,7 @@ def place(img,M): # M: 画素→単位
 sf=cv2.SIFT_create(6000); O={}
 for v in 'sb':
     a=cv2.imread(f'o3{v}.png'); c=cv2.imread(f'../t4/c3_{v}.png'); a2=cv2.resize(a,None,fx=.4,fy=.4,interpolation=cv2.INTER_AREA); k1,d1=sf.detectAndCompute(a2,None); k2,d2=sf.detectAndCompute(c,None); g=[m for m,n in cv2.BFMatcher().knnMatch(d1,d2,k=2) if m.distance<.7*n.distance]; M,i=cv2.estimateAffinePartial2D(np.float32([k1[m.queryIdx].pt for m in g])/.4,np.float32([k2[m.trainIdx].pt for m in g]),ransacReprojThreshold=2); print(v,len(g),int(i.sum()),M); O[v]=(a,M)
-a=cv2.imread('n3.png'); q=2.1/4; O['f']=(a,np.float32([[q,0,508-(381-170)*4*q],[0,q,120-(331-240)*4*q]]))
+a=cv2.imread('n3.png'); q=1.82/4; O['f']=(a,np.float32([[q,0,508-(381-170)*4*q],[0,q,123.5-(328.6-240)*4*q]]))
 import sys
 for v in (sys.argv[1] if len(sys.argv)>1 else 'fsb'):
     a,M=O[v]; H=place(a,M)
