@@ -9,7 +9,7 @@ def yama(d,s): # となりより急に落ちこまないように、山のすそ
         if np.abs(e-d).max()<1e-3: break
         d=e
     return d
-def men(tile,Pm,Fm,cx,cz,eye,x0,step=5.,uki=2.6,S=300,YT=-40,kata=1.35,suna=0,yoko=(484,86,448)): # Pm は設定画の単位(x,y,s:奥行。前が小さい)
+def men(tile,Pm,Fm,cx,cz,eye,x0,step=5.,uki=2.6,S=300,YT=-40,kata=1.35,suna=0,yoko=(484,86,448),oku=None): # Pm は設定画の単位(x,y,s:奥行。前が小さい)
     A=cv2.imread(tile,-1)[...,3]; V=[];F=[];T=[];W=[];OS=[];NS=[];o=0
     for j,v in enumerate(('f','s','b','r')):
         al=A[(j//2)*1024:(j//2)*1024+1024,(j%2)*1024:(j%2)*1024+1024]; vv='s' if v=='r' else v; X0=x0[vv]
@@ -22,6 +22,7 @@ def men(tile,Pm,Fm,cx,cz,eye,x0,step=5.,uki=2.6,S=300,YT=-40,kata=1.35,suna=0,yo
         id_=np.full((N,N),-1); ys,xs=np.where(use); 
         for a,b in((0,0),(1,0),(0,1),(1,1)): id_[ys+a,xs+b]=0
         SO=cv2.distanceTransform((raw<-9e3).astype(np.uint8),cv2.DIST_L2,5)*2; so=cv2.remap(SO,(gx/2).astype(np.float32),(gy/2).astype(np.float32),1,borderMode=cv2.BORDER_REPLICATE); yy,xx=np.where(id_==0); OS.append(np.clip((so[yy,xx]-6)/10,0,1)); NS.append(np.tile({'f':(0,0,1.),'b':(0,0,-1.),'s':(1.,0,0),'r':(-1.,0,0)}[v],(len(yy),1))); id_[yy,xx]=np.arange(len(yy)); Q=gx[yy,xx]+X0; Yv=gy[yy,xx]+YT; dz=dd[yy,xx]
+        if oku and v=='f': t_=np.clip((oku[0]-Yv)/oku[1],0,1); t_=t_*t_*(3-2*t_); dz=dz*(1-t_)-oku[2]*t_; OS[-1]=np.maximum(OS[-1],np.clip(t_*4,0,1)) # 結い髪は、頭の後ろの深さへ
         p={'f':lambda:(Q,Yv,-dz),'b':lambda:(1000-Q,Yv,dz),'s':lambda:(dz,Yv,Q),'r':lambda:(-dz,Yv,Q)}[v](); V.append(np.stack(p,1))
         f=np.concatenate([np.stack([id_[ys,xs],id_[ys+1,xs],id_[ys,xs+1]],1),np.stack([id_[ys,xs+1],id_[ys+1,xs],id_[ys+1,xs+1]],1)]); F.append(f+o); o+=len(yy)
         T.append(np.stack([(j%2)*.5+gx[yy,xx]/S*.5,(j//2)*.5+gy[yy,xx]/S*.5],1)); W.append(np.where(Q<yoko[2]+(yoko[0]-yoko[2])*np.clip((Yv-yoko[1]+20)/60,0,1),9,j) if vv=='s' else np.full(len(yy),j))

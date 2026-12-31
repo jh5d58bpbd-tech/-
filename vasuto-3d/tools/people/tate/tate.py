@@ -164,7 +164,7 @@ for v in 'fbs':
         else: own_=own
         ex=np.zeros(al.shape,bool); hv=BAN.get((v,n),HI.get(v))
         for po_ in c.get('cutp',{}).get((v,n),()): ex|=cv2.fillPoly(np.zeros(al.shape,np.uint8),[np.array(po_,np.int32)],1)>0
-        if c.get('sora') and n not in('head','neck'): I_=im.astype(int); ex|=cv2.dilate(((I_[...,0]>I_[...,2]+22)&(I_[...,0]>62)).astype(np.uint8),np.ones((5,5)))>0
+        if c.get('sora') and n not in('head','neck') and (v,n) not in BAN: I_=im.astype(int); ex|=cv2.dilate(((I_[...,0]>I_[...,2]+22)&(I_[...,0]>62)).astype(np.uint8),np.ones((5,5)))>0
         if n=='head' and v=='f' and c.get('hada'): eyy=c['face3']['f']['pt'][0][1]; ex|=cv2.dilate(((im.max(2)<c['hada'])&(np.arange(1200)[:,None]<eyy-c.get('hy',24))).astype(np.uint8),np.ones((7,7)))>0
         if n=='hair' and v!='b':
             I_m=im.astype(int); sk=(I_m[...,2]>I_m[...,0]+c.get('skin',(12,95))[0])&(I_m.max(2)>c.get('skin',(12,95))[1]) if c.get('skin',(12,95))[0]>0 else I_m.max(2)>105
@@ -215,6 +215,8 @@ if 'sk' in c: # 袖の後ろも同じ柄、結った髪の後ろは夜空の青�
     for n,x0 in(('armL',1150),('armR',250)):
         s=np.where(pq==names.index(n))[0]; w=(ss(.05,-.35,Nq[s,2])*ss(662,650,1200-Pq[s,1]/u))[:,None]; xy=np.stack([x0+Pq[s,0]/u*2,(1200-Pq[s,1]/u-150)*2],1).astype(np.float32); b_=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REFLECT).reshape(-1,3) for j in range(0,len(xy),30000)]); col[s]=b_*w+col[s]*(1-w)
     s=pq==names.index('bun'); col[s,0]=np.minimum(col[s,0],col[s,2]*1.08); col[s,1]=np.minimum(col[s,1],col[s,2])
+if c['id']=='yoi': # えり首に写った夜空の青を、内がわは肌、外がわは着物の地の色へ
+    s=np.where((pq==names.index('core'))|(pq==names.index('neck'))|(pq==names.index('head')))[0]; y_=1200-Pq[s,1]/u; x_=np.abs(Pq[s,0]/u+500-502); hd=pq[s]!=names.index('core'); bl=np.where(hd,y_>221,(y_<243)&(col[s][:,0]>col[s][:,2]+3)); inn=(pq[s]!=names.index('core'))|(x_<36*(314-y_)/78-3); col[s[bl&inn]]=(122,142,190); col[s[bl&~inn]]=(34,24,28); wt[s[bl]]=1
 if 'sk' in c: # 裾まで描き足した着物。前から後ろまで一枚で巻く
     g=cv2.imread(c['sk']).astype(np.float32); s=np.where(pq==names.index('skirt'))[0]; th=np.arctan2(Pq[s,0]-X(502),Pq[s,2]-ZZ(520)); R_=c['parts']['skirt']['R']; xy=np.stack([(th/(2*np.pi)+.5)*(g.shape[1]-1),(1200-Pq[s,1]/u-R_[0][0])/(R_[-1][0]-R_[0][0])*(g.shape[0]-1)],1).astype(np.float32); col[s]=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REPLICATE).reshape(-1,3) for j in range(0,len(xy),30000)])
 tx=np.zeros((RES,RES,3),np.float32); tx[m]=col; dt,lb=cv2.distanceTransformWithLabels((~m).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); yx=np.zeros((lb.max()+1,2),int); ys,xs=np.where(m); yx[lb[ys,xs]]=np.c_[ys,xs]; tx=tx[yx[lb][...,0],yx[lb][...,1]].clip(0,255).astype(np.uint8); lv=c.get('lift',1.); tx=(255*(tx/255.)**(1/lv)).clip(0,255).astype(np.uint8); cv2.imwrite(f't{k}.png',tx); print('写し %.0f秒'%(time.time()-t0))
