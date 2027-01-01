@@ -36,7 +36,7 @@ export class View {
   /** ゆれと、寄り */
   jolt(s: number, z: number, t: number) { const c = this.cam, k = Math.min(1, s) ** 2 * 0.42; c.position.x += Math.sin(t * 61) * k; c.position.y += Math.sin(t * 73 + 1) * k; c.position.z += Math.sin(t * 53 + 2) * k * 0.6; const f = (this.port ? 40 : 34) * (1 - z * 0.05) * this.lens; if (Math.abs(c.fov - f) > 0.01) { c.fov = f; c.updateProjectionMatrix() } }
   set fade(v: number) { this.fin.uniforms.get('fade')!.value = v; this.fin2.uniforms.get('fade')!.value = v }
-  private set(q: number) { this.q = q; const [p, m, b] = View.Q[q]; this.pr = Math.min(devicePixelRatio, p); if (this.comp.multisampling !== m) this.comp.multisampling = m; this.glow.enabled = !!b; this.bare.enabled = !b; this.glow.renderToScreen = !!b; this.bare.renderToScreen = !b; this.size() }
+  private set(q: number) { this.q = q; const [p, m, b] = View.Q[q]; this.pr = Math.min(devicePixelRatio, p); L.uJk.value = q > 2 ? 0 : 1; if (this.comp.multisampling !== m) this.comp.multisampling = m; this.glow.enabled = !!b; this.bare.enabled = !b; this.glow.renderToScreen = !!b; this.bare.renderToScreen = !b; this.size() }
   lower(n = 1) { this.keep(this.q + n) }
   private keep(n: number) { const q = Math.max(0, Math.min(View.Q.length - 1, n)); if (q === this.q) return; this.set(q); this.log = []; try { localStorage.setItem(QK, String(q)) } catch { /* 覚えられなくてもよい */ } }
   draw(dt: number) { (L.uEye.value as Vector3).copy(this.cam.position); this.cam.updateMatrixWorld(); this.comp.render(dt); void Vector2

@@ -49,7 +49,7 @@ if c.get('horu',1):
         r_=HORU[n]; b_=fukura(VV[n],r_,1.6 if n in('hair','tail') else 1.)
         Fs_=Fs
         if n in c.get('yokoume',{}): # 横の絵の裾の破れ目が、後ろの布まで穴にしてしまうのをふさぐ
-            y0_,y1_,z1_=c['yokoume'][n]; s2=ss_.copy(); s2[y0_:y1_,600:z1_]=True; Fs_=utsu(soto(s2),zs)
+            y0_,y1_,z1_,*z0_=c['yokoume'][n]; s2=ss_.copy(); s2[y0_:y1_,(z0_ or [600])[0]:z1_]=True; Fs_=utsu(soto(s2),zs)
         fr=Ff if n in('armR','armL') else np.maximum(Ff,Fb); cut=np.clip(fr+.5,0,1)[:,None,:]*(np.clip(Fs_+.5,0,1)[:,:,None] if n not in('armR','armL') and n not in c.get('yokonashi',()) else 1.); VV[n]=b_*cut
 for n,p_ in c['parts'].items(): # 小物：設定画の輪郭のまま切り抜いて、厚みを付ける
     if 'ita' in p_:
@@ -127,7 +127,7 @@ def weight(n,p):
     elif n in('tail','tail2','tail3','rib','rib2','rib3'): a=ss(neck-.22,neck+.06,y); w[:,2]=.35+.65*a; w[:,1]=.65*(1-a); wind=(1-a)*.5
     elif n in('teL','teR'): w[:,ix['hand'+n[-1]]]=1
     elif n in('armR','armL'):
-        s=n[-1]; a=A[s]; d1=a[1]-a[0]; l1=np.linalg.norm(d1); d2=a[2]-a[1]; l2=np.linalg.norm(d2); f1=ss(-.05,.05,((p[:,:2]-a[1])@d1)/l1); f2=ss(-.015,.03,((p[:,:2]-a[2])@d2)/l2); sp=(1-ss(-.05,.03,((p[:,:2]-a[0])@d1)/l1))*.55; r=1-sp; w[:,1]=sp; w[:,ix['arm'+s]]=r*(1-f1); w[:,ix['fore'+s]]=r*f1*(1-f2); w[:,ix['hand'+s]]=r*f1*f2
+        s=n[-1]; a=A[s]; d1=a[1]-a[0]; l1=np.linalg.norm(d1); d2=a[2]-a[1]; l2=np.linalg.norm(d2); fw_=c.get('hiji',.05); f1=ss(-fw_,fw_,((p[:,:2]-a[1])@d1)/l1); f2=ss(-.015,.03,((p[:,:2]-a[2])@d2)/l2); sp=(1-ss(-.05,.03,((p[:,:2]-a[0])@d1)/l1))*.55; r=1-sp; w[:,1]=sp; w[:,ix['arm'+s]]=r*(1-f1); w[:,ix['fore'+s]]=r*f1*(1-f2); w[:,ix['hand'+s]]=r*f1*f2
     elif n in('legR','legL'):
         s=n[-1]; kk=1-ss(knee-.07,knee+.07,y); aa=1-ss(ank-.03,ank+.04,y); hh=ss(hip-.05,hip+.06,y)*.6; w[:,0]=hh; w[:,ix['leg'+s]]=(1-hh)*(1-kk); w[:,ix['shin'+s]]=(1-hh)*kk*(1-aa); w[:,ix['foot'+s]]=(1-hh)*kk*aa
     elif n in('coat','cape','tunic','skirt','lamp','bag','saya','tailB','tailC'):
@@ -251,6 +251,8 @@ if c['id']=='yoi' and not c.get('sugata'): # えり首に写った夜空の青�
     s=np.where((pq==names.index('core'))|(pq==names.index('neck'))|(pq==names.index('head')))[0]; y_=1200-Pq[s,1]/u; x_=np.abs(Pq[s,0]/u+500-502); hd=pq[s]!=names.index('core'); bl=np.where(hd,y_>221,(y_<243)&(col[s][:,0]>col[s][:,2]+3)); inn=(pq[s]!=names.index('core'))|(x_<36*(314-y_)/78-3); col[s[bl&inn]]=(122,142,190); col[s[bl&~inn]]=(34,24,28); wt[s[bl]]=1
 if 'sk' in c: # 裾まで描き足した着物。前から後ろまで一枚で巻く
     g=cv2.imread(c['sk']).astype(np.float32); s=np.where(pq==names.index('skirt'))[0]; th=np.arctan2(Pq[s,0]-X(502),Pq[s,2]-ZZ(520)); R_=c['parts']['skirt']['R']; xy=np.stack([(th/(2*np.pi)+.5)*(g.shape[1]-1),(1200-Pq[s,1]/u-R_[0][0])/(R_[-1][0]-R_[0][0])*(g.shape[0]-1)],1).astype(np.float32); col[s]=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REPLICATE).reshape(-1,3) for j in range(0,len(xy),30000)])
+if c.get('shironuki'): # 裾の破れ目に残った紙の白。かたまりだけを、近くの布の色でうめる
+    s=np.where(np.isin(pq,[names.index(n) for n in c['shironuki'] if n in names]))[0]; w_=col[s].min(1)>c.get('shiroi',118); t_=cKDTree(Pq[s]); k9=t_.query(Pq[s][w_],k=60)[1]; d9=w_[k9].mean(1); f_=np.where(w_)[0][d9>.30]; g_=np.where(~w_)[0]; g_=g_[col[s][g_].max(1)<100] if (col[s][g_].max(1)<100).sum()>1000 else g_; j_=cKDTree(Pq[s][g_]).query(Pq[s][f_],k=12)[1]; col[s[f_]]=col[s[g_]][j_].mean(1); print('白をうめた',len(f_),'/',int(w_.sum()))
 if c.get('sugata'): # オリジナルの着物（yoi5.py）を貼る
     from yoi5 import nuru
     for n in names:

@@ -1,9 +1,13 @@
-import { BufferGeometry, CanvasTexture, Color, DoubleSide, LinearFilter, Matrix4, MeshLambertMaterial, NoColorSpace, Vector3, Vector4 } from 'three'
+import { BufferGeometry, CanvasTexture, Color, DataTexture, DoubleSide, LinearFilter, Matrix4, MeshLambertMaterial, NoColorSpace, RepeatWrapping, TextureLoader, Vector3, Vector4 } from 'three'
 import type { IUniform, Texture } from 'three'
+import JI from './ji/jissha.webp?url'
+import KI from './ji/ki.webp?url'
 
 /** 世界じゅうで共有する値。灯りの地図、人物の場所、家ごとの明かり */
+/** 読み終わるまでは灰色一色（何も変わらない） */
+const ji = (url: string, k: string) => { const t: Texture = new DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); t.needsUpdate = true; new TextureLoader().load(url, (q) => { q.wrapS = q.wrapT = RepeatWrapping; q.colorSpace = NoColorSpace; q.anisotropy = 4; L[k].value = q }, undefined, () => {}); return t }
 export const L: Record<string, IUniform> = {
-  uT: { value: 0 }, uLm: { value: null }, uAo: { value: null }, uPm: { value: null }, uLs: { value: 80 }, uLc: { value: new Vector3() }, uNz: { value: null }, uOn: { value: new Float32Array(16).fill(1) },
+  uT: { value: 0 }, uLm: { value: null }, uAo: { value: null }, uPm: { value: null }, uLs: { value: 80 }, uLc: { value: new Vector3() }, uNz: { value: null }, /** 実写スキャンの細かな明暗。赤＝石、緑＝森の地面、青＝砂と土。灰色（.5）は変化なし */ uJi: { value: ji(JI, 'uJi') }, /** 木目 */ uKi: { value: ji(KI, 'uKi') }, /** 細かさを出す遠さ。0 で出さない（重い端末） */ uJk: { value: 1 }, uOn: { value: new Float32Array(16).fill(1) },
   uMan: { value: new Vector3() }, uHand: { value: new Vector4(0, 0, 0, 0) }, uMist: { value: new Color('#2c3a72') }, uLow: { value: -2.5 }, uEye: { value: new Vector3(0, 12, 12) }, uRing: { value: 0 }, uInk: { value: 0 }, uFar: { value: 0.0105 }, uDusk: { value: new Vector4(0, 0, 0, 0) }, /** 場面の空。地平、天頂、まぜ具合と銀河 */ uSkA: { value: new Vector3() }, uSkB: { value: new Vector3() }, uSkK: { value: new Vector4(0, 0, 0, 0) },
   // 地面の色：石二つ、草二つ、土二つ。水二つ
   uCo: { value: Array.from({ length: 8 }, () => new Color()) }, uGrid: { value: 0 }, /** ムービーの、石のぬれと、灯りのちらつき */ uNure: { value: 0 }, uYure: { value: 0 }, /** 道の敷き方。0 石畳、1 乱張り、2 板、3 網代、4 亀甲、5 市松、6 鉄板、7 四半敷き、8 青海波 */ uTile: { value: 0 },
@@ -11,9 +15,15 @@ export const L: Record<string, IUniform> = {
   uFx: { value: [0, 1, 2].map(() => new Vector4(0, 0, 0, 0)) }, uFc: { value: [0, 1, 2].map(() => new Vector3(1, 1, 1)) },
 }
 export const HEAD = /* glsl */ `
-uniform float uT,uLs,uLow,uRing,uInk,uFar,uGrid,uTile,uNure,uYure; uniform vec3 uCo[8]; uniform sampler2D uLm,uPm,uNz,uAo; uniform vec3 uLc,uMan,uMist,uEye; uniform vec4 uHand,uDusk,uFx[3]; uniform vec3 uFc[3]; uniform float uOn[16];
+uniform float uT,uLs,uLow,uRing,uInk,uFar,uGrid,uTile,uNure,uYure; uniform vec3 uCo[8]; uniform sampler2D uLm,uPm,uNz,uAo,uJi,uKi; uniform float uJk; uniform vec3 uLc,uMan,uMist,uEye; uniform vec4 uHand,uDusk,uFx[3]; uniform vec3 uFc[3]; uniform float uOn[16];
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float tn(vec2 p){ return texture2D(uNz,p/64.).r; } float cl(vec2 p){ return texture2D(uNz,p/8.).g; }
+// 実写の細かさ。大きさと向きの違う二枚を重ねて、くり返しを見せない。光の側をずらして引き、でこぼこに見せる
+vec3 jis(vec2 p){ return texture2D(uJi,p/2.3).rgb*.62+texture2D(uJi,vec2(p.x*.83-p.y*.56,p.x*.56+p.y*.83)/3.7+.37).rgb*.38-.5; }
+float jn(vec3 w){ return uJk*smoothstep(44.,27.,length(w-uEye)); } // 近くだけ細かく。遠くは形と色だけ
+vec3 jit(vec2 p){ vec3 a=jis(p); return a*1.5+(a-jis(p+vec2(.016,-.020)))*1.5; }
+float jiw(vec3 w,vec3 n){ float k=jn(w); if(k<.01) return 0.; vec3 a=abs(n); vec2 q=a.y>.6?w.xz:a.x>a.z?w.zy:w.xy; return jit(q).r*k; }
+float kime(vec2 q,vec3 w){ float k=jn(w); return k<.01?0.:(texture2D(uKi,q).r*.6+texture2D(uKi,q*.63+.31).r*.4-.5)*k; }
 vec3 lm(vec2 p){ vec3 a=texture2D(uLm,(p-uLc.xz)/uLs+.5).rgb; return a*a*vec3(4.9,4.2,3.6); }
 float ao(vec2 p){ return 1.-texture2D(uAo,(p-uLc.xz)/uLs+.5).r*.78; }
 // 灯りの地図から、その場所に届く光を読む。壁は、向いている側の光を受ける
@@ -28,7 +38,8 @@ vec3 mist(vec3 c,vec3 w){ float f=smoothstep(uLow,uLow-9.,w.y+cl(w.xz*.05+uT*.01
   if(uInk>.5){ float l=dot(c,vec3(.3,.55,.15)),sa=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)); float i=pow(clamp(l*1.75,0.,1.),.8); i=smoothstep(.10,.86,i+(cl(w.xz*.7+w.y*.4)-.5)*.22); vec3 pa=vec3(.80,.785,.74)*(.93+.14*tn(gl_FragCoord.xy*.12)); vec3 m=mix(vec3(.022,.024,.032),pa,i*.92); c=mix(m,m*.35+c*1.15,smoothstep(.12,.45,c.r-c.b)*.9); return mix(c,pa*(.86+.2*cl(w.xz*.03-uT*.006)),f); }
   return mix(c,uMist*(.75+.5*cl(w.xz*.03-uT*.006)),f); }`
 
-/** 三次元の光と影は three の仕組みを使い、塗りと灯りだけを差しこむ */
+/** 色を決める：暗がりは藍と深紫へ、灯りの当たる所だけ暖かく。人物は別の塗りなので変わらない。
+ *  三次元の光と影は three の仕組みを使い、塗りと灯りだけを差しこむ */
 export const paint = (paintCode: string, o: { vert?: string; pars?: string; map?: Texture; cut?: number; u?: Record<string, IUniform>; veil?: boolean; key?: string } = {}) => {
   const m = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide, ...(o.map ? { map: o.map, alphaTest: o.cut ?? 0.5 } : {}) })
   m.customProgramCacheKey = () => paintCode + (o.vert ?? '')
@@ -41,7 +52,7 @@ export const paint = (paintCode: string, o: { vert?: string; pars?: string; map?
       .replace('#include <color_fragment>', `#include <color_fragment>\n${o.veil === false ? '' : 'if(veil(vWp)) discard;'}
         vec3 N=normalize(vWn),V=normalize(uEye-vWp); if(dot(N,V)<0.&&${o.map ? 'false' : 'true'}) N=-N; vec3 em=vec3(0.),b=diffuseColor.rgb; float spec=0.; ${paintCode} b*=mix(kumo(vWp.xz),1.,.3); b*=mix(.62,1.,smoothstep(0.,1.3,vWp.y-uLc.y+2.*step(vWp.y,uLc.y-.6))*.6+.4); diffuseColor.rgb=b;`)
       .replace('#include <emissivemap_fragment>', `vec3 la=lamps(vWp,N); totalEmissiveRadiance+=em+diffuseColor.rgb*la+la*spec;`)
-      .replace('#include <opaque_fragment>', '{ float q=length(vWp.xz-uDusk.xy); outgoingLight*=1.-.72*uDusk.w*smoothstep(uDusk.z,uDusk.z-2.6,q); outgoingLight+=vec3(.30,.24,.85)*uDusk.w*exp(-pow((q-uDusk.z)*1.2,2.))*.1; } outgoingLight=mist(outgoingLight,vWp);\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', '{ float q=length(vWp.xz-uDusk.xy); outgoingLight*=1.-.72*uDusk.w*smoothstep(uDusk.z,uDusk.z-2.6,q); outgoingLight+=vec3(.30,.24,.85)*uDusk.w*exp(-pow((q-uDusk.z)*1.2,2.))*.1; } {float gl=dot(outgoingLight,vec3(.3,.55,.15)); outgoingLight*=mix(vec3(1.),vec3(.80,.84,1.24),smoothstep(.30,.02,gl)*.6*(1.-uInk)); float wm=clamp((outgoingLight.r-outgoingLight.b)*1.5,0.,1.)*smoothstep(.16,.7,gl); outgoingLight*=mix(vec3(1.),vec3(1.15,1.02,.86),wm*(1.-uInk)); } outgoingLight=mist(outgoingLight,vWp);\n#include <opaque_fragment>')
   }
   return m
 }
@@ -52,14 +63,14 @@ export const WORLD = /* glsl */ `
   float moss=smoothstep(.50,.72,cl(vWp.xz*.24+vWp.y*.15))*smoothstep(.1,.7,N.y),fw=length(fwidth(vQ));
   if(k<.5) em=vG.rgb*lit;
   else if(k<1.5){ vec2 f=fract(vQ),q=floor(vQ); float rib=1.-pow(abs(f.x-.5)*2.,2.),id=h21(q),fa=smoothstep(.9,.25,fw); b*=mix(.9,(.42+.85*rib)*(.62+.5*f.y)*(.72+.5*id),fa); b=mix(b,vec3(.05,.105,.055)*(.6+.8*id),moss*.8); b=mix(b,vec3(.42,.15,.05),step(.972,h21(q+3.))*fa*.8); spec=.10*rib; }
-  else if(k<2.5){ float x=vQ.x,q=floor(x),f=fract(x),fa=smoothstep(.7,.2,fwidth(x)); b*=mix(1.,(.66+.62*h21(vec2(q,2.)))*(1.-.6*smoothstep(.40,.5,abs(f-.5))),fa)*(.8+.4*tn(vec2(x*9.,vQ.y*2.5))); }
-  else if(k<3.5){ vec2 p=vQ; float r=floor(p.y); p.x+=h21(vec2(r,4.))*3.; vec2 q=floor(p),f=abs(fract(p)-.5); float d=max(f.x,f.y),id=h21(q+r); b*=mix(1.,(.62+.75*id)*(1.-.68*smoothstep(.38,.47,d)),smoothstep(.7,.2,fw)); b=mix(b,vec3(.05,.10,.05),max(moss*.8,smoothstep(.6,.8,cl(vWp.xz*.3+vWp.y*.5))*.5)); spec=.10*max(N.y,0.); }
+  else if(k<2.5){ float x=vQ.x,q=floor(x),f=fract(x),fa=smoothstep(.7,.2,fwidth(x)); b*=mix(1.,(.66+.62*h21(vec2(q,2.)))*(1.-.6*smoothstep(.40,.5,abs(f-.5))),fa)*(.8+.4*tn(vec2(x*9.,vQ.y*2.5))); b*=1.+1.5*kime(vec2(x*.31+h21(vec2(q,5.)),vQ.y*.5),vWp); }
+  else if(k<3.5){ vec2 p=vQ; float r=floor(p.y); p.x+=h21(vec2(r,4.))*3.; vec2 q=floor(p),f=abs(fract(p)-.5); float d=max(f.x,f.y),id=h21(q+r); b*=mix(1.,(.62+.75*id)*(1.-.68*smoothstep(.38,.47,d)),smoothstep(.7,.2,fw)); b=mix(b,vec3(.05,.10,.05),max(moss*.8,smoothstep(.6,.8,cl(vWp.xz*.3+vWp.y*.5))*.5)); b*=1.+1.3*jiw(vWp,N); spec=.10*max(N.y,0.); }
   else if(k<4.5){ vec2 f=fract(vQ*vec2(3.,2.)); float bar=max(smoothstep(.42,.47,abs(f.x-.5)),smoothstep(.42,.47,abs(f.y-.5))); vec2 e=abs(fract(vQ)-.5); float g=exp(-dot(e,e)*3.); float flick=.93+.07*sin(uT*2.3+grp*9.); vec3 on=vG.rgb*(1.-bar*.85)*(.65+.9*g)*flick; em=mix(vec3(.012,.020,.05)*(1.-bar*.6),on,lit); b*=.12; spec=.12; }
   else if(k<5.5){ float d=cl(vec2(vWp.x+vWp.z,vWp.y)*.16+3.); b=mix(b,b*vec3(.62,.55,.55),smoothstep(.45,.7,d)); b*=.8+.35*smoothstep(0.,1.2,vQ.y); }
   else if(k<6.5){ float d=cl(vec2(vWp.x+vWp.z,vWp.y+vWp.z*.5)*.28); b=mix(b,vec3(.34,.125,.055)*(.6+.8*tn(vWp.xz*4.+vWp.y*3.)),smoothstep(.40,.62,d)); b=mix(b,vec3(.05,.11,.055),moss*.85); vec2 f=abs(fract(vQ)-.5); b*=1.-.5*smoothstep(.46,.49,max(f.x,f.y))*smoothstep(.6,.15,fw); spec=.16; em=vG.rgb*lit; }
   else if(k<7.5){ b*=.75+.5*abs(sin(vQ.x*9.)); em=vG.rgb*lit; }
   else if(k<9.5){ vec2 f=abs(fract(vQ)-.5); float g=smoothstep(.5-max(.03,fw*1.2),.5,max(f.x,f.y)); em=vG.rgb*g*(.7+.3*sin(uT*.8+vWp.y))*smoothstep(1.4,.3,fw); }
-  else if(k>10.5){ float y=vWp.y+cl(vWp.xz*.2)*2.2,s1=cl(vec2((vWp.x+vWp.z)*.32,y*.10)),s2=cl(vec2((vWp.x-vWp.z)*.9,y*.22)+4.); b*=.35+1.25*s1*(.55+.8*s2); b*=1.-.55*smoothstep(.53,.60,s2); b=mix(b,uCo[3],smoothstep(.45,.75,N.y)*.75); }
+  else if(k>10.5){ float y=vWp.y+cl(vWp.xz*.2)*2.2,s1=cl(vec2((vWp.x+vWp.z)*.32,y*.10)),s2=cl(vec2((vWp.x-vWp.z)*.9,y*.22)+4.); b*=.35+1.25*s1*(.55+.8*s2); b*=1.-.55*smoothstep(.53,.60,s2); b=mix(b,uCo[3],smoothstep(.45,.75,N.y)*.75); b*=1.+1.3*jiw(vWp,N); }
   else { b*=.55+.8*tn(vec2(vQ.x*26.,vQ.y*3.)); b=mix(b,vec3(.05,.105,.05),moss*.7); }`
 
 /** 上から見た灯りの地図。灯りの場所に、やわらかな円を重ねて描く */

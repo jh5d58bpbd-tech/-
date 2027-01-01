@@ -51,7 +51,7 @@ const VERT = /* glsl */ `
 #ifdef HULL
 attribute vec4 aK,aWt; attribute float aS;
 #ifdef MAP
-attribute vec2 aT; varying vec2 vT; varying float vKi; uniform float uKiri;
+attribute vec2 aT; varying vec2 vT; varying float vKi,vLo; uniform float uKiri;
 #endif
 #else
 attribute vec3 aC; attribute vec4 aE;
@@ -109,7 +109,7 @@ void main(){
   vC=vec3(0.); vE=vec4(0.); vS=aS*2.;
   #ifdef MAP
   // 切り抜き髪の四枚（前・左・後ろ・右）は、見ている側の面だけを出す
-  vKi=1.; if(uKiri>.5&&uv.y>.5){ vec3 kd=aT.y<.5?(aT.x<.5?vec3(0.,0.,1.):vec3(1.,0.,0.)):(aT.x<.5?vec3(0.,0.,-1.):vec3(-1.,0.,0.)); float ke=clamp(1.-dot(normalize(normal.xz+1e-5),kd.xz)/.65,0.,1.); vec3 kn_=mat3(B)*normal; kd=mat3(B)*kd; vec3 kv=cameraPosition-(B*vec4(0.,1.52,0.,1.)).xyz; vec2 k2=normalize(kv.xz+1e-5); vKi=dot(normalize(kd.xz+1e-5),k2); if(aS>.9) vKi=step(.85,vKi); else { float kq=dot(normalize(kn_.xz+1e-5),k2); float ko=mix(.16,-.18,smoothstep(.8,.97,vKi)); vKi-=.95*ke*smoothstep(.0,.45,kq)+.8*(1.-smoothstep(ko-.24,ko,kq)); } } // となりの面の受け持ちの所は、ゆずる
+  vLo=0.; vKi=1.; if(uKiri>.5&&uv.y>.5){ vec3 kd=aT.y<.5?(aT.x<.5?vec3(0.,0.,1.):vec3(1.,0.,0.)):(aT.x<.5?vec3(0.,0.,-1.):vec3(-1.,0.,0.)); float ke=clamp(1.-dot(normalize(normal.xz+1e-5),kd.xz)/.65,0.,1.); vec3 kn_=mat3(B)*normal; kd=mat3(B)*kd; vec3 kv=cameraPosition-(B*vec4(0.,1.52,0.,1.)).xyz; vec2 k2=normalize(kv.xz+1e-5); vKi=dot(normalize(kd.xz+1e-5),k2); if(aS>.9) vKi=step(.85,vKi); else { float kq=dot(normalize(kn_.xz+1e-5),k2); vLo=aT.x<.5?smoothstep(.95,.88,vKi)*smoothstep(.30,.50,kq):0.; float ko=mix(.16,-.18,smoothstep(.8,.97,vKi)); vKi-=.95*ke*smoothstep(.0,.45,kq)+.8*(1.-smoothstep(ko-.24,ko,kq)); } } // となりの面の受け持ちの所は、ゆずる
   vT=aT; vM=nr_;
   #endif
   { vec4 e=1.-min(abs(aK-17.),1.); vH=dot(e,aWt); float d=max(uDroop>=0.?1.62-position.y:0.,0.); w.xyz+=vH*(vec3(0.,-1.,0.)*d*d*uDroop+vec3(sin(uTime*2.3-d*5.),0.,cos(uTime*1.9-d*4.))*d*d*(.02+.1*max(uDroop,0.))); } // 髪は一枚板でなく、先ほど垂れて、うねる
@@ -135,7 +135,7 @@ const FRAG = /* glsl */ `
 varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS,vH; uniform float uGlow,uHit,uDis,uSil,uFade; uniform float uLoose,uFur,uAura,uBlink,uKiri; uniform vec4 uEyeL,uEyeR,uLidL,uLidR,uMouth; uniform vec2 uGaze,uTalk; uniform vec3 uTint,uPx;
 uniform sampler2D uTexC,uKami;
 #ifdef MAP
-varying vec2 vT; varying float vKi;
+varying vec2 vT; varying float vKi,vLo;
 #endif
 ${COMMON}
 void main(){
@@ -161,8 +161,8 @@ void main(){
   if(hc_<.5&&vS<.98&&vS<.08+.9*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard; // 毛先だけ透かす
   vec4 t4=texture2D(uTexC,vT); vec3 t0=t4.rgb;
   if(hc_>.5&&uKiri>.5){ // 設定画から切り抜いた髪の面。毛先の一本まで、絵の輪郭で抜く
-    float nz_=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); if(vKi<.34) discard;
-    vec2 tz=vT*vec2(textureSize(uKami,0)); float lod=clamp(log2(max(length(dFdx(tz)),length(dFdy(tz)))+1e-6)-.35,0.,5.); t4=textureLod(uKami,vT,lod); if(t4.a*(1.+lod*.22)<.42+.12*nz_) discard; t0=t4.rgb; } else {
+    float nz_=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); if(vKi<.34) discard; // ななめから見た時は、手前がわのほつれ毛を隠す（横の絵の上に、線がちらばらない）
+    vec2 tz=vT*vec2(textureSize(uKami,0)); float lod=clamp(log2(max(length(dFdx(tz)),length(dFdy(tz)))+1e-6)-.35,0.,5.); t4=textureLod(uKami,vT,lod); if(t4.a*(1.+lod*.22)<.42+.12*nz_) discard; if(vLo>.5&&lod<2.5&&t4.a<.86) discard; t0=t4.rgb; } else {
   if(hc_>.5&&vT.x<.9167&&abs(dot(normalize(cross(dFdx(vW),dFdy(vW))+1e-12),v))<.13) discard; // 真横を向いた帯は、線のように見えるので描かない
   if(hc_>.5){ // 髪：毛のない所を抜く。遠くでは抜きすぎないように太らせる
     vec2 tz=vT*vec2(textureSize(uTexC,0)); float lod=clamp(log2(max(length(dFdx(tz)),length(dFdy(tz)))+1e-6),0.,4.); t4=textureLod(uTexC,vT,lod); float str_=dot(t4.rgb,vec3(.333)); if(t4.a*(1.+lod*.35)<.40+.10*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard;
