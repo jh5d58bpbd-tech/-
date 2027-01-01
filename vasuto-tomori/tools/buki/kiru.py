@@ -67,6 +67,9 @@ def fit(x, w, h, base):
     p = x.astype(np.float32); p[..., :3] *= p[..., 3:] / 255; p = cv2.resize(p, (nw, nh), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_LANCZOS4); p = np.clip(p, 0, 255); q = np.maximum(p[..., 3:], 1) / 255; p[..., :3] = np.clip(p[..., :3] / q, 0, 255)
     o = np.zeros((h, w, 4), np.uint8); X0 = (w - nw) // 2; Y0 = h - nh if base else (h - nh) // 2; o[Y0:Y0 + nh, X0:X0 + nw] = p; return o
 CW, CH = 256, 320
+BOKASI = ('mayoi',)
+def hashi(h, w, k=12):
+    y, x = np.mgrid[0:h, 0:w]; d = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, h - 1 - y)) / k; return np.clip(d, 0, 1).astype(np.float32)
 for id in (sys.argv[3:] or W):
     f, S = W[id]; src = load(f); H, Wd = src.shape[:2]; row_h, row_c = [], []
     for i, (k, a) in enumerate(S):
@@ -74,8 +77,13 @@ for id in (sys.argv[3:] or W):
         for j, poly in NO.get(id, []):
             if j == i: cv2.fillPoly(ban, [np.int32(poly)], 0)
             
+        if id in BOKASI: # 切り口を四角く見せない。ひもや布は、先へ向かって消える
+            d1 = cv2.distanceTransform((ban > 0).astype(np.uint8), cv2.DIST_L2, 5); fe = np.clip(d1 / 46, 0, 1); fe = fe * fe * (3 - 2 * fe)
+        else: fe = None
         if k == 'b':
-            x0, y0, x1, y1 = a; c = src[y0:y1, x0:x1]; keep = ban[y0:y1, x0:x1]; hs, ca = work(np.where(keep[..., None] > 0, c, 255), keep); ph, pc = rgba(c, hs), rgba(c, ca)
+            x0, y0, x1, y1 = a; c = src[y0:y1, x0:x1]; keep = ban[y0:y1, x0:x1]; hs, ca = work(np.where(keep[..., None] > 0, c, 255), keep)
+            if fe is not None: q = fe[y0:y1, x0:x1] * hashi(y1 - y0, x1 - x0); hs, ca = hs * q, ca * q
+            ph, pc = rgba(c, hs), rgba(c, ca)
         else:
             gx, gy, tx, ty, w = a; L = np.hypot(tx - gx, ty - gy); u = np.array([tx - gx, ty - gy]) / L; sc = 2; m = int(w * 2 * sc); n = int(L * sc)
             # 先が上、持ち手が下。絵の左右は保つ
@@ -83,6 +91,7 @@ for id in (sys.argv[3:] or W):
             c = cv2.warpAffine(src, M, (m, n), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP, borderValue=(255, 255, 255)); c = np.clip(c, 0, 255); kp = cv2.warpAffine(ban, M, (m, n), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP, borderValue=0); hs, ca = work(np.where(kp[..., None] > 0, c, 255), kp, 260 if id in ('aya', 'ren') else 200)
             if id in HA:
                 bow, hw = HA[id][i]; yy, xx = np.mgrid[0:n, 0:m]; t = 1 - yy / n; off = np.abs(xx / sc - w - bow * 4 * t * (1 - t)); lim = np.where(t > 0.36, hw, np.where(t > 0.27, 62, 34 if i < 3 else 70)); g = np.clip((lim - off) * 0.7 + 0.5, 0, 1).astype(np.float32); _, so = alpha(c); so = cv2.GaussianBlur(so.astype(np.float32), (0, 0), 0.8); hs = so * g; wide = np.clip((np.where(t > 0.36, hw + 30, 72) - off) * 0.08, 0, 1).astype(np.float32); ca = np.maximum(ca * wide, hs)
+            if fe is not None: q = hashi(n, m, 24); hs, ca = hs * q, ca * q
             ph, pc = rgba(c, hs), rgba(c, ca)
         row_h.append(fit(ph, CW, CH, k == 'x')); row_c.append(fit(pc, CW, CH, False))
     cv2.imwrite(f'{OUT}/{id}.webp', np.vstack([np.hstack(row_h), np.hstack(row_c)]), [cv2.IMWRITE_WEBP_QUALITY, 78])

@@ -5,6 +5,8 @@ import { B } from '@hito/actors/rig'
 import type { Rig } from '@hito/actors/rig'
 import { HEAD, L } from './look'
 import taba from './ji/mayoi_taba.webp?url'
+import suso from './ji/mayoi_suso.webp?url'
+import sode from './ji/mayoi_sode.webp?url'
 
 const U = 1.72 / 1200, CZ = 525, SEG = 12, ROW = 5
 /** 一本の束：通る点（設定画の目盛り x,y,奥行き）、幅、束の絵、遅れ */
@@ -12,16 +14,16 @@ type Taba = { p: [number, number, number][]; w: number; t: number; d: number }
 const T: Taba[] = []
 { // 後ろ。頭の丸みから出て、背中の外を腰の下まで
   const r = (s: number) => { const v = Math.sin(s * 91.7) * 4375.5; return v - Math.floor(v) }
-  for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2, k = r(i + 1), l = 640 + 90 * (1 - Math.abs(a)) + 50 * (k - 0.5); T.push({ p: [[502 + a * 60, 66 + Math.abs(a) * 34, 574 - a * a * 26], [502 + a * 74, 150, 594 - a * a * 24], [502 + a * 88, 270, 622 - a * a * 22], [502 + a * 108 + k * 10, 430, 656 - a * a * 18], [502 + a * 138 + (k - 0.5) * 40, l, 726 + k * 34]], w: 42 + k * 12, t: i % 4, d: 1 }) }
-  for (let i = 0; i < 6; i++) { const a = (i / 5 - 0.5) * 2, k = r(i + 20); T.push({ p: [[502 + a * 52, 50 + Math.abs(a) * 30, 578 - a * a * 24], [502 + a * 66, 160, 604 - a * a * 20], [502 + a * 82, 300, 636 - a * a * 18], [502 + a * 100, 440, 680], [502 + a * 146 + (k - 0.5) * 56, 570 + k * 90, 748 + k * 40]], w: 34 + k * 10, t: (i + 2) % 4, d: 1.25 }) }
+  for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2, k = r(i + 1), l = 640 + 90 * (1 - Math.abs(a)) + 50 * (k - 0.5); T.push({ p: [[502 + a * 60, 66 + Math.abs(a) * 34, 574 - a * a * 26], [502 + a * 74, 150, 594 - a * a * 24], [502 + a * 88, 270, 622 - a * a * 22], [502 + a * 108 + k * 10, 430, 656 - a * a * 18], [502 + a * 138 + (k - 0.5) * 40, l, 700 + k * 26]], w: 52 + k * 12, t: i % 4, d: 1 }) }
+  for (let i = 0; i < 6; i++) { const a = (i / 5 - 0.5) * 2, k = r(i + 20); T.push({ p: [[502 + a * 52, 50 + Math.abs(a) * 30, 578 - a * a * 24], [502 + a * 66, 160, 604 - a * a * 20], [502 + a * 82, 300, 636 - a * a * 18], [502 + a * 100, 440, 680], [502 + a * 146 + (k - 0.5) * 56, 570 + k * 90, 716 + k * 30]], w: 46 + k * 10, t: (i + 2) % 4, d: 1.25 }) }
   // 横と前。耳の後ろから、肩の前へ細く落ちる
-  for (const s of [-1, 1]) { T.push({ p: [[502 + s * 66, 120, 540], [502 + s * 78, 210, 540], [502 + s * 92, 330, 592], [502 + s * 112, 460, 640], [502 + s * 130, 600, 672]], w: 34, t: s > 0 ? 1 : 2, d: 1.1 }, { p: [[502 + s * 62, 128, 500], [502 + s * 66, 200, 478], [502 + s * 68, 290, 442], [502 + s * 62, 380, 420], [502 + s * 58, s < 0 ? 470 : 430, 412]], w: 21, t: s > 0 ? 3 : 1, d: 0.5 }) }
+  for (const s of [-1, 1]) { T.push({ p: [[502 + s * 66, 120, 540], [502 + s * 78, 210, 540], [502 + s * 92, 330, 592], [502 + s * 112, 460, 640], [502 + s * 130, 600, 664]], w: 42, t: s > 0 ? 1 : 2, d: 1.1 }, { p: [[502 + s * 62, 128, 500], [502 + s * 66, 200, 478], [502 + s * 68, 290, 442], [502 + s * 62, 380, 420], [502 + s * 58, s < 0 ? 470 : 430, 412]], w: 21, t: s > 0 ? 3 : 1, d: 0.5 }) }
 }
 let MAT: ShaderMaterial | null = null, TEX: Texture | null = null
 const mat = () => { if (MAT) return MAT; TEX = new TextureLoader().load(taba); TEX.wrapS = TEX.wrapT = ClampToEdgeWrapping; TEX.anisotropy = 4
   return (MAT = new ShaderMaterial({ side: DoubleSide, uniforms: { ...L, uTaba: { value: TEX } }, vertexShader: 'varying vec3 vN,vW; varying vec2 vT; attribute float aR; varying float vR; void main(){ vT=uv; vR=aR; vec4 q=modelMatrix*vec4(position,1.); vW=q.xyz; vN=normal; gl_Position=projectionMatrix*viewMatrix*q; }',
     fragmentShader: `varying vec3 vN,vW; varying vec2 vT; varying float vR; uniform sampler2D uTaba; ${HEAD} void main(){ vec4 t=texture2D(uTaba,vT); if(t.a<.5) discard; vec3 V=normalize(uEye-vW),N=normalize(vN); float bk=dot(N,V)<0.?1.:0.; if(bk>.5) N=-N;
-      vec3 la=lamps(vW,N); float m=max(la.r,max(la.g,la.b)); la=la/max(m,.001)*min(m,1.)*.22; float l=smoothstep(-.45,.75,N.y*.5+N.x*.25+.35); vec3 b0=mix(t.rgb,vec3(dot(t.rgb,vec3(.33)))*vec3(.94,1.,1.14),.14); vec3 c=b0*(mix(vec3(.80,.80,.84),vec3(1.02,1.0,.99),l)*mix(.80,1.,smoothstep(0.,.25,vR))*(1.-.22*bk)+la); c+=vec3(.30,.36,.62)*pow(1.-abs(dot(N,V)),3.)*.16; gl_FragColor=vec4(mist(c,vW),1.); }` })) }
+      vec3 la=lamps(vW,N); float m=max(la.r,max(la.g,la.b)); la=la/max(m,.001)*min(m,1.)*.22; float l=smoothstep(-.45,.75,N.y*.5+N.x*.25+.35); vec3 b0=mix(t.rgb,vec3(dot(t.rgb,vec3(.33)))*vec3(.95,1.,1.10),.10)*1.10; vec3 c=b0*(mix(vec3(.80,.80,.84),vec3(1.02,1.0,.99),l)*mix(.80,1.,smoothstep(0.,.25,vR))*(1.-.22*bk)+la); c+=vec3(.30,.36,.62)*pow(1.-abs(dot(N,V)),3.)*.16; gl_FragColor=vec4(mist(pow(max(c,vec3(0.)),vec3(2.2)),vW),1.);\n#include <colorspace_fragment>\n}` })) }
 const X = new Vector3(), Y = new Vector3(), Z = new Vector3(), M1 = new Matrix4(), M2 = new Matrix4(), TR = new Matrix4()
 export class Nagagami {
   mesh: Mesh; private P: BufferAttribute; private N: BufferAttribute; private rest: Vector3[][]; private past: { t: number; p: Vector3; y: number }[] = []; private t = 0
@@ -48,8 +50,76 @@ export class Nagagami {
       }
       for (let i = 0; i <= SEG; i++) {
         const a = A[i]; Y.copy(A[Math.min(SEG, i + 1)]).sub(A[Math.max(0, i - 1)]).normalize(); Z.set(a.x - pos.x, 0, a.z - pos.z).normalize(); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y).normalize(); const W = q.w * U * (q.d < 0.6 ? 0.25 + 0.75 * Math.min(1, i / SEG / 0.3) : 0.6 + 0.4 * Math.min(1, i / SEG / 0.15)) * (0.72 + 0.5 * Math.sin(Math.PI * Math.min(1, i / SEG + 0.12)))
-        for (let r = 0; r < ROW; r++) { const v = ((j * (SEG + 1) + i) * ROW + r) * 3, s = (r / (ROW - 1)) * 2 - 1, b = -s * s * W * 0.42; p[v] = a.x + X.x * s * W + Z.x * b; p[v + 1] = a.y + X.y * s * W + Z.y * b; p[v + 2] = a.z + X.z * s * W + Z.z * b; n[v] = Z.x + X.x * s * 0.75; n[v + 1] = Z.y + X.y * s * 0.75; n[v + 2] = Z.z + X.z * s * 0.75 }
+        for (let r = 0; r < ROW; r++) { const v = ((j * (SEG + 1) + i) * ROW + r) * 3, s = (r / (ROW - 1)) * 2 - 1, b = -s * s * W * (q.d < 0.6 ? 0.42 : 0.80); p[v] = a.x + X.x * s * W + Z.x * b; p[v + 1] = a.y + X.y * s * W + Z.y * b; p[v + 2] = a.z + X.z * s * W + Z.z * b; n[v] = Z.x + X.x * s * 0.75; n[v + 1] = Z.y + X.y * s * 0.75; n[v + 2] = Z.z + X.z * s * 0.75 }
       }
     }); this.P.needsUpdate = this.N.needsUpdate = true
   }
 }
+
+/** 裂けたすそ。設定画の布を一枚ずつ切り抜き、腰と足の骨について、先ほど遅れてゆれる（切り抜き：tate/sr/suso9.py） */
+type Nuno = { a: number; w: number; t: number; f: boolean; y0: number; y1: number; r: number; d: number }
+const NUNO: Nuno[] = [], LY = [735, 1072]
+{ const D = Math.PI / 180, put = (a: number, w: number, t: number, f = false) => NUNO.push({ a: a * D, w: w * D, t, f, y0: LY[0], y1: LY[1] - [0, 26, 8, 40, 14][NUNO.length % 5], r: 1, d: 1 })
+  put(-53, 24, 0); put(-32, 22, 1); put(32, 22, 2); put(53, 24, 3); for (const s of [1, -1]) { put(s * 76, 25, 4, s < 0); put(s * 99, 25, 5, s < 0); put(s * 121, 25, 6, s < 0) } for (let i = 0; i < 5; i++) put(216 - i * 18, 21, 7 + i)
+  // 内がわの布。すきまから見える、もう一枚
+  for (const [i, a] of [-64, -42, 42, 64, 88, 110, 131, 153, 171, 189, 207, 229, 250, 272].entries()) NUNO.push({ a: a * D, w: 24 * D, t: [9, 1, 2, 10, 5, 8, 9, 10, 8, 10, 9, 8, 5, 9][i], f: i % 2 > 0, y0: LY[0] + 30, y1: LY[1] - 30 - (i * 5 % 4) * 20, r: 0.88, d: 0.8 }) }
+const SS = 10, SR = 5
+let SM: ShaderMaterial | null = null
+const nuno = (url: string, kage = 0.5) => { const t = new TextureLoader().load(url); t.wrapS = t.wrapT = ClampToEdgeWrapping; t.anisotropy = 4; const m = mat().clone(); m.uniforms = { ...L, uTaba: { value: t } }
+  m.fragmentShader = `varying vec3 vN,vW; varying vec2 vT; varying float vR; uniform sampler2D uTaba; ${HEAD} void main(){ vec4 t=texture2D(uTaba,vT); if(t.a<.5) discard; vec3 V=normalize(uEye-vW),N=normalize(vN); float bk=dot(N,V)<0.?1.:0.; if(bk>.5) N=-N; float in_=step(1.5,vR),q=vR-in_*2.;
+    vec3 la=lamps(vW,N); float m=max(la.r,max(la.g,la.b)); la=la/max(m,.001)*min(m,1.)*.2; float l=smoothstep(-.5,.8,N.y*.5+N.x*.25+N.z*.1+.35); vec3 c=t.rgb*(mix(vec3(.93,.92,.98),vec3(1.10,1.08,1.07),l)*(1.-.34*bk)*(1.-.30*in_)*mix(1.,.90,q)+la); c*=mix(vec3(${kage.toFixed(2)},${kage.toFixed(2)},${Math.min(1, kage + 0.1).toFixed(2)}),vec3(.95),smoothstep(.20,.52,q)); gl_FragColor=vec4(mist(pow(max(c,vec3(0.)),vec3(2.2)),vW),1.);\n#include <colorspace_fragment>\n}`; return m }
+const sm = () => (SM ??= nuno(suso))
+export class Suso {
+  mesh: Mesh; private P: BufferAttribute; private N: BufferAttribute; private R: Vector3[] = []; private W: number[][] = []; private past: { t: number; p: Vector3; y: number }[] = []; private t = 0
+  constructor() {
+    const n = NUNO.length * (SS + 1) * SR, g = new BufferGeometry(), uv = new Float32Array(n * 2), ar = new Float32Array(n), ix: number[] = [], hip = (1200 - 590) * U
+    NUNO.forEach((q, j) => { for (let i = 0; i <= SS; i++) for (let r = 0; r < SR; r++) { const k = i / SS, s = (r / (SR - 1)) * 2 - 1, y = q.y0 + (q.y1 - q.y0) * k, g_ = Math.pow(Math.min(1, (y - 735) / 330), 1.1), a = q.a + s * q.w * 0.5, v = (j * (SS + 1) + i) * SR + r
+      // すその輪。下へ行くほど広がる。布は一枚ずつ、ゆるく丸い
+      const hida = 1 + 0.030 * Math.sin(j * 2.4) * k, e0 = 0.84 + 0.16 * sm01(800, 900, y), m_ = q.r * hida * e0, rx = (190 + 40 * g_) * m_, rf = (146 + 14 * g_) * m_, rb = (178 + 56 * g_) * m_, c = Math.cos(a), R = new Vector3(Math.sin(a) * rx * U, (1200 - y) * U, (c > 0 ? c * rf : c * rb) * U); this.R.push(R)
+      const d = Math.min(1, Math.max(0, (hip - R.y) / 0.55)), l0 = Math.min(1, Math.max(0, (R.x + 0.09) / 0.18)), l = l0 * l0 * (3 - 2 * l0), e = 0.42 * d; this.W.push([1 - e, e * l, e * (1 - l)])
+      uv[v * 2] = ((q.t + 0.01 + 0.98 * (q.f ? 1 - r / (SR - 1) : r / (SR - 1))) * 170) / 2048; uv[v * 2 + 1] = 1 - k; ar[v] = k + (q.r < 0.95 ? 2 : 0); if (i < SS && r < SR - 1) ix.push(v, v + SR, v + 1, v + 1, v + SR, v + SR + 1) } })
+    this.P = new BufferAttribute(new Float32Array(n * 3), 3); this.N = new BufferAttribute(new Float32Array(n * 3), 3); g.setAttribute('position', this.P); g.setAttribute('normal', this.N); g.setAttribute('uv', new BufferAttribute(uv, 2)); g.setAttribute('aR', new BufferAttribute(ar, 1)); g.setIndex(ix); this.mesh = new Mesh(g, sm()); this.mesh.frustumCulled = false
+  }
+  step(rig: Rig, dt: number, pos: Vector3, yaw: number, wind: Vector3) {
+    this.t += dt; const H = this.past; if (H[0] && H[0].p.distanceTo(pos) > 1.5) H.length = 0; H.unshift({ t: this.t, p: pos.clone(), y: yaw }); while (H.length > 2 && H[H.length - 1].t < this.t - 0.4) H.pop()
+    const M = ([['hips', B.hips], ['legL', B.legL], ['legR', B.legR]] as const).map(([n, i], k) => { const b = rig.binds[n]; return SMT[k].copy(rig.bones[i].matrixWorld).multiply(TR.makeTranslation(-b[0], -b[1], -b[2])) }), p = this.P.array as Float32Array, n = this.N.array as Float32Array
+    const lag = Array.from({ length: SS + 1 }, (_, i) => { const d = 0.16 * Math.pow(i / SS, 1.3); let h = H[0], g = H[H.length - 1]; for (let m = 0; m < H.length - 1; m++) if (H[m + 1].t <= this.t - d) { h = H[m]; g = H[m + 1]; break } const f = h.t > g.t ? Math.min(1, Math.max(0, (h.t - (this.t - d)) / (h.t - g.t))) : 0, t = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), y = h.y + t(h.y, g.y) * f; return [(h.p.x + (g.p.x - h.p.x) * f - pos.x) * 0.45, (h.p.z + (g.p.z - h.p.z) * f - pos.z) * 0.45, Math.max(-0.45, Math.min(0.45, t(yaw, y)))] })
+    let v = 0; for (let j = 0; j < NUNO.length; j++) for (let i = 0; i <= SS; i++) { const k = i / SS, q = NUNO[j], [lx, lz, le] = lag[i], u = this.t * 1.7 + j * 1.3 - k * 2.4, sw = Math.sin(u) * 0.014 * k * k, c = Math.cos(le * k), s = Math.sin(le * k)
+      for (let r = 0; r < SR; r++, v++) { const R = this.R[v], W = this.W[v]; X.set(0, 0, 0); for (let m = 0; m < 3; m++) if (W[m] > 0) X.addScaledVector(Y.copy(R).applyMatrix4(M[m]), W[m]); let x = X.x - pos.x, z = X.z - pos.z; const x1 = c * x + s * z, z1 = -s * x + c * z, l = Math.hypot(x1, z1) || 1; x = x1 + (x1 / l) * sw * 1.6 + lx * q.d + wind.x * k * k * 0.7; z = z1 + (z1 / l) * sw * 1.6 + lz * q.d + wind.z * k * k * 0.7; const o = v * 3; p[o] = pos.x + x; p[o + 1] = X.y + Math.hypot(lx, lz) * 0.25 * k - wind.y * k * 0.2; p[o + 2] = pos.z + z } }
+    // 面の向き
+    for (let j = 0; j < NUNO.length; j++) for (let i = 0; i <= SS; i++) for (let r = 0; r < SR; r++) { const b = j * (SS + 1) * SR, at = (a: number, c: number) => (b + a * SR + c) * 3, l = at(i, Math.max(0, r - 1)), h = at(i, Math.min(SR - 1, r + 1)), t = at(Math.max(0, i - 1), r), d = at(Math.min(SS, i + 1), r), o = at(i, r); X.set(p[h] - p[l], p[h + 1] - p[l + 1], p[h + 2] - p[l + 2]); Y.set(p[t] - p[d], p[t + 1] - p[d + 1], p[t + 2] - p[d + 2]); Z.crossVectors(X, Y).normalize(); n[o] = Z.x; n[o + 1] = Z.y; n[o + 2] = Z.z }
+    this.P.needsUpdate = this.N.needsUpdate = true
+  }
+}
+const SMT = [new Matrix4(), new Matrix4(), new Matrix4()]
+
+/** 長い袖。腕を下ろすと筒、上げると重さで下へ垂れる。左は白に赤い糸、右は藍（切り抜き：tate/sr/sode9.py） */
+const SODE_R = [[335, 596, 680, 502, 618], [420, 602, 700, 505, 632], [500, 606, 726, 502, 642], [560, 608, 742, 498, 646], [640, 606, 750, 494, 650]], UDE = [[602, 235], [650, 430], [664, 630]], SN = 12, SC = 6
+const PATCH: { a: number; b: number; t: number; u0: number; u1: number }[][] = [[{ a: 0, b: 0.75, t: 0, u0: 0, u1: 1 }, { a: 0.75, b: 1.25, t: 1, u0: 0, u1: 1 }, { a: 1.25, b: 2, t: 2, u0: 0, u1: 1 }], [{ a: 0, b: 0.5, t: 3, u0: 1, u1: 0.5 }, { a: 0.5, b: 1, t: 3, u0: 0.5, u1: 0 }, { a: 1, b: 2, t: 3, u0: 0, u1: 1 }]]
+let DM: ShaderMaterial | null = null
+const lerp = (T_: number[][], y: number, c: number) => { let i = 0; while (i < T_.length - 2 && T_[i + 1][0] < y) i++; const a = T_[i], b = T_[i + 1], f = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0]))); return a[c] + (b[c] - a[c]) * f }
+const sm01 = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+type Ten = { p: Vector3; c: Vector3; k: number; f: number; side: number }
+export class Sode {
+  mesh: Mesh; private P: BufferAttribute; private N: BufferAttribute; private V_: Ten[] = []; private past: Vector3[][] = [[], []]; private lag = [new Vector3(), new Vector3()]; private vel = [new Vector3(), new Vector3()]
+  constructor() {
+    const ix: number[] = [], uv: number[] = [], ar: number[] = []
+    for (const s of [0, 1]) for (const q of PATCH[s]) { const b = this.V_.length; for (let i = 0; i <= SN; i++) for (let j = 0; j < SC; j++) { const k = i / SN, y = 335 + k * 305, e = j / (SC - 1), h = Math.PI * (q.a + (q.b - q.a) * e), x0 = lerp(SODE_R, y, 1), x1 = lerp(SODE_R, y, 2), z0 = lerp(SODE_R, y, 3), z1 = lerp(SODE_R, y, 4), hi = 1 + 0.07 * k * Math.sin(h * 5 + s * 2), g = s ? -1 : 1, x = (x0 + x1) / 2 - Math.cos(h) * ((x1 - x0) / 2) * hi, z = (z0 + z1) / 2 - Math.sin(h) * ((z1 - z0) / 2) * hi, u = y < 430 ? UDE[0][0] + ((UDE[1][0] - UDE[0][0]) * (y - 235)) / 195 : UDE[1][0] + ((UDE[2][0] - UDE[1][0]) * (y - 430)) / 200
+      this.V_.push({ p: new Vector3((x - 500) * U * g, (1200 - y) * U, (CZ - z) * U), c: new Vector3((u - 500) * U * g, (1200 - y) * U, (CZ - 556 + 22 * k) * U), k, f: sm01(385, 475, y), side: s }); uv.push((q.t + 0.01 + 0.98 * (q.u0 + (q.u1 - q.u0) * e)) / 4, 1 - k); ar.push(k); if (i < SN && j < SC - 1) { const v = b + i * SC + j; if (s) ix.push(v, v + 1, v + SC, v + 1, v + SC + 1, v + SC); else ix.push(v, v + SC, v + 1, v + 1, v + SC, v + SC + 1) } } }
+    const n = this.V_.length, g = new BufferGeometry(); this.P = new BufferAttribute(new Float32Array(n * 3), 3); this.N = new BufferAttribute(new Float32Array(n * 3), 3); g.setAttribute('position', this.P); g.setAttribute('normal', this.N); g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); g.setAttribute('aR', new BufferAttribute(new Float32Array(ar), 1)); g.setIndex(ix); this.mesh = new Mesh(g, (DM ??= nuno(sode, 0.86))); this.mesh.frustumCulled = false
+  }
+  step(rig: Rig, dt: number) {
+    const p = this.P.array as Float32Array, n = this.N.array as Float32Array, big = rig.root.scale.x; dt = Math.min(Math.max(dt, 1e-3), 0.05)
+    const J = ([['L', B.armL, B.foreL], ['R', B.armR, B.foreR]] as const).map(([s, a, f], i) => { const A = rig.binds[`arm${s}`], F = rig.binds[`fore${s}`]; DMT[i * 2].copy(rig.bones[a].matrixWorld).multiply(TR.makeTranslation(-A[0], -A[1], -A[2])); DMT[i * 2 + 1].copy(rig.bones[f].matrixWorld).multiply(TR.makeTranslation(-F[0], -F[1], -F[2]))
+      // 手首の動きに、布の重さだけ遅れる
+      const w = new Vector3(i ? -0.235 : 0.235, 0.82, 0).applyMatrix4(DMT[i * 2 + 1]), o = this.past[i], v = o[0] ? w.clone().sub(o[0]).divideScalar(dt) : new Vector3(); if (v.length() > 12) v.set(0, 0, 0); o[0] = w; const L_ = this.lag[i], Q = this.vel[i]; for (let m = 0; m < 2; m++) { const h = dt / 2; Q.x += ((-v.x * 0.035 - L_.x) * 120 - Q.x * 11) * h; Q.y += ((-v.y * 0.03 - L_.y) * 120 - Q.y * 11) * h; Q.z += ((-v.z * 0.035 - L_.z) * 120 - Q.z * 11) * h; L_.addScaledVector(Q, h) } if (L_.length() > 0.16) L_.setLength(0.16); const d = new Vector3(0, -1, 0).transformDirection(DMT[i * 2 + 1]); return { d } })
+    this.V_.forEach((q, i) => { const A = DMT[q.side * 2], F = DMT[q.side * 2 + 1], D = J[q.side].d; X.copy(q.p).applyMatrix4(A).lerp(Y.copy(q.p).applyMatrix4(F), q.f); Z.copy(q.c).applyMatrix4(A).lerp(Y.copy(q.c).applyMatrix4(F), q.f); X.sub(Z)
+      const r = X.length(), dy = D.y, h = Math.sqrt(Math.max(0, 1 - dy * dy)) * q.f, gx = dy * D.x, gy = -1 + dy * D.y, gz = dy * D.z, gl = Math.hypot(gx, gy, gz) || 1, t = h > 0.02 ? (X.x * gx + X.y * gy + X.z * gz) / gl / (r || 1) : 0, gr = r * t
+      // 重さの向きは伸び、上は腕にのり、横はつぶれる
+      const up = t < 0 ? -gr * (1 - Math.min(1, (0.040 * big) / (-gr || 1))) * h : 0, dn = t > 0 ? gr * h * (0.35 + 1.25 * q.k) : 0, side = 1 - 0.5 * h; const lx = X.x - (gx / gl) * gr, ly = X.y - (gy / gl) * gr, lz = X.z - (gz / gl) * gr, a = gr + up + dn; const o = i * 3, w = q.k * q.k * (0.5 + 0.5 * (1 - h) + 0.5 * Math.max(0, t))
+      p[o] = Z.x + lx * side + (gx / gl) * a + this.lag[q.side].x * w; p[o + 1] = Z.y + ly * side + (gy / gl) * a - Math.max(0, t) * h * q.k * 0.05 * big + this.lag[q.side].y * w * 0.6; p[o + 2] = Z.z + lz * side + (gz / gl) * a + this.lag[q.side].z * w })
+    for (let b = 0; b < this.V_.length; b += (SN + 1) * SC) for (let i = 0; i <= SN; i++) for (let r = 0; r < SC; r++) { const at = (a: number, c: number) => (b + a * SC + c) * 3, l = at(i, Math.max(0, r - 1)), h = at(i, Math.min(SC - 1, r + 1)), t = at(Math.max(0, i - 1), r), d = at(Math.min(SN, i + 1), r), o = at(i, r), g = this.V_[b].side ? -1 : 1; X.set(p[h] - p[l], p[h + 1] - p[l + 1], p[h + 2] - p[l + 2]); Y.set(p[t] - p[d], p[t + 1] - p[d + 1], p[t + 2] - p[d + 2]); Z.crossVectors(X, Y).normalize().multiplyScalar(g); n[o] = Z.x; n[o + 1] = Z.y; n[o + 2] = Z.z }
+    this.P.needsUpdate = this.N.needsUpdate = true
+  }
+}
+const DMT = [new Matrix4(), new Matrix4(), new Matrix4(), new Matrix4()]

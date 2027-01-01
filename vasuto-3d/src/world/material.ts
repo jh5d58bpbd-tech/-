@@ -132,7 +132,7 @@ const FRAG = /* glsl */ `
 #else
 #define k_weave .085
 #endif
-varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS,vH; uniform float uGlow,uHit,uDis,uSil,uFade; uniform float uLoose,uFur,uAura,uBlink,uKiri,uNana; uniform vec4 uEyeL,uEyeR,uLidL,uLidR,uMouth; uniform vec2 uGaze,uTalk; uniform vec3 uTint,uPx;
+varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS,vH; uniform float uGlow,uHit,uDis,uSil,uFade; uniform float uTsuya,uLoose,uFur,uAura,uBlink,uKiri,uNana; uniform vec4 uEyeL,uEyeR,uLidL,uLidR,uMouth; uniform vec2 uGaze,uTalk; uniform vec3 uTint,uPx;
 uniform sampler2D uTexC,uKami;
 #ifdef MAP
 varying vec2 vT; varying float vKi,vLo;
@@ -245,7 +245,7 @@ void main(){
     vec3 low_=vec3(.42,.42,.66);
     #endif
     vec3 hc=c*mix(low_,vec3(1.02,1.,1.),lock)*(.78+.22*nv)*(1.+ring*st*.5); hc=hc/(1.+max(max(hc.r,hc.g),hc.b)*.34)*1.08; c=mix(c,hc,hair); pale*=1.-hair*.7; }
-    float hl=max(dot(n,normalize(v+uMoonD)),0.); sheen=.05*cloth*pow(hl,6.)+.55*metal*pow(hl,42.)+.16*pale*pow(hl,16.); c+=uKey*sheen*(base+.12)+base*metal*.22*(.8+.2*sin(uTime*1.9));
+    float hl=max(dot(n,normalize(v+uMoonD)),0.); sheen=.05*cloth*pow(hl,6.)+.55*metal*pow(hl,42.)+.16*pale*pow(hl,16.)*uTsuya; c+=uKey*sheen*(base+.12)+base*metal*.22*(.8+.2*sin(uTime*1.9));
   }
   c+=base*uRimT*pow(max(n.y,0.),2.)*.34;
   // 毛先。うしろの光が透け、輪郭は細い束にほどける
@@ -267,16 +267,16 @@ void main(){
   #ifdef HULL
   ed*=.8;
   // 夕方の逆光。髪と肩に、細く強い縁をのせる
-  { float e=smoothstep(.5,.93,1.-nv),bk=smoothstep(-.45,.6,dot(-v,uMoonD)),up=.3+.7*smoothstep(-.5,.6,n.y); c+=mix(vec3(1.,.66,.42),uRimL,.4)*e*up*(.42+1.05*bk)*(base*.8+.17)*(1.-skin0*.5)*uGlow*uRimK; }
+  { float e=smoothstep(.5,.93,1.-nv),bk=smoothstep(-.45,.6,dot(-v,uMoonD)),up=.3+.7*smoothstep(-.5,.6,n.y); c+=mix(vec3(1.,.66,.42),uRimL,.4)*e*up*(.42+1.05*bk)*(base*.8+.17)*(1.-skin0*.5)*uGlow*uRimK*uTsuya; }
   #endif
-  c+=ed*(uRimL*max(-side,0.)*.6+uRimR*max(side,0.)*.6)*(base*1.5+.1)*uRimK;
-  float back=pow(1.-nv,2.2)*smoothstep(-.35,.75,dot(-v,uMoonD)); c+=uKey*back*.5*(base+.06)*uGlow*uRimK; vec3 wl=waveLight(vW); c+=base*wl*.55;
+  c+=ed*(uRimL*max(-side,0.)*.6+uRimR*max(side,0.)*.6)*(base*1.5+.1)*uRimK*uTsuya;
+  float back=pow(1.-nv,2.2)*smoothstep(-.35,.75,dot(-v,uMoonD)); c+=uKey*back*.5*(base+.06)*uGlow*uRimK*uTsuya; vec3 wl=waveLight(vW); c+=base*wl*.55;
   #else
   c+=base*waveLight(vW)*.95+base*uKey*exp(-length(vW-uHero)*.3)*.35;
   #endif
   #ifdef MAP
   float fk_=(1.-skin0)*max(smoothstep(1.46,1.42,vP.y),smoothstep(-.06,-.10,vP.z))*(1.-uKiri*step(1.40,vP.y)); // 服だけ。顔と首には足さない
-  if(hc_<.5&&fk_>0.){ c*=mix(vec3(1.),clamp(pow(max(base,vec3(.004))*4.5,vec3(.16)),.72,1.12),fk_); float w1=smoothstep(.42,.95,1.-nv); c+=mix(vec3(1.,.42,.46),vec3(.12,.80,.98),step(0.,side))*w1*smoothstep(.08,.55,abs(side))*(.14+base*1.5)*fk_*1.5; } // 設定画の縁の光：左は桃、右は水色
+  if(hc_<.5&&fk_>0.){ c*=mix(vec3(1.),clamp(pow(max(base,vec3(.004))*4.5,vec3(.16)),.72,1.12),fk_); float w1=smoothstep(.42,.95,1.-nv); c+=mix(vec3(1.,.42,.46),vec3(.12,.80,.98),step(0.,side))*w1*smoothstep(.08,.55,abs(side))*(.14+base*1.5)*fk_*1.5*uTsuya; } // 設定画の縁の光：左は桃、右は水色
   if(hc_>.5&&uKiri>.5){ float l_=smoothstep(-.45,.75,dot(n,normalize(v*.55+vec3(0.,.8,0.)+rt*.2))); c=mix(base*mix(vec3(.78,.78,.92),vec3(1.06,1.05,1.04),l_),c,.22); } else // 濃い髪は、絵の色のまま、上からの光だけを足す
   if(hc_>.5){ // 設定画の髪：白い地に藤色の影、左の縁は桃、右の縁は水色
     float w0=pow(1.-nv,1.7),l_=smoothstep(-.45,.75,dot(n,normalize(v*.55+vec3(0.,.8,0.)+rt*.2))); vec3 h_=base*mix(mix(vec3(.66,.64,.78),vec3(.93,.74,.88),smoothstep(1.36,1.02,vP.y)*(1.-uRimK*.6)),vec3(.96,.95,.98)*mix(1.,.80,smoothstep(.1,1.,uRimK)),l_); h_*=mix(vec3(1.),mix(vec3(1.04,.80,.90),vec3(.70,.98,1.05),smoothstep(-.35,.35,side)),clamp(w0*.9,0.,.6)); h_+=mix(vec3(1.,.62,.74),vec3(.35,.9,1.),step(0.,side))*pow(1.-nv,3.)*.22*uGlow; c=mix(h_,min(c,vec3(1.)),.12); }
@@ -303,7 +303,7 @@ export const neon = (o: Parameters<typeof make>[0] = {}) => { const m = make(o);
 const make = (o: { hull?: boolean; map?: boolean; inst?: boolean; hero?: boolean; thread?: boolean; glow?: number; tint?: Color } = {}) => new ShaderMaterial({
   vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide,
   defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1, ...(coarse ? {} : { FINE: 1 }) } : {}), ...(o.hull ? { HULL: 1 } : {}), ...(o.map ? { MAP: 1 } : {}), ...(o.thread ? { THREAD: 1 } : {}) },
-  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uFade: { value: 0 }, uLoose: { value: 0 }, uFur: { value: 0 }, uAura: { value: 0.2 }, uBlink: { value: 0 }, uGaze: { value: new Vector2() }, uMouth: { value: new Vector4() }, uTalk: { value: new Vector2() }, uDroop: { value: 0 }, uEyeL: { value: new Vector4() }, uEyeR: { value: new Vector4() }, uLidL: { value: new Vector4(0.74, 0.46, 0.38, 0) }, uLidR: { value: new Vector4(0.9, 0.65, 0.55, 0.5) }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uKami: { value: null }, uKiri: { value: 0 }, /** ななめ前の髪の絵を持つ */ uNana: { value: 0 }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
+  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uFade: { value: 0 }, /** ふちの光の強さ。布がガラスに見える人は下げる */ uTsuya: { value: 1 }, uLoose: { value: 0 }, uFur: { value: 0 }, uAura: { value: 0.2 }, uBlink: { value: 0 }, uGaze: { value: new Vector2() }, uMouth: { value: new Vector4() }, uTalk: { value: new Vector2() }, uDroop: { value: 0 }, uEyeL: { value: new Vector4() }, uEyeR: { value: new Vector4() }, uLidL: { value: new Vector4(0.74, 0.46, 0.38, 0) }, uLidR: { value: new Vector4(0.9, 0.65, 0.55, 0.5) }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uKami: { value: null }, uKiri: { value: 0 }, /** ななめ前の髪の絵を持つ */ uNana: { value: 0 }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
 })
 export const raw = (p: ShaderMaterialParameters) => new ShaderMaterial({ ...p, uniforms: { ...U, ...p.uniforms } })
 export const light = (p: ShaderMaterialParameters) => raw({ transparent: true, depthWrite: false, blending: AdditiveBlending, ...p })

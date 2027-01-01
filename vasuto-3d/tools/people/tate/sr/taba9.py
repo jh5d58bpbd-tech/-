@@ -21,11 +21,11 @@ G=O[0]; al0=(G[...,3]>128); B0=G[...,:3].astype(np.float32); vv=np.linspace(0,1,
 for n,(x0,x1,fl,e0,tp) in enumerate([(34,236,0,.97,.80),(40,150,0,.94,.86),(120,232,1,.93,.74),(70,190,1,.95,.92)]):
     mx=np.repeat(np.linspace(x0,x1,W)[None],H,0); mx+= (np.linspace(26,0,H)[:,None])*(np.linspace(1,0,W)[None]); my=np.repeat((np.linspace(0,1,H)**(1.0+.12*n)*[780,700,760,720][n])[:,None],W,1)
     if fl: mx=mx[:,::-1]
-    q=cv2.remap(B0,mx.astype(np.float32),my.astype(np.float32),cv2.INTER_CUBIC); ok=cv2.remap(al0.astype(np.float32),mx.astype(np.float32),my.astype(np.float32),1)>.6
+    q=cv2.remap(B0,mx.astype(np.float32),my.astype(np.float32),cv2.INTER_CUBIC); ok=cv2.remap(cv2.erode((al0&(B0[...,0]-B0[...,2]>14)&(B0.max(2)<232)).astype(np.float32),np.ones((5,5))),mx.astype(np.float32),my.astype(np.float32),1)>.6
     w_=ok.astype(np.float32); o=None
     for sg in(30,8,2): dd=cv2.GaussianBlur(w_,(0,0),sg)[...,None]; z=cv2.GaussianBlur(q*w_[...,None],(0,0),sg)/(dd+1e-5); tt=np.clip(dd*4,0,1); o=z if o is None else o*(1-tt)+z*tt
-    q=np.where(ok[...,None],q,o); u=np.linspace(-1,1,W)[None]; rg=np.random.RandomState(20+n); ph=rg.rand(5)*6.28; e=e0-.10*np.sin(vv*8+ph[0])**2-.62*np.clip((vv-.55)/.45,0,1)**1.5
-    c0=.10*np.sin(vv*5+ph[1])*vv; lim=tp-.30*np.abs(np.sin(u*6.5+ph[2]))-.10*np.abs(np.sin(u*17+ph[3]))+.16*np.cos(u*2.2+ph[4]); al=((np.abs(u-c0)<e)&(vv<np.clip(lim,.3,.985))).astype(np.float32)
-    for g_ in range(3): gx=rg.uniform(-.7,.7)+.12*np.sin(vv*7+g_*2); y0=rg.uniform(.34,.62); al*=1-((np.abs(u-gx)<.030*np.clip((vv-y0)/.2,0,1))).astype(np.float32) # 束の間の切れ目
+    q=np.where(ok[...,None],q,o); u=np.linspace(-1,1,W)[None]; rg=np.random.RandomState(20+n); ph=rg.rand(5)*6.28; e=e0-.10*np.sin(vv*8+ph[0])**2-.50*np.clip((vv-.50)/.50,0,1)**1.5
+    c0=.10*np.sin(vv*5+ph[1])*vv; lim=tp+.10-.10*np.abs(np.sin(u*3.6+ph[2]))-.03*np.abs(np.sin(u*13+ph[3]))-.34*np.abs(u-.2*np.sin(ph[4]))**1.5; al=((np.abs(u-c0)<e)&(vv<np.clip(lim,.3,.985))).astype(np.float32)
+    for g_ in range(2): gx=rg.uniform(-.7,.7)+.12*np.sin(vv*7+g_*2); y0=rg.uniform(.62,.76); al*=1-((np.abs(u-gx)<.030*np.clip((vv-y0)/.2,0,1))).astype(np.float32) # 束の間の切れ目
     hi=1+.10*(1-np.abs(u))-.14*np.abs(u)**4; O.append(np.dstack([(q*hi[...,None]).clip(0,255),cv2.GaussianBlur(al,(0,0),.8)*255]).astype(np.uint8))
 T=np.hstack(O); Image.fromarray(cv2.cvtColor(T,cv2.COLOR_BGRA2RGBA)).save('/home/user/-/vasuto-tomori/src/ji/mayoi_taba.webp',quality=88,method=6,exact=True); al=T[...,3:]/255.; cv2.imwrite('../ev/x9.jpg',(T[...,:3]*al+np.array([90,190,90])*(1-al)).astype(np.uint8))

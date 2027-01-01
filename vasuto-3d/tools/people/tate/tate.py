@@ -260,6 +260,14 @@ if c.get('sugata'): # オリジナルの着物（yoi5.py）を貼る
     for n in names:
         s=np.where(pq==names.index(n))[0]
         if len(s): col[s]=nuru(n,Pq[s,0]/u+500,1200-Pq[s,1]/u,cz-Pq[s,2]/u,Nq[s],col[s],c)
+if c.get('ude'): # 肩の上に写りこんだ紙の白と桃を羽織の藍へ。袖の中の腕は、設定画の灰白の布を巻き、手は肌の色
+    for n,sg in(('armL',1),('armR',-1)):
+        s=np.where(pq==names.index(n))[0]; y_=1200-Pq[s,1]/u; q_=col[s]; ai=(q_[:,0]>q_[:,2]*1.6)&(q_.max(1)<175)&(y_<320); a_=np.median(q_[ai],0) if ai.sum()>50 else np.array([128,52,46.]); up_=ss(.10,.50,Nq[s,1])*ss(318,290,y_); hot=ss(150,205,q_.max(1))*ss(330,318,y_)*.75*ss(26,4,q_[:,2]-q_[:,1]-20); w_=np.maximum(up_,hot)[:,None]; q_=q_*(1-w_)+a_*(.90+.16*np.clip(Nq[s,2:3],-1,1)+.05*np.sin(y_*.16+Pq[s,2]*60)[:,None])*w_
+        th=np.arctan2(Nq[s,0]*sg,Nq[s,2]); r_=(y_+th*7)/17.; f_=r_-np.floor(r_); nu=np.array([206,196,188.])*(.84+.16*np.sin(np.pi*np.clip(f_*1.15,0,1))**.6)[:,None]*(.9+.1*np.clip(Nq[s,2:3],-1,1)); b_=ss(372,380,y_)[:,None]; uc=ss(322,332,y_)[:,None]; q_=q_*(1-uc)+a_*.72*uc; col[s]=q_*(1-b_)+nu*b_ # 手は komono.ts
+    for n,sg in(('legL',1),('legR',-1)): # 足の内がわに写った紙の白を、ズボンの藍へ
+        s=np.where(pq==names.index(n))[0]; y_=1200-Pq[s,1]/u; q_=col[s]; uch=ss(.05,-.35,Nq[s,0]*sg)*ss(940,915,y_); ai=(q_[:,0]>q_[:,2]*1.35)&(q_.max(1)<120)&(y_<930); a_=np.median(q_[ai],0); w_=np.maximum(uch*ss(70,115,q_.max(1)),uch*.35)[:,None]; col[s]=q_*(1-w_)+a_*(.92+.10*np.sin(Pq[s,2]/u*.35+y_*.03)[:,None])*w_
+    s=np.where(pq==names.index('head'))[0]; y_=1200-Pq[s,1]/u; q_=col[s]; te=np.median(q_[(q_[:,2]>205)&(y_>130)&(y_<175)],0); w_=(ss(.38,.60,np.abs(Nq[s,0]))*ss(140,148,y_)*ss(202,194,y_)*ss(14,40,te[2]-q_[:,2]))[:,None]; col[s]=q_*(1-w_)+te*.95*w_ # 横顔のあごに写った、輪郭の濃い線
+    s=np.where(pq==names.index('coat'))[0]; col[s]*=1-.5*(ss(-.25,-.6,Nq[s,1])*ss(780,800,1200-Pq[s,1]/u))[:,None] # 裂け目の切り口は、かげに
 tx=np.zeros((RES,RES,3),np.float32); tx[m]=col; dt,lb=cv2.distanceTransformWithLabels((~m).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); yx=np.zeros((lb.max()+1,2),int); ys,xs=np.where(m); yx[lb[ys,xs]]=np.c_[ys,xs]; tx=tx[yx[lb][...,0],yx[lb][...,1]].clip(0,255).astype(np.uint8); lv=c.get('lift',1.); tx=(255*(tx/255.)**(1/lv)).clip(0,255).astype(np.uint8); cv2.imwrite(f't{k}.png',tx); print('写し %.0f秒'%(time.time()-t0))
 # 見くらべ
 o=[]
