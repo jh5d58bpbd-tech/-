@@ -21,7 +21,7 @@ let MAT: ShaderMaterial | null = null, TEX: Texture | null = null
 const mat = () => { if (MAT) return MAT; TEX = new TextureLoader().load(taba); TEX.wrapS = TEX.wrapT = ClampToEdgeWrapping; TEX.anisotropy = 4
   return (MAT = new ShaderMaterial({ side: DoubleSide, uniforms: { ...L, uTaba: { value: TEX } }, vertexShader: 'varying vec3 vN,vW; varying vec2 vT; attribute float aR; varying float vR; void main(){ vT=uv; vR=aR; vec4 q=modelMatrix*vec4(position,1.); vW=q.xyz; vN=normal; gl_Position=projectionMatrix*viewMatrix*q; }',
     fragmentShader: `varying vec3 vN,vW; varying vec2 vT; varying float vR; uniform sampler2D uTaba; ${HEAD} void main(){ vec4 t=texture2D(uTaba,vT); if(t.a<.5) discard; vec3 V=normalize(uEye-vW),N=normalize(vN); float bk=dot(N,V)<0.?1.:0.; if(bk>.5) N=-N;
-      vec3 la=lamps(vW,N); float m=max(la.r,max(la.g,la.b)); la=la/max(m,.001)*min(m,1.)*.22; float l=smoothstep(-.45,.75,N.y*.5+N.x*.25+.35); vec3 b0=mix(t.rgb,vec3(dot(t.rgb,vec3(.33)))*vec3(.96,1.,1.10),.30); vec3 c=b0*(mix(vec3(.86,.84,.86),vec3(1.10,1.07,1.02),l)*mix(.80,1.,smoothstep(0.,.25,vR))*(1.-.22*bk)+la); c+=vec3(.30,.36,.62)*pow(1.-abs(dot(N,V)),3.)*.16; gl_FragColor=vec4(mist(c,vW),1.); }` })) }
+      vec3 la=lamps(vW,N); float m=max(la.r,max(la.g,la.b)); la=la/max(m,.001)*min(m,1.)*.22; float l=smoothstep(-.45,.75,N.y*.5+N.x*.25+.35); vec3 b0=mix(t.rgb,vec3(dot(t.rgb,vec3(.33)))*vec3(.94,1.,1.14),.14); vec3 c=b0*(mix(vec3(.80,.80,.84),vec3(1.02,1.0,.99),l)*mix(.80,1.,smoothstep(0.,.25,vR))*(1.-.22*bk)+la); c+=vec3(.30,.36,.62)*pow(1.-abs(dot(N,V)),3.)*.16; gl_FragColor=vec4(mist(c,vW),1.); }` })) }
 const X = new Vector3(), Y = new Vector3(), Z = new Vector3(), M1 = new Matrix4(), M2 = new Matrix4(), TR = new Matrix4()
 export class Nagagami {
   mesh: Mesh; private P: BufferAttribute; private N: BufferAttribute; private rest: Vector3[][]; private past: { t: number; p: Vector3; y: number }[] = []; private t = 0
@@ -47,7 +47,7 @@ export class Nagagami {
         a.x += dx; a.z += dz; a.y += Math.hypot(dx, dz) * 0.35 + Math.sin(u * 0.8 + 1) * 0.004 * k - wind.y * k * 0.25
       }
       for (let i = 0; i <= SEG; i++) {
-        const a = A[i]; Y.copy(A[Math.min(SEG, i + 1)]).sub(A[Math.max(0, i - 1)]).normalize(); Z.set(a.x - pos.x, 0, a.z - pos.z).normalize(); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y).normalize(); const W = q.w * U * (0.72 + 0.5 * Math.sin(Math.PI * Math.min(1, i / SEG + 0.12)))
+        const a = A[i]; Y.copy(A[Math.min(SEG, i + 1)]).sub(A[Math.max(0, i - 1)]).normalize(); Z.set(a.x - pos.x, 0, a.z - pos.z).normalize(); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y).normalize(); const W = q.w * U * (q.d < 0.6 ? 0.25 + 0.75 * Math.min(1, i / SEG / 0.3) : 0.6 + 0.4 * Math.min(1, i / SEG / 0.15)) * (0.72 + 0.5 * Math.sin(Math.PI * Math.min(1, i / SEG + 0.12)))
         for (let r = 0; r < ROW; r++) { const v = ((j * (SEG + 1) + i) * ROW + r) * 3, s = (r / (ROW - 1)) * 2 - 1, b = -s * s * W * 0.42; p[v] = a.x + X.x * s * W + Z.x * b; p[v + 1] = a.y + X.y * s * W + Z.y * b; p[v + 2] = a.z + X.z * s * W + Z.z * b; n[v] = Z.x + X.x * s * 0.75; n[v + 1] = Z.y + X.y * s * 0.75; n[v + 2] = Z.z + X.z * s * 0.75 }
       }
     }); this.P.needsUpdate = this.N.needsUpdate = true
