@@ -26,3 +26,5 @@
 - マヨイ：もうひとりの主人公。ユキは残す。姿は「鬼の娘」＋「雨装」で、傘は場面で開き、移動と戦いではたたむ（`vasuto-tomori/docs/irai-mayoi.md`）。
 - 小物：`vasuto-tomori/src/komono.ts` で体と別の立体に作る。設定画どおり、飾りを足さない・省かない。
 - グラフィック：近景・光・色に集中し、遠くは形と色だけ。実写素材は背景の質感だけに使い、人物には使わない。登録が要る素材（Megascans など）は本人の了解を得てから（`vasuto-tomori/docs/irai-gurafikku.md`）。
+- 武器の五段階：三つの歩み（ほどく・境目を越える・灯りを分ける）が全部そろった時だけ進化。絵は設定画を切り抜いて使う（`vasuto-tomori/src/buki.ts`、`docs/irai-buki.md`）。
+- 国の作り：道は国ごとに別の形、仕掛けは光でおこし闇でねむらせる、空と光は `toki.ts` を通して変える（`vasuto-tomori/docs/irai-kansei.md`）。

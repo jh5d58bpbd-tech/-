@@ -4,7 +4,7 @@ const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySele
 const el = (t: string, c = '', x = '') => { const e = document.createElement(t); e.className = c; e.textContent = x; return e }
 /** 読むのにかかる時間。ムービーでは、これだけ待って次へ。おせば早く進む */
 export const READ = (t: string) => Math.max(1900, 1000 + t.length * 95)
-import { ART as BART, BUKI, IRU } from './buki'
+import { ART as BART, BUKI, IRU, KOE } from './buki'
 import type { Ayumi } from './buki'
 const ART = import.meta.glob<string>('./art/*.webp', { eager: true, import: 'default', query: '?url' }), FACE: Record<string, string> = { マヨイ: 'mayoi', ユキ: 'yuki', サクラ: 'aya', ミライ: 'neo', ウキヨ: 'matsu', マチオ: 'machi', ソラ: 'hoshi', オト: 'oto', アカリ: 'cosmos', ネコ: 'cat', モク: 'moku', シグレ: 'ame', オボロ: 'tsuki', コノハ: 'mori', ナギ: 'nami', ヨイ: 'yoi', レン: 'ren', エナ: 'ena', リノ: 'rino' }
 const KAO = import.meta.glob<string>('./kao/*.webp', { eager: true, import: 'default', query: '?url' })
@@ -57,7 +57,7 @@ export class UI {
   }
   /** 武器の進化。前の姿が光にほどけ、つぎの姿が現れる */
   async shinka(id: string, who: string, k: number) {
-    const b = $('#shinka'), D = BUKI[id], o = D.dan[k], im = b.querySelectorAll<HTMLElement>('i'); im.forEach((e, j) => { e.style.backgroundImage = `url(${BART(id)})`; e.style.backgroundPosition = `${(k - 1 + j) * 25}% 100%` }); b.dataset.z = o.z; $('#shinka small').textContent = `${who}の武器が、進化する`; $('#shinka b').textContent = o.n; $('#shinka em').textContent = o.z; $('#shinka span').textContent = o.t; $('#shinka ol').replaceChildren(...D.dan.map((_, j) => el('li', j <= k ? 'on' : ''))); b.hidden = false; b.classList.remove('kita'); void b.offsetWidth; b.classList.add('kita'); setTimeout(() => { sound.play('special', 0.8); sound.chime(k + 2) }, 1150)
+    const b = $('#shinka'), D = BUKI[id], o = D.dan[k], im = b.querySelectorAll<HTMLElement>('i'); im.forEach((e, j) => { e.style.backgroundImage = `url(${BART(id)})`; e.style.backgroundPosition = `${(k - 1 + j) * 25}% 100%` }); b.dataset.z = o.z; $('#shinka small').textContent = `${who}の武器が、進化する`; $('#shinka b').textContent = o.n; $('#shinka em').textContent = o.z; $('#shinka span').textContent = k > 3 ? `${o.t}\n「${KOE[id]}」` : o.t; $('#shinka ol').replaceChildren(...D.dan.map((_, j) => el('li', j <= k ? 'on' : ''))); b.hidden = false; b.classList.remove('kita'); void b.offsetWidth; b.classList.add('kita'); setTimeout(() => { sound.play('special', 0.8); sound.chime(k + 2) }, 1150)
     await new Promise((r) => setTimeout(r, 1900)); await new Promise<void>((r) => { const q = $<HTMLButtonElement>('#shinka button'); q.focus({ preventScroll: true }); q.onclick = () => r() }); sound.play('ui'); b.hidden = true
   }
   /** 武器帳。だれの武器が、どこまで育ち、あと何がいるか */
