@@ -1,6 +1,6 @@
 import { yure } from './totonoe'
 import { EN, EN2, Kantoku, YOIN, lens } from './kantoku'
-import { Mesh, Vector3, Vector4 } from 'three'
+import { Mesh, Raycaster, Vector3, Vector4 } from 'three'
 import type { Color } from 'three'
 import { sound } from '@hito/core/audio'
 import { U } from '@hito/world/material'
@@ -210,11 +210,17 @@ export class Game {
   /** 名シーンを一つ演じる。again は、絵巻でもう一度見るとき */
   /** いま撮っているカメラ。null なら、いつもの見下ろし */
   reel: { a: Vector3; b: Vector3; q: [number, number, number, number, number, number]; t: number; s: number } | null = null; private path: Vector3 | null = null; private dawn = 0; private prop: Mesh | null = null; private cloak: Walker[] = []
-  private spot(c: Cam) { const D = this.land, k = c[0], [x, z] = k && D ? D[k] : [0, 0], p = new Vector3(x + c[1], 0, z + c[3]); p.y = this.ground(p.x, p.z) + c[2]; return p }
-  private aim(a: Vector3, b: Vector3, q: [number, number, number, number, number, number], s: number) { const w = this.view.port ? 1.22 : 1; q[1] *= w; q[4] *= w; this.reel = { a, b, q, t: 0, s } }
+  private spot(c: Cam) { const D = this.land, k = c[0], [x, z] = k && D ? D[k] : [0, 0], p = new Vector3(x + c[1], 0, z + c[3]); if (k === 'start' && D) this.fit(p, 0.3); p.y = this.ground(p.x, p.z) + c[2]; return p }
+  private aim(a: Vector3, b: Vector3, q: [number, number, number, number, number, number], s: number) { const w = this.view.port ? 1.22 : 1; q[1] *= w; q[4] *= w; if (Math.min(q[1], q[4]) < 1) { const d = this.sukima(a, b, q); q[2] += d; q[5] += d } this.reel = { a, b, q, t: 0, s } }
   private shoot(S: Shot, s: number) { const b = S.b ?? S.a; this.aim(this.spot(S.a), this.spot(b), [S.a[4], S.a[5], S.a[6], b[4], b[5], b[6]], s) }
   /** カメラのうごき。地面にもぐらない */
   private pan(dt: number) { const R = this.reel!, V = this.view, c = V.cam; R.t += dt; const u = Math.min(1, R.t / R.s), k = u * 0.35 + u * u * (3 - 2 * u) * 0.65, [p0, f0, y0, p1, f1, y1] = R.q; V.lens += (lens(Math.max(f0, f1)) - V.lens) * (R.t <= dt ? 1 : 0); const base = (V.port ? 20 : 17) * 0.01745, wide = Math.tan(base) / Math.tan(base * V.lens); V.pitch = p0 + (p1 - p0) * k; V.far = (f0 + (f1 - f0) * k) * wide; V.yaw = y0 + (y1 - y0) * k; V.look(R.a.clone().lerp(R.b, k), -1); const g = this.ground(c.position.x, c.position.z) + 0.45; if (c.position.y < g) { c.position.y = g; c.lookAt(V.at.x, V.at.y + 0.9, V.at.z) } (L.uMan.value as Vector3).copy(V.at).setY(V.far > 0.4 ? 999 : V.at.y + 0.9); this.kan.breathe(c, V.far, yure()); this.kan.step(dt, V.at, V.far); V.focus(this.tall && f0 < 0.45 ? c.position.distanceTo(this.who_(V.at)) : 0) }
+  /** 撮る相手とカメラのあいだに、物が入らない向きをさがす。もとの向きからの、いちばん小さなずれを返す */
+  private sukima(a: Vector3, b: Vector3, q: [number, number, number, number, number, number]) {
+    const root = (this.land?.P ?? this.town).root, V = this.view, base = (V.port ? 20 : 17) * 0.01745, wide = Math.tan(base) / Math.tan(base * lens(Math.max(q[1], q[4]))), ray = new Raycaster(), eye = new Vector3(), to = new Vector3(), side = new Vector3(); root.updateMatrixWorld()
+    const fusagi = (t: Vector3, p: number, f: number, y: number, e: number) => { const d = (V.port ? 23 : 22) * f * wide, h = Math.cos(p) * d; to.set(t.x, t.y + 0.9, t.z); eye.set(to.x + Math.sin(y) * h, to.y + Math.sin(p) * d, to.z + Math.cos(y) * h); eye.y = Math.max(eye.y, this.ground(eye.x, eye.z) + 0.45); side.set(Math.cos(y), 0, -Math.sin(y)).multiplyScalar(e * d * 0.3); to.add(side).sub(eye); ray.far = to.length() * 0.86; ray.set(eye, to.normalize()); return ray.intersectObject(root, true).length > 0 ? (e ? 1 : 2) : 0 }
+    let best = 0, m = 99; for (const d of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95]) { let n = Math.abs(d) * 0.4; for (const e of [0, -1, 1]) { n += fusagi(a, q[0], q[1], q[2] + d, e) + fusagi(b, q[3], q[4], q[5] + d, e); if (n >= m) break } if (n < m) { m = n; best = d } if (m < 1) break } return best
+  }
   /** ピントを合わせる相手。見ている所にいちばん近い人。いなければ、その場所 */
   private who_(at: Vector3) { let b = new Vector3(at.x, at.y + 0.9, at.z), m = 2.4; for (const w of [this.lead, this.moku, ...this.extras, ...this.mates.map((q) => q.w), ...this.cast.flatMap((q) => (q.w ? [q.w] : []))]) { const d = Math.hypot(w.pos.x - at.x, w.pos.z - at.z); if (d < m && !this.cloak.includes(w)) { m = d; b = new Vector3(w.pos.x, w.pos.y + (w.four ? 0.4 : 1.3), w.pos.z) } } return b }
   private get kan() { return (this.kan_ ??= new Kantoku(this.dots, this.bt.blaze, (x, z) => this.ground(x, z))) } private kan_: Kantoku | null = null

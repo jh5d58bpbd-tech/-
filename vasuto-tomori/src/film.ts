@@ -41,7 +41,7 @@ const arrive = (i: number): Film => { const v = V[i], C = CHAPTERS[i], [p, f, y0
   { a: ['C', 0, 3, 0, p, f, y0], b: ['A', 0, 2, 0, p + 0.08, f * 0.8, y1], s: 6.5, me: ['start', 0, 1, N], lines: C.see.slice(0, 1) },
   { a: v.stop, b: v.stop2, s: 3.6, lines: C.see.slice(1) },
   { a: ['start', 0, 1, -4, 0.1, 0.5, 0.5], b: ['start', 0, 0.7, -5.5, 0.12, 0.42, 0.12], s: 3.4, me: ['start', 0, 1.5, N], go: ['start', 0, -4.5] },
-  { a: ['start', 0, 0.5, -4.5, 0.05, 0.13, N - 0.55], b: ['start', 0, 0.52, -4.5, 0.05, 0.105, N - 0.4], me: ['start', 0, -4.5, N], ges: v.ges, lines: [['ユキ', SAY[i]]] },
+  { a: ['start', 0, 0.5, -4.5, 0.05, 0.13, N + (i === 1 ? 0.55 : -0.55)], b: ['start', 0, 0.52, -4.5, 0.05, 0.105, N + (i === 1 ? 0.4 : -0.4)], me: ['start', 0, -4.5, N], ges: v.ges, lines: [['ユキ', SAY[i]]] },
 ] } }
 const P = PROLOGUE, H = HOME_END
 export const FILMS: Film[] = [
