@@ -2,8 +2,8 @@
 import cv2,numpy as np,json,sys,os
 import os
 S=os.environ['OKIBA']+'/'; H=os.path.abspath(os.path.dirname(__file__)+'/../../..')+'/'
-N=dict(yuki='h0',aya='h1',neo='h2',matsu='h3',machi='h4',hoshi='h5',oto='h6',cat='h7',cosmos='h8',ame='c1',tsuki='c2',mori='c3',nami='c4',ren='c6',ena='c7',rino='c8')
-JP=dict(yuki='ユキ',aya='サクラ',neo='ミライ',matsu='ウキヨ',machi='マチオ',hoshi='ソラ',oto='オト',cat='ネコ',cosmos='アカリ',ame='シグレ',tsuki='オボロ',mori='コノハ',nami='ナギ',ren='レン',ena='エナ',rino='リノ')
+N=dict(yuki='h0',aya='h1',neo='h2',matsu='h3',machi='h4',hoshi='h5',oto='h6',cat='h7',cosmos='h8',ame='c1',tsuki='c2',mori='c3',nami='c4',ren='c6',ena='c7',rino='c8',mayoi='c9')
+JP=dict(yuki='ユキ',aya='サクラ',neo='ミライ',matsu='ウキヨ',machi='マチオ',hoshi='ソラ',oto='オト',cat='ネコ',cosmos='アカリ',ame='シグレ',tsuki='オボロ',mori='コノハ',nami='ナギ',ren='レン',ena='エナ',rino='リノ',mayoi='マヨイ')
 OB=[('頭',0,.16),('胸',.16,.36),('腰',.36,.55),('すそ',.55,.8),('足',.8,1)]
 lab=lambda i: cv2.cvtColor(i.astype(np.float32)/255,cv2.COLOR_BGR2LAB)
 def big(a): # いちばん大きなかたまりだけ

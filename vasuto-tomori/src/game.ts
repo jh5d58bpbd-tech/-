@@ -26,7 +26,7 @@ import { CLOCK, GATE, HOMES, deck, makeTown } from './town'
 import { UI } from './ui'
 import { View } from './view'
 import { FACES, FACE_SAY } from './words'
-import { BAKER, CHAPTERS, DREAM, GUIDE, HELP, RELEASE, ROAD, STYLES } from './story'
+import { TEGAKARI, BAKER, CHAPTERS, DREAM, GUIDE, HELP, RELEASE, ROAD, STYLES } from './story'
 import type { Line, Who } from './story'
 import { Shelf } from './shelf'
 import { COST, LEARN, NOBI, PATHS, STEP } from './skill'
@@ -100,7 +100,7 @@ export class Game {
     this.save.guests.forEach((g, i) => { const a = 2.2 + i * 0.62; add(g.id, `旅の${NAMES[g.id]}${i ? `・${i + 1}` : ''}`, Math.sin(a) * 13.4, Math.cos(a) * 13.4, () => [...g.trail].reverse().map(([w, f], j) => `${['前の街の人が、言ってくれた。', 'その前の人の言葉も、残ってる。', 'もっと前の、灯りの跡。', 'かすれた声が、まだきこえる。', 'いちばんはじめの、ひとこと。'][j]}「${WORDS[w]}」　${['藍色', '夕暮れ色', '金色'][f]}の灯りの跡がある。`)) })
     add('neo', 'ミライ', 3.6, -22.4, () => GUIDE(this.done)); add(null, 'パン屋の老人', -8.2, -17.6, () => [BAKER(this.done)]); if (this.gift(3)) add('cosmos', 'アカリ', 13.6, -5.2, () => ['この街、石なのに、水の音がするのね。', '帰る場所の灯りって、遠くからでもわかるの。']); if (this.gift(5)) add('oto', 'オト', 6.4, 9, () => ['いま、鐘の音に合わせて、つづきを作ってる。', '結晶、ちゃんと歌ってる。きこえる？'])
     PALS.forEach((q, i) => { const met = this.save.pals.includes(q.id), [x, z] = ([[-13.2, 4.4], [12.4, 6.8], [-11.8, -9.6], [10.6, -11.2], [4.6, -14.2]] as [number, number][])[i]; if (met || (q.land < 0 && this.gift(3))) { add(q.id, q.name, x, z, () => q.again); const f = this.folk.find((o) => o.name === q.name); if (f) f.pal = q.id } })
-    if (this.save.end) { add('aya', 'サクラ', -6.6, 9.4, () => ['おかえりなさい。お茶が、入っていますよ。', '待宵桜は、眠りました。……もう、待たなくていい、と思えたので。', '人を切らない刀でした。言えなかった言葉だけを、切ってくれました。']); add('matsu', 'ウキヨ', -11.6, -4.4, () => ['空けておいた席に、あなたを描いたの。']); add('machi', 'マチオ', 9.8, 1.8, () => ['頭の街のみんなが、手をふってるよ。見えるかい。']); add('hoshi', 'ソラ', -4.8, 13.4, () => ['ここからでも、よく見えるな。……返事が、来たんだ。']); add('cat', 'ネコ', 2.6, 5.2, () => ['（しずかに、喉を鳴らした）']) }
+    if (this.futari) add('mayoi', 'マヨイ', 7.8, 13.6, () => (this.save.film.includes(F.mukou) ? ['おかえり、ユキ。……言うほうも、いいものだね。'] : ['迷ったら、糸をたどって。かならず、ここへ帰れるから。', '鈴が鳴るほうへ、歩けばいいよ。'])); if (this.save.end) { add('aya', 'サクラ', -6.6, 9.4, () => ['おかえりなさい。お茶が、入っていますよ。', '待宵桜は、眠りました。……もう、待たなくていい、と思えたので。', '人を切らない刀でした。言えなかった言葉だけを、切ってくれました。']); add('matsu', 'ウキヨ', -11.6, -4.4, () => ['空けておいた席に、あなたを描いたの。']); add('machi', 'マチオ', 9.8, 1.8, () => ['頭の街のみんなが、手をふってるよ。見えるかい。']); add('hoshi', 'ソラ', -4.8, 13.4, () => ['ここからでも、よく見えるな。……返事が、来たんだ。']); add('cat', 'ネコ', 2.6, 5.2, () => ['（しずかに、喉を鳴らした）']) }
   }
   home(first = false) {
     this.wipe(); this.unland(); this.visit = -1; if (!first) this.save.at = null; this.lights(); this.town.show(true); { const f = this.save.give.length ? this.mood : 1; this.view.shade(0, 0, 42, f === 1 ? SKIN : { ...SKIN, hemi: f ? ['#a08fe0', '#5a2f4a', 1.05] : ['#6078d8', '#1f2350', 0.8], sun: f ? ['#ffc8b8', 1.3, SKIN.sun[2]] : ['#9ab4ff', 1.5, SKIN.sun[2]] }); const m = L.uMist.value as { multiplyScalar: (k: number) => void; r: number }; if (f === 2) m.r *= 2.2; if (!f) m.multiplyScalar(0.7) } this.rainy.visible = false; this.folk.forEach((f) => f.w?.see(true)); if (!first) this.place(0, GATE.z + 3.2, 0)
@@ -156,7 +156,7 @@ export class Game {
   private async begin(anew: boolean) {
     sound.home(); sound.air(-1); if (anew) { this.save = fresh(); for (const f of this.folk.splice(0)) if (f.w) this.gone(f.w); this.people(); this.shelf.show([]); this.orbs = []; this.lights(); this.town.lm.bake(L.uOn.value as Float32Array) } this.ui.closeTitle(); this.state = 'busy'
     if (!this.save.seen) { sound.play('seal'); if (!this.save.yume) { await this.yume(); this.save.yume = true; this.keep() } if (!this.save.film.includes(F.pro)) await this.roll(F.pro); this.save.seen = true; this.keep(); await this.cine(0); this.save.cine.push(1); this.keep() }
-    const m = this.save.at; if (m) { await this.fade(() => { this.enter(m.id, m.v); this.won = new Set(m.f); this.fought = new Set(m.f); if (m.l) { this.latch = true; this.doors(9) } if (m.f.length || m.l) this.place(m.p[0], m.p[1], Math.PI); for (const [i, q] of this.mates.entries()) { q.w.pos.set(this.me.pos.x + (i % 2 ? -1.2 : 1.2), 0, this.me.pos.z + 1.2); this.fit(q.w.pos, 0.3) } }); this.ui.name(THEMES[m.id].name) } this.play(); this.hint(); }
+    const m = this.save.at; if (m) { await this.fade(() => { this.enter(m.id, m.v); this.won = new Set(m.f); this.fought = new Set(m.f); if (m.l) { this.latch = true; this.doors(9) } if (m.f.length || m.l) this.place(m.p[0], m.p[1], Math.PI); for (const [i, q] of this.mates.entries()) { q.w.pos.set(this.me.pos.x + (i % 2 ? -1.2 : 1.2), 0, this.me.pos.z + 1.2); this.fit(q.w.pos, 0.3) } }); this.ui.name(THEMES[m.id].name) } else if (this.save.lit > 0) await this.mayoi(); this.play(); this.hint(); }
   /** はじめての人は、旅立ちの前の夜の夢から。歩くこと、しるし、光と闇、陰陽を、手でおぼえる */
   private yume_ = false; get dream() { return this.yume_ }
   private async yume() {
@@ -301,14 +301,17 @@ export class Game {
   private async offer() {
     this.state = 'busy'; this.pad.on = false; this.pad.clear(); this.act = null; this.ui.hud(false); this.me.yaw = Math.atan2(-this.me.pos.x, -this.me.pos.z); const mine = this.orbs.filter((o) => o.state === 'carry')
     for (const o of mine) { this.focus = new Vector3(0, 0, -2); const v = 2 - (await this.ui.choose(GIVE)); this.save.give.push(v); o.state = 'fly'; o.from = o.p.clone(); o.t = 0; sound.play('listen'); await wait(1.25); this.orbs = this.orbs.filter((q) => q !== o); this.save.lit++; const i = this.save.lit - 1; this.lights(); this.dots.burst(new Vector3(0, 2.2, 0), 26, 3, BLUE, 0.5, 2.4); sound.lamp(this.save.lit); if (i < 9) { const h = HOMES[i], on = L.uOn.value as Float32Array; on[i + 1] = 0; this.focus = new Vector3(h.x * 0.8, 0, h.z * 0.8); await wait(1.1); for (let k = 1; k <= 10; k++) { on[i + 1] = k / 10; if (k % 2 === 0) this.town.lm.bake(on); await wait(0.05) } sound.play('seal'); this.ui.say('', `${h.name}に、灯りがもどった。`, 2.6); await wait(1.7); this.party(v); this.ui.say('', TOWN[v].gift, 3); await wait(2.4) } else { this.town.lm.bake(L.uOn.value as Float32Array); await wait(1.2) } this.ui.lamps(this.save.lit, this.carry); this.keep() }
-    this.focus = null; await wait(0.7); this.keep(); const n = this.save.lit, L_: Line[] = []; if (n > 1) L_.push(['', CHAPTERS[n - 2].letter]); if (n === N) L_.push(['', CHAPTERS[N - 1].letter], ['', '地図のまん中に、暗い塔の印が浮かんだ。'], ['ユキ', '八つの灯りを、返しに行こう。']); if (L_.length) { L_.unshift(['', '時計塔の下に、手紙が届いていた。']); await this.talk(L_) } this.people(); if (n === 1) await this.mei(2); if (n === 6) await this.mei(9); this.play(); this.hint()
+    this.focus = null; await wait(0.7); this.keep(); const n = this.save.lit, L_: Line[] = []; if (n > 1) L_.push(['', CHAPTERS[n - 2].letter]); if (n === N) L_.push(['', CHAPTERS[N - 1].letter], ['', '地図のまん中に、暗い塔の印が浮かんだ。'], ['ユキ', '八つの灯りを、返しに行こう。']); if (L_.length && this.futari && TEGAKARI[n - 1]) L_.push(['マヨイ', TEGAKARI[n - 1]]); if (L_.length) { L_.unshift(['', '時計塔の下に、手紙が届いていた。']); await this.talk(L_) } this.people(); if (n === 1) { await this.mei(2); await this.mayoi() } if (n === 3) await this.mayoi(F.ito); if (n === 6) await this.mei(9); this.play(); this.hint()
   }
+  /** もうひとりの主人公。一つめの灯りの夜に出会い、そこからは、ずっと二人旅（章の仲間とは別） */
+  private get futari() { return this.save.film.includes(F.mayoi) }
+  private async mayoi(i = F.mayoi) { if (this.save.film.includes(i) || this.land || (i !== F.mayoi && !this.futari)) return; this.state = 'busy'; this.pad.on = false; this.pad.clear(); await wait(0.6); await this.roll(i); if (i === F.mayoi) { this.people(); sound.play('seal'); this.dots.burst(this.me.pos, 30, 3, GOLD, 0.45); this.ui.say('', 'マヨイと、帰り道をさがす旅になった。次の国から、いっしょに歩く。', 5) } }
   /** 分けた灯りで、街の夜がかわる。祭りは花火、食卓は湯気、休む夜は、のぼる小さな灯り */
   private party(f: number) { if (f === 2) for (let i = 0; i < 5; i++) setTimeout(() => { if (!this.land) this.hanabi() }, i * 420); else if (f === 0) for (let i = 0; i < 40; i++) this.dots.add((Math.random() - 0.5) * 22, 0.4 + Math.random() * 2, (Math.random() - 0.5) * 22, 0, 0.5 + Math.random() * 0.4, 0, 0.4, [0.5, 0.55, 1], 5, -0.02); else for (const h of HOMES.slice(0, this.save.lit)) for (let i = 0; i < 6; i++) this.dots.add(h.x * 0.86 + Math.random(), 3 + Math.random(), h.z * 0.86, 0.2, 0.7, 0, 0.5, [0.75, 0.6, 0.45], 3.5, -0.03) }
   private hanabi() { const a = this.view.at, x = a.x + (Math.random() - 0.5) * 16, z = a.z - 9 - Math.random() * 8, y = 5 + Math.random() * 4, c = ([[1, 0.6, 0.25], [1, 0.4, 0.55], [0.5, 0.75, 1], [0.8, 0.6, 1]] as C3[])[Math.floor(Math.random() * 4)]; for (let i = 0; i < 46; i++) { const u = Math.random() * 6.28, v = Math.acos(Math.random() * 2 - 1), s = 4.6; this.dots.add(x, y, z, Math.sin(v) * Math.cos(u) * s, Math.cos(v) * s, Math.sin(v) * Math.sin(u) * s, 0.42, i % 5 ? c : [1, 0.95, 0.8], 1.5, 1.2) } this.bt.blaze.lamp(new Vector3(x, 1, z), 3, c, 0.7); sound.play('hit', 0.5) }
   private epi() { const a = this.save.ask; return window_(a.filter((k) => k === 0).length, a.filter((k) => k === 1).length) }
   /** 塔から帰ったあと。終章と、その後 */
-  private async finale() { this.save.end = true; this.keep(); await this.fade(() => { this.home(); this.place(0, 7.4, Math.PI) }); this.state = 'busy'; sound.play('clear'); await this.roll(F.home); await this.roll(F.window, { shots: this.epi() }); this.focus = new Vector3(0, 0, -6); this.wide = 1; this.ui.name('VASUTO　月の帰り道'); await wait(3.5); this.focus = null; this.wide = 0; this.play(); this.hint() }
+  private async finale() { this.save.end = true; this.keep(); await this.fade(() => { this.home(); this.place(0, 7.4, Math.PI) }); this.state = 'busy'; sound.play('clear'); await this.roll(F.home); await this.roll(F.window, { shots: this.epi() }); if (this.futari) await this.mayoi(F.mukou); this.focus = new Vector3(0, 0, -6); this.wide = 1; this.ui.name('VASUTO　月の帰り道'); await wait(3.5); this.focus = null; this.wide = 0; this.play(); this.hint() }
   focus: Vector3 | null = null; wide = 0; /** 設定画の等身で見せる場面 */ tall = false
   // ---- 仲間
   private join(w: Walker, name: string, yours = false) { if (!this.mates.some((m) => m.w.id === w.id && !m.guest)) this.mates.push({ w, name, cd: Math.random(), yours }); else this.gone(w) }
@@ -367,13 +370,13 @@ export class Game {
   /** 国に入る時、いっしょにいる人 */
   private crew(id: number, visit: number) {
     const s = this.save, own = MATE[id], free = this.gift(3) ? s.crew.slice(0, s.end ? 3 : id === TOWER ? 2 : visit < 0 ? 1 : 2) : []
-    if (id === TOWER) return [...new Set([...free, 'aya'])].slice(0, 3)
-    if (visit >= 0) return free.length ? free : [own]
-    const met = s.got[id]?.[2] ? false : id < 4 ? s.pals.includes(own) : !!s.got[id]?.[0]; return [...new Set([...free.filter((q) => q !== own), ...(met ? [own] : [])])]
+    const ma = this.futari && id > 0 ? ['mayoi'] : []; if (id === TOWER) return [...new Set([...free.slice(0, ma.length ? 1 : 2), 'aya', ...ma])].slice(0, 3)
+    if (visit >= 0) return [...(free.length ? free : [own]), ...(this.futari ? ['mayoi'] : [])].slice(0, 3)
+    const met = s.got[id]?.[2] ? false : id < 4 ? s.pals.includes(own) : !!s.got[id]?.[0]; return [...new Set([...free.filter((q) => q !== own), ...(met ? [own] : []), ...ma])]
   }
   /** 出かける前に、いっしょに行く人をさそう */
   private async invite(id: number, visit: number) {
-    const s = this.save; if (!this.gift(3)) return; const all: [string, string, string][] = [...PALS.filter((q) => s.pals.includes(q.id)).map((q): [string, string, string] => [q.id, q.name, q.way]), ...FRIEND.filter((q) => this.gift(q[2])).map((q): [string, string, string] => [q[0], q[1], q[3]])].filter((q) => visit >= 0 || q[0] !== MATE[id]), most = s.end ? 3 : id === TOWER || visit >= 0 ? 2 : 1, old = s.crew.filter((c) => all.some((q) => q[0] === c)).slice(0, most), out: string[] = []
+    const s = this.save; if (!this.gift(3)) return; const all: [string, string, string][] = [...PALS.filter((q) => s.pals.includes(q.id)).map((q): [string, string, string] => [q.id, q.name, q.way]), ...FRIEND.filter((q) => this.gift(q[2])).map((q): [string, string, string] => [q[0], q[1], q[3]])].filter((q) => visit >= 0 || q[0] !== MATE[id]), most = s.end ? (this.futari ? 2 : 3) : id === TOWER ? (this.futari ? 1 : 2) : visit >= 0 ? 2 : 1, old = s.crew.filter((c) => all.some((q) => q[0] === c)).slice(0, most), out: string[] = []
     if (!all.length) return; if (old.length) { const k = await this.ui.choose([['いつもの人と行く', old.map((q) => this.called(q)).join('、')], ['えらびなおす', `${most}人まで さそえる`], ['ひとりで行く', 'モクは、いっしょ']]); if (k !== 1) { s.crew = k ? [] : old; this.keep(); return } }
     while (out.length < most) { const L_ = all.filter((q) => !out.includes(q[0])), k = await this.ui.choose([...L_.map((q) => [q[1], q[2]] as [string, string]), [out.length ? 'これで行く' : 'ひとりで行く', out.map((q) => this.called(q)).join('、') || 'モクは、いっしょ']]); if (k >= L_.length) break; out.push(L_[k][0]) } s.crew = out; this.keep()
   }

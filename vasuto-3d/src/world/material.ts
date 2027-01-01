@@ -162,7 +162,7 @@ void main(){
   vec4 t4=texture2D(uTexC,vT); vec3 t0=t4.rgb;
   if(hc_>.5&&uKiri>.5){ // 設定画から切り抜いた髪の面。毛先の一本まで、絵の輪郭で抜く
     float nz_=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); if(vKi<.10) discard; // ななめから見た時は、手前がわのほつれ毛を隠す（横の絵の上に、線がちらばらない）
-    vec2 tz=vT*vec2(textureSize(uKami,0)); float lod=clamp(log2(max(length(dFdx(tz)),length(dFdy(tz)))+1e-6)-.35,0.,5.); t4=textureLod(uKami,vT,lod); if(vKi<.34+(dot(t4.rgb,vec3(.333))-.25)*.5*step(1.58,vP.y)) discard; if(t4.a*(1.+lod*.22)<.42+.12*nz_) discard; if(vLo>.5&&lod<2.5&&t4.a<.86) discard; t0=t4.rgb; } else {
+    vec2 tz=vT*vec2(textureSize(uKami,0)); float lod=clamp(log2(max(length(dFdx(tz)),length(dFdy(tz)))+1e-6)-.35,0.,5.); t4=textureLod(uKami,vT,lod); if(vKi<.34+clamp(dot(t4.rgb-textureLod(uKami,vT,6.).rgb,vec3(.333)),-.2,.2)*.5*step(1.58,vP.y)) discard; if(t4.a*(1.+lod*.22)<.42+.12*nz_) discard; if(vLo>.5&&lod<2.5&&t4.a<.86) discard; t0=t4.rgb; } else {
   if(hc_>.5&&vT.x<.9167&&abs(dot(normalize(cross(dFdx(vW),dFdy(vW))+1e-12),v))<.13) discard; // 真横を向いた帯は、線のように見えるので描かない
   if(hc_>.5){ // 髪：毛のない所を抜く。遠くでは抜きすぎないように太らせる
     vec2 tz=vT*vec2(textureSize(uTexC,0)); float lod=clamp(log2(max(length(dFdx(tz)),length(dFdy(tz)))+1e-6),0.,4.); t4=textureLod(uTexC,vT,lod); float str_=dot(t4.rgb,vec3(.333)); if(t4.a*(1.+lod*.35)<.40+.10*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard;

@@ -50,7 +50,9 @@ if c.get('horu',1):
         Fs_=Fs
         if n in c.get('yokoume',{}): # 横の絵の裾の破れ目が、後ろの布まで穴にしてしまうのをふさぐ
             y0_,y1_,z1_,*z0_=c['yokoume'][n]; s2=ss_.copy(); s2[y0_:y1_,(z0_ or [600])[0]:z1_]=True; Fs_=utsu(soto(s2),zs)
-        fr=Ff if n in('armR','armL') else np.maximum(Ff,Fb); cut=np.clip(fr+.5,0,1)[:,None,:]*(np.clip(Fs_+.5,0,1)[:,:,None] if n not in('armR','armL') and n not in c.get('yokonashi',()) else 1.); VV[n]=b_*cut
+        fr=Ff if n in('armR','armL') else np.maximum(Ff,Fb)
+        if n in c.get('maeume',{}): y0_,y1_,x0_,x1_=c['maeume'][n]; s2=sf.copy(); s2[y0_:y1_,x0_:x1_]=True; fr=np.maximum(fr,utsu(soto(s2),xs)) # 前の絵の裾の破れ目が、横へ抜けて輪切りになるのをふさぐ
+        cut=np.clip(fr+.5,0,1)[:,None,:]*(np.clip(Fs_+.5,0,1)[:,:,None] if n not in('armR','armL') and n not in c.get('yokonashi',()) else 1.); VV[n]=b_*cut
 for n,p_ in c['parts'].items(): # 小物：設定画の輪郭のまま切り抜いて、厚みを付ける
     if 'ita' in p_:
         m_=cv2.fillPoly(np.zeros((1200,1000),np.uint8),[np.array(p_['ita'],np.int32)],1)>0; m_&=cv2.imread(f'c{k}_f.png',-1)[...,3]>120; m_&=kami_iro() if 'iro' in p_ else True; nb_,lb_,st_,_=cv2.connectedComponentsWithStats(m_.astype(np.uint8)); m_=np.isin(lb_,[i for i in range(1,nb_) if st_[i,4]>60]); a_=np.clip(utsu(soto(m_),gx/u+500)+.7,0,1); r_=np.clip(np.sqrt(np.maximum(distance_transform_edt(m_),.1))*.30,.35,1); r_=cv2.remap(cv2.GaussianBlur(r_.astype(np.float32),(0,0),2),np.repeat(np.asarray(gx/u+500,np.float32)[None],NY,0),np.repeat(np.asarray(py,np.float32)[:,None],2*W,1),1)
@@ -237,7 +239,7 @@ if 'fusa' in c and 'tail' in names and not c.get('kazari'): # 結い目に残っ
 if 'fusa' in c and 'tail' in names: # 正面から見た、結い上げた髪の色を、束とそろえる
     s=np.where(pq==names.index('tail'))[0]; w=ss(.15,.6,Nq[s,2])[:,None]*c.get('tailw',.35); q_=(Pq[s,0]/u+np.sin(Pq[s,1]/u*.05)*4)/9.; r_=np.floor(q_); col[s]=col[s]*(1-w)+iro(np.stack([np.clip((1200-Pq[s,1]/u)/260,.05,1),q_-r_,(r_*.618)%1],1),c['kiro'])*w
 if 'kao' in c: # 描き起こした正面の顔
-    g=cv2.imread(c['kao']).astype(np.float32); s=np.where(pq==names.index('head'))[0]; xy=np.stack([(Pq[s,0]-X(H['cx']))/u+80,(Y(H['eye'])-Pq[s,1])/u+70],1).astype(np.float32)*10; b_=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REPLICATE).reshape(-1,3) for j in range(0,len(xy),30000)]); w=ss(.05,.35,Nq[s,2])[:,None]; w=w*(ss(ZZ(H['nose']+68),ZZ(H['nose']+56),Pq[s,2])[:,None] if c.get('kiri') else 1.); kn=(ss(H['chin']+30,H['chin']+16,1200-Pq[s,1]/u) if c.get('kiri') else ss(H['chin']+9,H['chin']+3,1200-Pq[s,1]/u))[:,None] if 'kaoc' in c else 1.; col[s]=(b_*w+np.where((((Nq[s,2:3]<-.25)&((1200-Pq[s,1:2]/u)<H['eye']+20))|((Pq[s,2:3]<ZZ(H['nose']+64))&((1200-Pq[s,1:2]/u)<H['chin']-12)&bool(c.get('kiri')))),np.array([34,31,31.]),np.array(c.get('kaoc',(172,184,192)),float))*(1-w))*kn+col[s]*(1-kn)
+    g=cv2.imread(c['kao']).astype(np.float32); s=np.where(pq==names.index('head'))[0]; xy=np.stack([(Pq[s,0]-X(H['cx']))/u+80,(Y(H['eye'])-Pq[s,1])/u+70],1).astype(np.float32)*10; b_=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REPLICATE).reshape(-1,3) for j in range(0,len(xy),30000)]); w=ss(.05,.35,Nq[s,2])[:,None]; w=w*(ss(ZZ(H['nose']+68),ZZ(H['nose']+56),Pq[s,2])[:,None] if c.get('kiri') else 1.); kn=(ss(H['chin']+30,H['chin']+16,1200-Pq[s,1]/u) if c.get('kiri') else ss(H['chin']+9,H['chin']+3,1200-Pq[s,1]/u))[:,None] if 'kaoc' in c else 1.; col[s]=(b_*w+np.where((((Nq[s,2:3]<-.25)&((1200-Pq[s,1:2]/u)<H['eye']+20))|((Pq[s,2:3]<ZZ(H['nose']+64))&((1200-Pq[s,1:2]/u)<H['chin']-12)&bool(c.get('kiri')))),np.array(c.get('okuiro',(34,31,31)),float),np.array(c.get('kaoc',(172,184,192)),float))*(1-w))*kn+col[s]*(1-kn)
 if 'sk' in c: # 袖の後ろも同じ柄、結った髪の後ろは夜空の青を抜く
     g=cv2.imread(c['sk']).astype(np.float32)[:1200]
     for n,x0 in(('armL',1150),('armR',250)):

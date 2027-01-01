@@ -7,6 +7,7 @@ const SAY: Record<string, [string, Hyo][]> = {
   rino: [['……うん。', 'ureshii'], ['お母さん、灯りを', 'kanashii'], ['お母さんの、', 'bikkuri'], ['帰ってきたら', 'ureshii'], ['待ちながら', 'ketsui'], ['待っているだけ', 'ketsui'], ['配達の人', 'kanashii']],
   ena: [['……はい', 'ureshii'], ['ここに、書いて', 'ureshii'], ['余白', 'ureshii'], ['増えるほど', 'nemui'], ['消えかけた', 'ketsui'], ['記録の一部', 'ureshii'], ['記録を失えば', 'kanashii']],
   ren: [['……もう、これで', 'kanashii'], ['……城の将軍', 'kanashii'], ['いつか、戦う', 'ureshii'], ['俺は残る', 'ureshii'], ['守るために、斬った', 'kanashii'], ['故郷は', 'kanashii'], ['止まれ', 'ketsui'], ['鉄の鳥が', 'ketsui'], ['鎧は', 'ketsui']],
+  mayoi: [['……おかえり、って', 'kanashii'], ['こわく、ないの', 'bikkuri'], ['……いいの？', 'bikkuri'], ['糸の先を', 'ketsui'], ['ここまでは、', 'ureshii'], ['迷ったら、', 'ureshii'], ['帰り道は', 'ureshii'], ['……なんだ。', 'ureshii'], ['忘れたのは', 'kanashii'], ['わたし、', 'kanashii'], ['行こう。', 'ketsui'], ['まぶしい国', 'ureshii'], ['いちばん', 'nemui']],
   mori: [['……守りは', 'ketsui'], ['割れた所は', 'ureshii'], ['苗が待って', 'ureshii']],
 }
 export const hyo = (id: string, t = ''): Hyo | '' => SAY[id]?.find(([h]) => t.startsWith(h))?.[1] ?? ''

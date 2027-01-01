@@ -11,7 +11,7 @@ export type Chapter = {
   gift: Gift; letter: string; unsaid: string[]; red: string; blue: string
 }
 const Y = 'ユキ'
-export const STYLES: Record<string, 'wave' | 'sword' | 'spiral'> = { yuki: 'wave', neo: 'sword', matsu: 'spiral', machi: 'sword', cosmos: 'spiral', aya: 'spiral', oto: 'wave', hoshi: 'wave', ren: 'sword', ena: 'spiral', rino: 'wave', ame: 'sword', tsuki: 'spiral', mori: 'sword', nami: 'sword', yoi: 'spiral' }
+export const STYLES: Record<string, 'wave' | 'sword' | 'spiral'> = { yuki: 'wave', neo: 'sword', matsu: 'spiral', machi: 'sword', cosmos: 'spiral', aya: 'spiral', oto: 'wave', hoshi: 'wave', ren: 'sword', ena: 'spiral', rino: 'wave', ame: 'sword', tsuki: 'spiral', mori: 'sword', nami: 'sword', yoi: 'spiral', mayoi: 'spiral' }
 
 export const PROLOGUE: Line[] = [
   ['', '遠い未来。文明は一度大きく栄え、そして静かに衰えた。'],
@@ -144,6 +144,8 @@ export const RELEASE: Line[] = [
   ['少女', '「あなたは、私の代わりじゃない。あなたは、あなたとして生きて」'],
   ['', '月蝕が終わる。夜は暗いまま。けれど暗闇の中に、ひとつ、またひとつと灯りが点る。'],
 ]
+/** マヨイの帰り道の手がかり。灯りを返した夜ごとに、ひとつ（一つめの国のあとに出会う） */
+export const TEGAKARI: string[] = ['', '行こう。糸の色、すこしだけ、明るくなった。', 'まぶしい国だった。光は、道の形を教えてくれるんだね。', 'ここまでは、つながってる。……だれかが、糸のはしを持っててくれたみたいに。', 'いちばん高い所から見ても、わたしの道だけ、とちゅうで切れてた。', '音のない所で、はじめて聞こえたの。小さい子が、「ありがとう」って。', '迷ったら、待っててもいいんだね。光でも闇でもない所で。', '忘れたんじゃなくて、あずけてたのかも。……だれかの、手くびに。']
 export const HOME_END: Line[] = [
   ['', 'ユキとモクは、小さな街へ帰った。'],
   ['', '時計塔の下には、前より多くの灯りが並んでいた。遠い国から、届いた灯りもある。'],

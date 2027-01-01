@@ -2,8 +2,8 @@
 import cv2,numpy as np,sys,os
 D='/home/user/-/vasuto-tomori/src/art/'; O='/home/user/-/vasuto-tomori/src/kao/'; os.makedirs(O,exist_ok=True)
 # 顔の中心 x,y と半径（絵の幅・高さに対する割合。None は頭の輪郭から）
-M=dict(yuki=(0,.3),aya=(-.6,.55),neo=(-.35,.8),matsu=(0,.55),machi=(0,.25),oto=(0,.25),cosmos=(0,.3),ame=(.05,.7),mori=(-.5,.8),nami=(.2,.75),yoi=(0,.15)); F={'yoi':(.47,.20,.15),'tsuki':(262/796,118/860,.115)}; F.update(eval(sys.argv[1]) if len(sys.argv)>1 else {}); L=[]
-for n in 'yuki moku aya neo matsu machi hoshi oto cosmos cat ame tsuki mori nami yoi ren ena rino'.split():
+M=dict(yuki=(0,.3),aya=(-.6,.55),neo=(-.35,.8),matsu=(0,.55),machi=(0,.25),oto=(0,.25),cosmos=(0,.3),ame=(.05,.7),mori=(-.5,.8),nami=(.2,.75),yoi=(0,.15)); F={'yoi':(.47,.20,.15),'mayoi':(370/772,262/860,.135),'tsuki':(262/796,118/860,.115)}; F.update(eval(sys.argv[1]) if len(sys.argv)>1 else {}); L=[]
+for n in 'yuki moku aya neo matsu machi hoshi oto cosmos cat ame tsuki mori nami yoi ren ena rino mayoi'.split():
     a=cv2.imread(D+n+'.webp',-1); h,w=a.shape[:2]; al=a[...,3]>128
     if n in F: x,y,r=F[n][0]*w,F[n][1]*h,F[n][2]*h
     else:
