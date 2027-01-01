@@ -1,6 +1,6 @@
 # 断面表から体を起こし、骨の重みを付け、三方の絵を写して、ゲームの形へ書き出す: python tate.py 番号 [出力先]
 import sys,json,zlib,time; sys.path.insert(0,'/tmp/claude-0/s/068880560709/scratchpad/n9'); from ko import *; from zu import Z; from fusa import Kami,iro,holes,ito; import fast_simplification as fs,xatlas; from skimage.measure import marching_cubes; from scipy.ndimage import gaussian_filter,gaussian_filter1d; from scipy.spatial import cKDTree; from PIL import Image
-t0=time.time(); k=sys.argv[1]; c=Z[k]; T=1.72; u=T/1200; h=.004; NY=436; W=126; cz=c['cz']; X=lambda x:(np.asarray(x,float)-500)*u; Y=lambda y:(1200-np.asarray(y,float))*u; ZZ=lambda s:(cz-np.asarray(s,float))*u; ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+t0=time.time(); k=sys.argv[1]; c=Z[k]; T=1.72; u=T/1200; h=.004; NY=436; W=126 if k!="5" else 140; cz=c['cz']; X=lambda x:(np.asarray(x,float)-500)*u; Y=lambda y:(1200-np.asarray(y,float))*u; ZZ=lambda s:(cz-np.asarray(s,float))*u; ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 gx=(np.arange(-W,W)+.5)*h; gz=gx; gy=(np.arange(NY)+.5)*h; py=1200-gy/u; new=lambda:np.zeros((NY,2*W,2*W),np.float32); GX,GZ=gx[None,:],gz[:,None]
 def ell(x0,x1,z0,z1,P):
     w=(x1-x0)/2; d=(z1-z0)/2
@@ -11,7 +11,9 @@ def table(s):
     for i in np.where((py>=R[0,0]-1)&(py<=R[-1,0]+1))[0]:
         x0,x1,zf,zb=cols[0][i],cols[1][i],cols[2][i],cols[3][i]; f=1.
         if 'cap' in s: t=np.clip((py[i]-R[0,0]+3)/s['cap'],.03,1); f=(1-(1-t)**2)**.5
-        m=(zf+zb)/2; mx=(x0+x1)/2; fx=1-(1-f)*s.get('capx',0); a=ell(X(mx+(x0-mx)*fx),X(mx+(x1-mx)*fx),ZZ(m+(zb-m)*f),ZZ(m-(m-zf)*f),P)
+        m=(zf+zb)/2; mx=(x0+x1)/2; hd_f=s.get('hida'); fx=1-(1-f)*s.get('capx',0); a=ell(X(mx+(x0-mx)*fx),X(mx+(x1-mx)*fx),ZZ(m+(zb-m)*f),ZZ(m-(m-zf)*f),P)
+        if hd_f: # 裾のひだ。下へ行くほど深く、少しねじれて落ちる
+            dp=np.clip((py[i]-600)/480,0,1)**1.3; A_=np.arctan2(GX-X(mx),GZ-ZZ(m)); w_=.5+.5*np.sin(A_*hd_f[0]+dp*1.1+.8*np.sin(A_*3+1)); w_=w_*(1-.8*np.exp(-((A_-.30)/.30)**2)); k_=1-hd_f[1]*dp*w_; a=ell(X(mx+(x0-mx)*fx),X(mx+(x1-mx)*fx),ZZ(m+(zb-m)*f),ZZ(m-(m-zf)*f),P); rx_,rz_=(x1-x0)/2*u,(zb-zf)/2*u; q_=(np.abs((GX-X(mx))/rx_/k_)**P+np.abs((GZ-ZZ(m))/rz_/k_)**P)**(1/P); a=np.clip((1-q_)*min(rx_,rz_)/h+.5,0,1)
         if s.get('shell'): th=.011; b=ell(X(x0)+th,X(x1)-th,ZZ(zb)+th,ZZ(zf)-th,P); a=np.minimum(a,1-b)
         if s.get('back'): a=a*np.clip((ZZ(s['from_'])-GZ)/h+.5,0,1)
         if 'hemB' in s:
@@ -27,7 +29,7 @@ def path(s):
 VV={}
 def kami_iro(): # 髪の色の所だけ（毛のすき間の紙を抜く）
     i_=cv2.resize(cv2.imread(f'../sr/I{k}_f.png')[160:4960],(2000,2400),interpolation=cv2.INTER_AREA).astype(int); q_=((i_[...,0]>i_[...,2]+7)&(i_.max(2)<222))|(i_.max(2)<110); q_=cv2.morphologyEx(q_.astype(np.uint8)*255,cv2.MORPH_OPEN,np.ones((3,3),np.uint8)); return cv2.resize(q_,(1000,1200),interpolation=cv2.INTER_AREA)>105
-for n,s in c['parts'].items(): VV[n]=path(s) if 'path' in s else np.zeros((1,1,1),np.float32) if 'ita' in s else table(s)
+for n,s in c['parts'].items(): VV[n]=path(s) if 'path' in s else np.zeros((1,1,1),np.float32) if 'ita' in s or 'hane' in s else table(s)
 # 設定画の輪郭で彫る。筒を少しふくらませてから、前と横の絵の外へ出た所を落とす。肩のなだらかさ、髪と裾の先は、絵の形になる
 from scipy.ndimage import maximum_filter,distance_transform_edt
 def sil(v):
@@ -45,11 +47,18 @@ if c.get('horu',1):
         if n+'' in c.get('kata',{}): # 白い袖のように切り抜きが欠ける絵は、肩の線を手で決めて落とす
             K_=np.array(c['kata'][n],float); VV[n]=VV[n]*np.clip((np.interp(xs,K_[:,0],K_[:,1])[None]*-1+py[:,None])*u/h+.5,0,1)[:,None,:]; continue
         r_=HORU[n]; b_=fukura(VV[n],r_,1.6 if n in('hair','tail') else 1.)
-        fr=Ff if n in('armR','armL') else np.maximum(Ff,Fb); cut=np.clip(fr+.5,0,1)[:,None,:]*(np.clip(Fs+.5,0,1)[:,:,None] if n not in('armR','armL') and n not in c.get('yokonashi',()) else 1.); VV[n]=b_*cut
+        Fs_=Fs
+        if n in c.get('yokoume',{}): # 横の絵の裾の破れ目が、後ろの布まで穴にしてしまうのをふさぐ
+            y0_,y1_,z1_=c['yokoume'][n]; s2=ss_.copy(); s2[y0_:y1_,600:z1_]=True; Fs_=utsu(soto(s2),zs)
+        fr=Ff if n in('armR','armL') else np.maximum(Ff,Fb); cut=np.clip(fr+.5,0,1)[:,None,:]*(np.clip(Fs_+.5,0,1)[:,:,None] if n not in('armR','armL') and n not in c.get('yokonashi',()) else 1.); VV[n]=b_*cut
 for n,p_ in c['parts'].items(): # 小物：設定画の輪郭のまま切り抜いて、厚みを付ける
     if 'ita' in p_:
         m_=cv2.fillPoly(np.zeros((1200,1000),np.uint8),[np.array(p_['ita'],np.int32)],1)>0; m_&=cv2.imread(f'c{k}_f.png',-1)[...,3]>120; m_&=kami_iro() if 'iro' in p_ else True; nb_,lb_,st_,_=cv2.connectedComponentsWithStats(m_.astype(np.uint8)); m_=np.isin(lb_,[i for i in range(1,nb_) if st_[i,4]>60]); a_=np.clip(utsu(soto(m_),gx/u+500)+.7,0,1); r_=np.clip(np.sqrt(np.maximum(distance_transform_edt(m_),.1))*.30,.35,1); r_=cv2.remap(cv2.GaussianBlur(r_.astype(np.float32),(0,0),2),np.repeat(np.asarray(gx/u+500,np.float32)[None],NY,0),np.repeat(np.asarray(py,np.float32)[:,None],2*W,1),1)
         d_=np.abs(cz-gz/u-p_['z']); VV[n]=np.minimum(a_[:,None,:],np.clip((p_['d']*r_[:,None,:]-d_[None,:,None])*u/h+.5,0,1)).astype(np.float32)
+for n,p_ in c['parts'].items(): # 羽：輪郭の形の、ふっくらした布。外へいくほど後ろへそる
+    if 'hane' in p_:
+        from yoi5 import HANE,marume
+        m_=np.zeros((2400,2000),np.uint8); cv2.fillPoly(m_,[(marume(HANE[n])*2).astype(np.int32)],1); d_=(distance_transform_edt(m_)-distance_transform_edt(1-m_))[::2,::2].astype(np.float32)*.5*u/h; D_=utsu(d_,gx/u+500); th_=p_['d']*u/h*np.sqrt(np.clip(D_*h/u/22,0,1))+.55; xs_=np.abs(gx/u); r_=np.hypot(xs_[None],py[:,None]-458); zc_=p_['z']+p_['sori']*(r_/100)**2*16+p_.get('nami',2.)*np.cos(np.arctan2(py[:,None]-458,xs_[None])*17)*np.clip(r_/90,0,1); VV[n]=np.minimum(np.clip(D_+.5,0,1)[:,None,:],np.clip(th_[:,None,:]-np.abs(gz[None,:,None]-ZZ(zc_)[:,None,:])/h+.5,0,1)).astype(np.float32)
 for n,K_ in c.get('eri',{}).items(): K_=np.array(K_,float); VV[n]=VV[n]*np.maximum(np.clip((py[:,None]-np.interp(gx/u+500,K_[:,0],K_[:,1])[None])*u/h+.5,0,1)[:,None,:],np.clip((ZZ(cz-16)-gz)/h+.5,0,1)[None,:,None]) # えりの上の線
 # 髪は、顔の前を開ける
 F_=np.array(c['parts']['hair']['face'],float); H=c['head']; V=VV['hair']
@@ -57,7 +66,7 @@ for i in np.where((py>=F_[0,0])&(py<=F_[-1,0]+30))[0]: a,b=[np.interp(py[i],F_[:
 def mesh(V,s):
     p,f,_,_=marching_cubes(gaussian_filter(np.pad(V,1),s),.5); p=p[:,[2,0,1]]-1; f=f[:,::-1]; P=np.stack([(p[:,0]-W+.5)*h,(p[:,1]+.5)*h,(p[:,2]-W+.5)*h],1); n=np.cross(P[f[:,1]]-P[f[:,0]],P[f[:,2]]-P[f[:,0]]); 
     return P,(f if (P[f[:,0]]*n).sum()>0 else f[:,::-1])
-TG=dict(core=7000,hair=4200,tail=2600,coat=5000,cape=5000,tunic=3500,sword=900,saya=700,pole=300,rib=600,rib2=500,rib3=500,kanzashi=250,lampB=400,bag=600,skirt=5000,scarf=2600,armR=2400,armL=2600,legR=2400,legL=2400,pack=2200,lamp=500,lamp2=400,neck=600,tailB=900,tailC=900,tail2=900,tail3=1500,kenR=900,fudeR=300,tabaL=700,dronL=900,puraL=250,obi=900); M={}
+TG=dict(core=7000,hair=4200,tail=2600,coat=5000,cape=5000,tunic=3500,sword=900,saya=700,pole=300,rib=600,rib2=500,rib3=500,kanzashi=250,lampB=400,bag=600,skirt=5000,scarf=2600,armR=2400,armL=2600,legR=2400,legL=2400,pack=2200,lamp=500,lamp2=400,neck=600,tailB=900,tailC=900,tail2=900,tail3=1500,kenR=900,fudeR=300,tabaL=700,dronL=900,puraL=250,obi=500,obi1=900,obi2=900,obi3=700,obi4=700,obi5=600,obi6=600); M={}
 for n,V in VV.items(): p,f=mesh(V,.55 if c['parts'][n].get('shell') or n in('hana','tail','lamp','lamp2','pole','rib','rib2','rib3','kanzashi','saya','sword','kenR','fudeR','puraL') or n[:3] in('kan','dan') else .9); q,g=fs.simplify(p.astype(np.float32),f.astype(np.int32),target_count=min(TG.get(n,2000),len(f)-10),agg=4); M[n]=(q.astype(float),np.asarray(g),p,vnorm(p,f))
 # 頭：正面と横の目印に合わせる
 t=np.load(D+f"tpl_{c['tpl']}.npz"); L=t['l']; v=t['v']; ey=(L[[33,133,362,263],1]).mean(); ch=L[152,1]; ex=(L[[33,133,362,263],0]).mean(); s_=(H['chin']-H['eye'])*u/(ey-ch); nz=v[np.abs(v[:,0]-ex)<.01][:,2].max(); p=np.vstack([v,t['ve']]); f=np.vstack([t['f'],t['fe']+len(v)])
@@ -202,8 +211,8 @@ for v in 'fbs':
 for a_,b_ in c.get('same',{}).items():
     for w_ in ('fsb' if c.get('same2') and a_=='armR' else c.get('samev','s')):
         if (w_,names.index(b_)) in SRC: SRC[w_,names.index(a_)]=SRC[w_,names.index(b_)]
-for n_ in c.get('fbu',()): SRC['f',names.index(n_)]=tuple(x_[:,::-1].copy() for x_ in SRC['b',names.index(n_)]) # 前から見えない部位は、後ろの絵を裏返して使う
-for n_ in c.get('bf',()): SRC['b',names.index(n_)]=SRC['f',names.index(n_)]
+for n_ in [q for q in c.get('fbu',()) if q in names]: SRC['f',names.index(n_)]=tuple(x_[:,::-1].copy() for x_ in SRC['b',names.index(n_)]) # 前から見えない部位は、後ろの絵を裏返して使う
+for n_ in [q for q in c.get('bf',()) if q in names]: SRC['b',names.index(n_)]=SRC['f',names.index(n_)]
 SRC={a:b for a,b in SRC.items() if names[a[1]] not in c.get('sol',{})}
 fb,bc,_=raster(uv*RES,np.zeros(len(uv)),F,RES,RES); m=fb>=0; f=F[fb[m]]; b=bc[m][...,None]; Pq=(P[f]*b).sum(1); Nq=(N[f]*b).sum(1); Nq/=np.linalg.norm(Nq,axis=1,keepdims=True)+1e-9; pq=part[f[:,0]]; col=np.zeros((len(Pq),3)); wt=np.zeros(len(Pq))
 for v in 'fbs':
@@ -234,14 +243,19 @@ if 'sk' in c: # 袖の後ろも同じ柄、結った髪の後ろは夜空の青�
     for n,x0 in(('armL',1150),('armR',250)):
         s=np.where(pq==names.index(n))[0]; w=(ss(.05,-.35,Nq[s,2])*ss(662,650,1200-Pq[s,1]/u))[:,None]; xy=np.stack([x0+Pq[s,0]/u*2,(1200-Pq[s,1]/u-150)*2],1).astype(np.float32); b_=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REFLECT).reshape(-1,3) for j in range(0,len(xy),30000)]); col[s]=b_*w+col[s]*(1-w)
     s=pq==names.index('bun'); col[s,0]=np.minimum(col[s,0],col[s,2]*1.08); col[s,1]=np.minimum(col[s,1],col[s,2])
-if c['id']=='yoi': # わきは花柄、帯は前の色のまま横へ。袖口の中は、薄紫の裏地と赤いふち
+if c['id']=='yoi' and not c.get('sugata'): # わきは花柄、帯は前の色のまま横へ。袖口の中は、薄紫の裏地と赤いふち
     g=cv2.imread(c['sk']).astype(np.float32)[:1200]; s=np.where(pq==names.index('core'))[0]; y_=1200-Pq[s,1]/u; w=ss(.5,.8,np.abs(Nq[s,0]))*np.maximum(ss(432,424,y_),ss(520,528,y_))*ss(262,275,y_); xy=np.stack([np.where(Pq[s,0]>0,1330,350)+(Pq[s,2]/u)*2,(y_-200)*2],1).astype(np.float32); b_=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REFLECT).reshape(-1,3) for j in range(0,len(xy),30000)]); col[s]=b_*w[:,None]+col[s]*(1-w[:,None])
     for n in('armL','armR'):
         R_=c['parts'][n]['R'][-1]; s=np.where(pq==names.index(n))[0]; y_=1200-Pq[s,1]/u; x_=Pq[s,0]/u+500; z_=cz-Pq[s,2]/u; r_=np.hypot((x_-(R_[1]+R_[2])/2)/((R_[2]-R_[1])/2),(z_-(R_[3]+R_[4])/2)/((R_[4]-R_[3])/2)); k_=(Nq[s,1]<-.45)&(y_>628); d_=ss(.80,.35,r_)[:,None]; q_=np.array([150,132,140.])*(1-d_)+np.array([40,26,44.])*d_; q_=np.where((r_>.90)[:,None],np.array([40,32,128.]),q_); col[s[k_]]=q_[k_]
-if c['id']=='yoi': # えり首に写った夜空の青を、内がわは肌、外がわは着物の地の色へ
+if c['id']=='yoi' and not c.get('sugata'): # えり首に写った夜空の青を、内がわは肌、外がわは着物の地の色へ
     s=np.where((pq==names.index('core'))|(pq==names.index('neck'))|(pq==names.index('head')))[0]; y_=1200-Pq[s,1]/u; x_=np.abs(Pq[s,0]/u+500-502); hd=pq[s]!=names.index('core'); bl=np.where(hd,y_>221,(y_<243)&(col[s][:,0]>col[s][:,2]+3)); inn=(pq[s]!=names.index('core'))|(x_<36*(314-y_)/78-3); col[s[bl&inn]]=(122,142,190); col[s[bl&~inn]]=(34,24,28); wt[s[bl]]=1
 if 'sk' in c: # 裾まで描き足した着物。前から後ろまで一枚で巻く
     g=cv2.imread(c['sk']).astype(np.float32); s=np.where(pq==names.index('skirt'))[0]; th=np.arctan2(Pq[s,0]-X(502),Pq[s,2]-ZZ(520)); R_=c['parts']['skirt']['R']; xy=np.stack([(th/(2*np.pi)+.5)*(g.shape[1]-1),(1200-Pq[s,1]/u-R_[0][0])/(R_[-1][0]-R_[0][0])*(g.shape[0]-1)],1).astype(np.float32); col[s]=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REPLICATE).reshape(-1,3) for j in range(0,len(xy),30000)])
+if c.get('sugata'): # オリジナルの着物（yoi5.py）を貼る
+    from yoi5 import nuru
+    for n in names:
+        s=np.where(pq==names.index(n))[0]
+        if len(s): col[s]=nuru(n,Pq[s,0]/u+500,1200-Pq[s,1]/u,cz-Pq[s,2]/u,Nq[s],col[s],c)
 tx=np.zeros((RES,RES,3),np.float32); tx[m]=col; dt,lb=cv2.distanceTransformWithLabels((~m).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); yx=np.zeros((lb.max()+1,2),int); ys,xs=np.where(m); yx[lb[ys,xs]]=np.c_[ys,xs]; tx=tx[yx[lb][...,0],yx[lb][...,1]].clip(0,255).astype(np.uint8); lv=c.get('lift',1.); tx=(255*(tx/255.)**(1/lv)).clip(0,255).astype(np.uint8); cv2.imwrite(f't{k}.png',tx); print('写し %.0f秒'%(time.time()-t0))
 # 見くらべ
 o=[]

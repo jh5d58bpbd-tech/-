@@ -8,6 +8,7 @@ import { TACHI } from './tachi'
 import { CAT, DOG, SWORD } from '@hito/actors/poses'
 import { B as BN } from '@hito/actors/rig'
 import { Matsuyoi } from './katana'
+import { Komono } from './komono'
 // すその長い人は、歩幅を小さく。よろいの人は、重く
 for (const [id, o] of [['yoi', { lean: 6, arm: 0.45, out: 11, elbow: 36, bounce: 0.5, robe: 1 }], ['ena', { lean: 6, arm: 0.45, out: 11, elbow: 36, bounce: 0.5, robe: 1 }], ['ren', { lean: 11, arm: 0.8, out: 12, bounce: 0.7, pace: 0.95 }], ['rino', { lean: 15, arm: 1.1, bounce: 1.25, pace: 1.1 }]] as const) STYLE[id] ??= { ...STYLE.yuki, ...o }
 
@@ -21,8 +22,8 @@ export const shadow = new ShaderMaterial({ transparent: true, depthWrite: false,
 export const flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
 /** 歩く者。体・歩き・足もとの影をまとめる。姿は設定画のデータをそのまま使う */
 export class Walker {
-  rig: Rig; pos = new Vector3(); yaw = Math.PI; v = 0; t = Math.random() * 9; ph = 0; act: Pose | null = null; rate = 14; sh = new Mesh(flat, shadow); ready: Promise<void>; spin = 0; lift = 0; tilt = 0; /** 戦っていない時の、力をぬいた立ち姿 */ easy = false; /** 立ち姿に重ねる芝居 */ ges: Pose | null = null; /** サクラだけが持つ、待宵桜 */ sword: Matsuyoi | null = null; private hold = 0; private ez = 0; private k = 0
-  constructor(public id: string, public four = false, public size = four ? 0.62 : 1, private style: 'wave' | 'sword' | 'spiral' = 'wave') { this.rig = new Rig(new BufferGeometry(), { scale: size }); this.rig.four = four; this.rig.wear(null); this.rig.mesh.material.uniforms.uFur.value = four ? 1 : 0; this.ready = loadPerson(id).then((h) => { this.rig.wear(h); this.rig.mesh.material.uniforms.uFur.value = four ? 1 : 0 }); this.sh.scale.set(four ? 0.95 : 1.15, 1, four ? 0.95 : 1.05); this.sh.renderOrder = 1; if (id === 'aya') { this.sword = new Matsuyoi(); this.rig.mesh.add(this.sword.root) } }
+  rig: Rig; pos = new Vector3(); yaw = Math.PI; v = 0; t = Math.random() * 9; ph = 0; act: Pose | null = null; rate = 14; sh = new Mesh(flat, shadow); ready: Promise<void>; spin = 0; lift = 0; tilt = 0; /** 戦っていない時の、力をぬいた立ち姿 */ easy = false; /** 立ち姿に重ねる芝居 */ ges: Pose | null = null; /** サクラだけが持つ、待宵桜 */ sword: Matsuyoi | null = null; /** 手や腰の小物 */ private mono: Komono | null = null; private hold = 0; private ez = 0; private k = 0
+  constructor(public id: string, public four = false, public size = four ? 0.62 : 1, private style: 'wave' | 'sword' | 'spiral' = 'wave') { this.rig = new Rig(new BufferGeometry(), { scale: size }); this.rig.four = four; this.rig.wear(null); this.rig.mesh.material.uniforms.uFur.value = four ? 1 : 0; this.ready = loadPerson(id).then((h) => { this.rig.wear(h); this.rig.mesh.material.uniforms.uFur.value = four ? 1 : 0 }); this.sh.scale.set(four ? 0.95 : 1.15, 1, four ? 0.95 : 1.05); this.sh.renderOrder = 1; if (id === 'aya') { this.sword = new Matsuyoi(); this.rig.mesh.add(this.sword.root) } if (Komono.has(id)) { this.mono = new Komono(id); this.rig.mesh.add(this.mono.root) } }
   /** 刀をぬく。s 秒のあいだ、手に持つ */
   draw(kind: number, s: number) { if (!this.sword) return; this.sword.kind = kind; this.sword.glow = 1; this.hold = Math.max(this.hold, s) }
   /** 見つめる相手（世界の位置）。目が先に、頭が少し遅れて追う。null なら、前を向く */
@@ -51,7 +52,7 @@ export class Walker {
     if (LOOK.kaze > 0.01) { const w = LOOK.kaze * (this.four ? 0.35 : 1), u = Math.sin(this.t * 3.1 + this.pos.x) * 0.5 + Math.sin(this.t * 5.3) * 0.25, s = Math.sin(this.yaw), a = (q?: readonly number[]) => q ?? [0, 0, 0], h = a(p.hair), k = a(p.skirt); p = { ...p, hair: [h[0] - (5 + 6 * u) * w, h[1], h[2] + (9 + 6 * u) * w * (s < 0 ? -1 : 1)], skirt: [k[0] - (3 + 4 * u) * w, k[1], k[2] + (4 + 4 * u) * w * (s < 0 ? -1 : 1)] } }
     { const d = Math.atan2(Math.sin(this.yaw - this.vy), Math.cos(this.yaw - this.vy)); this.vy = Number.isFinite(d) ? this.vy + d * (1 - Math.exp(-(this.act || this.v > 0.3 ? 40 : 10) * dt)) : this.yaw } // 立ち止まって振り向く時は、少し遅れて回る
     p = this.yure(this.eyes(p, dt), dt)
-    this.hold -= dt; if (this.sword) this.sword.out = this.hold > 0; const big = this.size * (1 + CUT.all * LOOK.cute), drop = this.shape(); r.root.scale.setScalar(big); r.pose(p, this.act ? 26 : this.rate, dt, 14 + 400 * this.k); r.root.position.copy(this.pos); r.root.position.y += this.lift - drop * big; r.root.rotation.order = 'YXZ'; r.root.rotation.set(this.tilt, this.vy + this.spin, 0); r.sync(1); this.sword?.step(r, dt, 1 + 0.18 * LOOK.cute); this.sh.position.set(this.pos.x, this.pos.y + 0.035, this.pos.z)
+    this.hold -= dt; if (this.sword) this.sword.out = this.hold > 0; const big = this.size * (1 + CUT.all * LOOK.cute), drop = this.shape(); r.root.scale.setScalar(big); r.pose(p, this.act ? 26 : this.rate, dt, 14 + 400 * this.k); r.root.position.copy(this.pos); r.root.position.y += this.lift - drop * big; r.root.rotation.order = 'YXZ'; r.root.rotation.set(this.tilt, this.vy + this.spin, 0); r.sync(1); this.sword?.step(r, dt, 1 + 0.18 * LOOK.cute); this.mono?.step(r, LOOK.tatakai); this.sh.position.set(this.pos.x, this.pos.y + 0.035, this.pos.z)
   }
 }
 export { sample }
