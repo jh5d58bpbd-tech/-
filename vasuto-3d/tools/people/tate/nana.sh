@@ -1,0 +1,3 @@
+# ななめの髪を入れて八方を撮る: nana.sh 番号:id …
+S=/tmp/claude-0/s/068880560709/scratchpad; cd $S/t4; I=""; for q in "$@"; do I="$I ${q##*:}"; (../cvv/bin/python nana.py ${q%%:*} && ../cvv/bin/python tate.py ${q%%:*} /home/user/-/vasuto-3d/src/people 2>&1 | tail -1) & done; wait
+cd /home/user/-/vasuto-tomori && npx vite build --outDir $S/dC --emptyOutDir 2>&1 | grep -i "error\|built"; cd $S; R=$S/dC timeout 60 node hakaru/mawari.js $I

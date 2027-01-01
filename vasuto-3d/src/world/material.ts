@@ -51,7 +51,7 @@ const VERT = /* glsl */ `
 #ifdef HULL
 attribute vec4 aK,aWt; attribute float aS;
 #ifdef MAP
-attribute vec2 aT; varying vec2 vT; varying float vKi,vLo; uniform float uKiri;
+attribute vec2 aT; varying vec2 vT; varying float vKi,vLo; uniform float uKiri,uNana;
 #endif
 #else
 attribute vec3 aC; attribute vec4 aE;
@@ -94,7 +94,7 @@ void main(){
   #endif
   w=B*vec4(position,1.); w.xyz+=p-position;
   #ifdef MAP
-  if(uKiri>.5&&uv.y<.5&&aS>.55&&aS<.7){ vec3 kf=normalize(mat3(B)*vec3(0.,0.,1.)),kv=cameraPosition-(B*vec4(0.,1.52,0.,1.)).xyz; w.xyz-=kf*.03*step(.85,length(cross(vec3(normalize(kv.xz+1e-5),0.).xzy,vec3(normalize(kf.xz+1e-5),0.).xzy))); } // 真横では、横顔の絵が前に出るように、顔の立体を少し引く
+  if(uKiri>.5&&uv.y<.5&&aS>.55&&aS<.7){ vec3 kf=normalize(mat3(B)*vec3(0.,0.,1.)),kv=cameraPosition-(B*vec4(0.,1.52,0.,1.)).xyz; w.xyz-=kf*(.03+.05*uNana)*step(.85,length(cross(vec3(normalize(kv.xz+1e-5),0.).xzy,vec3(normalize(kf.xz+1e-5),0.).xzy))); } // 真横では、横顔の絵が前に出るように、顔の立体を少し引く
   #endif
   #ifdef MAP
   vec3 nr_=normal; if(uv.y>.5) nr_=normalize(mix(normalize(normal),normalize(vec3(position.x-.012,(position.y-1.575)*.8,position.z+.03)),smoothstep(1.34,1.5,position.y)*.92)); n=mat3(B)*nr_; // 頭のまわりの髪は、帯ごとの向きでなく、頭の丸みで光を受ける
@@ -109,7 +109,7 @@ void main(){
   vC=vec3(0.); vE=vec4(0.); vS=aS*2.;
   #ifdef MAP
   // 切り抜き髪の四枚（前・左・後ろ・右）は、見ている側の面だけを出す
-  vLo=0.; vKi=1.; if(uKiri>.5&&uv.y>.5){ vec3 kd=aT.y<.5?(aT.x<.5?vec3(0.,0.,1.):vec3(1.,0.,0.)):(aT.x<.5?vec3(0.,0.,-1.):vec3(-1.,0.,0.)); vec3 kd0=kd; float ke=clamp(1.-dot(normalize(normal.xz+1e-5),kd.xz)/.65,0.,1.); vec3 kn_=mat3(B)*normal; kd=mat3(B)*kd; vec3 kv=cameraPosition-(B*vec4(0.,1.52,0.,1.)).xyz; vec2 k2=normalize(kv.xz+1e-5); vKi=dot(normalize(kd.xz+1e-5),k2); if(aS>.9) vKi=step(.85,vKi); else { float kq=dot(normalize(kn_.xz+1e-5),k2); vLo=aT.x<.5?smoothstep(.95,.88,vKi)*smoothstep(.30,.50,kq):0.; float ko=mix(.16,-.18,smoothstep(.8,.97,vKi)); if(aT.x<.5) vKi-=.8*smoothstep(1.575,1.635,position.y)*smoothstep(.80,.60,dot(normalize(normal.xz+1e-5),kd0.xz))*smoothstep(.97,.88,vKi)*smoothstep(.0,.3,kq); vKi-=.95*ke*smoothstep(.0,.45,kq)+.8*(1.-smoothstep(ko-.24,ko,kq)); } } // となりの面の受け持ちの所は、ゆずる
+  vLo=0.; vKi=1.; if(uKiri>.5&&uv.y>.5){ float ky=uNana>.5?aT.y*1.5:aT.y; vec3 kd=ky<.5?(aT.x<.5?vec3(0.,0.,1.):vec3(1.,0.,0.)):(aT.x<.5?vec3(0.,0.,-1.):vec3(-1.,0.,0.)); vec3 kd0=kd; float ke=clamp(1.-dot(normalize(normal.xz+1e-5),kd.xz)/.65,0.,1.); vec3 kn_=mat3(B)*normal; kd=mat3(B)*kd; vec3 kv=cameraPosition-(B*vec4(0.,1.52,0.,1.)).xyz; vec2 k2=normalize(kv.xz+1e-5); vKi=dot(normalize(kd.xz+1e-5),k2); vec2 k3=vec2(dot(normalize((mat3(B)*vec3(1.,0.,0.)).xz+1e-5),k2),dot(normalize((mat3(B)*vec3(0.,0.,1.)).xz+1e-5),k2)); float kn3=dot(vec2(abs(k3.x),k3.y),vec2(.616,.788)); if(ky>1.) vKi=aT.x<.5==k3.x>0.?smoothstep(.938,.95,kn3):0.; else if(aS>.9) vKi=step(.85,vKi); else { float kq=dot(normalize(kn_.xz+1e-5),k2); vLo=aT.x<.5?smoothstep(.95,.88,vKi)*smoothstep(.30,.50,kq):0.; float ko=mix(.16,-.18,smoothstep(.8,.97,vKi)); if(aT.x<.5) vKi-=.8*smoothstep(1.575,1.635,position.y)*smoothstep(.80,.60,dot(normalize(normal.xz+1e-5),kd0.xz))*smoothstep(.97,.88,vKi)*smoothstep(.0,.3,kq); vKi-=.95*ke*smoothstep(.0,.45,kq)+.8*(1.-smoothstep(ko-.24,ko,kq)); } if(uNana>.5&&ky<1.) vKi*=(1.-smoothstep(.942,.954,kn3))*(aT.x<.5&&ky<.5?1.-smoothstep(.76,.84,abs(k3.x)):1.); } // となりの面の受け持ちの所は、ゆずる
   vT=aT; vM=nr_;
   #endif
   { vec4 e=1.-min(abs(aK-17.),1.); vH=dot(e,aWt); float d=max(uDroop>=0.?1.62-position.y:0.,0.); w.xyz+=vH*(vec3(0.,-1.,0.)*d*d*uDroop+vec3(sin(uTime*2.3-d*5.),0.,cos(uTime*1.9-d*4.))*d*d*(.02+.1*max(uDroop,0.))); } // 髪は一枚板でなく、先ほど垂れて、うねる
@@ -132,7 +132,7 @@ const FRAG = /* glsl */ `
 #else
 #define k_weave .085
 #endif
-varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS,vH; uniform float uGlow,uHit,uDis,uSil,uFade; uniform float uLoose,uFur,uAura,uBlink,uKiri; uniform vec4 uEyeL,uEyeR,uLidL,uLidR,uMouth; uniform vec2 uGaze,uTalk; uniform vec3 uTint,uPx;
+varying vec3 vN,vW,vC,vP,vM; varying vec4 vE,vI; varying vec2 vUv; varying float vS,vH; uniform float uGlow,uHit,uDis,uSil,uFade; uniform float uLoose,uFur,uAura,uBlink,uKiri,uNana; uniform vec4 uEyeL,uEyeR,uLidL,uLidR,uMouth; uniform vec2 uGaze,uTalk; uniform vec3 uTint,uPx;
 uniform sampler2D uTexC,uKami;
 #ifdef MAP
 varying vec2 vT; varying float vKi,vLo;
@@ -170,7 +170,7 @@ void main(){
     // 色は、設定画の髪を四方向からそのまま写す。帯ごとに貼らないので、継ぎ目が出ない
     vec3 hm=normalize(vM*vec3(1.,.2,1.)+1e-4); vec4 hk=pow(vec4(max(hm.z,0.),max(-hm.x,0.),max(-hm.z,0.),max(hm.x,0.))+.02,vec4(5.)); hk/=dot(hk,vec4(1.)); hk=max(hk-.06,0.); hk/=dot(hk,vec4(1.)); // 効いている向きだけ読む
     vec3 dq=max(abs(dFdx(vP)),abs(dFdy(vP))); float kl_=clamp(log2(max(dq.x,max(dq.y,dq.z))*1428.+1e-6),0.,5.); float hy=(1.72-vP.y)/.00071666667; hy=(hy+20.)/1240.; vec4 hx=(vec4(vP.x,vP.z,-vP.x,-vP.z)/.00071666667+vec4(1000.,944.,830.,701.)-vec4(220.,300.,620.,400.))/1000.; hx=clamp(hx,.004,.996); hy=clamp(hy,.004,.996);
-    #define KM(X,a,b) textureLod(uKami,vec2((X+a)*.5,(hy+b)*.5),kl_).rgb
+    #define KM(X,a,b) textureLod(uKami,vec2((X+a)*.5,(hy+b)*(uNana>.5?.3333333:.5)),kl_).rgb
     vec3 hp=vec3(0.); if(hk.x>0.) hp+=KM(hx.x,0.,0.)*hk.x; if(hk.y>0.) hp+=KM(hx.y,1.,0.)*hk.y; if(hk.z>0.) hp+=KM(hx.z,0.,1.)*hk.z; if(hk.w>0.) hp+=KM(hx.w,1.,1.)*hk.w; float hl_=dot(hp,vec3(.3,.5,.2)); hp=mix(vec3(hl_),hp,1.12); hp*=mix(1.,.80/max(hl_,.3),.30)*.985; t0=hp*mix(mix(.70,.97,hw_),1.04,smoothstep(.62,.95,str_))*mix(mix(.72,1.,hw_),1.04,smoothstep(.62,1.02,vS)); }
   }
   #ifdef FINE
@@ -303,7 +303,7 @@ export const neon = (o: Parameters<typeof make>[0] = {}) => { const m = make(o);
 const make = (o: { hull?: boolean; map?: boolean; inst?: boolean; hero?: boolean; thread?: boolean; glow?: number; tint?: Color } = {}) => new ShaderMaterial({
   vertexShader: VERT, fragmentShader: FRAG, side: DoubleSide,
   defines: { ...(o.inst ? { INST: 1 } : {}), ...(o.hero ? { HERO: 1, ...(coarse ? {} : { FINE: 1 }) } : {}), ...(o.hull ? { HULL: 1 } : {}), ...(o.map ? { MAP: 1 } : {}), ...(o.thread ? { THREAD: 1 } : {}) },
-  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uFade: { value: 0 }, uLoose: { value: 0 }, uFur: { value: 0 }, uAura: { value: 0.2 }, uBlink: { value: 0 }, uGaze: { value: new Vector2() }, uMouth: { value: new Vector4() }, uTalk: { value: new Vector2() }, uDroop: { value: 0 }, uEyeL: { value: new Vector4() }, uEyeR: { value: new Vector4() }, uLidL: { value: new Vector4(0.74, 0.46, 0.38, 0) }, uLidR: { value: new Vector4(0.9, 0.65, 0.55, 0.5) }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uKami: { value: null }, uKiri: { value: 0 }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
+  uniforms: { ...U, uGlow: { value: o.glow ?? 1 }, uHit: { value: 0 }, uDis: { value: 0 }, uSil: { value: 0 }, uFade: { value: 0 }, uLoose: { value: 0 }, uFur: { value: 0 }, uAura: { value: 0.2 }, uBlink: { value: 0 }, uGaze: { value: new Vector2() }, uMouth: { value: new Vector4() }, uTalk: { value: new Vector2() }, uDroop: { value: 0 }, uEyeL: { value: new Vector4() }, uEyeR: { value: new Vector4() }, uLidL: { value: new Vector4(0.74, 0.46, 0.38, 0) }, uLidR: { value: new Vector4(0.9, 0.65, 0.55, 0.5) }, uTint: { value: o.tint ?? new Color(0, 0, 0) }, uWind: { value: new Vector3() }, uPx: { value: new Vector3() }, uTexC: { value: null }, uKami: { value: null }, uKiri: { value: 0 }, /** ななめ前の髪の絵を持つ */ uNana: { value: 0 }, uBones: { value: Array.from({ length: BONES }, () => new Matrix4()) } },
 })
 export const raw = (p: ShaderMaterialParameters) => new ShaderMaterial({ ...p, uniforms: { ...U, ...p.uniforms } })
 export const light = (p: ShaderMaterialParameters) => raw({ transparent: true, depthWrite: false, blending: AdditiveBlending, ...p })

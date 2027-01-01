@@ -87,8 +87,8 @@ KA=None; KM=None
 if c.get('kiri'): # 設定画から切り抜いた髪の面。下の殻は小さく暗くして、すき間からのぞく影にする
     from kamen import men
     hp_,hf_=mesh(VV['hair'],.9); a_=np.vstack([hp_,M['head'][2]]); b_=np.vstack([hf_,f+len(hp_)]); hc_=float(np.mean([(r_[3]+r_[4])/2 for r_ in c['parts']['hair']['R'][2:]]))
-    kv,kf_,kt_,kn_,ky_=men(f'kami{k}.png',np.stack([a_[:,0]/u+500,1200-a_[:,1]/u,cz-a_[:,2]/u],1),b_,H['cx'],hc_,H['eye'],**c['kiri']); KM=(np.stack([X(kv[:,0]),Y(kv[:,1]),ZZ(kv[:,2])],1),kf_,kt_,kn_); print('髪の面',len(kf_))
-    q_,g_,hp2,hn2=M['hair']; sx_=float(X(H['cx'])); r_=lambda p,n:np.c_[sx_+(p[:,0]-sx_)*.94-n[:,0]*.010,p[:,1]-n[:,1]*.012+.012*ss(H['chin']-34,H['chin']+14,1200-p[:,1]/u),p[:,2]-n[:,2]*.010]; M['hair']=(r_(q_,vnorm(q_,g_)),g_,r_(hp2,hn2),hn2); c.setdefault('sol',{})['hair']=c.get('kage',(74,52,40)); c.pop('fusa',None)
+    kv,kf_,kt_,kn_,ky_=men(f'kami{k}.png',np.stack([a_[:,0]/u+500,1200-a_[:,1]/u,cz-a_[:,2]/u],1),b_,H['cx'],hc_,H['eye'],cz0=cz,**c['kiri']); KM=(np.stack([X(kv[:,0]),Y(kv[:,1]),ZZ(kv[:,2])],1),kf_,kt_,kn_); print('髪の面',len(kf_))
+    q_,g_,hp2,hn2=M['hair']; sx_=float(X(H['cx'])); kr_=c.get('kara',.94); sy_,sz_=float(Y(H['eye'])),float(ZZ(hc_)); r_=lambda p,n:np.c_[sx_+(p[:,0]-sx_)*kr_-n[:,0]*.010,(p[:,1]-n[:,1]*.012+.012*ss(H['chin']-34,H['chin']+14,1200-p[:,1]/u)-sy_)*(1. if kr_>.9 else .90)+sy_,(p[:,2]-n[:,2]*.010-sz_)*(1. if kr_>.9 else .90)+sz_]; M['hair']=(r_(q_,vnorm(q_,g_)),g_,r_(hp2,hn2),hn2); c.setdefault('sol',{})['hair']=c.get('kage',(74,52,40)); c.pop('fusa',None)
 if 'fusa' in c:
     hr=c['parts']['hair']['R']; zc=float(ZZ(np.mean([(r_[3]+r_[4])/2 for r_ in hr[2:]]))); kb=Kami([M['hair'][2],M['head'][2][M['head'][2][:,1]>Y(H['chin'])]],float(X(H['cx'])),zc,Y,u); fv,ff,KA=kb.fusa([q for q in c['fusa'] if abs(q[2])<c.get('mawari',90)])
     if c.get('osa'):
