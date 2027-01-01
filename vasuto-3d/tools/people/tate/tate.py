@@ -234,6 +234,10 @@ if 'sk' in c: # 袖の後ろも同じ柄、結った髪の後ろは夜空の青�
     for n,x0 in(('armL',1150),('armR',250)):
         s=np.where(pq==names.index(n))[0]; w=(ss(.05,-.35,Nq[s,2])*ss(662,650,1200-Pq[s,1]/u))[:,None]; xy=np.stack([x0+Pq[s,0]/u*2,(1200-Pq[s,1]/u-150)*2],1).astype(np.float32); b_=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REFLECT).reshape(-1,3) for j in range(0,len(xy),30000)]); col[s]=b_*w+col[s]*(1-w)
     s=pq==names.index('bun'); col[s,0]=np.minimum(col[s,0],col[s,2]*1.08); col[s,1]=np.minimum(col[s,1],col[s,2])
+if c['id']=='yoi': # わきは花柄、帯は前の色のまま横へ。袖口の中は、薄紫の裏地と赤いふち
+    g=cv2.imread(c['sk']).astype(np.float32)[:1200]; s=np.where(pq==names.index('core'))[0]; y_=1200-Pq[s,1]/u; w=ss(.5,.8,np.abs(Nq[s,0]))*np.maximum(ss(432,424,y_),ss(520,528,y_))*ss(262,275,y_); xy=np.stack([np.where(Pq[s,0]>0,1330,350)+(Pq[s,2]/u)*2,(y_-200)*2],1).astype(np.float32); b_=np.concatenate([cv2.remap(g,xy[j:j+30000,:1],xy[j:j+30000,1:],1,borderMode=cv2.BORDER_REFLECT).reshape(-1,3) for j in range(0,len(xy),30000)]); col[s]=b_*w[:,None]+col[s]*(1-w[:,None])
+    for n in('armL','armR'):
+        R_=c['parts'][n]['R'][-1]; s=np.where(pq==names.index(n))[0]; y_=1200-Pq[s,1]/u; x_=Pq[s,0]/u+500; z_=cz-Pq[s,2]/u; r_=np.hypot((x_-(R_[1]+R_[2])/2)/((R_[2]-R_[1])/2),(z_-(R_[3]+R_[4])/2)/((R_[4]-R_[3])/2)); k_=(Nq[s,1]<-.45)&(y_>628); d_=ss(.80,.35,r_)[:,None]; q_=np.array([150,132,140.])*(1-d_)+np.array([40,26,44.])*d_; q_=np.where((r_>.90)[:,None],np.array([40,32,128.]),q_); col[s[k_]]=q_[k_]
 if c['id']=='yoi': # えり首に写った夜空の青を、内がわは肌、外がわは着物の地の色へ
     s=np.where((pq==names.index('core'))|(pq==names.index('neck'))|(pq==names.index('head')))[0]; y_=1200-Pq[s,1]/u; x_=np.abs(Pq[s,0]/u+500-502); hd=pq[s]!=names.index('core'); bl=np.where(hd,y_>221,(y_<243)&(col[s][:,0]>col[s][:,2]+3)); inn=(pq[s]!=names.index('core'))|(x_<36*(314-y_)/78-3); col[s[bl&inn]]=(122,142,190); col[s[bl&~inn]]=(34,24,28); wt[s[bl]]=1
 if 'sk' in c: # 裾まで描き足した着物。前から後ろまで一枚で巻く

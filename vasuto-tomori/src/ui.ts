@@ -1,4 +1,5 @@
 import { sound } from '@hito/core/audio'
+import { face, hyo, ready } from './hyo'
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!
 const el = (t: string, c = '', x = '') => { const e = document.createElement(t); e.className = c; e.textContent = x; return e }
 /** 読むのにかかる時間。ムービーでは、これだけ待って次へ。おせば早く進む */
@@ -16,10 +17,10 @@ export class UI {
   faces(ids: string[], dog: number) { const e = $('#faces'), k = ids.join(); if (k !== this.kao) { this.kao = k; e.replaceChildren(...ids.map((id, i) => { const q = el('li', i ? '' : 'me'), m = el('img') as HTMLImageElement; m.alt = Object.keys(FACE).find((n) => FACE[n] === id) ?? ''; m.src = KAO[`./kao/${id}.webp`] ?? ''; if (id === 'moku') q.id = 'inu'; q.append(m); return q })) } document.getElementById('inu')?.style.setProperty('--g', dog.toFixed(2)) }
   /** 会話に入る時の花びら。可愛い姿から、絵の姿へのつなぎ */
   hira() { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const b = $('#hira'); b.replaceChildren(); for (let i = 0; i < 26; i++) { const p = el('i'), x = 8 + Math.random() * 84, r = Math.random() * 360, s = 0.7 + Math.random() * 1.1; p.style.cssText = `left:${x}%;top:${46 + Math.random() * 34}%`; if (i % 5 === 0) p.className = 'hi'; b.append(p); p.animate([{ opacity: 0, transform: `rotate(${r}deg) scale(${s * 0.4})` }, { opacity: 1, offset: 0.18 }, { opacity: 0, transform: `translate(${(Math.random() - 0.3) * 46}vw,${-22 - Math.random() * 46}vh) rotate(${r + 300}deg) scale(${s})` }], { duration: 1000 + Math.random() * 900, delay: Math.random() * 160, easing: 'cubic-bezier(.15,.6,.4,1)', fill: 'both' }).onfinish = () => p.remove() } }
-  private pre: HTMLImageElement[] = []; portraits = true; private on = ['', '']
-  stand(who: string | null) {
+  private pre: HTMLImageElement[] = []; portraits = true; private on = ['', '']; private hn = 0
+  stand(who: string | null, t = '') {
     const b = $('#stand'), I = [...b.querySelectorAll('img')]; if (who === null || !this.portraits) { b.className = ''; this.on = ['', '']; I.forEach((q) => (q.className = '')); return } const id = FACE[who], k = who === 'ユキ' || who === 'モク' ? 0 : 1
-    if (id && b.className !== 'on') this.hira(); if (id) { const q = I[k]; if (this.on[k] !== id) { this.on[k] = id; q.src = ART[`./art/${id}.webp`]; q.dataset.id = id; q.getAnimations().forEach((a) => a.cancel()); q.animate([{ opacity: 0, translate: `${k ? 5 : -5}% 0` }, { opacity: 1, translate: '0 0' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }) } }
+    if (id && b.className !== 'on') this.hira(); if (id) { const q = I[k]; if (this.on[k] !== id) { this.on[k] = id; q.src = ART[`./art/${id}.webp`]; q.dataset.id = id; ready(id, ART[`./art/${id}.webp`]); q.getAnimations().forEach((a) => a.cancel()); q.animate([{ opacity: 0, translate: `${k ? 5 : -5}% 0` }, { opacity: 1, translate: '0 0' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }) } const h = hyo(id, t), n = ++this.hn; q.dataset.hyo = h; void face(id, h, ART[`./art/${id}.webp`]).then((u) => { if (n === this.hn && this.on[k] === id && q.src !== new URL(u, location.href).href) q.src = u }) }
     I.forEach((q, i) => { q.className = this.on[i] ? (id && i === k ? 'say' : 'rest') : '' }); b.className = this.on.some(Boolean) ? 'on' : ''
   }
   /** ムービーの始まりと終わり。cutoff は「とばす」がおされた印 */
@@ -38,9 +39,9 @@ export class UI {
   /** 場面。人の言葉と、地の文を、一つの枠でつづける。wide は幕あい（画面いっぱい） */
   async scene(a: [string, string][], wide = false, on?: (who: string) => void) {
     if (!a.length || (wide && this.cutoff)) return; const b = wide ? $('#lines') : $('#talk'), p = b.querySelector('p')!, n = b.querySelector('b')!; $('#say').hidden = true; b.hidden = false; let i = -1
-    const show = () => { const [who, t] = a[++i]; n.textContent = who; n.hidden = !who; p.textContent = t; this.stand(who); b.classList.toggle('narr', !who); if (wide) { p.getAnimations().forEach((q) => q.cancel()); p.animate([{ opacity: 0 }, { opacity: 1 }], 320) } on?.(who) }; await this.step(show, a.map((q) => q[1]), wide && document.body.classList.contains('film')); b.hidden = true; this.stand(null)
+    const show = () => { const [who, t] = a[++i]; n.textContent = who; n.hidden = !who; p.textContent = t; this.stand(who, t); b.classList.toggle('narr', !who); if (wide) { p.getAnimations().forEach((q) => q.cancel()); p.animate([{ opacity: 0 }, { opacity: 1 }], 320) } on?.(who) }; await this.step(show, a.map((q) => q[1]), wide && document.body.classList.contains('film')); b.hidden = true; this.stand(null)
   }
-  async talk(name: string, a: string[]) { const b = $('#talk'); $('#say').hidden = true; b.hidden = false; $('#talk b').textContent = name; this.stand(name); await this.step((s) => { $('#talk p').textContent = s }, a); b.hidden = true; this.stand(null) }
+  async talk(name: string, a: string[]) { const b = $('#talk'); $('#say').hidden = true; b.hidden = false; $('#talk b').textContent = name; await this.step((s) => { $('#talk p').textContent = s; this.stand(name, s) }, a); b.hidden = true; this.stand(null) }
   choose(a: [string, string][]) { const b = $('#pick'); b.replaceChildren(); b.hidden = false; return new Promise<number>((done) => a.forEach(([t, d], i) => { const q = el('button') as HTMLButtonElement; q.type = 'button'; q.append(el('b', '', t)); if (d) q.append(el('span', '', d)); q.onclick = () => { b.hidden = true; sound.play('ui'); setTimeout(() => done(i), 60) }; b.append(q); if (!i) q.focus({ preventScroll: true }) })) }
   /** 集めた想い。育てられるときは、技のボタンが灯る */
   soul(n: number, can: boolean) { $('#soul').textContent = String(n); this.grow.classList.toggle('can', can); this.grow.setAttribute('aria-label', can ? `技を育てる。想い ${n}。育てられる技がある` : `技を育てる。想い ${n}`) }

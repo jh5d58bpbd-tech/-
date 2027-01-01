@@ -19,11 +19,11 @@ for v in 'bsrf':
         ob=((xx>637)|(xx<430))&(yy>372); m=(m|(ka&(a[...,3]>120)&(yy<385)))&~(ob&(cv2.dilate(ho.astype(np.uint8),el(9))>0)&~(ao(a)&(a[...,2]<60)))
         m&=~((xx>655)&(yy<172)); m&=yy<600; m&=~kimono(a,yy,ka)
     if v in 'sr':
-        m=(m|(ka&(a[...,3]>120)))&(xx>470+np.clip((yy-150)/60,0,1)*55); m&=~(cv2.erode(ho.astype(np.uint8),el(15))>0)|(xx>640); m&=yy<606; m&=~kimono(a,yy,ka)
+        m=(m|(ka&(a[...,3]>120)))&(xx>470+np.clip((yy-150)/60,0,1)*55); m&=~(cv2.erode(ho.astype(np.uint8),el(15))>0)|(xx>640); m&=yy<(606 if v=='s' else 566); m&=~kimono(a,yy,ka)
     m=cv2.morphologyEx(m.astype(np.uint8),cv2.MORPH_CLOSE,el(5)); n,lb,st,_=cv2.connectedComponentsWithStats(m); m=np.isin(lb,[i for i in range(1,n) if st[i,4]>1100]); G[v]=(a,m)
 a,m=G['f']; b=A['b'][:,::-1].copy(); mb=G['b'][1][:,::-1]; b[...,:3]=(b[...,:3]*.93).astype(np.uint8) # 左は、後ろの絵を裏返して前から見た毛に
 m=m&(xx>np.interp(yy,[205,255,308,361,437,520],[541,591,637,647,677,690])); o=b; m=mb; x_=np.stack([Q[:,0],Q[:,1]+50],1); fb,bc,_=raster(x_,-Q[:,2],F[HF],1000,1250); sz=np.where(fb>=0,(Q[:,2][F[HF][np.maximum(fb,0)]]*bc).sum(2),999.).astype(np.float32); sz=cv2.GaussianBlur(sz,(0,0),1.5); oku_=cv2.resize(sz,(2000,2500))>527 # 手前の結い髪の上には、かけない
-w_=np.abs(xx-500); m=m&(oku_|(yy>188+18*(1-np.clip(w_/150,0,1)**2)+4*np.sin(xx*.21)+3*np.sin(xx*.083)))&(yy>172+6*np.sin(xx*.13))&~((w_<40)&(yy<212)); n,lb,st,_=cv2.connectedComponentsWithStats((~m).astype(np.uint8)); m|=np.isin(lb,[i for i in range(1,n) if st[i,4]<500]); m&=~((w_<92)&(yy<190))
+w_=np.abs(xx-500); m=m&(oku_|(yy>188+18*(1-np.clip(w_/150,0,1)**2)+4*np.sin(xx*.21)+3*np.sin(xx*.083)))&(yy>172+6*np.sin(xx*.13))&~((w_<40)&(yy<204+5*np.sin(xx*.16))); n,lb,st,_=cv2.connectedComponentsWithStats((~m).astype(np.uint8)); m|=np.isin(lb,[i for i in range(1,n) if st[i,4]<500]); m&=~((w_<92)&(yy<190))
 G['f']=(o,m)
 for j,v in enumerate('fsbr'):
     a,m=G[v]; x0=X0['s' if v=='r' else v]; c=a[...,:3].copy(); bad=(~m).astype(np.uint8); _,lb=cv2.distanceTransformWithLabels(bad,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL); ys,xs=np.where(m); t=np.zeros((lb.max()+1,2),int); t[lb[ys,xs]]=np.c_[ys,xs]; c=c[t[lb][...,0],t[lb][...,1]] # ふちの外へ髪の色をのばす
@@ -34,6 +34,7 @@ N=q['n']/127.; P2=P.copy(); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)
 Q2=np.stack([P2[:,0]/u+500,1200-P2[:,1]/u,cz-P2[:,2]/u],1); F=F[L[F[:,0]]!=6]; HF=hz[F].all(1); hf=F[HF]
 kv,kf,kt,kn,ky=men(S0+'sk/kami_aya.png',Q2,hf,500,560,300,X0,step=10.,uki=6.,S=S,YT=YT,kata=.8,yoko=(0,86,0))
 Pk=np.stack([(kv[:,0]-500)*u,(1200-kv[:,1])*u,(cz-kv[:,2])*u],1); hi=np.where(hz)[0]; ii=hi[cKDTree(P2[hz]).query(Pk)[1]]
-q=q.copy(); q['p']=np.round(P2/2*32767); q2=np.zeros(len(Pk),q.dtype); q2['p']=np.round(Pk/2*32767); q2['n']=np.round(kn*127); q2['s']=128; q2['k']=q['k'][ii]; q2['w']=q['w'][ii]; q2['a']=np.maximum(q['a'][ii],np.round(.30*ss(1.40,1.0,Pk[:,1])*255).astype(int)); q2['z']=54
+yu=1200-P2[:,1]/u; su=cz-P2[:,2]/u; t_=(hz&(su<560))*ss(196,210,yu)*ss(262,244,yu); P2[:,2]-=.035*t_; e_=np.isin(L,(1,18))&(yu>600)&(yu<745); N[e_,1]*=.1; N[e_]/=np.linalg.norm(N[e_],axis=1,keepdims=True)+1e-9; q=q.copy(); q['n'][e_]=np.round(N[e_]*127); k8=(L==8)&(P[:,1]<1.42); hw_=ss(1.345,1.41,P[k8,1]); q=q.copy(); kk_=np.zeros((k8.sum(),4),np.uint8); kk_[:,0]=2; kk_[:,1]=1; w8=np.zeros((k8.sum(),4),np.uint8); w8[:,0]=np.round(hw_*255); w8[:,1]=255-w8[:,0]; q['k'][k8]=kk_; q['w'][k8]=w8; F=F[~((L[F[:,0]]==8)&(P[F][:,:,0].mean(1)>.098)&(P[F][:,:,1].mean(1)<1.37))] # 首の根元は胴に付ける
+P2[k8,2]-=.010*ss(1.43,1.38,P[k8,1]); P2[k8,0]*=1-.05*ss(1.41,1.36,P[k8,1]); q['p']=np.round(P2/2*32767); q2=np.zeros(len(Pk),q.dtype); q2['p']=np.round(Pk/2*32767); q2['n']=np.round(kn*127); q2['s']=128; q2['k']=q['k'][ii]; q2['w']=q['w'][ii]; q2['a']=np.maximum(q['a'][ii],np.round(.30*ss(1.40,1.0,Pk[:,1])*255).astype(int)); q2['z']=54
 print('髪の面',len(kf),'深さ',Pk.min(0).round(2),Pk.max(0).round(2)); F2=np.vstack([F,kf+len(q)]); uv=np.vstack([uv,kt]); h['kiri']=1; o=sys.argv[1] if len(sys.argv)>1 else PP
-kaku(o+'/aya.bin',h,np.concatenate([q,q2]),F2,uv); Image.fromarray(cv2.cvtColor(tile,cv2.COLOR_BGRA2RGBA)).save(o+'/aya_kami.webp',quality=90,method=5,exact=True)
+kaku(o+'/aya.bin',h,np.concatenate([q,q2]),F2,uv); Image.open(S0+'sk/aya_n.png').save(o+'/aya.webp',quality=90,method=5); Image.fromarray(cv2.cvtColor(tile,cv2.COLOR_BGRA2RGBA)).save(o+'/aya_kami.webp',quality=90,method=5,exact=True)

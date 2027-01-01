@@ -1,0 +1,6 @@
+// 会話の画面で、表情を撮る: R=dist node hyo.js 名 [横 縦]
+(async()=>{const [n,W=900,H=560]=process.argv.slice(2);const o=await require('../g2x.js').open(false,{width:+W,height:+H},{seen:true,lit:6,hold:0,got:Array.from({length:8},()=>[true,true,true]),ask:[0,1,0,1,0,1,null,null],end:false,cine:[0,1,2,3,4,5,6,7,8,9],give:[1,1,1,1,1,1],walked:Array(8).fill(0),guests:[],with:-1,soul:0,skill:[0,0,0,0,0,0,0],film:Array.from({length:34},(_,i)=>i),side:0}),{p}=o;
+await p.evaluate(()=>{g.state='busy';document.querySelector('#title').hidden=true;g.step(1/60);g.draw(0)});const L=[['リノ','配達の人？　ドローン、こわれちゃった。'],['リノ','お母さんの、働いていた場所……！'],['リノ','帰ってきたら、見せて。旅の話。'],['エナ','増えるほど、重くて……もう、自分の名前も……'],['エナ','……はい。……はい。わたしです。'],['レン','止まれ。灯りを置いて、引き返せ。'],['レン','いつか、戦うためじゃなく、帰るために飛ぶ鳥を作る。'],['コノハ','割れた所は、金でつなぐ。それだけで、また使える。'],['ユキ','……うん。']];
+await p.evaluate(L=>{window.fin=0;g.ui.scene(L).then(()=>window.fin=1)},L);
+for(let i=0;i<L.length;i++){await new Promise(r=>setTimeout(r,1500));await p.screenshot({path:`${__dirname}/../ev/${n}_${i}.png`});console.log(i,await p.evaluate(()=>[...document.querySelectorAll('#stand img')].map(q=>[q.dataset.id,q.dataset.hyo,q.className,q.src.slice(0,5),q.naturalWidth].join()).join(' | ')));await p.keyboard.press('Enter')}
+await new Promise(r=>setTimeout(r,400));console.log('fin',await p.evaluate(()=>window.fin));process.exit()})()

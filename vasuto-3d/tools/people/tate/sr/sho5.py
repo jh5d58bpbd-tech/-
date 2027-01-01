@@ -26,8 +26,16 @@ fk=poly([(422,108),(430,95),(446,90),(464,94),(482,125),(500,150),(522,145),(532
 n,lb,st,_=cv2.connectedComponentsWithStats(ms.astype(np.uint8)); ms=np.isin(lb,[i for i in range(1,n) if st[i,4]> 2600])
 # 後ろ：正面の髪を裏返し、顔の所は横の絵の髪でうめる
 bx=np.float32([[-1,0,2*502*4],[0,1,0]]); b=cv2.warpAffine(h,bx,(W,H)); mb=cv2.warpAffine(mh.astype(np.uint8),bx,(W,H))>0
-tx=np.repeat((500-np.clip(np.abs(x-502),0,62)*.72).astype(np.float32)[None],H,0); ty=np.repeat(np.interp(y,[70,205],[84,126]).astype(np.float32)[:,None],W,1); tex=cv2.remap(Sd,tx*4,(ty+40)*4,cv2.INTER_CUBIC)
-ho=poly([(452,92),(478,76),(502,72),(530,78),(550,95),(556,130),(553,170),(540,192),(520,203),(502,206),(480,203),(462,192),(450,165),(446,130)]); w=cv2.GaussianBlur(ho.astype(np.float32),(0,0),8)[...,None]; b=(b*(1-w)+tex*w).astype(np.uint8); mb=(mb|ho)&~(poly([(470,206),(560,206),(560,260),(470,260)]))
+from scipy.interpolate import griddata; t_=np.linspace(0,1,9)
+C_=np.array([(442,92),(458,68),(478,54),(500,56),(519,66),(533,77),(545,89),(552,102),(556,118)],float) # 結い目がわ（つながる所）
+Hm=np.array([(458,136),(464,115),(474,99),(488,90),(502,89),(514,88),(528,92),(539,100),(548,113)],float) # 額の生えぎわ（裏返し）
+Np=np.array([(450,160),(456,184),(470,196),(486,202),(502,205),(518,203),(533,197),(547,184),(556,160)],float) # えり足
+q=np.linspace(0,1,41); I3=lambda A:np.stack([np.interp(q,t_,A[:,0]),np.interp(q,t_,A[:,1])],1); C3,H3,N3=I3(C_),I3(Hm),I3(Np); v_=np.linspace(0,1,31)[:,None,None]; Tg=((1-v_)*N3+v_*C3).reshape(-1,2); Sr=((1-v_)*H3+v_*C3).reshape(-1,2)
+gx,gy=np.meshgrid(np.arange(430,575,1.),np.arange(45,212,1.)); mp=np.stack([griddata(Tg,Sr[:,k_],(gx,gy),'linear') for k_ in(0,1)],-1); ok=np.isfinite(mp[...,0]); mp=np.where(ok[...,None],mp,0).astype(np.float32); big=lambda a_:cv2.resize(a_,(gx.shape[1]*4,gx.shape[0]*4),interpolation=cv2.INTER_LINEAR); M_=big(mp); K_=big(cv2.erode(ok.astype(np.uint8),np.ones((3,3))).astype(np.float32))>.5
+tex=cv2.remap(b,M_[...,0]*4,(M_[...,1]+40)*4,cv2.INTER_CUBIC).astype(np.float32); ty_=np.linspace(45,212,tex.shape[0])[:,None,None]; tx_=np.linspace(430,575,tex.shape[1])[None,:,None]
+tex-=cv2.GaussianBlur(tex,(0,0),1.6); tex=cv2.remap(b,M_[...,0]*4,(M_[...,1]+40)*4,cv2.INTER_CUBIC).astype(np.float32)+.7*tex # 引きのばした毛を締める
+tex=np.maximum(tex,0); lo_=cv2.GaussianBlur(tex.max(2),(0,0),26)[...,None]+1; k_=np.minimum(1,(44/lo_)**.85); k_=k_+(1-k_)*.75*np.clip((105-ty_)/35,0,1); gr=tex.mean(2,keepdims=True); tex=(tex*.72+gr*.28)*k_; tex*=1-.34*np.clip((ty_-110)/95,0,1)-.22*np.clip(np.abs(tx_-502)/56,0,1)**3
+w=np.zeros((H,W),np.float32); w[(45+40)*4:(45+40)*4+K_.shape[0],430*4:430*4+K_.shape[1]]=K_; ho=w>0; ga=np.random.default_rng(4); nz=cv2.GaussianBlur(ga.normal(size=(1,W)).astype(np.float32),(0,0),5)[0]*12; ho&=(y[:,None]<np.interp(x,Np[:,0],Np[:,1])+nz-1)|(x<448)|(x>557); full=np.zeros((H,W,3),np.float32); full[(45+40)*4:(45+40)*4+K_.shape[0],430*4:430*4+K_.shape[1]]=tex; d_=cv2.distanceTransform((w>0).astype(np.uint8),cv2.DIST_L2,5); w=np.clip(d_/22,0,1)[...,None]; w=np.where(mb[...,None]&(y[:,None,None]<150),w,np.where(ho[...,None],1.,0)); b=(b*(1-w)+full*w).clip(0,255).astype(np.uint8); mb=(mb|ho)&~(poly([(462,206),(560,206),(560,260),(462,260)]))
 for v,a_,m_ in(('f',h,mh),('s',Sd,ms),('b',b,mb)): cv2.imwrite(f'I5_{v}_h.png',a_); np.save(f'M5_{v}.npy',m_)
 g=lambda a_,m_,x0:cv2.resize(np.where(m_[...,None],a_,(120,200,120)).astype(np.uint8)[0:1200,x0*4:x0*4+1200],(620,620),interpolation=cv2.INTER_AREA)
 cv2.imwrite('../ev/s5.jpg',np.hstack([g(h,mh,380),g(Sd,ms,400),g(b,mb,325),cv2.resize(f[80:1080,1508:2508],(620,620))]))
