@@ -4,6 +4,8 @@ const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySele
 const el = (t: string, c = '', x = '') => { const e = document.createElement(t); e.className = c; e.textContent = x; return e }
 /** 読むのにかかる時間。ムービーでは、これだけ待って次へ。おせば早く進む */
 export const READ = (t: string) => Math.max(1900, 1000 + t.length * 95)
+import { ART as BART, BUKI, IRU } from './buki'
+import type { Ayumi } from './buki'
 const ART = import.meta.glob<string>('./art/*.webp', { eager: true, import: 'default', query: '?url' }), FACE: Record<string, string> = { マヨイ: 'mayoi', ユキ: 'yuki', サクラ: 'aya', ミライ: 'neo', ウキヨ: 'matsu', マチオ: 'machi', ソラ: 'hoshi', オト: 'oto', アカリ: 'cosmos', ネコ: 'cat', モク: 'moku', シグレ: 'ame', オボロ: 'tsuki', コノハ: 'mori', ナギ: 'nami', ヨイ: 'yoi', レン: 'ren', エナ: 'ena', リノ: 'rino' }
 const KAO = import.meta.glob<string>('./kao/*.webp', { eager: true, import: 'default', query: '?url' })
 /** 画面の文字とボタン */
@@ -51,7 +53,17 @@ export class UI {
   tree(a: { name: string; who: string; steps: [string, string][]; lv: number; open: boolean; cost: number; can: boolean; wait?: boolean }[], soul: number, [ln, lt]: string[], lean: number, at: number, f: (i: number) => void) {
     const b = $('#tree'), l = $('#tree div'), y = b.scrollTop; $('#tree h2 em').textContent = `想い ${soul}`; { const e = $('#lean'); e.dataset.f = String(lean); e.querySelector('b')!.textContent = ln; e.querySelector('span')!.textContent = lt } l.replaceChildren(); b.hidden = false; const end = (i: number) => { if (i < 0) b.hidden = true; sound.play('ui'); f(i) }
     a.filter((p) => p.open).forEach((p) => { const i = a.indexOf(p), c = el('article', `s${i}`), h = el('h3', '', p.name); h.append(el('small', '', p.who)); c.append(h); const o = el('ol'); p.steps.forEach(([n, t], k) => { const q = el('li', k < p.lv ? 'on' : k === p.lv ? 'next' : ''); q.append(el('b', '', n), el('span', '', t)); if (i === at && k === p.lv - 1) q.animate([{ background: '#ffd590' }, { background: '#ffd59022' }], 900); o.append(q) }); c.append(o); if (p.lv < 3) { const q = el('button', '', p.can ? `育てる　想い ${p.cost}` : p.wait ? '旅が進むと、育てられる' : `想い ${p.cost} で育つ`) as HTMLButtonElement; q.type = 'button'; q.disabled = !p.can; q.onclick = () => end(i); c.append(q); if (i === at) setTimeout(() => q.focus({ preventScroll: true })) } else c.append(el('p', '', 'きわめた')); l.append(c) })
-    $<HTMLButtonElement>('#tree .no').onclick = () => end(-1); if (at < 0) { b.scrollTop = 0; (l.querySelector<HTMLElement>('button:not(:disabled)') ?? $('#tree .no')).focus({ preventScroll: true }) } else b.scrollTop = y
+    $<HTMLButtonElement>('#tree .no').onclick = () => end(-1); $<HTMLButtonElement>('#tree .bk').onclick = () => end(-2); if (at < 0) { b.scrollTop = 0; (l.querySelector<HTMLElement>('button:not(:disabled)') ?? $('#tree .no')).focus({ preventScroll: true }) } else b.scrollTop = y
+  }
+  /** 武器の進化。前の姿が光にほどけ、つぎの姿が現れる */
+  async shinka(id: string, who: string, k: number) {
+    const b = $('#shinka'), D = BUKI[id], o = D.dan[k], im = b.querySelectorAll<HTMLElement>('i'); im.forEach((e, j) => { e.style.backgroundImage = `url(${BART(id)})`; e.style.backgroundPosition = `${(k - 1 + j) * 25}% 100%` }); b.dataset.z = o.z; $('#shinka small').textContent = `${who}の武器が、進化する`; $('#shinka b').textContent = o.n; $('#shinka em').textContent = o.z; $('#shinka span').textContent = o.t; $('#shinka ol').replaceChildren(...D.dan.map((_, j) => el('li', j <= k ? 'on' : ''))); b.hidden = false; b.classList.remove('kita'); void b.offsetWidth; b.classList.add('kita'); setTimeout(() => { sound.play('special', 0.8); sound.chime(k + 2) }, 1150)
+    await new Promise((r) => setTimeout(r, 1900)); await new Promise<void>((r) => { const q = $<HTMLButtonElement>('#shinka button'); q.focus({ preventScroll: true }); q.onclick = () => r() }); sound.play('ui'); b.hidden = true
+  }
+  /** 武器帳。だれの武器が、どこまで育ち、あと何がいるか */
+  bukicho(a: Record<string, Ayumi>, names: Record<string, string>) {
+    const b = $('#bukicho'), l = $('#bukicho div'), ids = Object.keys(BUKI).filter((i) => a[i]); l.replaceChildren(...ids.map((i) => { const D = BUKI[i], y = a[i], k = y[3], c = el('article', '', ''), h = el('h3', '', D.name); h.append(el('small', '', names[i])); const r = el('ul'); D.dan.forEach((o, j) => { const q = el('li', j < k ? 'on' : j === k ? 'on ima' : ''), m = el('i'); m.style.backgroundImage = `url(${BART(i)})`; m.style.backgroundPosition = `${j * 25}% 100%`; q.append(m, el('b', '', j <= k ? o.n : '？')); q.dataset.z = o.z; r.append(q) }); const o = D.dan[k], p = el('p', '', o.t); p.prepend(el('em', '', o.z)); c.append(h, r, p); if (k < 4) { const u = el('dl'); ['怨霊をほどく', '境目を越える', '灯りを分ける'].forEach((t, j) => { const n = IRU[k][j], v = Math.min(y[j], n), w = el('div', v >= n ? 'ok' : ''); w.append(el('dt', '', t), el('dd', '', `${v} / ${n}`)); w.style.setProperty('--k', String(v / n)); u.append(w) }); c.append(u) } else c.append(el('p', 'goku', 'さいごの姿')); return c }))
+    b.hidden = false; b.scrollTop = 0; return new Promise<void>((r) => { const q = $<HTMLButtonElement>('#bukicho .no'); q.focus({ preventScroll: true }); q.onclick = () => { b.hidden = true; sound.play('ui'); r() } })
   }
   /** まだおぼえていない技のボタンは、出さない */
   private kn = -1; private kt = false

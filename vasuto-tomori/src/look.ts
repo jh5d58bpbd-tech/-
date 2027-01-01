@@ -35,8 +35,8 @@ float kumo(vec2 p){ return mix(.66,1.12,smoothstep(.34,.62,texture2D(uNz,(p+uT*v
 bool veil(vec3 w){ vec3 b=uMan-uEye,p=w-uEye; float L=length(b),h=dot(p,b)/L; float dz=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); if(w.y>uEye.y-2.6&&1.-smoothstep(.22*min(L,18.),.42*min(L,18.),length(p))>dz) return true; if(h>L-1.1||w.y<uMan.y-.2) return false; float e=length(p-b*(h/L)); return (1.-smoothstep(1.1,2.4,e))*.86>dz; }
 vec3 mist(vec3 c,vec3 w){ float f=smoothstep(uLow,uLow-9.,w.y+cl(w.xz*.05+uT*.01)*3.-1.5); float d=length(w-uEye); f=max(f,1.-exp(-pow(max(d-26.,0.)*uFar,1.3)));
   // 月と松の国は、景色だけを墨に。灯りの色は残す
-  if(uInk>.5){ float l=dot(c,vec3(.3,.55,.15)),sa=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)); float i=pow(clamp(l*1.75,0.,1.),.8); i=smoothstep(.10,.86,i+(cl(w.xz*.7+w.y*.4)-.5)*.22); vec3 pa=vec3(.80,.785,.74)*(.93+.14*tn(gl_FragCoord.xy*.12)); vec3 m=mix(vec3(.022,.024,.032),pa,i*.92); c=mix(m,m*.35+c*1.15,smoothstep(.12,.45,c.r-c.b)*.9); return mix(c,pa*(.86+.2*cl(w.xz*.03-uT*.006)),f); }
-  return mix(c,uMist*(.75+.5*cl(w.xz*.03-uT*.006)),f); }`
+  vec3 c0=c,sumi=vec3(0.); if(uInk>.01){ float l=dot(c,vec3(.3,.55,.15)),sa=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)); float i=pow(clamp(l*1.75,0.,1.),.8); i=smoothstep(.10,.86,i+(cl(w.xz*.7+w.y*.4)-.5)*.22); vec3 pa=uMist*vec3(1.143,1.154,1.156)*(.93+.14*tn(gl_FragCoord.xy*.12)); vec3 m=mix(vec3(.022,.024,.032),pa,i*.92); c=mix(m,m*.35+c*1.15,smoothstep(.12,.45,c.r-c.b)*.9); sumi=mix(c,pa*(.86+.2*cl(w.xz*.03-uT*.006)),f); c=c0; if(uInk>.99) return sumi; }
+  c=mix(c,uMist*(.75+.5*cl(w.xz*.03-uT*.006)),f); return uInk>.01?mix(c,sumi,uInk):c; }`
 
 /** 色を決める：暗がりは藍と深紫へ、灯りの当たる所だけ暖かく。人物は別の塗りなので変わらない。
  *  三次元の光と影は three の仕組みを使い、塗りと灯りだけを差しこむ */
