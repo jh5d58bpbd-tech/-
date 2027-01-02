@@ -10,6 +10,7 @@ import { noiseTexture } from '@hito/world/noise'
 import { DOG } from '@hito/actors/poses'
 import { loadSpirit } from '@hito/actors/spirit'
 import { Battle, GHOST } from './battle'
+import { Taba, loadKit } from './kit'
 import { LOOK, Walker, sample, turn } from './being'
 import { Build } from './build'
 import type { C3 } from './build'
@@ -93,7 +94,7 @@ export class Game {
   state: 'title' | 'play' | 'busy' = 'title'; orbs: Orb[] = []; bt: Battle; private fought = new Set<string>(); act: { label: string; f: () => void } | null = null; time = 0; safe = 0; howl = 9; dogCd = 0; dogWait: Vector3 | null = null; door = 0; latch = false; private doorM: Mesh[] = []; private plates: Mesh[] = []; private step_ = 0; kick = new Vector3(); private bite = 0; private face_ = -1; private taught = new Set<string>(); private hist: Vector3[] = []; private mv = 0; 
   constructor(cv: HTMLCanvasElement) { this.view = new View(cv); this.pad = new Pad(cv, document.querySelector('#knob')!); this.bt = new Battle(this); this.buki = new Buki(this.bt, (i) => this.dan(i)) }
   async open() {
-    L.uNz.value = noiseTexture(); U.uNoi.value = L.uNz.value; U.uFogK.value = 0; applyTone(); (U.uBeamA.value as Vector4).w = 0; this.town = makeTown(); this.town.skin = SKIN; const S = this.view.scene; S.add(this.town.root, this.dots.p, petals.m, this.rainy); this.rainy.visible = false
+    L.uNz.value = noiseTexture(); U.uNoi.value = L.uNz.value; U.uFogK.value = 0; applyTone(); await loadKit(); (U.uBeamA.value as Vector4).w = 0; this.town = makeTown(); this.town.skin = SKIN; const S = this.view.scene; S.add(this.town.root, this.dots.p, petals.m, this.rainy); this.rainy.visible = false
     for (const w of [this.me, this.moku]) S.add(w.rig.mesh, w.sh); S.add(this.shelf.g); await Promise.all([this.me.ready, this.moku.ready])
     this.pad.bind(this.ui.wave, 'wave'); this.pad.bind(this.ui.dark, 'dark'); this.pad.bind(this.ui.dog, 'dog'); this.pad.bind(this.ui.act, 'act'); this.pad.bind(this.ui.dash, 'dash'); this.pad.bind(this.ui.ult, 'ult'); this.pad.bind(this.ui.swap, 'swap'); this.pad.bind(this.ui.grow, 'grow'); this.home(true); this.place(0, 7.4, Math.PI); this.title()
   }
@@ -157,7 +158,7 @@ export class Game {
     this.people(); this.shelf.show(this.save.ask.map((k) => k !== null)); this.shelf.g.visible = true; this.shelf.g.position.y = 0
     if (this.save.hold) for (let i = 0; i < this.save.hold; i++) this.orbs.push({ p: this.me.pos.clone(), state: 'carry', i: -1, t: 0 }); sound.air(-1); this.ui.lamps(this.save.lit, this.carry)
   }
-  private unland() { this.ichi?.drop(); this.ichi = null; this.motu = null; this.wana?.drop(); this.wana = null; this.ato?.drop(); this.ato = null; this.toki = null; this.buki.clear(); if (this.land) { this.land.P.root.removeFromParent(); this.land.P.root.traverse((o) => { const m = o as Mesh; m.geometry?.dispose() }); this.land.P.lm.tex.dispose(); this.land.P.pt.dispose(); this.land.P.ao.dispose(); this.land = null } }
+  private unland() { this.ichi?.drop(); this.ichi = null; this.motu = null; this.wana?.drop(); this.wana = null; this.ato?.drop(); this.ato = null; this.toki = null; this.buki.clear(); if (this.land) { this.land.P.root.removeFromParent(); this.land.P.root.traverse((o) => { const m = o as Mesh; m.geometry?.dispose() }); this.land.P.kit.mesh?.dispose(); this.land.P.lm.tex.dispose(); this.land.P.pt.dispose(); this.land.P.ao.dispose(); this.land = null } }
   private wipe() { this.side = null; this.reel = this.path = null; this.lead.ges = null; this.dawn = 0; this.bt.clear(); this.fought.clear(); this.won.clear(); this.orbs = []; this.dots.clear(); this.dots.orbs = []; this.leave(); for (const c of this.cast) if (c.w) this.gone(c.w); this.cast = []; if (this.road) this.gone(this.road); this.road = null; for (const m of [...this.doorM, ...this.plates]) { m.removeFromParent(); m.geometry.dispose() } this.doorM = []; this.plates = []; this.latch = false; this.door = 0 }
   // ---- 技の成長
   private motes: { p: Vector3; v: Vector3; t: number; n: number }[] = []
@@ -620,5 +621,5 @@ export class Game {
     const q = this.view.at; if (!this.land) { if (Math.random() < dt * 5) petals.burst(new Vector3(q.x + (Math.random() - 0.4) * 18, q.y + 2 + Math.random() * 3, q.z + (Math.random() - 0.5) * 14), 1, 1.6, 0, 0.1, 4.5); if (Math.random() < dt * 9) { const a = Math.random() * 6.28, r = Math.random() * 2.2; this.dots.add(Math.cos(a) * r, 0.8 + Math.random() * 3, Math.sin(a) * r, 0, 0.6 + Math.random() * 0.5, 0, 0.2 + Math.random() * 0.25, [0.5, 0.75, 1], 3.4, -0.05) } } const m: C3 = this.land ? this.land.motes : [0.9, 0.42, 0.55]; if (Math.random() < dt * 7) this.dots.add(q.x + (Math.random() - 0.5) * 20, q.y + 0.5 + Math.random() * 3.5, q.z + (Math.random() - 0.5) * 18, 0.5 + Math.random() * 0.5, this.land ? 0.15 : -0.25, 0.2, 0.16 + Math.random() * 0.16, m, 4.5)
     this.dots.step(dt); petals.step(dt)
   }
-  draw(dt: number) { this.view.draw(dt) }
+  draw(dt: number) { Taba.now?.lod(this.view.cam.position); this.view.draw(dt) }
 }

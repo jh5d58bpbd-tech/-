@@ -34,3 +34,4 @@
 - 人の色：墨絵の国でも人物の色は変えない。人の布・髪・小物・刀の絵の具には `look.ts` の `HITO` を使い、景色用の `HEAD` は使わない。
 - 重さの直し：先に同じ条件で計測し、前後の数字と同じ角度の絵を並べる。見た目が変わる案と、差が1割未満の案は、入れる前に本人に聞く（`vasuto-tomori/docs/omosa.md`）。 輪郭のなめらかさは切らない。
 - 世界の広げ方：物語は書き直さず、足す・つなぐ・奥を見せる。小さな場所をつなぐ。国境の分け合い市は `vasuto-tomori/src/ichi.ts`。街の名前・止まった時刻・鬼の里の場所・紫の犬・差出人は、本人が決めるまで明かさない（`vasuto-tomori/docs/irai-hirogeru.md`）。
+- 環境の部品（岩・木・下草・軒先・棟・垂木・格子窓・鬼瓦）は Blender の式で作る（`vasuto-3d/tools/blender/kankyo/`）。数字は全部 `atai.json` にあり、直すのはここだけ。三角形の上限を超えたら、上限を上げずに形を減らす。ゲーム側は `vasuto-tomori/src/kit.ts`（読めない時は前の形で動く）。技術の依頼の進みは `vasuto-tomori/docs/irai-gijutsu.md`。

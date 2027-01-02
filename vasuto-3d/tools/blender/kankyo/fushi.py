@@ -6,6 +6,7 @@ class S:
     def __init__(s,g,o,v=False): s.g=g; s.o=o; s.v=v
     def _b(a,b,op):
         if isinstance(b,S) and b.v!=a.v and op=='MULTIPLY': v,k=(a,b) if a.v else (b,a); return a.g.n(VM,[v,None,None,k],operation='SCALE',v=True)
+        if isinstance(b,tuple) and not a.v: return a.g.n(VM,[b,None,None,a],operation='SCALE',v=True)
         return a.g.n(VM if a.v else M,[a,(b,)*3 if a.v and not isinstance(b,S) and not isinstance(b,tuple) else b],operation=op,v=a.v)
     def __add__(a,b): return a._b(b,'ADD')
     def __radd__(a,b): return a._b(b,'ADD')

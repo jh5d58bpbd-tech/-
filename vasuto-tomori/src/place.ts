@@ -1,5 +1,6 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, Points, ShaderMaterial, Vector3, Vector4 } from 'three'
 import { Build, Leaves, V, rng } from './build'
+import { Taba } from './kit'
 import type { C3 } from './build'
 import { HEAD, L, LightMap, WORLD, paint } from './look'
 
@@ -16,7 +17,7 @@ const leafArt = () => {
 }
 let art: CanvasTexture | null = null
 const mats = () => ({
-  world: paint(WORLD),
+  world: paint(WORLD, { kit: true }),
   leaf: paint(`b*=1.15; if(vG.z>.5&&vQ.x>.5&&vQ.x<.75) b=mix(vec3(.05,.10,.05),b,smoothstep(.25,.5,vQ.y)); em=b*.05;`, { map: (art ??= leafArt()), cut: 0.42, vert: 'float sw=vG.x*(vG.z>.5?uv.y:1.); transformed.x+=sin(uT*1.3+vG.y+transformed.x*.4)*sw; transformed.z+=cos(uT*1.05+vG.y*2.+transformed.z*.3)*sw*.6;' }),
 })
 /** 国ごとの色。石二つ、草二つ、土二つ、水二つ。霧と、空と月の光 */
@@ -31,7 +32,7 @@ export type Hit = { x: number; z: number; r: number } | { x: number; z: number; 
 export type Glow = { x: number; y: number; z: number; s: number; c: C3; g: number }
 /** ひとつの場所。形、草木、当たり、灯り、地面の塗りをまとめる */
 export class Place {
-  b = new Build(); f = new Leaves(); root = new Group(); hits: Hit[] = []; glows: Glow[] = []; lm: LightMap; r: () => number
+  b = new Build(); f = new Leaves(); kit = new Taba(); root = new Group(); hits: Hit[] = []; glows: Glow[] = []; lm: LightMap; r: () => number
   pm = document.createElement('canvas'); px: CanvasRenderingContext2D; pt: CanvasTexture; ao!: CanvasTexture; glow!: Points
   constructor(public size: number, public cx: number, public cz: number, seed: number, public h: (x: number, z: number) => number, public low: number, public ring = 0, private seg = 170) {
     this.lm = new LightMap(size, cx, cz); this.r = rng(seed); this.pm.width = this.pm.height = 1024; this.px = this.pm.getContext('2d')!; this.px.fillStyle = '#000'; this.px.fillRect(0, 0, 1024, 1024); this.pt = new CanvasTexture(this.pm); this.pt.flipY = false; this.pt.colorSpace = NoColorSpace; this.pt.minFilter = LinearFilter; this.pt.generateMipmaps = false
@@ -85,13 +86,13 @@ export class Place {
   /** 物の足もとに、やわらかな暗がりを置く。地面に立って見えるように */
   private shadeFeet() { const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d')!, k = 1024 / this.size; x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 1024); for (const h of this.hits) { x.save(); x.translate((h.x - this.cx) * k + 512, (h.z - this.cz) * k + 512); if ('r' in h) { const R = (h.r * 1.5 + 0.55) * k, g = x.createRadialGradient(0, 0, h.r * k * 0.55, 0, 0, R); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-R, -R, R * 2, R * 2) } else if (!h.on) { x.rotate(-h.ry); x.filter = `blur(${0.55 * k}px)`; x.fillStyle = 'rgba(255,255,255,.95)'; x.fillRect((-h.w / 2 - 0.35) * k, (-h.d / 2 - 0.35) * k, (h.w + 0.7) * k, (h.d + 0.7) * k) } x.restore() } this.ao = new CanvasTexture(c); this.ao.flipY = false; this.ao.colorSpace = NoColorSpace; this.ao.minFilter = LinearFilter; this.ao.generateMipmaps = false }
   done() {
-    M ??= mats(); this.root.add(this.ground()); const w = new Mesh(this.b.geo, M.world); w.castShadow = w.receiveShadow = true; const q = this.f.b.geo, l = new Mesh(q, M.leaf); l.castShadow = true; l.receiveShadow = true; this.root.add(w, l)
+    M ??= mats(); this.root.add(this.ground()); const w = new Mesh(this.b.geo, M.world); w.castShadow = w.receiveShadow = true; const q = this.f.b.geo, l = new Mesh(q, M.leaf); l.castShadow = true; l.receiveShadow = true; this.root.add(w, l); const q2 = this.kit.done(); if (q2) this.root.add(q2)
     // 灯りのにじみ
     const g = new BufferGeometry(), n = this.glows.length; g.setAttribute('position', new Float32BufferAttribute(this.glows.flatMap((o) => [o.x, o.y, o.z]), 3)); g.setAttribute('aC', new Float32BufferAttribute(this.glows.flatMap((o) => o.c), 3)); g.setAttribute('aS', new BufferAttribute(new Float32Array(this.glows.flatMap((o) => [o.s, o.g])), 2)); void n
     this.glow = new Points(g, haze()); this.glow.frustumCulled = false; this.root.add(this.glow); this.pt.needsUpdate = true; this.shadeFeet(); this.root.updateMatrixWorld(true); this.root.traverse((o) => { o.matrixAutoUpdate = false })
   }
   skin: Skin = SKIN
-  show(on: boolean) { this.root.visible = on; if (!on) return; const k = this.skin; (L.uCo.value as Color[]).forEach((c, i) => c.setRGB(...k.co[i])); (L.uMist.value as Color).setRGB(...k.mist); L.uInk.value = k.ink ? 1 : 0; L.uGrid.value = k.grid ? 1 : 0; L.uTile.value = k.tile ?? 0; baseSky(k); L.uFar.value = k.far ?? 0.0105; L.uLm.value = this.lm.tex; L.uPm.value = this.pt; L.uAo.value = this.ao; L.uLs.value = this.size; (L.uLc.value as Vector3).set(this.cx, 0, this.cz); L.uLow.value = this.low; L.uRing.value = this.ring; this.lm.bake(L.uOn.value as Float32Array) }
+  show(on: boolean) { this.root.visible = on; if (!on) return; Taba.now = this.kit; const k = this.skin; (L.uCo.value as Color[]).forEach((c, i) => c.setRGB(...k.co[i])); (L.uMist.value as Color).setRGB(...k.mist); L.uInk.value = k.ink ? 1 : 0; L.uGrid.value = k.grid ? 1 : 0; L.uTile.value = k.tile ?? 0; baseSky(k); L.uFar.value = k.far ?? 0.0105; L.uLm.value = this.lm.tex; L.uPm.value = this.pt; L.uAo.value = this.ao; L.uLs.value = this.size; (L.uLc.value as Vector3).set(this.cx, 0, this.cz); L.uLow.value = this.low; L.uRing.value = this.ring; this.lm.bake(L.uOn.value as Float32Array) }
 }
 /** 丸い光のにじみ。aS は大きさ（m）と家の番号 */
 export const haze = () => new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...L, uPx: PX }, vertexShader: `attribute vec3 aC; attribute vec2 aS; varying vec3 vC; uniform float uPx,uT; uniform float uOn[16]; void main(){ vec4 q=viewMatrix*modelMatrix*vec4(position,1.); q.z+=.55; gl_Position=projectionMatrix*q; gl_PointSize=min(380.,aS.x*uPx*projectionMatrix[1][1]/gl_Position.w); vC=aC*uOn[int(aS.y+.5)]*(.92+.08*sin(uT*2.1+position.x*3.)); }`, fragmentShader: 'varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=pow(max(1.-d,0.),2.6)*.5+smoothstep(.16,.0,d)*.55; gl_FragColor=vec4(vC*a,1.); }' })
