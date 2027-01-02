@@ -46,9 +46,9 @@ const W = new Vector3(), D = new Vector3()
 export class Kumi {
   mesh: Mesh<BufferGeometry, ShaderMaterial>; ready: Promise<void>; private past: { t: number; x: number; z: number; y: number }[] = []; private t = 0; private wr = [new Vector3(NaN), new Vector3(NaN)]; private sv = [new Vector3(), new Vector3()]
   constructor() {
-    const t = new TextureLoader().load(E); t.wrapS = t.wrapT = ClampToEdgeWrapping; t.flipY = false; t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter
+    let e = () => {}; const kita = new Promise<void>((r) => { e = r }), t = new TextureLoader().load(E, e, undefined, e); /* 絵が届くまで待つ。待たないと、黒く見える */ t.wrapS = t.wrapT = ClampToEdgeWrapping; t.flipY = false; t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter
     this.mesh = new Mesh(new BufferGeometry(), new ShaderMaterial({ side: DoubleSide, vertexShader: VS, fragmentShader: FS, uniforms: { ...L, uE: { value: t }, uBones: { value: Array.from({ length: 19 }, () => new Matrix4()) }, uLag: { value: Array.from({ length: NL }, () => new Vector4()) }, uPos: { value: new Vector3() }, uDir: { value: [0, 1] }, uWind: { value: new Vector3() }, uSl: { value: [new Vector3(), new Vector3()] }, uHit: { value: 0 }, uYy: { value: 0 }, uYx: { value: 0 }, uFade: { value: 0 } } })); this.mesh.frustumCulled = false; this.mesh.visible = false
-    this.ready = load().then((g) => { this.mesh.geometry = g })
+    this.ready = Promise.all([load(), kita]).then(([g]) => { this.mesh.geometry = g })
   }
   step(rig: Rig, dt: number, pos: Vector3, yaw: number, wind: Vector3) {
     const u = this.mesh.material.uniforms, r = rig.mesh.material.uniforms, H = this.past; u.uBones = r.uBones; this.mesh.visible = !!this.mesh.geometry.index; // 一度動くまでは、骨が無いので描かない

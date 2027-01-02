@@ -1,3 +1,4 @@
+import { STYLE } from '@hito/actors/gait'
 import { yure } from './totonoe'
 import { EN, EN2, Kantoku, YOIN, lens } from './kantoku'
 import { Mesh, Raycaster, Vector3, Vector4 } from 'three'
@@ -520,14 +521,14 @@ export class Game {
   }
   /** モクをなでる。立ち止まると、できる */
   private still = 0; private nade = -1; private naded = 0
-  private stroke() { const me = this.me, d = this.moku; this.nade = 0; this.by = this.around(); this.state = 'busy'; this.pad.clear(); this.pad.on = false; this.ui.hud(false); const a = Math.atan2(d.pos.x - me.pos.x, d.pos.z - me.pos.z); me.yaw = a; me.v = d.v = 0; d.yaw = a + Math.PI; d.pos.set(me.pos.x + Math.sin(a) * 0.78, d.pos.y, me.pos.z + Math.cos(a) * 0.78); this.fit(d.pos, 0.28); this.focus = me.pos.clone().lerp(d.pos, 0.5); sound.kuun() }
+  private stroke() { const me = this.me, d = this.moku, near = (STYLE[me.id]?.robe ?? 0) > 0.6 ? 0.5 : 0.66; this.nade = 0; this.by = this.around(); this.state = 'busy'; this.pad.clear(); this.pad.on = false; this.ui.hud(false); const a = Math.atan2(d.pos.x - me.pos.x, d.pos.z - me.pos.z); me.yaw = a; me.v = d.v = 0; d.yaw = a + Math.PI; d.pos.set(me.pos.x + Math.sin(a) * near, d.pos.y, me.pos.z + Math.cos(a) * near); this.fit(d.pos, 0.28); this.focus = me.pos.clone().lerp(d.pos, 0.5); sound.kuun() }
   /** いま見えている、まわりの人。主人公とモクのほか */
   around() { return [...this.mates.map((m) => m.w), ...this.extras, ...this.folk.map((f) => f.w), ...this.cast.map((q) => q.w)].filter((w): w is Walker => !!w && w !== this.me && w !== this.moku && w.rig.mesh.visible) }
   /** カメラとのあいだに立つ人だけ、姿を消す */
   sokeru(by: Walker[], at: Vector3) { const c = this.view.cam.position, dx = c.x - at.x, dz = c.z - at.z, l = Math.hypot(dx, dz) || 1; for (const w of by) { const x = w.pos.x - at.x, z = w.pos.z - at.z; w.see(!((x * dx + z * dz) / l > 0.3 && Math.abs(x * dz - z * dx) / l < 1.6)) } }
   private by: Walker[] = []
   private naderu(dt: number) {
-    if (this.nade < 0) return; const me = this.me, d = this.moku, was = this.nade, t = (this.nade += dt), k = Math.min(1, t * 3) * Math.min(1, Math.max(0, (3 - t) * 3)), w = Math.sin(t * 7) * k; me.ges = { spine: [34 * k, 0, 0], head: [10 * k, 0, 0], armR: [(-52 + w * 9) * k, 0, 6 * w], foreR: [-14 * k, 0, 0], armL: [-12 * k, 0, 8 * k], legL: [-46 * k, 0, 0], shinL: [82 * k, 0, 0], legR: [-14 * k, 0, 0], shinR: [74 * k, 0, 0] }
+    if (this.nade < 0) return; const me = this.me, d = this.moku, was = this.nade, t = (this.nade += dt), k = Math.min(1, t * 3) * Math.min(1, Math.max(0, (3 - t) * 3)), w = Math.sin(t * 7) * k; const robe = (STYLE[me.id]?.robe ?? 0) > 0.6; me.ges = { y: -0.36 * k, /* すその長い人は、ひざまずかずに腰を折る */ spine: [(robe ? 70 : 30) * k, 0, 0], head: [6 * k, 0, 0], armR: [((robe ? -86 : -46) + w * 7) * k, 0, 6 * w], foreR: [-12 * k, 0, 0], armL: [-22 * k, 0, 8 * k], legL: [-88 * k, 0, 0], shinL: [112 * k, 0, 0], legR: [-22 * k, 0, 0], shinR: [112 * k, 0, 0] }
     d.act = { ...DOG.sit(t), head: [-14 * k, w * 10, 12 * k + w * 4], skirt: [10, Math.sin(t * 22) * 34, 0] }; if (Math.floor(t * 4) !== Math.floor(was * 4) && t < 2.6) { this.bt.blaze.lamp(d.pos, 1.6, [1, 0.6, 0.66], 0.4); for (let i = 0; i < 3; i++) this.dots.add(d.pos.x + (Math.random() - 0.5) * 0.7, d.pos.y + 0.7, d.pos.z + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.5, 1.1, 0, 0.34, [1, 0.52, 0.62], 1.1) } if (was < 1.5 && t >= 1.5) sound.kuun()
     this.sokeru(this.by, me.pos); if (t > 3) { this.nade = -1; for (const w of this.by) w.see(true); this.by = []; me.ges = null; d.act = null; this.focus = null; this.still = 0; this.dogCd = 0; this.play(); const S = ['モクが、目をほそめた。', 'モクのしっぽが、止まらない。', 'ふかふかの毛に、星の光がまざっている。', 'モクが、手に頭をおしつけてきた。', 'あたたかい。それだけで、歩ける。']; this.ui.say('', S[this.naded++ % S.length], 3) }
   }
