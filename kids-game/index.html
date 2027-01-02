@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>すいとびびの あかりあつめ</title>
+<meta name="claude:search" content="3歳くらいの子ども向けのタップゲーム。夜の部屋で眠っている10個のあかりをタップすると、ひとつずつ目をさまして灯り、やさしい音が高くなっていく。全部つくと部屋が明るくなり、紙吹雪が舞う。黒い長い髪の女の子すいと、黒いトイプードルのびびが出てくる。失敗なし。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1b2158">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1b2158;
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0;font-family:"Hiragino Maru Gothic ProN","Kosugi Maru","BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif}
+#stage,#stage>*{position:absolute}
+#stage{inset:0;overflow:hidden}
+#stage svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+#room,#night,#warm,#fx{inset:0;width:100%;height:100%;pointer-events:none}
+#night{background:#141a52;transition:opacity 1.1s ease}
+#warm{background:radial-gradient(circle at 50% 42%,#fff6c8cc,#ffe08a55 45%,#fff0 80%);opacity:0;transition:opacity 2s ease}
+
+/* あかり */
+.lamp{border:0;padding:0;margin:0;background:none;border-radius:50%;outline:none}
+.lamp:focus-visible{outline:4px solid #fff}
+.halo{position:absolute;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#fff3c0 0,var(--h) 44%,transparent 70%);
+  opacity:.5;animation:breathe 2.8s ease-in-out infinite;animation-delay:var(--d)}
+.halo.on{animation:none;opacity:.85;transform:scale(1.3);transition:transform .9s ease,opacity .9s ease}
+.sway{position:absolute;inset:0;transform-origin:50% var(--o)}
+.hang .sway{animation:sway 5s ease-in-out infinite;animation-delay:var(--d)}
+.art{position:absolute;inset:0;filter:brightness(.78) saturate(.95);transition:filter .6s}
+.on .art{filter:none}
+.core{opacity:.3;transition:opacity .6s}.on .core{opacity:.9}
+.wake{opacity:0}.on .wake{opacity:1}.on .sleep{opacity:0}
+.pop .art{animation:pop .7s ease-out}
+.hint .art{animation:hint 1.5s ease-in-out}
+.halo.hint{animation:hinthalo 1.5s ease-in-out}
+@keyframes breathe{50%{opacity:.8;transform:scale(1.08)}}
+@keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+@keyframes pop{0%{transform:scale(1)}30%{transform:scale(1.22)}60%{transform:scale(.95)}100%{transform:scale(1)}}
+@keyframes hint{0%,100%{transform:none}25%{transform:scale(1.14) rotate(-6deg)}50%{transform:scale(1.14) rotate(6deg)}75%{transform:scale(1.1) rotate(-4deg)}}
+@keyframes hinthalo{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:.9;transform:scale(1.25)}}
+
+/* すい・びび */
+.chara{pointer-events:none;transition:filter 1s}
+.chara>div{width:100%;height:100%;transform-origin:50% 100%}
+#sui>div{animation:idle 3.2s ease-in-out infinite}
+#bibi>div{animation:idle 2.8s ease-in-out infinite .5s}
+#sui.hop>div{animation:hop .75s ease-out}
+#bibi.hop>div{animation:hop .6s ease-out .08s}
+.party#sui>div{animation:dance 1s ease-in-out infinite}
+.party#bibi>div{animation:dance .8s ease-in-out infinite .2s}
+@keyframes idle{50%{transform:scale(1.008,.985)}}
+@keyframes hop{0%{transform:scale(1.04,.94)}35%{transform:translateY(-9%) scale(.98,1.03)}70%{transform:translateY(0) scale(1.04,.95)}100%{transform:none}}
+@keyframes dance{0%,100%{transform:scale(1.03,.96)}45%{transform:translateY(-8%) scale(.98,1.02)}85%{transform:scale(1.03,.96)}}
+#tail{transform-origin:150px 168px;animation:wag 1.3s ease-in-out infinite}
+.hop #tail,.party #tail{animation-duration:.42s}
+@keyframes wag{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(17deg)}}
+.lids{opacity:0;animation:blink 4.6s linear infinite}
+#bibi .lids{animation-delay:1.7s}
+@keyframes blink{0%,94%{opacity:0}95%,98%{opacity:1}99%,100%{opacity:0}}
+.up,.joy{opacity:0}
+.cheer .up,.cheer .joy{opacity:1}.cheer .down,.cheer .calm,.cheer .lids{opacity:0;animation:none}
+
+/* ほめことば */
+#say{left:0;right:0;text-align:center;pointer-events:none;line-height:1;font-weight:900;white-space:nowrap;
+  transform:translateY(-50%)}
+#say span{display:inline-block;opacity:0;color:var(--c);-webkit-text-stroke:.24em #fff;paint-order:stroke fill;
+  stroke-linejoin:round;filter:drop-shadow(0 .06em 0 #27307055)}
+#say span.go{animation:say 1.7s ease-out}
+#say span.stay{animation:sayin .6s ease-out forwards}
+@keyframes say{0%{opacity:0;transform:scale(.5)}14%{opacity:1;transform:scale(1.12)}24%,74%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-.3em)}}
+@keyframes sayin{0%{opacity:0;transform:scale(.5)}60%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:none}}
+
+#again{left:50%;border:0;border-radius:99px;background:#ff6fa5;color:#fff;font:inherit;font-weight:900;white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;gap:.35em;transform:translate(-50%,20%);opacity:0;visibility:hidden;
+  box-shadow:0 .28em 0 #d9457f,0 0 0 .2em #fff;transition:opacity .5s,transform .5s,visibility .5s}
+#again.show{opacity:1;visibility:visible;transform:translate(-50%,-50%)}
+#again svg{width:1.35em!important;height:1.35em!important;flex:none}
+#again:focus-visible{outline:5px solid #2b6fd6;outline-offset:6px}
+@media(prefers-reduced-motion:reduce){.sway,.chara>div,.halo,#tail{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="room"></div>
+  <div id="night"></div>
+  <div id="warm"></div>
+  <div id="halos" style="inset:0"></div>
+  <div id="window"></div>
+  <div id="lamps" style="inset:0"></div>
+  <div id="sui" class="chara"></div>
+  <div id="bibi" class="chara"></div>
+  <canvas id="fx"></canvas>
+  <div id="say" aria-live="polite"><span></span></div>
+  <button id="again" type="button"><svg viewBox="0 0 40 40"><path d="M32 13A14 14 0 1 0 34 22" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M35 4v12H23Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>もういっかい</button>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+
+/* ───────── 絵：小さな部品 ───────── */
+const star = (x, y, r, fill, extra = '') => {
+  let p = '';
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .52 : r;
+    p += (i ? 'L' : 'M') + (x + Math.cos(a) * q).toFixed(1) + ' ' + (y + Math.sin(a) * q).toFixed(1);
+  }
+  return `<path d="${p}Z" fill="${fill}" stroke="${fill}" stroke-width="${r * .22}" stroke-linejoin="round" ${extra}/>`;
+};
+const paw = (x, y, s, fill) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}"><ellipse cy="3" rx="6" ry="5"/><circle cx="-7" cy="-3" r="2.6"/><circle cx="-2.5" cy="-7" r="2.8"/><circle cx="2.5" cy="-7" r="2.8"/><circle cx="7" cy="-3" r="2.6"/></g>`;
+
+/* ───────── あかり10個（消えている間は眠り、つくと目をさます） ───────── */
+const face = (y = 0, c = '#6b3a2e') => `
+  <g class="sleep" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"><path d="M-17 ${y}q5 5 10 0M7 ${y}q5 5 10 0M-3 ${y + 10}q3 2 6 0"/></g>
+  <g class="wake"><circle cx="-12" cy="${y}" r="4.2" fill="${c}"/><circle cx="12" cy="${y}" r="4.2" fill="${c}"/><circle cx="-10.6" cy="${y - 1.6}" r="1.5" fill="#fff"/><circle cx="13.4" cy="${y - 1.6}" r="1.5" fill="#fff"/>
+  <path d="M-6 ${y + 6}q6 9 12 0Z" fill="#e2506e" stroke="${c}" stroke-width="2" stroke-linejoin="round"/></g>
+  <g fill="#ff7d93" opacity=".5"><ellipse cx="-22" cy="${y + 7}" rx="5" ry="3.4"/><ellipse cx="22" cy="${y + 7}" rx="5" ry="3.4"/></g>`;
+const core = (y = 2, rx = 30, ry = 27) => `<ellipse class="core" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#gCore)"/>`;
+const chochin = (c, dark, rx, ry, tassel) => `
+  <path d="M0-900V-${ry}" stroke="#a9744a" stroke-width="2.5"/>
+  <path d="M0 ${ry + 4}v9" stroke="${tassel}" stroke-width="3"/><path d="M-5 ${ry + 13}h10l2 17h-14Z" fill="${tassel}"/>
+  <ellipse rx="${rx}" ry="${ry}" fill="${c}"/>${core(0, rx * .86, ry * .84)}
+  <g fill="none" stroke="${dark}" stroke-width="1.6" opacity=".42"><path d="M-${rx * .87} -${ry * .5}Q0 -${ry * .28} ${rx * .87} -${ry * .5}M-${rx} 0Q0 ${ry * .24} ${rx} 0M-${rx * .87} ${ry * .5}Q0 ${ry * .78} ${rx * .87} ${ry * .5}"/></g>
+  <rect x="-16" y="-${ry + 6}" width="32" height="10" rx="4" fill="#9a5f38"/><rect x="-14" y="${ry - 4}" width="28" height="9" rx="4" fill="#9a5f38"/>${face(-3)}`;
+
+const LAMPS = [
+  {hang: 1, hue: '#ffc2d6', art: chochin('#ff9fc0', '#c2447a', 43, 38, '#ff6fa5')},
+  {hang: 1, hue: '#b8ecff', art: chochin('#8fdcff', '#2b7fb8', 40, 41, '#4fb4ee')},
+  {hang: 1, hue: '#fff0a0', art: chochin('#ffe27a', '#c28a1c', 40, 41, '#ffb730')},
+  {hang: 1, hue: '#e4ccff', art: chochin('#d3b2ff', '#7a4fc0', 43, 38, '#a477ee')},
+  /* 星 */
+  {hue: '#fff0a0', art: `<path d="M-15 46h30l-5-12h-20Z" fill="#9a5f38"/>${star(0, -4, 42, '#ffd84f')}${star(0, -4, 31, '#ffe88c')}${core(-2, 27, 25)}${face(-3)}`},
+  /* きのこ */
+  {hue: '#ffc2d6', art: `<path d="M-19 6C-16 22-22 34-24 42Q0 50 24 42C22 34 16 22 19 6Z" fill="#fff3dc"/><path d="M-46 10C-46-28-22-44 0-44S46-28 46 10Q0 24-46 10Z" fill="#ff7fa8"/>${core(-10, 36, 26)}<g fill="#fff" opacity=".9"><circle cx="-26" cy="-18" r="6"/><circle cx="27" cy="-17" r="7"/><circle cx="2" cy="-34" r="6"/></g>${face(-4)}`},
+  /* おうち */
+  {hue: '#b8ecff', art: `<rect x="17" y="-42" width="11" height="24" rx="2" fill="#4a9ed6"/><path d="M-33-8h66v49q0 5-5 5h-56q-5 0-5-5Z" fill="#fff0c9"/>${core(16, 30, 27)}<path d="M0-46Q5-46 9-42L44-10q5 7-4 8h-80q-9-1-4-8L-9-42Q-5-46 0-46Z" fill="#5fbcf2"/><g fill="none" stroke="#fff" stroke-width="2.5" opacity=".55" stroke-linecap="round"><path d="M-26-12q6 6 13 0t13 0 13 0 13 0M-13-25q6 6 13 0t13 0"/></g>${face(16)}`},
+  /* くも */
+  {hue: '#e4ccff', art: `<path d="M-14 46h28l-5-14h-18Z" fill="#9a5f38"/><path d="M-28 32A19 19 0 0 1-35-3A20 20 0 0 1-15-27A24 24 0 0 1 25-22A20 20 0 0 1 36 6A15 15 0 0 1 28 32Z" fill="#f3e9ff"/>${core(4, 33, 25)}${face(4)}`},
+  /* あんどん */
+  {hue: '#fff0a0', art: `<path d="M-30-44h60l5 84h-70Z" fill="#fff0cf"/>${core(-2, 30, 36)}<path d="M-31-44h62l5 84h-72ZM-33-18h66M-35 20h70" fill="none" stroke="#8c5430" stroke-width="5" stroke-linejoin="round"/><path d="M-34-46h68M-36 43h72" stroke="#8c5430" stroke-width="8" stroke-linecap="round"/>${face(-2)}`},
+  /* うさぎ */
+  {hue: '#ffc2d6', art: `<g><path d="M-11-16C-31-34-27-62-17-62S-3-38-3-18Z" fill="#fff"/><path d="M11-16C31-34 27-62 17-62S3-38 3-18Z" fill="#fff"/><path d="M-12-24C-22-38-20-54-16-54S-8-38-8-24ZM12-24C22-38 20-54 16-54S8-38 8-24Z" fill="#ffb3cb"/></g><path d="M0-26C30-26 42-6 42 14C42 38 24 46 0 46S-42 38-42 14C-42-6-30-26 0-26Z" fill="#fff8f4"/>${core(12, 34, 29)}${face(8)}<path d="M-12 40l10 5-10 5ZM12 40l-10 5 10 5Z" fill="#ff6fa5" stroke="#ff6fa5" stroke-width="4" stroke-linejoin="round"/>`}
+];
+
+/* ───────── すい ───────── */
+const SUI = `<svg viewBox="0 0 240 320"><defs>
+  <linearGradient id="sHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37304a"/><stop offset=".45" stop-color="#1d1827"/><stop offset="1" stop-color="#2a2238"/></linearGradient>
+  <linearGradient id="sTeal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35cdc6"/><stop offset="1" stop-color="#16a3a3"/></linearGradient>
+  <linearGradient id="sEye" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1512"/><stop offset=".55" stop-color="#6b3a26"/><stop offset="1" stop-color="#b87444"/></linearGradient>
+  <linearGradient id="sLeg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a3cc4"/><stop offset="1" stop-color="#8a5be6"/></linearGradient></defs>
+  <ellipse cx="120" cy="311" rx="62" ry="8" fill="#1a1440" opacity=".28"/>
+  <path d="M120 10C52 8 28 62 32 116C35 158 12 188 17 232C26 240 32 232 38 226C38 240 44 250 54 254C58 246 64 242 70 240L170 240C176 242 182 246 186 254C196 250 202 240 202 226C208 232 214 240 223 232C228 188 205 158 208 116C212 62 188 8 120 10Z" fill="url(#sHair)" stroke="#675a86" stroke-width="2"/>
+  <g fill="none" stroke="#5d5179" stroke-width="2.5" stroke-linecap="round" opacity=".8"><path d="M42 130C44 168 30 190 32 216M56 190C50 210 52 226 56 240M198 130C196 168 210 190 208 216M184 190C190 210 188 226 184 240"/></g>
+  <!-- 足 -->
+  <path d="M90 236h27l-3 56h-20ZM123 236h27l-4 56h-20Z" fill="url(#sLeg)"/>
+  ${star(101, 262, 4, '#f2e6ff')}${star(139, 274, 4, '#ffe27a')}${star(133, 254, 2.6, '#ffc2d6')}${star(108, 280, 2.6, '#b8ecff')}
+  <g><path d="M93 286h22q3 14 1 20h-34q-3-11 11-20Z" fill="#fff"/><path d="M147 286h-22q-3 14-1 20h34q3-11-11-20Z" fill="#fff"/><path d="M93 286h22l1 7h-28ZM147 286h-22l-1 7h28Z" fill="#35cdc6"/><path d="M82 306h34M124 306h34" stroke="#ff7fb0" stroke-width="5" stroke-linecap="round"/><path d="M93 297l12-2M147 297l-12-2" stroke="#ff7fb0" stroke-width="3" stroke-linecap="round"/></g>
+  <!-- 腕（さげる） -->
+  <g class="down"><path d="M88 176C70 190 62 206 62 222" fill="none" stroke="#1aa9a7" stroke-width="27" stroke-linecap="round"/><path d="M152 176C170 190 178 206 178 222" fill="none" stroke="#1aa9a7" stroke-width="27" stroke-linecap="round"/><circle cx="61" cy="238" r="10" fill="#ffdcc4"/><circle cx="179" cy="238" r="10" fill="#ffdcc4"/><path d="M49 229q12 6 25 1M191 229q-12 6-25 1" stroke="#118a8c" stroke-width="5" fill="none" stroke-linecap="round"/>${star(66, 200, 6, '#ffd84f')}${star(174, 200, 6, '#ffd84f')}</g>
+  <!-- パーカー -->
+  <path d="M80 240Q120 256 160 240L161 249Q120 264 79 249Z" fill="#fff"/>
+  <path d="M86 164C78 192 75 220 76 243Q120 257 164 243C165 220 162 192 154 164Q120 148 86 164Z" fill="url(#sTeal)"/>
+  <path d="M78 234Q120 249 162 234" stroke="#118a8c" stroke-width="3" fill="none"/>
+  <path d="M120 170v76" stroke="#0f8486" stroke-width="2.5"/><path d="M86 226l14-18h12M154 226l-14-18h-12" stroke="#118a8c" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  ${paw(140, 192, .95, '#fff')}
+  <path d="M82 160C84 144 156 144 158 160C158 176 140 182 120 182S82 176 82 160Z" fill="#149597"/><path d="M98 158h44q-4 15-22 17q-18-2-22-17Z" fill="#fff"/>
+  <path d="M109 177v19M131 177v15" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <!-- 腕（ばんざい） -->
+  <g class="up"><path d="M90 180C66 172 48 156 38 134" fill="none" stroke="#1aa9a7" stroke-width="27" stroke-linecap="round"/><path d="M150 180C174 172 192 156 202 134" fill="none" stroke="#1aa9a7" stroke-width="27" stroke-linecap="round"/><path d="M26 131q11-1 20-9M214 131q-11-1-20-9" stroke="#118a8c" stroke-width="5" fill="none" stroke-linecap="round"/><g stroke="#ffdcc4" stroke-width="7" stroke-linecap="round"><path d="M31 116l-10-12M30 114l-2-17M33 114l6-15M36 117l12-8M209 116l10-12M210 114l2-17M207 114l-6-15M204 117l-12-8"/></g><circle cx="32" cy="117" r="10.5" fill="#ffdcc4"/><circle cx="208" cy="117" r="10.5" fill="#ffdcc4"/></g>
+  <!-- 顔 -->
+  <path d="M60 96C60 54 90 40 120 40S180 54 180 96C180 136 150 158 120 158S60 136 60 96Z" fill="#ffe1cb"/>
+  <path d="M84 146Q120 168 156 146Q142 158 120 158T84 146Z" fill="#f7bfa4" opacity=".6"/>
+  <g fill="#ff8f98" opacity=".5"><ellipse cx="79" cy="129" rx="12" ry="7.5"/><ellipse cx="161" cy="129" rx="12" ry="7.5"/></g>
+  <g class="calm">
+    <g><ellipse cx="94" cy="110" rx="13.5" ry="17" fill="#fff"/><ellipse cx="95" cy="111" rx="12" ry="15.5" fill="url(#sEye)"/><circle cx="90.500" cy="104" r="5" fill="#fff"/><circle cx="100" cy="118" r="2.6" fill="#fff"/>
+    <ellipse cx="146" cy="110" rx="13.500" ry="17" fill="#fff"/><ellipse cx="145" cy="111" rx="12" ry="15.500" fill="url(#sEye)"/><circle cx="140.500" cy="104" r="5" fill="#fff"/><circle cx="150" cy="118" r="2.600" fill="#fff"/>
+    <path d="M78 103Q82 91 95 91.500Q105 92 109 100M78 103l-4-2M162 103Q158 91 145 91.500Q135 92 131 100M162 103l4-2" fill="none" stroke="#1d1827" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <path d="M110 137Q120 146 130 137" fill="none" stroke="#a24438" stroke-width="3.400" stroke-linecap="round"/></g>
+  <g class="lids"><path d="M79 93h32v36h-32ZM129 93h32v36h-32Z" fill="#ffe1cb"/><path d="M82 113Q95 122 107 113M133 113Q145 122 158 113" fill="none" stroke="#1d1827" stroke-width="4" stroke-linecap="round"/></g>
+  <g class="joy"><path d="M81 114Q94 96 107 114M133 114Q146 96 159 114" fill="none" stroke="#1d1827" stroke-width="5" stroke-linecap="round"/><path d="M105 130Q120 136 135 130Q134 151 120 151T105 130Z" fill="#b93a48"/><path d="M111 145q9-7 18 0q-4 6-9 6t-9-6Z" fill="#ff8f98"/></g>
+  <circle cx="120" cy="126" r="1.800" fill="#eda183"/>
+  <!-- 前髪 -->
+  <path d="M120 14C72 12 46 46 50 104C50 136 44 164 52 196C66 176 70 146 67 116C70 104 74 96 80 88C84 86 90 82 94 76C95 82 94 86 92 90C102 86 110 78 114 68C118 78 120 84 119 90C130 84 134 76 136 68C142 80 152 88 162 92C160 86 160 82 160 80C168 90 172 102 173 116C170 146 174 176 188 196C196 164 190 136 190 104C194 46 168 12 120 14Z" fill="url(#sHair)"/>
+  <path d="M70 62Q84 40 108 37M128 36Q144 38 156 47" fill="none" stroke="#8d7fb4" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+  <path d="M118 14Q112 2 98 5" fill="none" stroke="#2c2639" stroke-width="3" stroke-linecap="round"/>
+  <g>${star(168, 70, 15, '#e8a91c')}${star(168, 69, 12.5, '#ffe14d')}<circle cx="183" cy="57" r="4.500" fill="#ff7fb0"/><circle cx="187" cy="67" r="3.500" fill="#ffb3d0"/></g>
+</svg>`;
+
+/* ───────── びび（かならず黒） ───────── */
+const fluff = (cx, cy, rx, ry, n, r, fill, rim) => {
+  let s = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}"/>`, rims = '', dots = '', curls = '';
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU, x = (cx + Math.cos(a) * rx).toFixed(1), y = (cy + Math.sin(a) * ry).toFixed(1);
+    rims += `<circle cx="${x}" cy="${y}" r="${r + 1.6}" fill="${rim}"/>`;
+    dots += `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+  }
+  const m = Math.round(n * .8);
+  for (let i = 0; i < m; i++) {
+    const a = i * 2.4, q = Math.sqrt((i + .5) / m) * .95, x = cx + Math.cos(a) * rx * q, y = cy + Math.sin(a) * ry * q, c = r * .42;
+    curls += `M${(x - c).toFixed(1)} ${y.toFixed(1)}a${c} ${c} 0 1 1 ${(c * 1.5).toFixed(1)} ${(c * .8).toFixed(1)}`;
+  }
+  return rims + dots + s + `<path d="${curls}" fill="none" stroke="#4a4456" stroke-width="2" stroke-linecap="round" opacity=".75"/>`;
+};
+const K = '#19161d', RIM = '#6c6480';
+const BIBI = `<svg viewBox="0 0 200 220">
+  <ellipse cx="100" cy="212" rx="62" ry="7" fill="#1a1440" opacity=".28"/>
+  <g id="tail"><path d="M146 172Q160 160 164 148" stroke="${K}" stroke-width="12" stroke-linecap="round"/>${fluff(168, 136, 13, 13, 9, 7, K, RIM)}</g>
+  ${fluff(62, 190, 15, 13, 9, 7, K, RIM)}${fluff(138, 190, 15, 13, 9, 7, K, RIM)}
+  ${fluff(100, 166, 33, 34, 16, 9, K, RIM)}
+  ${fluff(84, 190, 10, 14, 9, 6, K, RIM)}${fluff(116, 190, 10, 14, 9, 6, K, RIM)}
+  <g fill="none" stroke="${RIM}" stroke-width="2" stroke-linecap="round"><path d="M80 205v5M88 205v5M112 205v5M120 205v5"/></g>
+  <path d="M64 134Q100 158 136 134" fill="none" stroke="#ff6fa5" stroke-width="11" stroke-linecap="round"/><path d="M72 137Q100 152 128 137" fill="none" stroke="#ffb3d0" stroke-width="2.500" stroke-linecap="round"/>
+  ${fluff(100, 82, 47, 43, 20, 11, K, RIM)}
+  ${fluff(40, 96, 15, 26, 13, 9, '#100e13', RIM)}${fluff(160, 96, 15, 26, 13, 9, '#100e13', RIM)}
+  <!-- 顔 -->
+  <ellipse cx="100" cy="108" rx="27" ry="20" fill="#2c2833"/>
+  <g class="calm"><circle cx="76" cy="86" r="13" fill="#f6efe9"/><circle cx="124" cy="86" r="13" fill="#f6efe9"/><circle cx="77" cy="87" r="11" fill="#5a3020"/><circle cx="123" cy="87" r="11" fill="#5a3020"/><circle cx="77" cy="87" r="6.500" fill="#170b08"/><circle cx="123" cy="87" r="6.500" fill="#170b08"/><circle cx="73" cy="82" r="4.200" fill="#fff"/><circle cx="119" cy="82" r="4.200" fill="#fff"/><circle cx="81" cy="92" r="2" fill="#fff"/><circle cx="127" cy="92" r="2" fill="#fff"/></g>
+  <g class="lids"><circle cx="76" cy="86" r="14" fill="${K}"/><circle cx="124" cy="86" r="14" fill="${K}"/><path d="M66 88q10 7 20 0M114 88q10 7 20 0" fill="none" stroke="#a79bbd" stroke-width="3.500" stroke-linecap="round"/></g>
+  <g class="joy"><path d="M65 91Q76 74 87 91M113 91Q124 74 135 91" fill="none" stroke="#f6efe9" stroke-width="5" stroke-linecap="round"/></g>
+  <g fill="#ff7d93" opacity=".38"><ellipse cx="62" cy="106" rx="9" ry="5.500"/><ellipse cx="138" cy="106" rx="9" ry="5.500"/></g>
+  <path d="M90 115Q100 121 110 115V126Q109 136 100 136T90 126Z" fill="#ff8fa3"/><path d="M100 120v9" stroke="#e0607c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M82 111Q90 121 100 113Q110 121 118 111" fill="none" stroke="#08070a" stroke-width="3.500" stroke-linecap="round"/>
+  <path d="M89 98Q100 92 111 98Q110 108 100 110Q90 108 89 98Z" fill="#050406"/><ellipse cx="96" cy="99" rx="4" ry="2" fill="#fff" opacity=".7"/>
+  <!-- リボン・鈴 -->
+  <g stroke="#d9457f" stroke-width="2" stroke-linejoin="round"><path d="M122 34C106 14 92 20 95 34S108 50 122 38ZM126 36C138 14 154 18 153 32S140 52 126 42Z" fill="#ff7fb0"/><circle cx="124" cy="37" r="7.500" fill="#ff5f9a"/></g>
+  <g><circle cx="100" cy="155" r="11" fill="#f5b921" stroke="#b67a0b" stroke-width="2"/><path d="M90 155h20M100 158v6" stroke="#8a5806" stroke-width="2.500" stroke-linecap="round"/><ellipse cx="96" cy="149" rx="3.500" ry="2" fill="#fff6c4"/></g>
+</svg>`;
+
+/* ───────── 窓：月と星、海にうかぶ鳥居 ───────── */
+const WINDOW = (() => {
+  let s = '';
+  const P = [[-62,-34],[-40,-64],[-16,-48],[6,-76],[-72,0],[-30,-18],[74,8],[-52,12],[16,-28],[70,-50]];
+  P.forEach(([x, y], i) => s += star(x, y, i % 3 ? 3.2 : 5, '#fff6b0', `style="animation:breathe ${3 + i % 4}s ease-in-out -${i}s infinite;transform-origin:${x}px ${y}px"`));
+  return `<svg viewBox="-110 -110 220 220"><defs><clipPath id="wc"><circle r="92"/></clipPath>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f8f"/><stop offset=".6" stop-color="#5a63d0"/><stop offset="1" stop-color="#f3a2cf"/></linearGradient>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f86e0"/><stop offset="1" stop-color="#3a4aa8"/></linearGradient></defs>
+  <circle r="104" fill="#8c5430"/><circle r="99" fill="#b97a48"/><circle r="93" fill="#8c5430"/>
+  <g clip-path="url(#wc)"><rect x="-95" y="-95" width="190" height="140" fill="url(#sky)"/>
+   <circle cx="38" cy="-32" r="48" fill="#fff3a6" opacity=".18"/><circle cx="38" cy="-32" r="38" fill="#fff3a6" opacity=".25"/>
+   ${s}
+   <circle cx="38" cy="-32" r="29" fill="#ffe98a"/><g fill="none" stroke="#a8742a" stroke-width="2.600" stroke-linecap="round"><path d="M25-35q4-5 8 0M43-35q4-5 8 0M33-25q5 6 10 0"/></g><g fill="#ff9d8a" opacity=".6"><circle cx="23" cy="-27" r="4"/><circle cx="53" cy="-27" r="4"/></g>
+   <path d="M-95 40Q-70 12-42 30Q-20 14 4 34Q36 18 60 32Q80 22 95 36V50H-95Z" fill="#4a4fae"/>
+   <rect x="-95" y="42" width="190" height="55" fill="url(#sea)"/>
+   <g stroke="#fff3a6" stroke-width="3" stroke-linecap="round" opacity=".65"><path d="M24 50h28M30 58h18M20 66h32M32 75h14"/></g>
+   <g stroke="#ff6b5c" stroke-linecap="round" fill="none"><path d="M-62 20Q-38 27-14 20" stroke-width="6"/><path d="M-56 32h36" stroke-width="4"/><path d="M-50 26l-3 34M-26 26l3 34" stroke-width="5"/></g><path d="M-65 17Q-38 24-11 17" stroke="#7d3340" stroke-width="3" fill="none" stroke-linecap="round"/>
+   <g stroke="#ff9d8a" stroke-width="2.500" opacity=".5" stroke-linecap="round"><path d="M-60 65h14M-30 65h14M-52 71h9M-30 71h8"/></g>
+  </g></svg>`;
+})();
+
+/* ───────── 部屋（画面の形にあわせて描く） ───────── */
+const drawRoom = (W, H, floor, shelves) => {
+  let wall = '', boards = '', flags = '';
+  for (let y = 26, r = 0; y < floor; y += 46, r++) for (let x = r % 2 ? 26 : 52; x < W; x += 52)
+    wall += (x + y) % 3 ? `<circle cx="${x}" cy="${y}" r="3.500" fill="#fff" opacity=".5"/>` : star(x, y, 5, '#fff', 'opacity=".55"');
+  for (let x = -W; x < W * 2; x += 62) boards += `M${W / 2 + (x - W / 2) * .7} ${floor}L${W / 2 + (x - W / 2) * 1.25} ${H}`;
+  const n = Math.round(W / 38), cols = ['#ff8fb8', '#ffe06a', '#fff', '#9ee07c', '#b99bff'], fy = t => 8 + 26 * 4 * t * (1 - t);
+  for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; flags += `<path d="M${a * W + 3} ${fy(a)}L${b * W - 3} ${fy(b)}L${(a + b) / 2 * W} ${fy((a + b) / 2) + 24}Z" fill="${cols[i % 5]}"/>`; }
+  const rx = Math.min(W * .47, 300), ry = (H - floor) * .36, cy = floor + (H - floor) * .56;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+   <defs><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd6fb"/><stop offset="1" stop-color="#c9edff"/></linearGradient><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0bd72"/><stop offset="1" stop-color="#ffd997"/></linearGradient></defs>
+   <rect width="${W}" height="${floor}" fill="url(#gw)"/>${wall}
+   <path d="M0 9Q${W / 2} 60 ${W} 9" fill="none" stroke="#fff" stroke-width="3" opacity="0"/>${flags}
+   <rect y="${floor}" width="${W}" height="${H - floor}" fill="url(#gf)"/><path d="${boards}" stroke="#d99a4e" stroke-width="2" opacity=".55"/>
+   <rect y="${floor - 16}" width="${W}" height="16" fill="#fff"/><rect y="${floor - 3}" width="${W}" height="5" fill="#d99a4e" opacity=".6"/>
+   <ellipse cx="${W / 2}" cy="${cy + 4}" rx="${rx + 2}" ry="${ry + 2}" fill="#d98a4e" opacity=".35"/>
+   ${[['#ff9fc0', 1], ['#fff', .88], ['#ffe27a', .82], ['#fff', .6], ['#ffb9d2', .54]].map(([c, k]) => `<ellipse cx="${W / 2}" cy="${cy}" rx="${rx * k}" ry="${ry * k}" fill="${c}"/>`).join('')}
+   ${shelves.map(([x, y, w]) => `<path d="M${x + 24} ${y + 8}v18q0 6-12 6M${x + w - 24} ${y + 8}v18q0 6 12 6" stroke="#a9693c" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="${x}" y="${y}" width="${w}" height="12" rx="6" fill="#c98550"/><rect x="${x}" y="${y}" width="${w}" height="5" rx="2.500" fill="#e6ab74"/>`).join('')}
+  </svg>`;
+};
+
+/* ───────── 配置 ───────── */
+const N = 10, HALF = 60;           // あかり1個の絵は 120×120 の枠
+const SIZE = .96, REACH = 56;      // REACH：指が少しずれても届く広さ
+let S = 1, VW = 400, VH = 700, pos = [];
+const box = (el, x, y, w, h) => Object.assign(el.style, {left: x * S + 'px', top: y * S + 'px', width: w * S + 'px', height: h * S + 'px'});
+const layout = () => {
+  const w = $('stage').clientWidth || 390, h = $('stage').clientHeight || 700;
+  const wide = w > h * 1.05;
+  let floor, shelves, win, sui, bibi, sayY, sayF, btnY;
+  if (!wide) {
+    VW = 400; VH = 400 * h / w;
+    if (VH < 640) { VH = 640; VW = 640 * w / h; }
+    const c = VW / 2, e = Math.min(VH, 900) - 640, top = 18 + e * .12 + Math.max(0, VH - 900) * .3, l = 54, r = VW - 54;
+    const row = 290 + top + e * .22, gap = (VW - 108) / 3;
+    win = [c, top + 138 + e * .05, Math.min(1, .88 + e * .0006)];
+    shelves = [[8, row + 45, VW - 16]];
+    floor = Math.max(row + 120, VH - 165 - e * .1);
+    const feet = VH - 42 - e * .12, k = Math.min(1.12, .78 + e * .0016);
+    sui = [c - 50, feet, k * .96]; bibi = [c + 50, feet + 6, k * .8];
+    pos = [[l, top + 66], [r, top + 72], [l + 3, top + 180 + e * .1], [r - 3, top + 186 + e * .1],
+      [l, row], [l + gap, row], [l + gap * 2, row], [r, row], [44, feet - 62], [VW - 44, feet - 50]];
+    sayY = win[1]; sayF = 62; btnY = VH - 46;
+  } else {
+    VH = 400; VW = Math.max(640, 400 * w / h); if (VW === 640) VH = 640 * h / w;
+    const e = VH - 400, c = VW / 2, m = Math.min(1, VW / 860), sx = Math.max(0, (VW - 1000) / 2);
+    const a = sx + 62, b = a + 126 * m;
+    win = [c, 112 + e * .15, .9 + e * .0015]; const sh = 262 + e * .5;
+    shelves = [[a - 52, sh, b - a + 104], [VW - b - 52, sh, b - a + 104]];
+    floor = VH - 92 - e * .15;
+    const feet = VH - 18 - e * .15, k = .64 + e * .001;
+    sui = [c - 44, feet, k]; bibi = [c + 48, feet + 4, k * .86];
+    pos = [[a, 78 + e * .1], [VW - a, 78 + e * .1], [b, 104 + e * .15], [VW - b, 104 + e * .15],
+      [a, sh - 45], [b, sh - 45], [VW - b, sh - 45], [VW - a, sh - 45], [c - 158 * m - 14 - e * .4, feet - 46], [c + 158 * m + 14 + e * .4, feet - 46]];
+    sayY = win[1]; sayF = 66; btnY = VH - 42;
+  }
+  S = w / VW;
+  $('room').innerHTML = drawRoom(VW, VH, floor, shelves);
+  const q = 220 * win[2]; box($('window'), win[0] - q / 2, win[1] - q / 2, q, q);
+  box($('sui'), sui[0] - 120 * sui[2], sui[1] - 312 * sui[2], 240 * sui[2], 320 * sui[2]);
+  box($('bibi'), bibi[0] - 100 * bibi[2], bibi[1] - 212 * bibi[2], 200 * bibi[2], 220 * bibi[2]);
+  lampEls.forEach((el, i) => { const z = HALF * 2 * SIZE; box(el, pos[i][0] - z / 2, pos[i][1] - z / 2, z, z); box(halos[i], pos[i][0] - z * .85, pos[i][1] - z * .85, z * 1.7, z * 1.7); });
+  $('say').style.top = sayY * S + 'px'; $('say').style.fontSize = sayF * S + 'px';
+  Object.assign($('again').style, {top: btnY * S + 'px', width: 268 * S + 'px', height: 66 * S + 'px', fontSize: 31 * S + 'px'});
+  const d = Math.min(2, devicePixelRatio || 1); fx.width = w * d; fx.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
+};
+
+/* ───────── 音：全部その場で計算して作る ───────── */
+const AC = window.AudioContext || window.webkitAudioContext;
+let ac, out, song, waiting = [];
+const wakeSound = () => {
+  try {
+    if (!ac) {
+      if (!AC) return;
+      ac = new AC(); out = ac.createGain(); out.gain.value = .5;
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600;
+      const cp = ac.createDynamicsCompressor(); cp.threshold.value = -18; cp.ratio.value = 6;
+      out.connect(lp); lp.connect(cp); cp.connect(ac.destination);
+    }
+    const flush = () => { if (ac.state !== 'running') return; const now = performance.now(); waiting.splice(0).forEach(([t, f]) => now - t < 1500 && f()); };
+    if (ac.state !== 'running') { const p = ac.resume(); p && p.then(flush, () => {}); } else flush();
+  } catch (e) { ac = null; }   // 音が使えなくても遊びは止めない
+};
+const play = f => { waiting.push([performance.now(), () => { try { f(); } catch (e) {} }]); wakeSound(); };
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+const tone = (n, at, len, vol, to, type = 'sine', atk = .012, vib = 0) => {
+  const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime + at;
+  o.type = type; o.frequency.value = hz(n);
+  a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vol, t + atk);
+  a.gain.exponentialRampToValueAtTime(.0008, t + len);
+  if (vib) { const v = ac.createOscillator(), vg = ac.createGain(); v.frequency.value = 5; vg.gain.value = hz(n) * vib; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t + len); }
+  o.connect(a); a.connect(to); o.start(t); o.stop(t + len + .05);
+};
+const bell = (n, at, vol, to) => { tone(n, at, 1.5, vol, to); tone(n + 12, at, .8, vol * .28, to); tone(n + 19, at, .4, vol * .1, to); };
+const SCALE = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81];   // ド レ ミ ソ ラ … と必ず高くなる
+const ding = i => play(() => { bell(SCALE[i], 0, .42, out); bell(SCALE[i] + 7, .09, .1, out); });
+const sing = () => play(() => {
+  stopSong(); song = ac.createGain(); song.connect(out);
+  const B = .34, M = [[67, 1], [69, 1], [72, 2], [71, 1], [69, 1], [67, 2], [64, 1], [67, 1], [69, 1], [67, 1], [74, 3], [0, 1], [76, 1], [74, 1], [72, 2], [69, 1], [72, 1], [74, 1], [71, 1], [72, 4]];
+  let t = .55;
+  M.forEach(([n, d]) => { if (n) { tone(n, t, d * B + .22, .25, song, 'triangle', .05, .005); bell(n + 12, t, .07, song); } t += d * B; });
+  [[48, 64, 67], [52, 64, 67], [53, 65, 69], [55, 62, 71], [57, 64, 69], [55, 65, 71], [48, 64, 72]].forEach((c, i) => c.forEach((n, j) => tone(n, .55 + i * 4 * B + j * .03, 4 * B, .09, song, 'sine', .08)));
+});
+const stopSong = () => { if (!song) return; try { song.gain.setTargetAtTime(0, ac.currentTime, .08); } catch (e) {} song = null; };
+
+/* ───────── きらきら・紙吹雪 ───────── */
+const fx = $('fx'), g = fx.getContext('2d'); let bits = [], raf = 0, last = 0;
+const calmMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const frame = now => {
+  const dt = Math.min(.04, (now - last) / 1000 || .016); last = now;
+  const w = innerWidth, h = innerHeight; g.clearRect(0, 0, w, h);
+  bits = bits.filter(b => b.life > 0 && b.y < h + 40);
+  for (const b of bits) {
+    if (b.wait > 0) { b.wait -= dt; continue; }
+    b.life -= dt; b.vy += b.grav * dt; b.t += dt;
+    b.x += (b.vx + (b.paper ? Math.sin(b.t * 2 + b.r) * 26 * S : 0)) * dt; b.y += b.vy * dt;
+    g.save(); g.translate(b.x, b.y); g.rotate(b.r + b.t * b.spin); g.globalAlpha = Math.min(1, b.life * 1.6); g.fillStyle = b.c;
+    if (b.paper) g.scale(1, .35 + .65 * Math.abs(Math.cos(b.t * 2.2 + b.r)));
+    g.beginPath();
+    if (b.k === 0) for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? b.s * .5 : b.s; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+    else if (b.k === 1) g.arc(0, 0, b.s * .7, 0, TAU); else g.rect(-b.s * .8, -b.s * .5, b.s * 1.6, b.s);
+    g.fill(); g.restore();
+  }
+  raf = bits.length ? requestAnimationFrame(frame) : 0; if (!raf) g.clearRect(0, 0, w, h);
+};
+const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+const sparkle = (x, y, c) => {
+  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + Math.random() * .3, v = (70 + Math.random() * 90) * S;
+    bits.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, grav: 60 * S, s: (5 + Math.random() * 5) * S, c: i % 2 ? '#fff3a6' : c, k: i % 3 ? 0 : 1, r: a, spin: 1.5, t: 0, life: .9 + Math.random() * .3}); }
+  run();
+};
+const confetti = () => {
+  const c = ['#ff7fb0', '#ffe14d', '#6fcbf7', '#fff', '#b18cff', '#7fdcc8'], n = calmMotion ? 40 : 130;
+  for (let i = 0; i < n; i++) bits.push({paper: 1, x: Math.random() * innerWidth, y: -20 - Math.random() * 60, vx: (Math.random() - .5) * 30 * S, vy: (70 + Math.random() * 70) * S, grav: 6, s: (6 + Math.random() * 5) * S, c: c[i % 6], k: i % 3, r: Math.random() * TAU, spin: (Math.random() - .5) * 3, t: 0, life: 14, wait: Math.random() * 6});
+  run();
+};
+
+/* ───────── 遊び ───────── */
+const WORDS = ['ぽん！', 'きらきら！', 'すごい！', 'あかるいね！'], ORDER = [0, 1, 2, 0, 3, 1, 2, 0, 1, 3];
+const INK = ['#ff5f9a', '#f09a00', '#1e9be0', '#8a5be6'];
+const lampEls = LAMPS.map((l, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'lamp' + (l.hang ? ' hang' : ''); b.setAttribute('aria-label', 'あかり');
+  b.style.cssText = `position:absolute;--d:-${(i * .7) % 2.8}s;--o:${l.hang ? '-60%' : '88%'}`;
+  b.innerHTML = `<div class="sway"><div class="art"><svg viewBox="-60 -60 120 120">${i ? '' : '<defs><radialGradient id="gCore"><stop offset="0" stop-color="#fffef0"/><stop offset=".55" stop-color="#fff6b8" stop-opacity=".85"/><stop offset="1" stop-color="#ffe98a" stop-opacity="0"/></radialGradient></defs>'}${l.art}</svg></div></div>`;
+  return b;
+});
+const GLOW = ['#ff8fc0', '#6fcbff', '#ffcb45', '#bd90ff', '#ffcb45', '#ff8fc0', '#6fcbff', '#bd90ff', '#ffb648', '#ff9fb8'];
+const halos = LAMPS.map((_, i) => { const h = document.createElement('div'); h.className = 'halo'; h.style.cssText = `--d:-${(i * .7) % 2.8}s;--h:${GLOW[i]}`; $('halos').append(h); return h; });
+[2, 3, 0, 1, 4, 5, 6, 7, 8, 9].forEach(i => $('lamps').append(lampEls[i]));   // ひもが上のちょうちんの後ろを通る順
+$('window').innerHTML = WINDOW; $('sui').innerHTML = `<div>${SUI}</div>`; $('bibi').innerHTML = `<div>${BIBI}</div>`;
+
+let lit, count, timers = [], idle;
+const later = (f, ms) => timers.push(setTimeout(f, ms));
+const restart = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
+const mood = () => {
+  const k = count / N;
+  $('night').style.opacity = .8 * (1 - k); $('warm').style.opacity = k === 1 ? .55 : 0;
+  ['sui', 'bibi'].forEach(c => $(c).style.filter = k === 1 ? 'none' : `brightness(${(.8 + .2 * k).toFixed(2)})`);
+};
+const say = (w, stay) => { const s = $('say').firstElementChild; s.textContent = WORDS[w]; s.style.setProperty('--c', INK[w]); s.className = ''; void s.offsetWidth; s.className = stay ? 'stay' : 'go'; };
+const armHint = () => {
+  clearTimeout(idle); if (count === N) return;
+  idle = setTimeout(() => { const o = lampEls.filter((_, i) => !lit[i]); const e = o[Math.random() * o.length | 0]; if (e) { const h = halos[lampEls.indexOf(e)]; restart(e, 'hint'); restart(h, 'hint'); setTimeout(() => [e, h].forEach(x => x.classList.remove('hint')), 1500); } armHint(); }, 5000);
+};
+const light = i => {
+  if (lit[i]) return;
+  lit[i] = true; const el = lampEls[i]; el.classList.remove('hint'); el.classList.add('on'); halos[i].className = 'halo on'; restart(el, 'pop');
+  ding(count); say(ORDER[count], count === N - 1); count++;
+  sparkle(pos[i][0] * S, pos[i][1] * S, LAMPS[i].hue); mood(); armHint();
+  ['sui', 'bibi'].forEach(c => { restart($(c), 'hop'); $(c).classList.add('cheer'); });
+  clearTimeout(light.t); if (count < N) light.t = setTimeout(() => ['sui', 'bibi'].forEach(c => $(c).classList.remove('cheer', 'hop')), 1000);
+  else finish();
+};
+const finish = () => {
+  sing(); confetti();
+  later(() => ['sui', 'bibi'].forEach(c => $(c).classList.add('party')), 700);
+  later(() => { $('say').firstElementChild.className = ''; }, 3600);
+  later(() => $('again').classList.add('show'), 4200);   // 連打で、見る前に終わらないよう少し待つ
+};
+const reset = () => {
+  timers.forEach(clearTimeout); timers = []; clearTimeout(light.t); stopSong();
+  lit = Array(N).fill(false); count = 0; bits = [];
+  lampEls.forEach(e => e.classList.remove('on', 'pop', 'hint')); halos.forEach(h => h.className = 'halo');
+  ['sui', 'bibi'].forEach(c => $(c).classList.remove('cheer', 'hop', 'party'));
+  $('say').firstElementChild.className = ''; $('again').classList.remove('show'); mood(); armHint();
+};
+
+/* 指が触れた瞬間に反応。いちばん近い、まだ消えているあかりを選ぶ */
+addEventListener('pointerdown', e => {
+  wakeSound();
+  if (e.target.closest && e.target.closest('#again')) return;
+  const x = e.clientX / S, y = e.clientY / S; let best = -1, d = REACH;
+  pos.forEach((p, i) => { const q = Math.hypot(p[0] - x, p[1] - y); if (!lit[i] && q < d) { d = q; best = i; } });
+  if (best >= 0) light(best);
+});
+/* iPhone は指を離したときに音の許可が出る */
+['pointerup', 'touchend', 'click'].forEach(t => addEventListener(t, wakeSound, {passive: true}));
+lampEls.forEach((el, i) => el.addEventListener('click', e => { if (e.detail === 0) light(i); }));   // キーボード用
+$('again').addEventListener('click', () => { if ($('again').classList.contains('show')) reset(); });
+/* 拡大・スクロール・長押しメニューを出さない */
+document.addEventListener('touchstart', e => { if (!e.target.closest('#again')) e.preventDefault(); }, {passive: false});
+['touchmove', 'gesturestart', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
+document.addEventListener('visibilitychange', () => { try { if (ac) document.hidden ? ac.suspend() : ac.resume().catch(() => {}); } catch (e) {} });
+
+addEventListener('resize', layout); new ResizeObserver(() => layout()).observe($('stage'));
+layout(); reset();
+}
+</script>
+</body>
+</html>
