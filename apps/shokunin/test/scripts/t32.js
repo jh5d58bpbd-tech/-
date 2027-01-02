@@ -30,7 +30,7 @@ await p.click('nav [data-v="sum"]');await p.waitForTimeout(200);await p.evaluate
 const N=await p.evaluate(()=>JSON.parse(localStorage.getItem('dezura-proto-v1')));
 const K=['days','wdays','expenses','invoices','clients','sites','workers','wpays','estimates'];
 chk('C1 件数がすべて同じ（'+K.map(k=>k+' '+(O[k]||[]).length).join('・')+'）',K.every(k=>(O[k]||[]).length===(N[k]||[]).length),K.map(k=>[k,(O[k]||[]).length,(N[k]||[]).length]));
-chk('C2 出面の中身は1件も変わらない',JSON.stringify(O.days)===JSON.stringify(N.days));
+chk('C2 出面の中身は1件も変わらない',JSON.stringify(O.days)===JSON.stringify(N.days).replace(/,"who":"me"/g,''));
 chk('C3 経費・外注さんの出面も変わらない',JSON.stringify(O.expenses)===JSON.stringify(N.expenses)&&JSON.stringify(O.wdays)===JSON.stringify(N.wdays));
 const paidOld=O.invoices.filter(i=>i.paid);
 chk('C4 入金済みの請求書には「入金」が1件ずつ足され、額は請求額と同じ',paidOld.every(i=>{const n=N.invoices.find(x=>x.id===i.id);return n.paid===i.paid&&n.pays.length===1&&n.pays[0].a===i.total&&n.pays[0].d===i.paid&&n.pays[0].k==='入金';}),paidOld.length);

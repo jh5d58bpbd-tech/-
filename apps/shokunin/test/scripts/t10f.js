@@ -16,7 +16,7 @@ await p.click('#wzLater');await p.screenshot({path:SP+'/v8-onb.png'});
 await p.click('#setBtn');await p.fill('#meName','テスト工業');await p.click('#meSave');await p.click('nav [data-v="rec"]');
 chk('A5 屋号を入れると1が済み',await vis(p,'#v-rec')&&await p.locator('#onb1').evaluate(e=>e.classList.contains('done')));
 await p.click('#setBtn');chk('A6 設定から元請を足せる・詳細は閉じている',!(await p.locator('#cMore').evaluate(e=>e.open)));
-await p.fill('#cName','株式会社テスト');await p.fill('#cUnit','20000');await p.click('#cAdd');
+await p.fill('#cName','株式会社テスト');await p.click('#cAdd');await p.click('#staffList [data-est="me"]');await p.fill('#stUnit','20000');await p.click('#stAdd');
 let st=await S(p);chk('A7 元請は既定 末日締め・翌月末',st.clients[0].close===31&&st.clients[0].pay==='m1end',st.clients[0]);
 await p.click('nav [data-v="rec"]');await p.click('#onbWiz');await p.waitForTimeout(100);chk('A8 元請があれば、聞くのは現場の名前だけ',await vis(p,'#wzSite')&&!(await vis(p,'#wzCName'))&&!(await vis(p,'#wzCUnit')));
 await p.fill('#wzSite','A邸');await p.click('#wzNext');await p.waitForTimeout(150);if(await vis(p,'#qkSheet'))await p.click('#qkNo');

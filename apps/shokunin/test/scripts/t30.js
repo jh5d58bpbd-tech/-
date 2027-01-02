@@ -127,10 +127,10 @@ chk('F3 未入金は差引の59,874円',(await txt(p,'#pbRest'))==='59,874円');
 // 現場名・単価を変えても請求済みはそのまま
 await p.click('#setBtn');await p.waitForTimeout(100);
 await p.click('#siteList [data-es="s1"]');await p.fill('#sName','A邸 足場（改）');await p.click('#sAdd');await p.waitForTimeout(150);
-await p.click('#clientList [data-ec="c1"]');await p.fill('#cUnit','22000');await p.click('#cAdd');await p.waitForTimeout(150);
+await p.click('#staffList [data-est="me"]');await p.fill('#stUnit','22000');await p.click('#stAdd');await p.waitForTimeout(150);
 chk('F4 単価を変える前に影響を出す（請求済み3件は変わらない・未請求2件をどうするか）',await vis(p,'#m3')&&(await txt(p,'#m3Msg')).includes('請求済みの出面 3件：変わりません')&&(await txt(p,'#m3Msg')).includes('まだ請求していない出面 2件'),await txt(p,'#m3Msg'));
 await m3(p,'まだ請求していない');st=await S(p);
-chk('F5 「未請求も直す」：今月の2件だけ22,000円・先月（請求済み）は20,000円のまま',st.days.filter(d=>d.date.startsWith(LK)).every(d=>d.unit===20000)&&st.days.filter(d=>d.date===TODAY).every(d=>d.unit===22000)&&st.clients[0].unit===22000);
+chk('F5 「未請求も直す」：今月の2件だけ22,000円・先月（請求済み）は20,000円のまま',st.days.filter(d=>d.date.startsWith(LK)).every(d=>d.unit===20000)&&st.days.filter(d=>d.date===TODAY).every(d=>d.unit===22000)&&st.staff[0].unit===22000);
 chk('F6 変えたあとの一言（請求済みは変わらない）',(await txt(p,'#toast')).includes('請求済みの分は変わりません'));
 await p.click('nav [data-v="inv"]');await p.waitForTimeout(150);await p.selectOption('#invPeriod',LK);await p.waitForTimeout(150);iv=await txt(p,'#invView');
 chk('F7 請求済みの請求書は前の現場名・前の金額のまま',iv.includes('A邸 足場')&&!iv.includes('（改）')&&iv.includes('66,000円'));

@@ -30,17 +30,17 @@ async()=>{const [c,p]=await open();await p.fill('#wzName','見本工業');await 
   await p.fill('#wzCName','見本建設');await p.fill('#wzSite','A邸');await p.click('#wzNext');await W8(p);chk('A5 単価が空だと進まない（単価なしの記録を作らない）',await vis(p,'#wz2')&&!(await S(p)).clients.length,await T(p,'#toast'));
   await p.fill('#wzCUnit','0');await p.click('#wzNext');await W8(p);chk('A6 単価0円でも進まない',await vis(p,'#wz2')&&!(await S(p)).clients.length);
   await p.fill('#wzCUnit','20000');chk('A7 横にはみ出さない・押せるものは48px以上',await over(p)<=1&&!(await small(p,'#wizBox button,#wizBox input')).length,await small(p,'#wizBox button,#wizBox input'));
-  await p.click('[data-wc="31"]');await p.click('#wzNext');await W8(p,250);let s=await S(p);chk('A8 1回で元請・単価・現場が入る',s.clients.length===1&&s.clients[0].unit===20000&&s.sites.length===1&&s.sites[0].name==='A邸');
+  await p.click('[data-wc="31"]');await p.click('#wzNext');await W8(p,250);let s=await S(p);chk('A8 1回で元請・単価・現場が入る',s.clients.length===1&&s.staff[0].unit===20000&&s.sites.length===1&&s.sites[0].name==='A邸');
   chk('A9 そのまま「今日の出面」の確認が出て、あとは1回押すだけ',await vis(p,'#qkSheet'));await p.click('#qkGo');await W8(p,250);s=await S(p);
   chk('A10 最初の1件が単価つきで入る（1人工・20,000円）',s.days.length===1&&s.days[0].unit===20000&&s.days[0].ninku===1&&s.days[0].date===TD,s.days);await c.close();},
 async()=>{const [c,p]=await open({state:base({clients:[{id:'c1',name:'見本建設',close:31,pay:'m1end',unit:0}],days:[D('d1','2026-12-28','s1',1,0)]})});
   await p.click('#qk1');await W8(p);chk('A11 単価のない元請：1タップでも先に単価を聞く（記録はまだ入らない）',await vis(p,'#unSheet')&&(await S(p)).days.length===1);
   await p.fill('#unIn','21000');await p.locator('#unSheet .btn:not(.ghost)').first().click();await W8(p,250);let s=await S(p);
-  chk('A12 単価を入れると記録でき、前の0円の日にも入る',s.days.length===2&&s.days.every(d=>d.unit===21000)&&s.clients[0].unit===21000,s.days);await c.close();},
+  chk('A12 単価を入れると記録でき、前の0円の日にも入る',s.days.length===2&&s.days.every(d=>d.unit===21000)&&s.staff[0].unit===21000,s.days);await c.close();},
 async()=>{for(const [n,x,need] of [['宛名なし',{clients:[{id:'c1',name:'',close:20,pay:'m1end',unit:20000}],days:[D('d1','2026-12-10','s1',1,20000)]},'宛名'],['単価なし',{clients:[{id:'c1',name:'見本建設',close:20,pay:'m1end',unit:0}],days:[D('d1','2026-12-10','s1',1,0),D('d2','2026-12-11','s1',1,0)]},'単価']]){
     const [c,p]=await open({state:base(x)});await p.click('#hmTodo');await W8(p,250);await p.click('#sentBtn');await W8(p,250);const L=await T(p,'#chkList');
     chk('A13 '+n+'の請求書は「請求済み」にできない（先に入れる欄が出る）',await vis(p,'#chkSheet')&&!(await S(p)).invoices.length&&L.includes(need),L);
-    if(n==='単価なし'){await p.fill('#chkIn','20000');await p.locator('#chkSheet .btn:not(.ghost)').first().click();await W8(p,250);const s=await S(p);chk('A14 その場で単価を入れると、0円の日にも入る',s.days.every(d=>d.unit===20000)&&s.clients[0].unit===20000,s.days);}
+    if(n==='単価なし'){await p.fill('#chkIn','20000');await p.locator('#chkSheet .btn:not(.ghost)').first().click();await W8(p,250);const s=await S(p);chk('A14 その場で単価を入れると、0円の日にも入る',s.days.every(d=>d.unit===20000)&&s.staff[0].unit===20000,s.days);}
     await c.close();}},
 // ===== 2. お試しの3手 =====
 async()=>{const [c,p]=await open();await p.click('#onbDemo');await W8(p,400);let s=await S(p);
@@ -127,7 +127,7 @@ async()=>{let [c,p]=await open({state:base({days:[D('d1','2026-12-28','s1',1,200
   [c,p]=await open();await p.click('#onbDemo');await W8(p,300);await p.click('#trX');await W8(p);chk('F10 お試しのあいだは聞かない（見本の請求済みは数えない）',!(await vis(p,'#contTip')));await c.close();},
 // ===== 9. 公開用フォルダ・版 =====
 async()=>{const L=fs.readdirSync(ROOT).sort();chk('H1 公開フォルダは6つだけ',JSON.stringify(L)===JSON.stringify(['_headers','assets','icons','index.html','manifest.webmanifest','sw.js']),L);const h=fs.readFileSync(HTML,'utf8'),v=(h.match(/APPV="(v\d+)"/)||[])[1];
-  chk('H2 版がそろっている（画面・sw.js ともに v31）',v==='v31'&&fs.readFileSync(ROOT+'/sw.js','utf8').includes('const VERSION = "v31"'),v);chk('H3 外のサービス・音声入力・ログインは入っていない',!/SpeechRecognition|webkitSpeech|https?:\/\/(?!www\.w3\.org)[^"'\s]*\.(js|css)|fetch\(["']https?:/.test(h));},
+  chk('H2 版がそろっている（画面・sw.js ともに v32）',v==='v32'&&fs.readFileSync(ROOT+'/sw.js','utf8').includes('const VERSION = "v32"'),v);chk('H3 外のサービス・音声入力・ログインは入っていない',!/SpeechRecognition|webkitSpeech|https?:\/\/(?!www\.w3\.org)[^"'\s]*\.(js|css)|fetch\(["']https?:/.test(h));},
 // ===== v28 のデータ =====
 async()=>{if(!fs.existsSync(SP+'/v28.html')||PROTO)return;const [c,p]=await open({old:1});await p.click('#onbDemo');await W8(p,500);if(await p.locator('#mYes').isVisible())await p.click('#mYes');await W8(p,200);const a=await S(p);const tx=async()=>{await p.click('nav [data-v="sum"]');await W8(p,200);const y=await T(p,'#dYear');await p.click('nav [data-v="rec"]');await W8(p);return [y,await T(p,'#hmTodoV'),await T(p,'#hmUnpaidV'),await T(p,'#hmWpV')];};
   const m=async()=>{await p.click('nav [data-v="sum"]');await W8(p,200);const y=await T(p,'#dYear');await p.click('nav [data-v="rec"]');await W8(p);return [y].concat(await p.evaluate(()=>['hmTodo','hmUnpaid','hmWp'].map(i=>(document.getElementById(i).textContent.match(/[\d,]+円/g)||[]).sort((x,y)=>parseInt(y.replace(/,/g,''))-parseInt(x.replace(/,/g,'')))[0])));};const v0=await m();
@@ -136,7 +136,7 @@ async()=>{if(!fs.existsSync(SP+'/v28.html')||PROTO)return;const [c,p]=await open
   chk('V3 前の版で開いていたお試しに、3手の案内は出さない（とちゅうから始めない）',!(await vis(p,'#tour')));
   // v28 のバックアップを v29 で復元
   const f=SP+'/t40_v28bk.json';fs.writeFileSync(f,JSON.stringify(a));await p.evaluate(()=>localStorage.clear());await p.goto(O+'/');await W8(p,300);await p.fill('#wzName','あ');await p.click('#wzNext');await W8(p);await p.click('#setBtn');await p.evaluate(()=>document.querySelectorAll('#v-set details').forEach(d=>d.open=true));await W8(p);
-  await p.locator('input[type=file][accept*="json"]').first().setInputFiles(f);await W8(p,400);for(let i=0;i<3;i++){const y=p.locator('#mYes:visible,#m3Btns button:visible').first();if(await y.count()){await y.click();await W8(p,300);}}const r=await S(p);chk('V4 v28 のバックアップを v29 で復元でき、件数と額が同じ',['days','wdays','invoices','expenses','wpays'].every(k=>JSON.stringify(a[k])===JSON.stringify(r[k])),[a.days.length,r.days.length]);
+  await p.locator('input[type=file][accept*="json"]').first().setInputFiles(f);await W8(p,400);for(let i=0;i<3;i++){const y=p.locator('#mYes:visible,#m3Btns button:visible').first();if(await y.count()){await y.click();await W8(p,300);}}const r=await S(p);chk('V4 v28 のバックアップを v29 で復元でき、件数と額が同じ',['days','wdays','invoices','expenses','wpays'].every(k=>JSON.stringify(a[k])===JSON.stringify(r[k]).replace(/,"who":"me"/g,'')),[a.days.length,r.days.length]);
   const v2=await m();chk('V5 復元したあとの画面の額も同じ',JSON.stringify(v0)===JSON.stringify(v2),[v0,v2]);await c.close();}
 ];
 const run=async i=>{for(;i<secs.length;i+=3){try{await secs[i]();}catch(e){chk('区分'+(i+1)+' 途中で止まらない',false,String(e.message||e).slice(0,400));}}};

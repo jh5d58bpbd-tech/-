@@ -41,7 +41,7 @@ await c.close();
 c=await ctx();p=await open(c);
 await later(p);await p.click('#setBtn');await p.evaluate(()=>{const d=document.getElementById('setMore');if(d)d.open=true;});
 await p.fill('#meName','テスト工業');await p.click('#meSave');
-await p.fill('#cName','株式会社テスト');await p.fill('#cUnit','20000');await p.click('#cAdd');
+await p.fill('#cName','株式会社テスト');await p.click('#cAdd');await p.click('#staffList [data-est="me"]');await p.fill('#stUnit','20000');await p.click('#stAdd');
 await p.fill('#sName','A邸');await p.click('#sAdd');await p.fill('#sName','B邸');await p.click('#sAdd');
 // 外注先を設定から2人
 await p.fill('#wName','田中 一郎');await p.fill('#wDaily','15000');await p.click('#wMore summary');await p.fill('#wTel','090-1234-5678');await p.fill('#wOt','2000');await p.click('#wAdd');

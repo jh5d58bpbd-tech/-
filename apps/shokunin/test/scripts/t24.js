@@ -35,7 +35,7 @@ chk('W5b 途中ではまだ保存しない',(await S(p))===null||!(await S(p)).c
 await p.fill('#wzSite','A邸 足場');await p.click('#wzNext');await p.waitForTimeout(150);
 chk('W4c 入れたら、そのまま今日の出面の確認が出る（外注さんは空のままでよい）',await vis(p,'#qkSheet'));await p.click('#qkNo');await p.waitForTimeout(120);
 let st=await S(p);
-chk('W6 3つ入れると保存して閉じる',!(await vis(p,'#wizSheet'))&&st.me.name==='テスト工業（山田 太郎）'&&st.clients.length===1&&st.clients[0].close===20&&st.clients[0].pay==='m1end'&&st.clients[0].unit===20000&&st.sites.length===1&&st.sites[0].clientId===st.clients[0].id&&st.wiz===1,st);
+chk('W6 3つ入れると保存して閉じる',!(await vis(p,'#wizSheet'))&&st.me.name==='テスト工業（山田 太郎）'&&st.clients.length===1&&st.clients[0].close===20&&st.clients[0].pay==='m1end'&&st.staff[0].unit===20000&&st.sites.length===1&&st.sites[0].clientId===st.clients[0].id&&st.wiz===1,st);
 chk('W7 すぐ記録できる（案内は消え、今日の出面ボタンが出る）',!(await vis(p,'#onb'))&&await vis(p,'#qkBtn'));
 // Q 今日の出面：アプリを開いてから3タップ以内
 await p.reload();await p.waitForTimeout(300);
@@ -164,7 +164,7 @@ const cs=st.sites[st.sites.length-1];
 await p.locator('#siteList [data-ds="'+cs.id+'"]').click();await p.waitForTimeout(100);
 chk('U3 現場を消すと、すぐ消えて取り消しが出る',!(await S(p)).sites.some(s=>s.id===cs.id)&&await vis(p,'#undoBtn'));
 await undo(p);st=await S(p);chk('U4 取り消すと現場が同じ場所に戻る',st.sites[st.sites.length-1].id===cs.id);
-await p.fill('#cName','消すテスト');await p.fill('#cUnit','10000');await p.click('#cAdd');st=await S(p);const nc=st.clients[st.clients.length-1];
+await p.fill('#cName','消すテスト');await p.click('#cAdd');st=await S(p);const nc=st.clients[st.clients.length-1];
 await p.locator('#clientList [data-dc="'+nc.id+'"]').click();await p.waitForTimeout(100);
 chk('U5 元請を消せる',!(await S(p)).clients.some(x=>x.id===nc.id));
 await undo(p);chk('U6 元請が戻る',(await S(p)).clients.some(x=>x.id===nc.id));
