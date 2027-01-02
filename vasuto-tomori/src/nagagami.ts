@@ -10,12 +10,14 @@ import sode from './ji/mayoi_sode.webp?url'
 
 const U = 1.72 / 1200, CZ = 525, SEG = 12, ROW = 5
 /** 一本の束：通る点（設定画の目盛り x,y,奥行き）、幅、束の絵、遅れ */
-type Taba = { p: [number, number, number][]; w: number; t: number; d: number }
+type Taba = { p: [number, number, number][]; w: number; t: number; d: number; /** 束の面を、たての軸でまわす角 */ r?: number }
 const T: Taba[] = []
 { // 後ろ。頭の丸みから出て、背中の外を腰の下まで
   const r = (s: number) => { const v = Math.sin(s * 91.7) * 4375.5; return v - Math.floor(v) }
   for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2, k = r(i + 1), l = 640 + 90 * (1 - Math.abs(a)) + 50 * (k - 0.5); T.push({ p: [[502 + a * 60, 66 + Math.abs(a) * 34, 574 - a * a * 26], [502 + a * 74, 150, 594 - a * a * 24], [502 + a * 88, 270, 622 - a * a * 22], [502 + a * 108 + k * 10, 430, 656 - a * a * 18], [502 + a * 138 + (k - 0.5) * 40, l, 700 + k * 26]], w: 52 + k * 12, t: i % 4, d: 1 }) }
   for (let i = 0; i < 6; i++) { const a = (i / 5 - 0.5) * 2, k = r(i + 20); T.push({ p: [[502 + a * 52, 50 + Math.abs(a) * 30, 578 - a * a * 24], [502 + a * 66, 160, 604 - a * a * 20], [502 + a * 82, 300, 636 - a * a * 18], [502 + a * 100, 440, 680], [502 + a * 146 + (k - 0.5) * 56, 570 + k * 90, 716 + k * 30]], w: 46 + k * 10, t: (i + 2) % 4, d: 1.25 }) }
+  // 横から見える束。面を横へ向け、背中から離れて流れる
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const k = r(i * 3 + s + 40), z = i * 15; T.push({ p: [[502 + s * (62 - i * 6), 84 + i * 6, 548 + z * 0.6], [502 + s * (76 - i * 6), 180, 572 + z], [502 + s * (88 - i * 7), 320, 606 + z * 1.2], [502 + s * (98 - i * 8), 470, 642 + z * 1.4], [502 + s * (104 - i * 10), 650 + 70 * k, 676 + z * 1.9]], w: 40 + k * 8, t: (i + (s > 0 ? 1 : 3)) % 4, d: 1.05 + i * 0.06, r: s * (1.25 - i * 0.16) }) }
   // 横と前。耳の後ろから、肩の前へ細く落ちる
   for (const s of [-1, 1]) { T.push({ p: [[502 + s * 66, 120, 540], [502 + s * 78, 210, 540], [502 + s * 92, 330, 592], [502 + s * 112, 460, 640], [502 + s * 130, 600, 664]], w: 42, t: s > 0 ? 1 : 2, d: 1.1 }, { p: [[502 + s * 62, 128, 500], [502 + s * 66, 200, 478], [502 + s * 68, 290, 442], [502 + s * 62, 380, 420], [502 + s * 58, s < 0 ? 470 : 430, 412]], w: 21, t: s > 0 ? 3 : 1, d: 0.5 }) }
 }
@@ -23,7 +25,7 @@ let MAT: ShaderMaterial | null = null, TEX: Texture | null = null
 const mat = () => { if (MAT) return MAT; TEX = new TextureLoader().load(taba); TEX.wrapS = TEX.wrapT = ClampToEdgeWrapping; TEX.anisotropy = 4
   return (MAT = new ShaderMaterial({ side: DoubleSide, uniforms: { ...L, uTaba: { value: TEX } }, vertexShader: 'varying vec3 vN,vW; varying vec2 vT; attribute float aR; varying float vR; void main(){ vT=uv; vR=aR; vec4 q=modelMatrix*vec4(position,1.); vW=q.xyz; vN=normal; gl_Position=projectionMatrix*viewMatrix*q; }',
     fragmentShader: `varying vec3 vN,vW; varying vec2 vT; varying float vR; uniform sampler2D uTaba; ${HEAD} void main(){ vec4 t=texture2D(uTaba,vT); if(t.a<.5) discard; vec3 V=normalize(uEye-vW),N=normalize(vN); float bk=dot(N,V)<0.?1.:0.; if(bk>.5) N=-N;
-      vec3 la=lamps(vW,N); float m=max(la.r,max(la.g,la.b)); la=la/max(m,.001)*min(m,1.)*.22; float l=smoothstep(-.45,.75,N.y*.5+N.x*.25+.35); vec3 b0=mix(t.rgb,vec3(dot(t.rgb,vec3(.33)))*vec3(.95,1.,1.10),.10)*1.10; vec3 c=b0*(mix(vec3(.80,.80,.84),vec3(1.02,1.0,.99),l)*mix(.80,1.,smoothstep(0.,.25,vR))*(1.-.22*bk)+la); c+=vec3(.30,.36,.62)*pow(1.-abs(dot(N,V)),3.)*.16; gl_FragColor=vec4(mist(pow(max(c,vec3(0.)),vec3(2.2)),vW),1.);\n#include <colorspace_fragment>\n}` })) }
+      vec3 la=lamps(vW,N); float m=max(la.r,max(la.g,la.b)); la=la/max(m,.001)*min(m,1.)*.22; float l=smoothstep(-.45,.75,N.y*.5+N.x*.25+.35); vec3 b0=mix(t.rgb,vec3(dot(t.rgb,vec3(.33)))*vec3(.95,1.,1.10),.14)*1.0; vec3 c=b0*(mix(vec3(.80,.80,.84),vec3(1.02,1.0,.99),l)*mix(.80,1.,smoothstep(0.,.25,vR))*(1.-.22*bk)+la); c+=vec3(.30,.36,.62)*pow(1.-abs(dot(N,V)),3.)*.16; gl_FragColor=vec4(mist(pow(max(c,vec3(0.)),vec3(2.2)),vW),1.);\n#include <colorspace_fragment>\n}` })) }
 const X = new Vector3(), Y = new Vector3(), Z = new Vector3(), M1 = new Matrix4(), M2 = new Matrix4(), TR = new Matrix4()
 export class Nagagami {
   mesh: Mesh; private P: BufferAttribute; private N: BufferAttribute; private rest: Vector3[][]; private past: { t: number; p: Vector3; y: number }[] = []; private t = 0
@@ -49,7 +51,7 @@ export class Nagagami {
         a.x += dx; a.z += dz; a.y += Math.hypot(dx, dz) * 0.35 + Math.sin(u * 0.8 + 1) * 0.004 * k - wind.y * k * 0.25
       }
       for (let i = 0; i <= SEG; i++) {
-        const a = A[i]; Y.copy(A[Math.min(SEG, i + 1)]).sub(A[Math.max(0, i - 1)]).normalize(); Z.set(a.x - pos.x, 0, a.z - pos.z).normalize(); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y).normalize(); const W = q.w * U * (q.d < 0.6 ? 0.25 + 0.75 * Math.min(1, i / SEG / 0.3) : 0.6 + 0.4 * Math.min(1, i / SEG / 0.15)) * (0.72 + 0.5 * Math.sin(Math.PI * Math.min(1, i / SEG + 0.12)))
+        const a = A[i]; Y.copy(A[Math.min(SEG, i + 1)]).sub(A[Math.max(0, i - 1)]).normalize(); Z.set(a.x - pos.x, 0, a.z - pos.z).normalize(); if (q.r) { const e = yaw + Math.PI - q.r; Z.set(Math.sin(e), 0, Math.cos(e)) } X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y).normalize(); const W = q.w * U * (q.d < 0.6 ? 0.25 + 0.75 * Math.min(1, i / SEG / 0.3) : 0.6 + 0.4 * Math.min(1, i / SEG / 0.15)) * (0.72 + 0.5 * Math.sin(Math.PI * Math.min(1, i / SEG + 0.12)))
         for (let r = 0; r < ROW; r++) { const v = ((j * (SEG + 1) + i) * ROW + r) * 3, s = (r / (ROW - 1)) * 2 - 1, b = -s * s * W * (q.d < 0.6 ? 0.42 : 0.80); p[v] = a.x + X.x * s * W + Z.x * b; p[v + 1] = a.y + X.y * s * W + Z.y * b; p[v + 2] = a.z + X.z * s * W + Z.z * b; n[v] = Z.x + X.x * s * 0.75; n[v + 1] = Z.y + X.y * s * 0.75; n[v + 2] = Z.z + X.z * s * 0.75 }
       }
     }); this.P.needsUpdate = this.N.needsUpdate = true

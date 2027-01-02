@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" /><title>VASUTO 灯りくらべ（仮）</title></head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="hud" hidden>
+    <div class="bar" id="b0"><b></b><i><s></s><u></u></i><em></em><p></p></div>
+    <div id="clock">60</div>
+    <div class="bar" id="b1"><b></b><i><s></s><u></u></i><em></em><p></p></div>
+  </div>
+  <p id="say" aria-live="polite"></p>
+  <div class="ren" id="r0"></div><div class="ren" id="r1"></div>
+  <section id="menu" hidden>
+    <h1>灯りくらべ<small>VASUTO 格闘（仮の題）</small></h1>
+    <div class="row" id="p0"></div><p class="way" id="w0"></p>
+    <div class="row" id="p1"></div><p class="way" id="w1"></p>
+    <div class="row" id="st"></div><div class="row" id="mo"></div>
+    <button id="go" type="button">はじめる</button>
+    <p class="key">矢印 / WASD：動く・跳ぶ（上）・まもる（うしろ か 下）　J 弱　K 強　L 技　U つかむ　I 奥義</p>
+  </section>
+  <div id="pad"><div id="stick"><i></i></div><button data-k="16">弱</button><button data-k="32">強</button><button data-k="64">技</button><button data-k="128">つかむ</button><button data-k="256">奥義</button></div>
+  <div id="load">灯りをともしています</div>
+  <script type="module" src="/src/main.ts"></script>
+</body></html>
