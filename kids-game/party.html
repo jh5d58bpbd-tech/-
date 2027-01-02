@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>すいとびびのパーティー</title>
-<meta name="claude:search" content="3歳から遊べる、失敗なしのミニゲーム集。夜のあかりやさんの部屋で、絵のちょうちんを選んで10種類の遊びをする。光あつめ、音あそび、色と形あわせ、数かぞえ、手洗い、片づけ、水やり、動物、おやすみ。ひとつ遊ぶたびに部屋にあかりと景色が増える。黒髪の女の子すいと黒いトイプードルのびびが出てくる。タップだけ。">
+<meta name="claude:search" content="4歳から遊べる、失敗なしのミニゲーム集。色の名前、数字、ドレミを遊びながら覚えられる。夜のあかりやさんの部屋で、絵のちょうちんを選んで10種類の遊びをする。光あつめ、音あそび、色と形あわせ、数かぞえ、手洗い、片づけ、水やり、動物、おやすみ。ひとつ遊ぶたびに部屋にあかりと景色が増える。黒髪の女の子すいと黒いトイプードルのびびが出てくる。タップだけ。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1b2158">
 <style>
@@ -84,7 +84,7 @@ body{position:fixed;inset:0;font-family:"Hiragino Maru Gothic ProN","Kosugi Maru
 #aura.rb{background:conic-gradient(#ff8fb8,#ffe14d,#8be59a,#7fd4ff,#b18cff,#ff8fb8)}
 #word{position:absolute;left:0;right:0;text-align:center;line-height:1;font-weight:900;white-space:nowrap;transform:translateY(-50%)}
 #word b{display:inline-block;opacity:0;color:var(--c);-webkit-text-stroke:.2em #fff;paint-order:stroke fill;stroke-linejoin:round;
-  filter:drop-shadow(0 0 .05em #ff9a2e) drop-shadow(0 .07em 0 #b3470055);animation:slam .55s cubic-bezier(.2,.8,.3,1) forwards,wave 1.6s ease-in-out infinite;animation-delay:var(--t),calc(var(--t) + .6s)}
+  filter:drop-shadow(0 0 .025em #ff9a00) drop-shadow(0 0 .03em #ff9a00) drop-shadow(0 .07em 0 #b3470077);animation:slam .55s cubic-bezier(.2,.8,.3,1) forwards,wave 1.6s ease-in-out infinite;animation-delay:var(--t),calc(var(--t) + .6s)}
 #word.out{opacity:0;transition:opacity .5s}
 @keyframes slam{0%{opacity:0;transform:scale(3.2)}60%{opacity:1;transform:scale(.9)}100%{opacity:1;transform:none}}
 @keyframes wave{0%,100%{translate:0 0}50%{translate:0 -.09em}}
@@ -102,6 +102,15 @@ body{position:fixed;inset:0;font-family:"Hiragino Maru Gothic ProN","Kosugi Maru
 #gauge b{position:absolute;right:-6%;top:50%;height:230%;aspect-ratio:1;translate:0 -50%;filter:brightness(.7) saturate(.5);transition:filter .6s}
 #gauge.full b{filter:none;animation:call 1.2s ease-in-out infinite}#gauge.bump{animation:bump .4s ease-out}
 @keyframes bump{40%{transform:scale(1.05,1.3)}}
+
+/* カットイン：帯がすべりこみ、二人が大きく登場 */
+#cut{left:-6%;right:-6%;overflow:hidden;pointer-events:none;transform:translateX(115%) skewY(-4deg);border:solid #fff;border-width:.12em 0;background:linear-gradient(100deg,#ff8fb8,#ffe14d 30%,#7fd4ff 62%,#b18cff);box-shadow:0 .08em .3em #0003}
+#cut.go{animation:cut 1.7s cubic-bezier(.2,.8,.3,1)}
+#cut::before{content:"";position:absolute;inset:0;width:200%;background:repeating-linear-gradient(100deg,#fff0 0 5%,#fff6 6% 7%,#fff0 9% 12%);animation:lines 1.7s linear infinite}
+#cut div{position:absolute;bottom:-4%;height:112%;aspect-ratio:200/172;left:8%}#cut b{position:absolute;right:8%;top:50%;translate:0 -50%;font-weight:900;color:#ff3f86;-webkit-text-stroke:.2em #fff;paint-order:stroke fill;stroke-linejoin:round;white-space:nowrap}
+@keyframes cut{0%{transform:translateX(115%) skewY(-4deg)}20%{transform:translateX(0) skewY(-4deg)}78%{transform:translateX(-3%) skewY(-4deg)}100%{transform:translateX(-115%) skewY(-4deg)}}
+@keyframes lines{to{transform:translateX(-50%)}}
+.kick{animation:kick .42s ease-out}@keyframes kick{40%{transform:scale(1.035)}}
 
 /* ボタン */
 .ui{border:0;font:inherit;font-weight:900;color:#fff;padding:0;z-index:5;transition:opacity .5s,transform .5s,visibility .5s;white-space:nowrap}
@@ -130,6 +139,7 @@ body{position:fixed;inset:0;font-family:"Hiragino Maru Gothic ProN","Kosugi Maru
   <div id="aura"></div>
   <canvas id="fx"></canvas>
   <div id="say"><span></span></div>
+  <div id="cut"><div class="cheer"></div><b></b></div>
   <div id="gauge"><i></i><b></b></div>
   <div id="big"><div id="medal"></div><div id="word" aria-live="polite"></div></div>
   <button id="back" class="ui" type="button" aria-label="おへや"></button>
@@ -359,8 +369,8 @@ const heart = (x, y, k, c) => `<path transform="translate(${x} ${y}) scale(${k})
 const shapePath = (k, w, h) => k === 0 ? `<ellipse rx="${w / 2}" ry="${h / 2}"/>` : k === 1 ? `<path d="M0 ${-h / 2}L${w / 2} ${h / 2}H${-w / 2}Z"/>` : `<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="5"/>`;
 const SH = ['#ffd23f', '#ff7fa8', '#6fcbff'];
 /* 色あわせの色（色の見え方がちがう子のために、模様もそろえる） */
-const COL = [{c: '#ff5f8f', h: '#ff8fb8', m: heart(0, 0, .95, '#fff')}, {c: '#ffd23f', h: '#ffcb45', m: star(0, 0, 11, '#fff')}, {c: '#3fa9f5', h: '#6fcbff', m: `<path d="M0-15C9-3 12 2 10 8A11 11 0 0 1-10 8C-12 2-9-3 0-15Z" fill="#fff"/>`}, {c: '#4cc26a', h: '#7fd98a', m: `<path d="M-12 10C-14-8 0-14 13-13C14 2 6 14-12 10ZM-14 14L2-2" fill="#fff" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`}];
-const colLamp = o => `<div class="glow" style="--h:${o.h}"></div>` + svg('-60 -60 120 120', `<path d="M0 50v8" stroke="${o.c}" stroke-width="5"/><ellipse rx="52" ry="45" fill="${o.c}"/>${core(4, 42, 34)}<g fill="none" stroke="#0003" stroke-width="2"><path d="M-46-20Q0-8 46-20M-46 20Q0 34 46 20"/></g><rect x="-20" y="-52" width="40" height="12" rx="5" fill="#9a5f38"/><rect x="-18" y="40" width="36" height="11" rx="5" fill="#9a5f38"/><g transform="translate(0 -23)">${o.m}</g>${face(8)}`);
+const COL = [{n: 'あか', c: '#f2413b', h: '#ff8a80', m: heart(0, 0, .95, '#fff')}, {n: 'きいろ', c: '#ffd400', h: '#ffe066', m: star(0, 0, 11, '#fff')}, {n: 'あお', c: '#2f80ed', h: '#6fb4ff', m: `<path d="M0-15C9-3 12 2 10 8A11 11 0 0 1-10 8C-12 2-9-3 0-15Z" fill="#fff"/>`}, {n: 'みどり', c: '#34b25a', h: '#7fd98a', m: `<path d="M-12 10C-14-8 0-14 13-13C14 2 6 14-12 10ZM-14 14L2-2" fill="#fff" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`}, {n: 'オレンジ', c: '#ff8a1f', h: '#ffb066', m: '<circle r="12" fill="#fff"/>'}, {n: 'むらさき', c: '#9350e0', h: '#c39bff', m: '<path d="M6-14A14 14 0 1 0 14 6A12 12 0 0 1 6-14Z" fill="#fff"/>'}];
+const colLamp = o => `<div class="glow" style="--h:${o.h}"></div>` + svg('-60 -60 120 120', `<path d="M0 50v8" stroke="${o.c}" stroke-width="5"/><ellipse rx="52" ry="45" fill="${o.c}"/>${core(4, 42, 34)}<g fill="none" stroke="#0003" stroke-width="2"><path d="M-46-20Q0-8 46-20M-46 20Q0 34 46 20"/></g><rect x="-20" y="-52" width="40" height="12" rx="5" fill="#9a5f38"/><rect x="-18" y="40" width="36" height="11" rx="5" fill="#9a5f38"/><g transform="translate(0 -23)">${o.m}</g>${face(8)}<g class="mask" style="opacity:0;transition:opacity .6s"><ellipse rx="53" ry="46" fill="#fff"/><text y="24" text-anchor="middle" font-size="68" font-weight="900" fill="#9aa5c8">？</text></g>`);
 const colBall = o => `<div class="glow" style="--h:${o.h};inset:-22%"></div>` + svg('-50 -50 100 100', `<circle r="45" fill="${o.c}"/><circle r="45" fill="none" stroke="#fff" stroke-width="5"/><path d="M-32-14Q-25-31-8-35" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".9"/><g transform="scale(1.7)">${o.m}</g>`);
 
 /* 絵のボタンの中身（半径35くらい） */
@@ -379,6 +389,14 @@ const ICON = [
 ];
 const GLOW = ['#ff8fc0', '#bd90ff', '#ffcb45', '#6fcbff', '#ff8fc0', '#6fcbff', '#ffb648', '#7fd98a', '#ffcb45', '#8f9bff'];
 const button = i => `<div class="glow" style="--h:${GLOW[i]}"></div><div class="art">${svg('-50 -50 100 100', `<path d="M0 44v7" stroke="${GLOW[i]}" stroke-width="5"/><ellipse rx="46" ry="43" fill="${GLOW[i]}"/><rect x="-16" y="-50" width="32" height="11" rx="5" fill="#9a5f38"/><rect x="-15" y="39" width="30" height="9" rx="4" fill="#9a5f38"/><circle r="36" fill="#fff9ea"/>${ICON[i]}`)}</div><div class="v badge" style="position:absolute;right:-4%;top:-4%;width:34%;height:34%">${svg('-20 -20 40 40', star(0, 0, 17, '#fff') + star(0, 0, 13, '#ffcb2e'))}</div>`;
+
+const EYES = (x1, x2, y, r) => `<g class="calm"><circle cx="${x1}" cy="${y}" r="${r}" fill="#2b2338"/><circle cx="${x2}" cy="${y}" r="${r}" fill="#2b2338"/><circle cx="${x1 - r * .3}" cy="${y - r * .4}" r="${r * .38}" fill="#fff"/><circle cx="${x2 - r * .3}" cy="${y - r * .4}" r="${r * .38}" fill="#fff"/></g><g class="joy" fill="none" stroke="#2b2338" stroke-width="5" stroke-linecap="round"><path d="M${x1 - 11} ${y + 4}q11-16 22 0M${x2 - 11} ${y + 4}q11-16 22 0"/></g>`;
+const CHEEK = (x1, x2, y) => `<g fill="#ff8f98" opacity=".6"><ellipse cx="${x1}" cy="${y}" rx="10" ry="6.500"/><ellipse cx="${x2}" cy="${y}" rx="10" ry="6.500"/></g>`;
+const FROG = svg('0 0 200 220', `<ellipse cx="100" cy="212" rx="66" ry="7" fill="#1a1440" opacity=".2"/><path d="M40 208C12 208 14 160 44 156M160 208C188 208 186 160 156 156" fill="#55b85f" stroke="#55b85f" stroke-width="10" stroke-linejoin="round"/><ellipse cx="100" cy="164" rx="54" ry="46" fill="#74d47c"/><ellipse cx="100" cy="172" rx="36" ry="34" fill="#f3ffd9"/><path d="M66 206h-24M134 206h24" stroke="#55b85f" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="58" cy="56" r="27" fill="#74d47c"/><circle cx="142" cy="56" r="27" fill="#74d47c"/><ellipse cx="100" cy="96" rx="78" ry="52" fill="#74d47c"/><circle cx="58" cy="56" r="18" fill="#fff"/><circle cx="142" cy="56" r="18" fill="#fff"/>${EYES(58, 142, 57, 12)}<path d="M58 104Q100 142 142 104" fill="none" stroke="#2f7d45" stroke-width="5" stroke-linecap="round"/><path d="M86 120q14 18 28 0Z" fill="#ff8fa3"/>${CHEEK(42, 158, 102)}<circle cx="93" cy="88" r="2.500" fill="#2f7d45"/><circle cx="107" cy="88" r="2.500" fill="#2f7d45"/>`);
+const WOOL = (cx, cy, rx, ry, n, q) => Array.from({length: n}, (_, i) => `<circle cx="${(cx + Math.cos(i / n * TAU) * rx).toFixed(1)}" cy="${(cy + Math.sin(i / n * TAU) * ry).toFixed(1)}" r="${q}"/>`).join('') + `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
+const SHEEP = svg('0 0 200 220', `<ellipse cx="100" cy="212" rx="58" ry="7" fill="#1a1440" opacity=".2"/><path d="M76 180v24M124 180v24" stroke="#7a6488" stroke-width="16" stroke-linecap="round"/><g fill="#fff8ee" stroke="#e6dccb" stroke-width="2">${WOOL(100, 158, 46, 28, 11, 17)}</g><path d="M44 84C14 76 12 108 40 110ZM156 84C186 76 188 108 160 110Z" fill="#f0c8b0" stroke="#f0c8b0" stroke-width="6" stroke-linejoin="round"/><path d="M48 84C48 50 152 50 152 84C152 122 132 142 100 142S48 122 48 84Z" fill="#ffe3d0"/><g fill="#fff8ee">${WOOL(100, 50, 44, 14, 10, 17)}</g>${EYES(74, 126, 94, 10)}<path d="M92 110h16l-8 8ZM88 122q12 10 24 0" fill="#e58f8f" stroke="#a8685c" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>${CHEEK(62, 138, 114)}`);
+const OWL = svg('0 0 200 200', `<path d="M52 44L46 12L82 30M148 44L154 12L118 30" fill="#a9744a" stroke="#a9744a" stroke-width="6" stroke-linejoin="round"/><path d="M100 24C150 24 168 62 166 108S140 184 100 184S36 154 34 108S50 24 100 24Z" fill="#c08a5c"/><ellipse cx="100" cy="138" rx="42" ry="40" fill="#ffe9c8"/><g fill="none" stroke="#d9a878" stroke-width="4" stroke-linecap="round"><path d="M76 124q8 8 16 0M108 124q8 8 16 0M92 142q8 8 16 0M74 156q8 8 16 0M110 156q8 8 16 0"/></g><path d="M38 96C22 128 30 156 52 166C60 140 56 112 38 96ZM162 96C178 128 170 156 148 166C140 140 144 112 162 96Z" fill="#a9744a"/><circle cx="72" cy="78" r="29" fill="#fff6e4"/><circle cx="128" cy="78" r="29" fill="#fff6e4"/>${EYES(72, 128, 78, 14)}<path d="M90 92h20l-10 17Z" fill="#ffb730" stroke="#ffb730" stroke-width="4" stroke-linejoin="round"/><path d="M80 184v10M120 184v10M72 194h16M112 194h16" stroke="#ff9a2e" stroke-width="6" stroke-linecap="round"/>`);
 
 /* ═════════ 画面の大きさと部品 ═════════
    たて長は幅400、よこ長は高さ400を基準にした座標。A は遊ぶ場所（中心と倍率） */
@@ -415,6 +433,7 @@ const layout = () => {
   box($('back'), wide ? 10 : 12, 12, 56, 56); gaugeAt = wide ? [82, 30, 108] : [84, 32, W - 122]; box($('gauge'), gaugeAt[0], gaugeAt[1], gaugeAt[2], 17); $('gauge').style.fontSize = 20 * S + 'px';
   const cx = cur < 0 || !wide ? W / 2 : A.cx, my = wide ? 176 : H * .375;
   Object.assign($('word').style, {left: (cx - W / 2) * S + 'px', right: (W / 2 - cx) * S + 'px', top: (wide ? 64 : H * .185) * S + 'px', fontSize: wordSize() * S + 'px'});
+  box($('cut'), 0, wide ? 62 : H * .745, W, wide ? 120 : 138); $('cut').style.left = '-6%'; $('cut').style.width = '112%'; $('cut').style.fontSize = (wide ? 54 : Math.min(52, W / 9)) * S + 'px';
   rayAt = [cx, my]; box($('medal'), cx - 62, my - 62, 124, 124);
   Object.assign($('say').style, {left: (cx - W / 2) * S + 'px', right: (W / 2 - cx) * S + 'px', top: (wide ? 60 : H * .2) * S + 'px', fontSize: 58 * S + 'px'});
   ['toRoom', 'again'].forEach((id, i) => Object.assign($(id).style, {left: (cx + (i ? 82 : -82)) * S + 'px', top: (wide ? 312 : H * .375 + 150) * S + 'px', width: 142 * S + 'px', height: 92 * S + 'px', fontSize: 20 * S + 'px'}));
@@ -455,12 +474,27 @@ const SCALE = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81];
 const slide = (f0, f1, at, len, vol, type = 'sine') => { const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vol, t + Math.min(.03, len / 3)); a.gain.linearRampToValueAtTime(0, t + len); o.connect(a); a.connect(openBus()); o.start(t); o.stop(t + len + .02); };
 const melody = (M, B, at = 0, type = 'triangle', vol = .22) => { let t = at; M.forEach(([n, d]) => { if (n) { tone(n, t, d * B + .22, vol, openBus(), type, .04, .004); bell(n + 12, t, vol * .28, bus); } t += d * B; }); };
 
+/* 読み上げ：スマホに入っている声だけを使う（通信する声は使わない）。声がない機種では、文字と音だけで遊べる */
+const SS = window.speechSynthesis; let voiceJa = null, primed = false;
+const pickVoice = () => { try { const v = SS.getVoices().filter(v => /^ja/i.test(v.lang) && v.localService); voiceJa = v[0] || null; } catch (e) {} };
+if (SS) { pickVoice(); try { SS.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+const talk = (t, vol = .8, wait) => { if (!SS || !voiceJa) return; try { if (!wait) SS.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = voiceJa; u.lang = 'ja-JP'; u.rate = .95; u.pitch = 1.15; u.volume = vol; SS.speak(u); } catch (e) {} };
+const hush = () => { try { SS && SS.cancel(); } catch (e) {} };
+const prime = () => { if (primed || !SS) return; primed = true; pickVoice(); talk('。', 0); };   // iPhone は最初のタップで声の許可を取る
+const NUM = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう', 'じゅう'];
+
 /* ═════════ 粒：きらきら・光の輪・星の大放出 ═════════ */
 const fx = $('fx'), g = fx.getContext('2d'); let bits = [];
 const calmMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const PAL = ['#ff7fb0', '#ffe14d', '#6fcbf7', '#fff', '#b18cff', '#7fdcc8'];
+let bulbs = 0, bulbOn = false, bt = 0;
+const marquee = dt => {          // 枠の電球。光がゆっくり走る（1個ごとに約2秒で明暗。点滅にはしない）
+  bulbs = Math.max(0, Math.min(1, bulbs + (bulbOn ? dt : -dt) * 1.6)); if (!bulbs) return; bt += calmMotion ? 0 : dt;
+  const m = 13, nx = Math.round(W / 40), ny = Math.round(H / 40), P = []; for (let i = 0; i < nx; i++) P.push([m + (W - 2 * m) * i / nx, m]); for (let i = 0; i < ny; i++) P.push([W - m, m + (H - 2 * m) * i / ny]); for (let i = 0; i < nx; i++) P.push([W - m - (W - 2 * m) * i / nx, H - m]); for (let i = 0; i < ny; i++) P.push([m, H - m - (H - 2 * m) * i / ny]);
+  P.forEach(([x, y], i) => { const a = .5 + .5 * Math.sin(i * 1.05 - bt * 3.1), c = PAL[i % 6 === 3 ? 1 : i % 6]; g.fillStyle = c; g.globalAlpha = bulbs * (.18 + .3 * a); g.beginPath(); g.arc(x * S, y * S, (9 + 5 * a) * S, 0, TAU); g.fill(); g.globalAlpha = bulbs; g.beginPath(); g.arc(x * S, y * S, 6.5 * S, 0, TAU); g.fill(); g.globalAlpha = bulbs * (.35 + .6 * a); g.fillStyle = '#fff'; g.beginPath(); g.arc(x * S, y * S, 3.6 * S, 0, TAU); g.fill(); }); g.globalAlpha = 1;
+};
 const paint = dt => {
-  const w = W * S, h = H * S; g.clearRect(0, 0, w, h); if (!bits.length) return;
+  const w = W * S, h = H * S; g.clearRect(0, 0, w, h); marquee(dt); if (!bits.length) return;
   bits = bits.filter(b => b.life > 0 && b.y < H + 40);
   for (const b of bits) {
     if (b.wait > 0) { b.wait -= dt; continue; }
@@ -487,10 +521,14 @@ const drawRays = dt => {
   const st = TAU / RAY.length; RAY.forEach((k, i) => { rc.fillStyle = k; rc.beginPath(); rc.moveTo(x, y); rc.arc(x, y, R, ra + i * st, ra + (i + .5) * st); rc.fill(); });
   const m = rc.createRadialGradient(x, y, 8, x, y, Math.max(w, h) * .95); m.addColorStop(0, '#0000'); m.addColorStop(.14, '#000'); m.addColorStop(.55, '#000a'); m.addColorStop(1, '#0002'); rc.globalCompositeOperation = 'destination-in'; rc.fillStyle = m; rc.fillRect(0, 0, w, h);
 };
-const bit = o => bits.length < 420 && bits.push(Object.assign({vx: 0, vy: 0, grav: 60, s: 6, c: '#fff', k: 0, r: rnd(0, TAU), spin: 1.5, t: 0, life: 1, wait: 0}, o));
+const bit = o => bits.length < 640 && bits.push(Object.assign({vx: 0, vy: 0, grav: 60, s: 6, c: '#fff', k: 0, r: rnd(0, TAU), spin: 1.5, t: 0, life: 1, wait: 0}, o));
 const ring = (x, y, c, s = 90, wait = 0) => bit({x, y, c, s, wait, ring: .8, life: 9});
 const sparkle = (x, y, c, n = 14, v = 110) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(0, .3), q = v * rnd(.6, 1.4); bit({x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, s: rnd(5, 10), c: i % 2 ? '#fff3a6' : c, k: i % 3 ? 0 : 1, life: rnd(.9, 1.2)}); } };
 const confetti = (n = 110, sec = 5) => { for (let i = 0; i < n; i++) bit({paper: 1, x: rnd(0, W), y: rnd(-80, -20), vx: rnd(-15, 15), vy: rnd(70, 140), grav: 6, s: rnd(6, 11), c: PAL[i % 6], k: i % 3, spin: rnd(-1.5, 1.5), life: 14, wait: rnd(0, sec)}); };
+/* 花火：上のほうで順番にひらく */
+const fireworks = (n = 9) => { for (let i = 0; i < n; i++) later(() => { const x = rnd(W * .12, W * .88), y = rnd(H * .08, H * .5), c = PAL[[0, 1, 2, 4, 5][i % 5]]; sparkle(x, y, c, 24, 190); ring(x, y, c, 110); sound(() => bell([72, 76, 79, 84, 88][i % 5], 0, .05, out)); }, 300 * i); };
+/* 光がまん中へ集まる（ためる） */
+const gather = (x, y) => { for (let i = 0; i < 46; i++) { const a = rnd(0, TAU), d = rnd(150, 290), t = rnd(.4, .6); bit({x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.cos(a) * d / t * 1.15, vy: -Math.sin(a) * d / t * 1.15, grav: 0, s: rnd(5, 10), c: i % 2 ? '#ffe14d' : '#fff', life: t}); } };
 /* 両はしから星がふき上がる */
 const fountain = (n = 90, sec = 2.2) => { for (let i = 0; i < n; i++) { const L = i % 2; bit({x: L ? -6 : W + 6, y: H * .96, vx: (L ? 1 : -1) * rnd(60, W * .75), vy: -rnd(H * .75, H * 1.25), grav: H * .95, s: rnd(8, 16), c: i % 3 ? ['#ffd23f', '#ffe98a', '#ffb730'][i % 3] : PAL[i % 6], k: 0, spin: rnd(-4, 4), life: 3.2, wait: rnd(0, sec)}); } };
 
@@ -509,16 +547,17 @@ const cheer = () => { both(c => { restart(c, 'hop'); c.classList.add('cheer'); }
 const say = (t, c) => { const s = $('say').firstElementChild; s.textContent = t; s.style.setProperty('--c', c); restart(s, 'go'); };
 const rank = k => { $('aura').style.opacity = k ? .25 + .45 * k : 0; $('aura').style.color = RANK[Math.min(4, k * 5 | 0)]; };
 /* 1つできるたび：音が上がり、輪と星が増え、ふちの色が昇格する。i 個目／全 n 個 */
+const cutin = (who, text) => { const c = $('cut'); c.firstElementChild.innerHTML = who === 'sui' ? SUI.replace('0 0 240 320', '20 0 200 172') : BIBI.replace('0 0 200 220', '0 8 200 172'); c.lastElementChild.textContent = text; restart(c, 'go'); sound(() => { slide(500, 1000, 0, .28, .07); [72, 79, 84].forEach((q, j) => bell(q, .2 + j * .07, .1, openBus())); }); };
 const good = (x, y, i, n, c = '#ffe14d', o = {}) => {
-  const k = i / n; cheer(); rank(k); armHint(); point(x, y, k);
-  sparkle(x, y, c, 12 + 20 * k | 0, 100 + 90 * k); ring(x, y, c, 60 + 60 * k); if (k > .4) ring(x, y, '#fff', 90 + 60 * k, .12); if (k > .75) ring(x, y, RANK[4], 150, .24);
+  const k = i / n; cheer(); rank(k); armHint(); point(x, y, k); if (k > .3) restart($('play'), 'kick'); if (i === Math.floor(n / 2)) later(() => cutin('bibi', 'いいね！'), 420); if (o.cnt) count(x, y, o.cnt);
+  sparkle(x, y, c, 18 + 26 * k | 0, 120 + 110 * k); if (k > .5) sparkle(x, y, PAL[i % 6], 14, 240); ring(x, y, c, 80 + 70 * k); ring(x, y, '#ffe14d', 50 + 50 * k, .08); if (k > .4) ring(x, y, '#fff', 90 + 60 * k, .12); if (k > .75) ring(x, y, RANK[4], 150, .24);
   if (!o.mute) sound(() => { const s = SCALE[Math.round(9 * (i - 1) / Math.max(1, n - 1))]; bell(s, 0, .36, out); bell(s + 7, .08, .09 + .06 * k, out); if (k > .4) bell(s + 12, .16, .1, out); if (k > .75) bell(s + 16, .24, .08, out); });
-  if (!o.quiet && i < n && (i % 3 === 0 || i === 1)) say(WORDS[(i / 3 | 0) % 4], INK[i % 5]);
+  if (!o.quiet && !o.cnt && i < n && (i % 3 === 0 || i === 1)) say(WORDS[(i / 3 | 0) % 4], INK[i % 5]);
   try { navigator.vibrate && navigator.vibrate(i === n ? [30, 40, 30] : 12); } catch (e) {}
   if (!o.quiet) later(() => { if (phase === 'play' && n - i === 1) reach(); }, 350);
 };
 /* さいごの1つ：光線がゆっくり現れ、音がのぼっていく（必ず成功する） */
-const reach = () => { $('rays').className = 'reach'; sound(() => { for (let j = 0; j < 8; j++) bell(60 + [0, 4, 7, 12, 16, 19, 24, 28][j], j * .16, .035 + j * .008, openBus()); }); const t = scene.hint && scene.hint(); if (t) t.cls('call'); };
+const reach = () => { cutin('sui', 'あと 1こ！'); talk('あといっこ', .8, 1); $('rays').className = 'reach'; sound(() => { for (let j = 0; j < 8; j++) bell(60 + [0, 4, 7, 12, 16, 19, 24, 28][j], j * .16, .035 + j * .008, openBus()); }); const t = scene.hint && scene.hint(); if (t) t.cls('call'); };
 /* まちがい、はない。くすっと揺れて、やさしい音 */
 const soft = s => { if (s) { s.play('giggle', 650); sparkle(s.x, s.y, '#fff', 6, 60); } sound(() => { bell(72, 0, .1, out); bell(76, .1, .08, out); }); };
 const fanfare = () => sound(() => {
@@ -533,13 +572,19 @@ const gauge = k => { gk = k; $('gauge').style.setProperty('--g', k); $('gauge').
 const point = (x, y, k) => { const me = cur, s = spr(46, 46, svg('-23 -23 46 46', star(0, 0, 18, '#ff9a2e') + star(0, 0, 15, '#ffe14d')), '', 'big'); s.at(x, y, .5).at(x, y - 26, 1.25, .22);
   later(() => s.at(gaugeAt[0] + gaugeAt[2] * k, gaugeAt[1] + 8, .7, .5), 240);
   later(() => { s.kill(); if (cur !== me || k <= gk) return; gauge(k); restart($('gauge'), 'bump'); sparkle(gaugeAt[0] + gaugeAt[2] * k, gaugeAt[1] + 8, '#ffe14d', 8, 70); sound(() => bell(88, 0, .045, out)); }, 740); };
+/* 文字の部品と、数を数える数字（数字・よみ・声をそろえて見せる） */
+const txt = (w, h, size, t, c, sub = '') => svg(`${-w / 2} ${-h / 2} ${w} ${h}`, `<g text-anchor="middle" font-weight="900" stroke="#fff" stroke-linejoin="round" paint-order="stroke"><text y="${(sub ? size * .22 : size * .36).toFixed(1)}" font-size="${size}" fill="${c}" stroke-width="${size * .2}">${t}</text>${sub ? `<text y="${(h / 2 - 8).toFixed(1)}" font-size="${size * .32}" fill="${c}" stroke-width="${size * .1}">${sub}</text>` : ''}</g>`);
+const NC = ['', '#ff3f6e', '#ff8a00', '#e0a800', '#2fa84f', '#1e8fe0', '#5b62e0', '#9a4fd8', '#e0489e', '#00a39a', '#ff3f6e'];
+let lastNum = null;
+const count = (x, y, n) => { talk(NUM[n]); if (lastNum) lastNum.kill(); const s = lastNum = spr(130, 130, txt(130, 130, 92, n, NC[n], NUM[n]), 'pop', 'big'), X = Math.max(66, Math.min(W - 66, x)), Y = Math.max(110, y - 46); s.at(x, y, .3).at(X, Y, 1, .28); later(() => s.at(X, Y - 26, 1.05, .45, 0), 900); s.kill(1400); };
 let wordLen = 5; const wordSize = () => Math.min(wide ? 74 : 84, (wide && cur >= 0 ? 400 : W) * .9 / wordLen);
 const bigWord = t => { wordLen = t.length; $('word').style.fontSize = wordSize() * S + 'px'; $('word').className = ''; $('word').innerHTML = [...t].map((c, i) => `<b style="--c:${INK[i % 5]};--t:${i * .14}s">${c}</b>`).join(''); };
 const jackpot = (word, medal) => {
+  gather(...rayAt); restart($('play'), 'kick');
   gauge(1); later(() => $('gauge').classList.remove('show'), 1100); fanfare(); both(c => { c.classList.remove('sing', 'hop'); c.classList.add('cheer'); });
   later(() => {
     $('rays').className = 'jack'; $('aura').className = 'rb'; $('aura').style.opacity = .7; mood(1, true); $('play').style.opacity = .12; $('front').style.opacity = .12; $('halos').style.opacity = .3;
-    both(c => { c.classList.add('party'); c.style.transition = 'left .7s,top .7s,width .7s,height .7s,filter 1s'; }); stand(); bigWord(word); fountain(calmMotion ? 24 : 90); confetti(calmMotion ? 30 : 110);
+    both(c => { c.classList.add('party'); c.style.transition = 'left .7s,top .7s,width .7s,height .7s,filter 1s'; }); stand(); bigWord(word); bulbOn = true; fountain(calmMotion ? 24 : 120, 3.4); confetti(calmMotion ? 30 : 130); fireworks(calmMotion ? 3 : 10);
     const r = $('medal').getBoundingClientRect(), x = (parseFloat($('medal').style.left) + parseFloat($('medal').style.width) / 2) / S, y = (parseFloat($('medal').style.top) + parseFloat($('medal').style.height) / 2) / S;
     RANK.forEach((c, i) => ring(x, y, c, 240, i * .2));
     if (medal !== null) later(() => { $('medal').innerHTML = `<div class="sp on" style="position:relative;width:100%;height:100%"><div class="in">${button(medal)}</div></div>`; $('medal').querySelector('.badge').classList.add('on'); $('medal').className = 'show'; sparkle(x, y, '#ffe14d', 30, 200); ring(x, y, '#fff', 160); }, 1000);
@@ -568,7 +613,7 @@ const go = id => {
   setTimeout(() => { enter(id); $('veil').classList.remove('on'); setTimeout(() => moving = false, 250); }, 340);
 };
 const enter = id => {
-  timers.forEach(clearTimeout); timers = []; clearTimeout(cheerT); clearTimeout(hintT); closeBus(); bits = []; sprites = [];
+  timers.forEach(clearTimeout); timers = []; clearTimeout(cheerT); clearTimeout(hintT); closeBus(); hush(); bulbOn = false; $('cut').className = ''; $('play').className = ''; bits = []; sprites = [];
   ['play', 'front', 'halos'].forEach(p => { $(p).innerHTML = ''; $(p).style.opacity = 1; });
   both(c => { c.classList.remove('cheer', 'hop', 'party', 'sing', 'sleepy'); c.style.display = ''; c.style.transition = ''; });
   $('rays').className = ''; $('aura').className = ''; rank(0); $('word').innerHTML = ''; $('medal').className = ''; $('medal').innerHTML = ''; $('say').firstElementChild.className = '';
@@ -604,12 +649,12 @@ const homeScene = () => {
     const f = fresh, party = done.length === 10; phase = 'move';
     later(() => { const b = btn[f]; fresh = -1; b.cls('dim', false).cls('on').play('pop'); glow[f].cls('idle', false).cls('on'); b.el.querySelector('.badge').classList.add('on'); show(f); mood(k0(), party); ring(b.x, b.y, '#fff', 120); ring(b.x, b.y, GLOW[f], 180, .15); sparkle(b.x, b.y, GLOW[f], 26, 170); cheer(); sound(() => [72, 76, 79, 84].forEach((n, i) => bell(n, i * .09, .22, out))); if (!party) phase = 'play'; cheer(); }, 750);
     if (party) later(() => {          // 10個ぜんぶ：歌と紙吹雪のお祝い
-      phase = 'end'; $('rays').className = 'jack'; $('aura').className = 'rb'; $('aura').style.opacity = .7; both(c => c.classList.add('cheer', 'party')); bigWord('あかるいね！');
+      phase = 'end'; $('rays').className = 'jack'; $('aura').className = 'rb'; $('aura').style.opacity = .7; bulbOn = true; fireworks(calmMotion ? 4 : 18); both(c => c.classList.add('cheer', 'party')); bigWord('あかるいね！');
       fountain(calmMotion ? 24 : 110, 5); confetti(calmMotion ? 40 : 160, 9); RANK.forEach((c, i) => ring(W / 2, H * .3, c, 260, i * .2));
       sound(() => { slide(hz(60), hz(84), 0, .55, .09); const B = .34, t = .7;
         melody([[67, 1], [69, 1], [72, 2], [71, 1], [69, 1], [67, 2], [64, 1], [67, 1], [69, 1], [67, 1], [74, 3], [0, 1], [76, 1], [74, 1], [72, 2], [69, 1], [72, 1], [74, 1], [71, 1], [72, 4]], B, t);
         [[48, 64, 67], [52, 64, 67], [53, 65, 69], [55, 62, 71], [57, 64, 69], [55, 65, 71], [48, 64, 72]].forEach((c, i) => c.forEach((n, j) => tone(n, t + i * 4 * B + j * .03, 4 * B, .08, bus, 'sine', .08))); });
-      later(() => { $('word').classList.add('out'); $('rays').className = 'reach'; }, 7000);
+      later(() => { $('word').classList.add('out'); $('rays').className = 'reach'; bulbOn = false; }, 7000);
       later(() => { phase = 'play'; $('reset').classList.add('show'); both(c => c.classList.remove('party', 'cheer')); }, 10500);
     }, 1900);
   } else if (done.length === 10) $('reset').classList.add('show');
@@ -645,6 +690,10 @@ const GAMES = [
   $('window').style.display = ''; mood(0);
   const halo = HUES.map((h, i) => { const s = spr(196, 196, `<div class="glow" style="--h:${h};inset:0"></div>`, 'idle', 'halos'); s.el.style.setProperty('--d', -(i * .7 % 2.8) + 's'); return s; });
   const L = []; [2, 3, 0, 1, 4, 5, 6, 7, 8, 9].forEach(i => { const s = spr(115, 115, `<div class="art">${svg('-60 -60 120 120', LAMPS[i].art)}</div>`, 'dim' + (LAMPS[i].hang ? ' hang' : '')); s.i = i; s.el.style.setProperty('--d', -(i * .7 % 2.8) + 's'); L[i] = s; });
+  /* つづき：ほたるが6ぴきずつ2回出てくる。タップすると月へ帰る */
+  const N = 22, FP = [[[.24, .17], [.76, .2], [.5, .3], [.2, .46], [.8, .48], [.5, .56]], [[.5, .13], [.2, .3], [.8, .3], [.36, .43], [.66, .44], [.5, .62]]], FL = [[[.3, .2], [.7, .2], [.14, .45], [.86, .45], [.36, .6], [.64, .62]], [[.5, .2], [.24, .28], [.76, .28], [.12, .62], [.88, .62], [.5, .56]]];
+  let flies = [], wave = -1;
+  const fly = () => { wave++; flies = FP[0].map((_, j) => { const f = spr(96, 96, `<div class="glow" style="--h:#d8ff7a;inset:-16%"></div>` + svg('-50 -50 100 100', `<g fill="#fff" opacity=".85"><ellipse cx="-27" cy="-20" rx="21" ry="12" transform="rotate(28 -27 -20)"/><ellipse cx="27" cy="-20" rx="21" ry="12" transform="rotate(-28 27 -20)"/></g><path d="M-8-30q-4-12-12-13M8-30q4-12 12-13" stroke="#5a4a6a" stroke-width="4" fill="none" stroke-linecap="round"/><circle r="31" cy="2" fill="#f4ff9a" stroke="#fff" stroke-width="4"/><g transform="translate(0 2) scale(.86)">${face(0)}</g>`), 'float', 'front'); f.j = j; f.w = wave; f.el.style.setProperty('--d', -j * .5 + 's'); const q = (wide ? FL : FP)[wave][j]; f.at(W / 2, H * .2, .2).at(q[0] * W, q[1] * H, 1, .9); return f; }); armHint(); };
   const shelf = spr(400, 40, '', ''), shelf2 = spr(400, 40, '', '');
   return {
     layout() {
@@ -658,10 +707,12 @@ const GAMES = [
         setWin(c, 112 + e * .15, .9 + e * .0015); room(H - 92 - e * .15); chara('sui', c - 44, f, k); chara('bibi', c + 48, f + 4, k * .86); board(shelf, a - 52, sh, b - a + 104); board(shelf2, W - b - 52, sh, b - a + 104);
         const q = 158 * m + 14 + e * .4; p = [[a, 84 + e * .1], [W - a, 84 + e * .1], [b, 104 + e * .15], [W - b, 104 + e * .15], [a, sh - 45], [b, sh - 45], [W - b, sh - 45], [W - a, sh - 45], [c - q, f - 46], [c + q, f - 46]];
       }
-      L.forEach((s, i) => { s.at(...p[i]); halo[i].at(...p[i]); });
+      L.forEach((s, i) => { s.at(...p[i]); halo[i].at(...p[i]); }); flies.forEach(f => { const q = (wide ? FL : FP)[f.w][f.j]; if (!f.lit) f.at(q[0] * W, q[1] * H); });
     },
-    hint: () => shuffle(L.filter(s => !s.lit))[0],
-    tap(x, y) { const s = nearest(L.filter(s => !s.lit), x, y, 56); if (!s) return; s.lit = 1; n++; s.cls('on').cls('call', false).play('pop'); halo[s.i].cls('on'); mood(n / 10 * .9); good(s.x, s.y, n, 10, HUES[s.i]); if (n === 10) later(() => win(), 900); }
+    hint: () => shuffle([...L, ...flies].filter(s => !s.lit))[0],
+    tap(x, y) {
+      const f = nearest(flies.filter(f => !f.lit), x, y, 58); if (f) { f.lit = 1; n++; f.cls('on').cls('call', false).cls('float', false); mood(.6 + .32 * (n - 10) / 12); good(f.x, f.y, n, N, '#d8ff7a', {cnt: (n - 11) % 6 + 1}); f.at(f.x, f.y, 1.15, .2); later(() => f.at(W / 2, wide ? 90 : H * .2, .25, .8, .3), 260); f.kill(1050); if (n === 16) later(fly, 1300); if (n === N) later(() => win(), 1300); return; }
+      const s = nearest(L.filter(s => !s.lit), x, y, 56); if (!s) return; s.lit = 1; n++; s.cls('on').cls('call', false).play('pop'); halo[s.i].cls('on'); mood(n / 10 * .6); good(s.x, s.y, n, N, HUES[s.i], {cnt: n}); if (n === 10) later(fly, 1300); }
   };
 },
 /* 2 あかり音ゲー（きらきらぼし） */
@@ -670,6 +721,7 @@ const GAMES = [
   const A1 = [[60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2]], A2 = [[65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]], B1 = [[67, 1], [67, 1], [65, 1], [65, 1], [64, 1], [64, 1], [62, 2]];
   const C = [48, 64, 67], F = [53, 65, 69], G = [55, 62, 71], CH = [C, C, F, C, F, C, G, C, C, F, C, G, C, F, C, G, C, C, F, C, F, C, G, C];
   const HUE = {60: ['#ff9fc0', '#ff8fc0'], 62: ['#ffb877', '#ffa24d'], 64: ['#ffe27a', '#ffcb45'], 65: ['#a8e6a1', '#7fd98a'], 67: ['#8fdcff', '#6fcbff'], 69: ['#d3b2ff', '#bd90ff']};
+  const DO = {60: 'ド', 62: 'レ', 64: 'ミ', 65: 'ファ', 67: 'ソ', 69: 'ラ'}, DC = {60: '#e0357a', 62: '#d96500', 64: '#b98500', 65: '#2a9440', 67: '#1478c4', 69: '#7a3fd0'};
   const notes = []; let t = 0; [A1, A2, B1, B1, A1, A2].flat().forEach(([n, d]) => { notes.push({n, d, beat: t, t: INTRO + t * BEAT}); t += d; });
   const drops = notes.filter(o => o.beat % 2 === 0), N = drops.length;
   const SCORE = [0, 1, 2, 3].map(i => ({t: i * BEAT, f: a => bell([72, 67, 76, 79][i], a, .09, bus)}));
@@ -679,7 +731,7 @@ const GAMES = [
   $('window').style.display = ''; mood(0); both(c => c.classList.add('sing'));
   const str = spr(10, 10, ''), stars = drops.map((_, i) => spr(38, 38, `<div class="glow" style="--h:${SG[i % 4]};inset:-75%;opacity:0"></div><div class="art">${svg('-20 -20 40 40', star(0, 0, 16, SC[i % 4]) + star(0, 0, 9, '#fffbe0'))}</div>`, 'dim'));
   const rg = spr(128, 128, svg('-70 -70 140 140', `<circle r="56" fill="#fff" opacity=".16"/><circle r="56" fill="none" stroke="#fff" stroke-width="9" opacity=".9"/><circle r="56" fill="none" stroke="#ffe14d" stroke-width="4.5" stroke-dasharray="2 15.600" stroke-linecap="round"/><g class="b" style="opacity:0"><circle r="56" fill="#fff3a6" opacity=".35"/><circle r="56" fill="none" stroke="#ffe14d" stroke-width="10"/></g>`), 'call', 'front');
-  const balls = drops.map(o => { const [c, h] = HUE[o.n]; return spr(92, 92, `<div class="glow" style="--h:${h};opacity:.75"></div>` + svg('-50 -50 100 100', `<circle r="44" fill="${c}"/><circle r="36" fill="url(#gCore)"/><circle r="44" fill="none" stroke="#fff" stroke-width="4" opacity=".85"/><path d="M-30-18Q-22-32-8-35" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/>${FACE}`), '', 'front').at(-999, 0, 1, 0, 0); });
+  const balls = drops.map(o => { const [c, h] = HUE[o.n]; return spr(92, 92, `<div class="glow" style="--h:${h};opacity:.75"></div>` + svg('-50 -50 100 100', `<circle r="44" fill="${c}"/><circle r="36" fill="url(#gCore)"/><circle r="44" fill="none" stroke="#fff" stroke-width="4" opacity=".85"/><path d="M-30-18Q-22-32-8-35" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/><g transform="translate(0 20) scale(.62)">${FACE}</g><text y="6" text-anchor="middle" font-size="${DO[o.n].length > 1 ? 29 : 36}" font-weight="900" fill="${DC[o.n]}" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke">${DO[o.n]}</text>`), '', 'front').at(-999, 0, 1, 0, 0); });
   const st = drops.map(() => ({hit: null, done: false})); let t0 = performance.now() + 900, cursor = 0, map = null, hits = 0, moon, R, spots = [];
   const clock = () => (performance.now() - t0) / 1000;
   const sched = now => { if (ac && ac.state === 'running') { openBus(); const m = ac.currentTime - now; if (map === null || Math.abs(m - map) > .05) map = m;
@@ -710,110 +762,166 @@ const GAMES = [
     },
     tap(x, y) { const now = clock(); let b = -1, d = REACH; drops.forEach((o, i) => { const q = Math.abs(now - o.t); if (st[i].hit === null && !st[i].done && q < d) { d = q; b = i; } });
       if (b < 0) { sparkle(x, y, '#fff', 8, 70); sound(() => bell(79, 0, .07, out)); return; }
-      const [, bx, by] = pos(b, Math.min(now, drops[b].t)); st[b].hit = now; st[b].from = [bx, by]; balls[b].cls('on'); hits++; const n = drops[b].n; good(bx, by, hits, N, HUE[n][1], {mute: 1, quiet: 1}); sound(() => { bell(n + 12, 0, .34, out); bell(n + 19, .08, .08, out); }); }
+      const [, bx, by] = pos(b, Math.min(now, drops[b].t)); st[b].hit = now; st[b].from = [bx, by]; balls[b].cls('on'); hits++; const n = drops[b].n; good(bx, by, hits, N, HUE[n][1], {mute: 1, quiet: 1}); { const q = spr(130, 110, txt(130, 110, 74, DO[n], DC[n]), 'pop', 'big'); q.at(bx, by - 70, .5).at(bx, by - 92, 1, .25); later(() => q.at(bx, by - 120, 1, .4, 0), 700); q.kill(1150); } sound(() => { bell(n + 12, 0, .34, out); bell(n + 19, .08, .08, out); }); }
   };
 },
-/* 3 色あわせ */
+/* 3 色あわせ：名前を見て聞いて合わせる → 後半は、色をおぼえて当てる */
 () => {
-  WALL = ['#ffc2d6', '#ffe9ef']; mood(.8); let i = 0, lock = true, target, pick = []; const N = 6, line = []; let q = shuffle([0, 1, 2, 3]); q = [...q, ...shuffle(q.slice(0, 3))]; if (q[4] === q[3]) [q[4], q[5]] = [q[5], q[4]];
-  const rope = spr(372, 30, svg('0 0 372 30', `<path d="M0 4Q186 24 372 4" fill="none" stroke="#a9744a" stroke-width="4" stroke-linecap="round"/>`)).put(0, -172);
+  WALL = ['#ffd6e2', '#fff3f6']; mood(.8); let i = 0, lock = true, target, label, pick = []; const N = 12, MEM = 7, q = [];
+  while (q.length < N) { const all = q.length < 3 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5], c = shuffle(all.filter(c => c !== q[q.length - 1])); q.push(c.sort((a, b) => q.filter(z => z === a).length - q.filter(z => z === b).length)[0]); }
+  spr(372, 30, svg('0 0 372 30', `<path d="M0 4Q186 24 372 4" fill="none" stroke="#a9744a" stroke-width="4" stroke-linecap="round"/>`)).put(0, -172);
   const next = () => {
-    const c = q[i]; target = spr(150, 150, colLamp(COL[c]), 'hang').put(0, -48, .2).put(0, -48, 1, .5);
-    const n = i < 2 ? 2 : 3, set = shuffle([c, ...shuffle([0, 1, 2, 3].filter(x => x !== c)).slice(0, n - 1)]);
-    pick = set.map((c, j) => { const s = spr(100, 100, colBall(COL[c]), 'float').put((j - (n - 1) / 2) * 122, 120, .2).put((j - (n - 1) / 2) * 122, 120, 1, .5); s.c = c; s.el.style.setProperty('--d', -j * .8 + 's'); return s; }); lock = false;
+    const c = q[i], o = COL[c], mem = i >= MEM; target = spr(150, 150, colLamp(o), 'hang').put(0, -44, .2).put(0, -44, .9, .5);
+    label = spr(260, 60, txt(260, 60, 44, o.n, o.c), 'pop').put(0, 48); talk(o.n);
+    const deal = () => { const n = i < 2 ? 3 : 4, pool = i < 3 ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5], set = shuffle([c, ...shuffle(pool.filter(x => x !== c)).slice(0, n - 1)]), g = n === 3 ? 118 : 92;
+      pick = set.map((c, j) => { const u = (j - (n - 1) / 2) * g, k = n === 3 ? .98 : .84, s = spr(100, 100, colBall(COL[c]), 'float').put(u, 128, .2).put(u, 128, k, .45); s.c = c; s.el.style.setProperty('--d', -j * .8 + 's'); return s; }); lock = false; armHint(); };
+    if (!mem) return later(deal, 600);
+    later(() => { target.el.querySelector('.mask').style.opacity = 1; target.el.querySelector('.glow').style.setProperty('--h', '#fff'); label.put(0, 48, 1, .5, 0); }, 1700); later(deal, 2200);   // 色をかくす
   };
   later(next, 300);
-  return { hint: () => pick.find(s => s.c === q[i]), tap(x, y) {
-    if (lock) return; const s = nearest(pick, x, y, 66 * A.k); if (!s) return; if (s.c !== q[i]) { soft(s); pick.find(p => p.c === q[i]).play('hint', 1500); return; }
-    lock = true; const T = target, o = COL[q[i]], n = ++i; pick.forEach(p => p !== s && p.put(p.uv[0], 150, .3, .4, 0)); s.cls('float', false).put(0, -48, .5, .45);
-    later(() => { s.kill(); T.cls('on').play('pop'); mood(.8 + .18 * n / N); good(T.x, T.y, n, N, o.h); }, 430);
-    later(() => { T.cls('hang', false).put((n - 3.5) * 60, -132 + 6 * Math.cos((n - 3.5) * .6), .38, .6); pick.forEach(p => p.kill()); }, 1250);
-    later(() => n === N ? win() : next(), 1900); } };
+  return { hint: () => lock ? null : pick.find(s => s.c === q[i]), tap(x, y) {
+    if (lock) return; const s = nearest(pick, x, y, 58 * A.k); if (!s) return; if (s.c !== q[i]) { talk(COL[s.c].n); soft(s); pick.find(p => p.c === q[i]).play('hint', 1500); return; }
+    lock = true; const T = target, B = label, o = COL[q[i]], n = ++i; pick.forEach(p => p !== s && p.put(p.uv[0], 150, .3, .4, 0)); s.cls('float', false).cls('call', false).put(0, -44, .5, .45);
+    later(() => { s.kill(); T.el.querySelector('.mask').style.opacity = 0; T.el.querySelector('.glow').style.setProperty('--h', o.h); T.cls('on').play('pop'); B.put(0, 54, 1.3, .3).play('pop'); talk(o.n); mood(.8 + .18 * n / N); good(T.x, T.y, n, N, o.h, {quiet: n < N - 1}); }, 430);
+    later(() => { T.cls('hang', false).put((n - 6.5) * 30, -142 + 6 * Math.cos((n - 6.5) * .3), .22, .6); B.put(0, 54, .6, .4, 0); B.kill(450); pick.forEach(p => p.kill()); }, 1750);
+    later(() => n === N ? win() : next(), 2350); } };
 },
-/* 4 形あわせ：おうちを作る */
+/* 4 形あわせ：おうちを作って、汽車、ロケット */
 () => {
-  WALL = ['#fff0a8', '#fff9dc']; mood(.8); let i = 0, lock = false;
-  spr(372, 250, svg('-186 -125 372 250', `<rect x="-180" y="-122" width="360" height="240" rx="26" fill="#bfe9ff"/><path d="M-180 74Q-90 46 0 70T180 66V92Q180 118 154 118H-154Q-180 118-180 92Z" fill="#9be08f"/><g fill="#fff" opacity=".9"><ellipse cx="-120" cy="-82" rx="30" ry="12"/><ellipse cx="-102" cy="-91" rx="18" ry="12"/></g>`)).put(0, -52);
-  const PART = [[2, -46, 6, 112, 96, '#6fcbff'], [1, -46, -82, 148, 76, '#ff7fa8'], [0, 118, -124, 62, 62, '#ffd23f'], [1, 102, 4, 88, 108, '#6fcf82'], [2, -46, 12, 46, 46, '#fff3a6'], [0, 46, 44, 44, 44, '#ff9a4d']];
-  const holes = PART.map(([k, u, v, w, h, c], j) => { const b = `${-w / 2 - 6} ${-h / 2 - 6} ${w + 12} ${h + 12}`, s = spr(w + 12, h + 12, svg(b, `<g class="a" fill="#fff8" stroke="#5a6a9a" stroke-width="5" stroke-dasharray="9 8" stroke-linejoin="round" stroke-linecap="round">${shapePath(k, w, h)}</g><g class="b" style="opacity:0"><g fill="${c}" stroke="#fff" stroke-width="5" stroke-linejoin="round">${shapePath(k, w, h)}</g>${j === 4 ? '<path d="M0-22V22M-22 0H22" stroke="#fff" stroke-width="5"/>' : `<g transform="translate(0 ${k === 1 ? h * .17 : j ? 0 : -24}) scale(${j ? .8 : 0})">${face(0)}</g>`}</g>`)).put(u, v, 1, 0, j ? 0 : 1); s.cls('call', j === 0); return s; });
+  WALL = ['#fff0a8', '#fff9dc']; mood(.8); let i = 0, lock = false, holes = [], bg, label; const N = 18, SN = ['まる', 'さんかく', 'しかく'];
+  /* [形, 横, 縦, 幅, 高さ, 色, 顔の大きさ（0=なし）, 顔の上下, 窓わく] */
+  const PICS = [
+    {bg: `<g fill="#fff" opacity=".9"><ellipse cx="-120" cy="-82" rx="30" ry="12"/><ellipse cx="-102" cy="-91" rx="18" ry="12"/></g>`, p: [[2, -46, 6, 112, 96, '#6fcbff', 0], [1, -46, -82, 148, 76, '#ff7fa8', .8, 13], [0, 118, -124, 62, 62, '#ffd23f', .8, 0], [1, 102, 4, 88, 108, '#6fcf82', .8, 18], [2, -46, 12, 46, 46, '#fff3a6', 0, 0, 1], [0, 46, 44, 44, 44, '#ff9a4d', .7, 0]]},
+    {bg: `<path d="M-180 106H180" stroke="#8c5430" stroke-width="8"/><path d="M-160 106v12M-120 106v12M-80 106v12M-40 106v12M0 106v12M40 106v12M80 106v12M120 106v12M160 106v12" stroke="#8c5430" stroke-width="9"/><g fill="#fff" opacity=".9"><circle cx="110" cy="-62" r="15"/><circle cx="134" cy="-82" r="19"/><circle cx="84" cy="-46" r="9"/></g>`, p: [[2, 38, -18, 168, 74, '#ff7fa8', 1, 0], [2, -92, -40, 80, 118, '#6fcbff', 0], [0, -84, 28, 52, 52, '#ffb648', .8, 0], [0, 78, 28, 52, 52, '#ffb648', .8, 0], [1, -92, -124, 112, 46, '#ffd23f', 0], [2, -92, -52, 44, 42, '#fff3a6', 0, 0, 1]]},
+    {sky: '#5a63c8', bg: `${[[-150, -90], [-110, -30], [-70, -100], [70, -60], [150, -20], [-150, 20], [110, 20]].map(([x, y], i) => star(x, y, 4 + i % 3, '#fff6b0')).join('')}`, p: [[2, 0, -28, 72, 104, '#fff3f8', 0], [1, 0, -108, 92, 52, '#ff5f6e', 0], [0, 0, -34, 46, 46, '#6fcbff', .7, 0], [1, -62, 22, 50, 58, '#ffb648', 0], [1, 62, 22, 50, 58, '#ffb648', 0], [0, 124, -126, 58, 58, '#ffe98a', .8, 0]]}];
+  const ALL = PICS.flatMap(p => p.p);
+  const build = m => {
+    bg = spr(372, 250, svg('-186 -125 372 250', `<rect x="-180" y="-122" width="360" height="240" rx="26" fill="${PICS[m].sky || (m ? '#ffe0ee' : '#bfe9ff')}"/><path d="M-180 74Q-90 46 0 70T180 66V92Q180 118 154 118H-154Q-180 118-180 92Z" fill="#9be08f"/>${PICS[m].bg}`)).put(0, -52, .7, 0, 0).put(0, -52, 1, .5);
+    holes = PICS[m].p.map(([k, u, v, w, h, c, f, dy, cross], j) => { const s = spr(w + 12, h + 12, svg(`${-w / 2 - 6} ${-h / 2 - 6} ${w + 12} ${h + 12}`, `<g class="a" fill="#fff8" stroke="#5a6a9a" stroke-width="5" stroke-dasharray="9 8" stroke-linejoin="round" stroke-linecap="round">${shapePath(k, w, h)}</g><g class="b" style="opacity:0"><g fill="${c}" stroke="#fff" stroke-width="5" stroke-linejoin="round">${shapePath(k, w, h)}</g>${cross ? '<path d="M0-20V20M-20 0H20" stroke="#fff" stroke-width="5"/>' : f ? `<g transform="translate(0 ${dy}) scale(${f})">${face(0)}</g>` : ''}</g>`)).put(u, v, 1, 0, 0); if (!j) s.put(u, v, 1, .5, 1).cls('call'); return s; });
+  };
+  build(0);
   const btn = [0, 1, 2].map(k => { const s = spr(104, 104, svg('-52 -52 104 104', `<circle r="50" fill="#fff" opacity=".85"/><g fill="${SH[k]}" stroke="${SH[k]}" stroke-width="6" stroke-linejoin="round">${shapePath(k, k === 1 ? 62 : 56, 54)}</g>`), 'float').put((k - 1) * 120, 130); s.c = k; s.el.style.setProperty('--d', -k + 's'); return s; });
-  return { hint: () => btn[PART[i] ? PART[i][0] : 0], tap(x, y) {
-    if (lock) return; const s = nearest(btn, x, y, 64 * A.k); if (!s) return; const [k, u, v, , , c] = PART[i]; if (s.c !== k) { soft(s); btn[k].play('hint', 1500); return; }
-    lock = true; const f = spr(104, 104, svg('-52 -52 104 104', `<g fill="${c}" stroke="#fff" stroke-width="5" stroke-linejoin="round">${shapePath(k, k === 1 ? 62 : 56, 54)}</g>`)).put((k - 1) * 120, 130).put(u, v, 1.1, .5), H0 = holes[i], n = ++i; btn.forEach(b => b.cls('call', false));
-    later(() => { f.kill(); H0.cls('call', false).play('pop'); H0.cls('on'); H0.el.querySelector('.b').style.opacity = 1; H0.el.querySelector('.a').style.opacity = 0; mood(.8 + .18 * n / 6); good(H0.x, H0.y, n, 6, c); }, 480);
-    later(() => { if (n === 6) return win(); const q = holes[n]; q.put(q.uv[0], q.uv[1], 1, .4, 1).cls('call'); lock = false; }, 1150); } };
+  return { hint: () => btn[ALL[i] ? ALL[i][0] : 0], tap(x, y) {
+    if (lock) return; const s = nearest(btn, x, y, 64 * A.k); if (!s) return; const [k, u, v, , , c] = ALL[i]; if (s.c !== k) { soft(s); btn[k].play('hint', 1500); return; }
+    lock = true; const f = spr(104, 104, svg('-52 -52 104 104', `<g fill="${c}" stroke="#fff" stroke-width="5" stroke-linejoin="round">${shapePath(k, k === 1 ? 62 : 56, 54)}</g>`)).put((k - 1) * 120, 130).put(u, v, 1.1, .5), H0 = holes[i % 6], n = ++i; btn.forEach(b => b.cls('call', false));
+    later(() => { f.kill(); H0.cls('call', false).play('pop'); H0.cls('on'); H0.el.querySelector('.b').style.opacity = 1; H0.el.querySelector('.a').style.opacity = 0; mood(.8 + .18 * n / N); talk(SN[k]); good(H0.x, H0.y, n, N, c, {quiet: n < N - 1}); label && label.kill(); label = spr(220, 56, txt(220, 56, 42, SN[k], c === '#fff3f8' ? '#d9457f' : c), 'pop').put(0, 50); label.el.style.zIndex = 4; const B = label; later(() => B.put(0, 42, 1, .4, 0), 900); }, 480);
+    const open = () => { lock = false; armHint(); };
+    if (n === N) later(() => { holes.forEach(h => h.play('jump', 800)); later(() => win(), 900); }, 1250);
+    else if (n % 6 === 0) { later(() => { holes.forEach(h => h.play('jump', 800)); sparkle(bg.x, bg.y, '#ffe14d', 24, 180); }, 1250); later(() => { [bg, ...holes].forEach(h => { h.put(h.uv[0] - 420, h.uv[1], 1, .7); h.kill(750); }); }, 2250); later(() => { build(n / 6); later(open, 400); }, 2950); }
+    else later(() => { const q = holes[n % 6]; q.put(q.uv[0], q.uv[1], 1, .4, 1).cls('call'); open(); }, 1150); } };
 },
-/* 5 数あそび：1、2、3 を2まわり */
+/* 5 数あそび：1から5まで数える → 数字と同じ数の花をえらぶ */
 () => {
-  WALL = ['#bff0c4', '#eefbe6']; mood(.8); const R = [1, 2, 3, 1, 2, 3]; let r = 0, n = 0, tot = 0, T = [], lock = true;
-  const num = spr(200, 150, svg('-100 -75 200 150', `<text y="46" text-anchor="middle" font-size="132" font-weight="900" fill="#ff5f8f" stroke="#fff" stroke-width="22" stroke-linejoin="round" paint-order="stroke"></text>`)).put(0, -112, 1, 0, 0);
-  spr(372, 60, svg('-186 -30 372 60', `<path d="M-180 6Q0-20 180 6V14Q180 30 160 30H-160Q-180 30-180 14Z" fill="#8a5a3c"/><path d="M-180 6Q0-20 180 6" stroke="#6fcf82" stroke-width="12" fill="none" stroke-linecap="round"/>`)).put(0, 156);
-  const next = () => { n = 0; num.put(0, -112, .6, .3, 0); const c = TC[r % 3]; T = Array.from({length: R[r]}, (_, j) => { const u = (j - (R[r] - 1) / 2) * 118; const s = spr(108, 160, svg('-44 -62 88 142', tulip(...c)), 'float').put(u, 190, .3, 0, 0).put(u, 74, 1, .6); s.el.querySelector('.b').style.opacity = 0; s.el.style.setProperty('--d', -j * .9 + 's'); return s; }); later(() => lock = false, 350); };
-  later(next, 300);
-  return { hint: () => T.find(s => !s.lit), tap(x, y) {
-    if (lock) return; const s = nearest(T.filter(s => !s.lit), x, y, 82 * A.k); if (!s) return; s.lit = 1; n++; tot++; s.cls('on').play('pop'); s.el.querySelector('.b').style.opacity = 1; s.el.querySelector('.a').style.opacity = 0;
-    const t = num.el.querySelector('text'); t.textContent = n; t.setAttribute('fill', INK[n - 1]); num.put(0, -112, 1, .25).play('pop'); mood(.8 + .18 * tot / 12); good(s.x, s.y - 30, tot, 12, TC[r % 3][0], {mute: 1, quiet: tot < 11}); sound(() => { bell([60, 64, 67][n - 1], 0, .4, out); bell([72, 76, 79][n - 1], .08, .1, out); });
-    if (n < R[r]) return; lock = true; const old = T; r++;
-    later(() => { old.forEach(s => s.play('jump', 800)); num.play('pop'); sound(() => [60, 64, 67].slice(0, n).forEach((q, i) => bell(q + 12, i * .16, .2, out))); }, 750);
-    later(() => { if (r === 6) return win(); old.forEach(s => { s.put(s.uv[0], 190, .3, .5, 0); s.kill(600); }); later(next, 450); }, 1750); } };
+  WALL = ['#bff0c4', '#eefbe6']; mood(.8); const N = 20; let r = 1, n = 0, tot = 0, T = [], lock = true, quiz = -1, ask; const Q = shuffle([1, 2, 3, 4, 5]);
+  const num = spr(200, 170, '').put(0, -106, 1, 0, 0), set = v => { num.el.firstChild.innerHTML = txt(200, 170, 126, v, NC[v], NUM[v]); num.put(0, -106, 1, .2).play('pop'); talk(NUM[v]); };
+  const soil = spr(372, 60, svg('-186 -30 372 60', `<path d="M-180 6Q0-20 180 6V14Q180 30 160 30H-160Q-180 30-180 14Z" fill="#8a5a3c"/><path d="M-180 6Q0-20 180 6" stroke="#6fcf82" stroke-width="12" fill="none" stroke-linecap="round"/>`)).put(0, 156);
+  const grow = () => { n = 0; num.put(0, -106, .6, .3, 0); const c = TC[r % 3], g = Math.min(112, 356 / r), k = r > 3 ? .82 : 1, v = r > 3 ? 88 : 74; T = Array.from({length: r}, (_, j) => { const u = (j - (r - 1) / 2) * g, s = spr(108, 160, svg('-44 -62 88 142', tulip(...c)), 'float').put(u, 190, .3, 0, 0).put(u, v, k, .6); s.el.querySelector('.b').style.opacity = 0; s.el.style.setProperty('--d', -j * .9 + 's'); return s; }); later(() => { lock = false; armHint(); }, 350); };
+  const SPOT = [[], [[0, 0]], [[-20, -22], [20, 22]], [[0, -30], [-24, 16], [24, 16]], [[-22, -26], [22, -26], [-22, 24], [22, 24]], [[-25, -32], [25, -32], [0, 0], [-25, 32], [25, 32]]];
+  const flower = (x, y, c) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map(a => `<circle cx="${(Math.cos(a * Math.PI / 180) * 9).toFixed(1)}" cy="${(Math.sin(a * Math.PI / 180) * 9).toFixed(1)}" r="8.500" fill="${c}"/>`).join('')}<circle r="6.500" fill="#ffd23f"/></g>`;
+  const card = () => { quiz++; ask = Q[quiz]; soil.put(0, 220, 1, .4, 0); set(ask); const o = shuffle([ask, ...shuffle([1, 2, 3, 4, 5].filter(v => v !== ask)).slice(0, 2)]);
+    T = o.map((v, j) => { const u = (j - 1) * 122, s = spr(114, 146, svg('-57 -73 114 146', `<rect x="-52" y="-68" width="104" height="136" rx="20" fill="#fff" stroke="${['#ff9fc0', '#ffd23f', '#7fc8ff'][j]}" stroke-width="7"/>${SPOT[v].map(([x, y]) => flower(x, y, ['#ff7fa8', '#ff9a4d', '#8a7bf0'][j])).join('')}`), 'float').put(u, 190, .3, 0, 0).put(u, 88, 1, .5); s.v = v; s.el.style.setProperty('--d', -j * .9 + 's'); return s; }); later(() => { lock = false; armHint(); }, 500); };
+  later(grow, 300);
+  return { hint: () => lock ? null : quiz < 0 ? T.find(s => !s.lit) : T.find(s => s.v === ask), tap(x, y) {
+    if (lock) return;
+    if (quiz >= 0) { const s = nearest(T, x, y, 74 * A.k); if (!s) return; if (s.v !== ask) { talk(NUM[s.v]); soft(s); T.find(t => t.v === ask).play('hint', 1500); return; }
+      lock = true; tot++; const m = tot, old = T; s.cls('float', false).cls('call', false).put(0, 84, 1.25, .35); old.forEach(t => t !== s && t.put(t.uv[0], 200, .3, .4, 0)); later(() => { set(ask); mood(.8 + .18 * m / N); good(s.x, s.y, m, N, '#ffe14d', {quiet: m < N - 1}); }, 360);
+      later(() => { old.forEach(t => { t.put(t.uv[0], 200, .3, .4, 0); t.kill(450); }); if (m === N) win(); else later(card, 450); }, 1700); return; }
+    const s = nearest(T.filter(s => !s.lit), x, y, 82 * A.k); if (!s) return; s.lit = 1; n++; tot++; s.cls('on').cls('call', false).play('pop'); s.el.querySelector('.b').style.opacity = 1; s.el.querySelector('.a').style.opacity = 0;
+    set(n); mood(.8 + .18 * tot / N); good(s.x, s.y - 30, tot, N, TC[r % 3][0], {mute: 1, quiet: 1}); sound(() => { bell([60, 62, 64, 65, 67][n - 1], 0, .4, out); bell([72, 74, 76, 77, 79][n - 1], .08, .1, out); });
+    if (n < r) return; lock = true; const old = T; r++;
+    later(() => { old.forEach(s => s.play('jump', 800)); num.play('pop'); }, 800);
+    later(() => { old.forEach(s => { s.put(s.uv[0], 190, .3, .5, 0); s.kill(600); }); later(r > 5 ? card : grow, 450); }, 1700); } };
 },
 /* 6 おてつだい：手をあらう */
 () => {
-  WALL = ['#a8ecf0', '#e4fbfb']; mood(.8); const N = 12; let n = 0;
+  WALL = ['#a8ecf0', '#e4fbfb']; mood(.8); const N = 26; let n = 0, step = 0, L = [];
   const hand = s => `<g transform="translate(${s * 52} 18) rotate(${s * -7}) scale(${s} 1)" stroke="#ffdcc4" stroke-linecap="round"><path d="M-20-8V-62M-3-10V-74M14-8V-68M29 0V-50" stroke-width="16"/><path d="M-26 20L-46-14" stroke-width="17"/><rect x="-30" y="-16" width="68" height="66" rx="26" fill="#ffdcc4" stroke="none"/><path d="M4 44V92" stroke-width="44" stroke-linecap="butt"/><path d="M-20 84h50" stroke="#1fb5b0" stroke-width="26"/><path d="M-12 22q14 12 30 0" stroke="#f3b596" stroke-width="4" fill="none"/></g>`;
   const S0 = spr(372, 360, svg('-186 -180 372 360', `<g fill="#fff" opacity=".55">${[-130, -44, 42, 128].map(x => `<rect x="${x - 36}" y="-170" width="74" height="64" rx="8"/>`).join('')}</g><path d="M-166 62h332q-4 104-96 112H-70Q-162 166-166 62Z" fill="#fff"/><path d="M-176 62h352" stroke="#d8ecf5" stroke-width="16" stroke-linecap="round"/><ellipse cy="112" rx="112" ry="26" fill="#bfe9ff"/>
    <path class="b" d="M-13-112C-16-20-22 60-26 112H26C22 60 16-20 13-112Z" fill="#8fdcff" style="opacity:.25"/><path d="M-90-142H-16Q0-142 0-126V-112" fill="none" stroke="#9aa5c8" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/><path d="M-92-148H-20" stroke="#d5dcf0" stroke-width="7" stroke-linecap="round"/><path d="M-62-158v-14M-82-174h40" stroke="#ff7fa8" stroke-width="13" stroke-linecap="round"/>${hand(-1)}${hand(1)}`)).put(0, 0);
   const SP = [[-96, -62], [-40, -84], [34, -80], [96, -58], [-122, -4], [-58, -18], [4, -30], [62, -14], [122, 4], [-84, 52], [0, 42], [84, 54]];
-  const B = SP.map(([u, v], j) => { const s = spr(100, 100, svg('-50 -50 100 100', bubbleArt), 'float').put(u, v, [.78, .7, .84][j % 3]); s.el.style.setProperty('--d', -j * .37 + 's'); return s; });
-  return { hint: () => shuffle(B.filter(s => !s.lit))[0], tap(x, y) { const s = nearest(B.filter(s => !s.lit), x, y, 52 * A.k); if (!s) return; s.lit = 1; n++; s.cls('call', false).put(s.uv[0], s.uv[1], 1.25, .3, 0); S0.el.querySelector('.b').style.opacity = .25 + .7 * n / N; mood(.8 + .18 * n / N); good(s.x, s.y, n, N, '#8fdcff'); sound(() => slide(500, 1100, 0, .1, .1));
-    for (let i = 0; i < 6; i++) bit({x: A.cx + rnd(-14, 14), y: A.cy - 90 * A.k, vx: rnd(-20, 20), vy: 60, grav: 420, s: 6, c: '#8fdcff', k: 1, life: .8, wait: i * .05});
-    if (n === N) { for (let i = 0; i < 10; i++) later(() => sparkle(A.cx + rnd(-90, 90) * A.k, A.cy + rnd(-60, 40) * A.k, '#fff', 8, 70), 250 + i * 90); later(() => win(), 1400); } } };
+  const MUD = [[-94, -30], [-48, -68], [-60, 16], [-26, -22], [94, -30], [48, -68], [60, 16], [26, -22]], DROP = [[-90, -24], [-44, -58], [-52, 20], [90, -24], [44, -58], [52, 20]];
+  const water = o => S0.el.querySelector('path.b').style.opacity = o;
+  const towel = spr(120, 100, svg('-60 -50 120 100', `<rect x="-48" y="-38" width="96" height="76" rx="14" fill="#ffc2dc"/><path d="M-48-16h96M-48 20h96" stroke="#fff" stroke-width="8"/>${face(2)}`)).put(230, 120, 1, 0, 0); towel.el.style.zIndex = 3;
+  const lay = (P, w, art, kind) => P.map(([u, v], j) => { const k = kind === 'awa' ? [.78, .7, .84][j % 3] : 1, s = spr(w, w, svg('-50 -50 100 100', art), kind === 'awa' ? 'float' : '').put(u, v, .1).put(u, v, k, .45); s.el.style.setProperty('--d', -j * .37 + 's'); return s; });
+  const STEP = [
+    () => { water(0); L = lay(MUD, 62, `<path d="M-34-8C-42-34-10-42 4-32C26-44 46-20 34-2C46 20 22 40 2 30C-20 42-46 22-34-8Z" fill="#a8744c"/><circle cx="-12" cy="-10" r="6" fill="#c0926a"/><circle cx="14" cy="10" r="5" fill="#c0926a"/>`, 'mud'); },
+    () => { L = lay(SP, 100, bubbleArt, 'awa'); water(.35); },
+    () => { water(0); L = lay(DROP, 62, `<path d="M0-38C18-12 28 0 26 14A26 26 0 0 1-26 14C-28 0-18-12 0-38Z" fill="#6fcbff" stroke="#fff" stroke-width="5"/><path d="M-13 12q2 10 11 12" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`, 'drop'); towel.put(160, 110, .9, .6); }];
+  STEP[0]();
+  return { hint: () => shuffle(L.filter(s => !s.lit))[0], tap(x, y) { const s = nearest(L.filter(s => !s.lit), x, y, 52 * A.k); if (!s) return; s.lit = 1; n++; const st = step; mood(.8 + .18 * n / N); armHint();
+    s.cls('call', false).put(s.uv[0], s.uv[1], st === 2 ? .4 : 1.25, .35, 0); good(s.x, s.y, n, N, ['#ffe9a8', '#8fdcff', '#ffc2dc'][st]);
+    if (st === 0) for (let j = 0; j < 7; j++) bit({x: s.x, y: s.y, vx: rnd(-60, 60), vy: rnd(-70, 10), grav: -20, s: rnd(7, 13), c: '#e8f9ff', k: 1, life: 1});
+    if (st === 1) { sound(() => slide(500, 1100, 0, .1, .1)); water(.35 + .6 * (n - 8) / 12); for (let j = 0; j < 6; j++) bit({x: A.cx + rnd(-14, 14), y: A.cy - 90 * A.k, vx: rnd(-20, 20), vy: 60, grav: 420, s: 6, c: '#8fdcff', k: 1, life: .8, wait: j * .05}); }
+    if (st === 2) towel.put(s.uv[0] + 10, s.uv[1] + 10, .9, .25).play('giggle', 650);
+    if (L.some(s => !s.lit)) return; const old = L; old.forEach(s => s.kill(500));
+    if (++step < 3) { later(() => STEP[step](), 1100); return; }
+    later(() => towel.put(230, 120, .9, .5, 0), 500); for (let j = 0; j < 10; j++) later(() => sparkle(A.cx + rnd(-90, 90) * A.k, A.cy + rnd(-60, 40) * A.k, '#fff', 8, 70), 350 + j * 90); later(() => win(), 1500); } };
 },
-/* 7 かたづけ */
+/* 7 かたづけ：8こずつ、3はこ */
 () => {
-  WALL = ['#ffd9a8', '#fff3dd']; mood(.8); const N = 9; let n = 0;
-  spr(250, 60, svg('-125 -30 250 60', `<path d="M-116-18h232l-8 46H-108Z" fill="#8c5430"/>`)).put(0, 112);
-  const POS = shuffle([[-124, -134], [0, -142], [124, -132], [-132, -44], [-4, -50], [126, -42], [-140, 46], [140, 46], [0, 34]]);
-  const T = TOYS.map((t, j) => spr(104, 104, svg('-52 -52 104 104', t)).put(POS[j][0], POS[j][1], .84, 0, 1, rnd(-14, 14)));
-  const B = spr(280, 96, svg('-140 -48 280 96', `<path d="M-124-30h248l-12 74H-112Z" fill="#c98550"/><path d="M-132-32h264" stroke="#e6ab74" stroke-width="17" stroke-linecap="round"/>${star(0, 10, 18, '#ffe14d')}${heart(-62, 10, 1.1, '#ff9fc0')}${heart(62, 10, 1.1, '#ff9fc0')}`)).put(0, 140); B.el.style.zIndex = 2;
-  return { hint: () => shuffle(T.filter(s => !s.lit))[0], tap(x, y) { const s = nearest(T.filter(s => !s.lit), x, y, 58 * A.k); if (!s) return; s.lit = 1; const i = ++n, u = ((i * 4) % 9 - 4) * 20; s.cls('call', false).put(u, -10, .9, .32); s.el.style.zIndex = 1; sound(() => slide(330, 660, 0, .22, .08));
-    later(() => s.put(u, 92 + i % 2 * 8, .62, .28), 330); later(() => { B.play('jump', 700); mood(.8 + .18 * i / N); good(s.x, s.y, i, N, '#ffe14d'); if (i === N) later(() => win(), 1000); }, 620); } };
+  WALL = ['#ffd9a8', '#fff3dd']; mood(.8); const PER = 8, N = PER * 3; let n = 0, rd = 0, T = [], B, K; const order = [...shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]), ...shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]), ...shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8])];
+  const SKIN = [['#c98550', '#e6ab74', '#8c5430'], ['#4fa8e8', '#9ad6ff', '#2b6fa8'], ['#ff7fa8', '#ffc2d6', '#c2447a']];
+  const open = () => { const c = SKIN[rd], off = rd ? 420 : 0;
+    K = spr(250, 60, svg('-125 -30 250 60', `<path d="M-116-18h232l-8 46H-108Z" fill="${c[2]}"/>`)).put(off, 112).put(0, 112, 1, .6);
+    const POS = shuffle([[-124, -134], [0, -138], [124, -132], [-132, -44], [-4, -50], [126, -42], [-140, 46], [140, 46], [0, 34]]);
+    T = order.slice(rd * 9, rd * 9 + PER).map((t, j) => { const a = rnd(-14, 14); return spr(104, 104, svg('-52 -52 104 104', TOYS[t])).put(POS[j][0], POS[j][1], .1, 0, 1, a).put(POS[j][0], POS[j][1], .84, .45, 1, a); });
+    B = spr(280, 96, svg('-140 -48 280 96', `<path d="M-124-30h248l-12 74H-112Z" fill="${c[0]}"/><path d="M-132-32h264" stroke="${c[1]}" stroke-width="17" stroke-linecap="round"/>${[star(0, 10, 18, '#ffe14d'), heart(0, 10, 1.7, '#fff'), star(0, 10, 18, '#fff')][rd]}${heart(-62, 10, 1.1, c[1])}${heart(62, 10, 1.1, c[1])}`)).put(off, 140).put(0, 140, 1, .6); B.el.style.zIndex = 2; armHint(); };
+  open();
+  return { hint: () => shuffle(T.filter(s => !s.lit))[0], tap(x, y) { const s = nearest(T.filter(s => !s.lit), x, y, 58 * A.k); if (!s) return; s.lit = 1; const i = ++n, j = (i - 1) % PER, u = ((j * 3) % 8 - 3.5) * 24, box0 = B; s.cls('call', false).put(u, -10, .9, .32); s.el.style.zIndex = 1; sound(() => slide(330, 660, 0, .22, .08));
+    later(() => s.put(u, 92 + j % 2 * 8, .62, .28), 330); later(() => { box0.play('jump', 700); mood(.8 + .18 * i / N); good(s.x, s.y, i, N, '#ffe14d', {cnt: j + 1}); }, 620);
+    if (i % PER) return; if (i === N) return later(() => win(), 1700); const old = [K, B, ...T]; rd++;
+    later(() => { old.forEach(o => { o.put(o.uv[0] - 460, o.uv[1], o.uv[2], .7); o.kill(800); }); sound(() => slide(300, 520, 0, .5, .06)); }, 1700); later(open, 2300); } };
 },
 /* 8 水やり */
 () => {
-  WALL = ['#a8e4ff', '#e9fbff']; mood(.8); const N = 12; let n = 0;
+  WALL = ['#a8e4ff', '#e9fbff']; mood(.8); const N = 24; let n = 0, bed = 0, T;
   const P = [[-118, -58], [0, -58], [118, -58], [-118, 96], [0, 96], [118, 96]];
-  const T = P.map(([u, v], j) => { const s = spr(116, 158, svg('-46 -62 92 126', `<g class="t"><g transform="translate(0 -13) scale(.8)">${tulip(...TC[j % 3])}</g></g><g class="c"><path d="M0 34V16" stroke="#4fb36a" stroke-width="6" stroke-linecap="round"/><path d="M0 18C-4 4-16 2-20 4C-18 16-8 20 0 18C8 20 18 16 20 4C16 2 4 4 0 18Z" fill="#6fcf82"/></g><path d="M-30 34h60l-7 28h-46Z" fill="${['#ff9a6b', '#6fcbff', '#ffcb45'][j % 3]}"/><path d="M-34 34h68" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`)).put(u, v); s.g = 0; s.el.querySelector('.t').style.cssText = 'opacity:0;transition:opacity .5s'; s.el.querySelector('.b').style.opacity = 0; return s; });
+  const plant = () => { T = P.map(([u, v], j) => { const s = spr(116, 158, svg('-46 -62 92 126', `<g class="t"><g transform="translate(0 -13) scale(.8)">${tulip(...TC[(j + bed) % 3])}</g></g><g class="c"><path d="M0 34V16" stroke="#4fb36a" stroke-width="6" stroke-linecap="round"/><path d="M0 18C-4 4-16 2-20 4C-18 16-8 20 0 18C8 20 18 16 20 4C16 2 4 4 0 18Z" fill="#6fcf82"/></g><path d="M-30 34h60l-7 28h-46Z" fill="${(bed ? ['#d3b2ff', '#ff9fc0', '#8be0b0'] : ['#ff9a6b', '#6fcbff', '#ffcb45'])[j % 3]}"/><path d="M-34 34h68" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`)).put(u + (bed ? 430 : 0), v).put(u, v, 1, .7); s.g = 0; s.col = TC[(j + bed) % 3][0]; s.el.querySelector('.t').style.cssText = 'opacity:0;transition:opacity .5s'; s.el.querySelector('.b').style.opacity = 0; return s; }); armHint(); };
+  plant();
   const can = spr(124, 110, svg('-62 -52 132 104', CAN)).put(150, -150, .8); can.el.style.zIndex = 3; let ct = 0;
   return { hint: () => shuffle(T.filter(s => s.g < 2))[0], tap(x, y) { const s = nearest(T.filter(s => s.g < 2), x, y, 76 * A.k); if (!s) return; s.g++; const gr = s.g, i = ++n; s.cls('call', false); const [u, v] = s.uv; clearTimeout(ct); can.put(u - 52, v - 92, .8, .25, 1, 22);
     for (let j = 0; j < 9; j++) bit({x: s.x + rnd(-10, 14), y: s.y - 66 * A.k, vy: 40, vx: rnd(-10, 10), grav: 420, s: 6, c: '#4fb4ee', k: 1, life: .7, wait: .2 + j * .04}); sound(() => { for (let j = 0; j < 4; j++) slide(900 - j * 90, 500, .15 + j * .07, .07, .05); });
-    later(() => { s.play('pop'); s.el.querySelector('.c').style.opacity = 0; s.el.querySelector('.t').style.opacity = 1; if (gr === 2) { s.cls('on'); s.el.querySelector('.a').style.opacity = 0; s.el.querySelector('.b').style.opacity = 1; } mood(.8 + .18 * i / N); good(s.x, s.y - 30, i, N, TC[T.indexOf(s) % 3][0]); if (i === N) later(() => win(), 1100); }, 480);
+    later(() => { s.play('pop'); s.el.querySelector('.c').style.opacity = 0; s.el.querySelector('.t').style.opacity = 1; if (gr === 2) { s.cls('on'); s.el.querySelector('.a').style.opacity = 0; s.el.querySelector('.b').style.opacity = 1; } mood(.8 + .18 * i / N); good(s.x, s.y - 30, i, N, s.col); }, 480);
+    if (i === N) later(() => win(), 1600);
+    if (i === 12) { const old = T; later(() => old.forEach(s => s.play('jump', 800)), 1100); later(() => { old.forEach(s => { s.put(s.uv[0] - 430, s.uv[1], 1, .7); s.kill(800); }); bed = 1; plant(); }, 2100); }
     ct = setTimeout(() => can.el.isConnected && can.put(150, -150, .8, .5), 1300); } };
 },
 /* 9 動物の声 */
 () => {
-  WALL = ['#d9c8ff', '#f4eeff']; mood(.8); $('bibi').style.display = 'none'; const N = 9; let n = 0;
+  WALL = ['#d9c8ff', '#f4eeff']; mood(.8); $('bibi').style.display = 'none'; const N = 22; let n = 0, g0 = 0, L, ask = -1, quiz = [], lock = false, bub;
   spr(372, 360, svg('-186 -180 372 360', `<path d="M-176-36Q-40-50 176-44" stroke="#8c5430" stroke-width="13" fill="none" stroke-linecap="round"/><g fill="#7fd98a"><ellipse cx="-150" cy="-54" rx="20" ry="10" transform="rotate(-24 -150 -54)"/><ellipse cx="150" cy="-60" rx="20" ry="10" transform="rotate(24 150 -60)"/><ellipse cx="118" cy="-28" rx="18" ry="9" transform="rotate(-20 118 -28)"/></g><ellipse cy="160" rx="176" ry="18" fill="#fff" opacity=".6"/>`)).put(0, 0);
-  const D = [['びび', BIBI, 168, 185, -88, 74, 'わんわん！', '#ff5f8f'], ['猫', CAT, 168, 185, 92, 74, 'にゃあ！', '#8a5be6'], ['鳥', BIRD, 136, 136, 0, -106, 'ぴよぴよ！', '#1e9be0']];
+  const D = [['びび', BIBI, 168, 185, -88, 74, 'わんわん！', '#ff5f8f'], ['猫', CAT, 168, 185, 92, 74, 'にゃあ！', '#8a5be6'], ['鳥', BIRD, 136, 136, 0, -106, 'ぴよぴよ！', '#1e9be0'],
+    ['かえる', FROG, 160, 176, -90, 76, 'けろけろ！', '#2fa457'], ['ひつじ', SHEEP, 164, 180, 92, 74, 'めえ〜！', '#c2608a'], ['ふくろう', OWL, 140, 140, 0, -108, 'ほーほー！', '#9a5f38']];
   const voice = [   // 鳴き声も計算で作る（録音は使わない）
     () => [0, .24].forEach(t => { slide(430, 240, t, .13, .3, 'triangle'); slide(860, 420, t, .1, .08); }),
     () => { slide(520, 860, 0, .22, .18, 'triangle'); slide(860, 430, .2, .42, .18, 'triangle'); slide(1040, 1700, 0, .22, .04); },
-    () => [0, .16, .36, .52].forEach(t => slide(1900, 2900, t, .1, .09))];
-  const L = D.map(([, art, w, h, u, v], j) => { const s = spr(w, h, art, 'float').put(u, v); s.c = 0; s.el.style.setProperty('--d', -j + 's'); s.hearts = [0, 1, 2].map(q => spr(30, 30, svg('-15 -15 30 30', heart(0, 1, 1, '#fff') + `<g class="b" style="opacity:0">${heart(0, 1, 1, '#ff5f8f')}</g>`)).put(u + (q - 1) * 30, j === 2 ? -20 : 172)); return s; });
-  return { hint: () => shuffle(L.filter(s => s.c < 3))[0], tap(x, y) { const s = nearest(L, x, y, 96 * A.k); if (!s) return; const j = L.indexOf(s); s.play('jump', 750); s.cls('cheer'); clearTimeout(s.t); s.t = setTimeout(() => s.cls('cheer', false), 900); sound(voice[j]);
-    const w = spr(190, 56, svg('-95 -28 190 56', `<text y="14" text-anchor="middle" font-size="36" font-weight="900" fill="${D[j][7]}" stroke="#fff" stroke-width="10" stroke-linejoin="round" paint-order="stroke">${D[j][6]}</text>`), 'pop'); w.el.style.zIndex = 4; const u = D[j][4], v = D[j][5] - (j === 2 ? 62 : 104); w.put(u, v).put(u, v - 22, 1, 1); w.kill(1050);
-    if (s.c >= 3) { sparkle(s.x, s.y, '#fff', 8, 80); return; } s.hearts[s.c++].play('pop').el.querySelector('.b').style.opacity = 1; n++; if (s.c === 3) s.cls('call', false); mood(.8 + .18 * n / N); good(s.x, s.y, n, N, D[j][7], {mute: 1, quiet: n < 8}); sound(() => bell(SCALE[n - 1] + 12, .3, .14, out)); if (n === N) later(() => win(), 1300); } };
+    () => [0, .16, .36, .52].forEach(t => slide(1900, 2900, t, .1, .09)),
+    () => [0, .09, .18, .42, .51, .6].forEach(t => slide(300, 460, t, .07, .24, 'triangle')),
+    () => { for (let q = 0; q < 7; q++) slide(q % 2 ? 420 : 470, q % 2 ? 470 : 420, q * .09, .11, .2, 'triangle'); },
+    () => [0, .42].forEach(t => { slide(330, 392, t, .16, .2); slide(392, 350, t + .14, .22, .2); })];
+  const show = () => { L = D.slice(g0, g0 + 3).map(([, art, w, h, u, v], j) => { const s = spr(w, h, art, 'float').put(u, v, .2).put(u, v, 1, .6); s.c = 0; s.el.style.setProperty('--d', -j + 's'); s.hearts = [0, 1, 2].map(q => spr(30, 30, svg('-15 -15 30 30', heart(0, 1, 1, '#fff') + `<g class="b" style="opacity:0">${heart(0, 1, 1, '#ff5f8f')}</g>`)).put(u + (q - 1) * 30, j === 2 ? -20 : 172)); return s; }); armHint(); };
+  show();
+  /* 「だれの こえ？」：声を聞いて（音がない時は文字を見て）えらぶ */
+  const who = () => { ask = quiz.shift(); const d = D[ask]; bub && bub.kill(); bub = spr(300, 64, svg('-150 -32 300 64', `<rect x="-146" y="-28" width="292" height="56" rx="28" fill="#fff"/><path d="M-126-8h10l14-12V20l-14-12h-10Z" fill="${d[7]}"/><path d="M-94-9q8 9 0 18M-84-16q14 16 0 32" stroke="${d[7]}" stroke-width="5" fill="none" stroke-linecap="round"/><text x="26" y="12" text-anchor="middle" font-size="34" font-weight="900" fill="${d[7]}">${d[6].replace('！', '？')}</text>`), 'pop').put(0, 0); bub.el.style.zIndex = 5; sound(voice[ask]); lock = false; armHint(); };
+  return { hint: () => lock ? null : ask >= 0 ? L[ask - g0] : shuffle(L.filter(s => s.c < 3))[0], tap(x, y) { if (lock) return; const s = nearest(L, x, y, 96 * A.k); if (!s) return;
+    if (ask >= 0) { const d = D[ask]; if (s !== L[ask - g0]) { soft(s); L[ask - g0].play('hint', 1500); later(() => sound(voice[ask]), 350); return; }
+      lock = true; n++; s.cls('call', false).cls('cheer').play('jump', 800); later(() => s.cls('cheer', false), 1100); sound(voice[ask]); mood(.8 + .18 * n / N); good(s.x, s.y, n, N, d[7], {quiet: n < N - 1}); bub.put(0, 0, 1.15, .2); later(() => { bub.put(0, 0, .5, .3, 0); }, 1100); later(() => { if (n === N) win(); else who(); }, 1700); return; } const j = L.indexOf(s) + g0; s.play('jump', 750); s.cls('cheer'); clearTimeout(s.t); s.t = setTimeout(() => s.cls('cheer', false), 900); sound(voice[j]);
+    const w = spr(190, 56, svg('-95 -28 190 56', `<text y="14" text-anchor="middle" font-size="36" font-weight="900" fill="${D[j][7]}" stroke="#fff" stroke-width="10" stroke-linejoin="round" paint-order="stroke">${D[j][6]}</text>`), 'pop'); w.el.style.zIndex = 4; const u = D[j][4], v = D[j][5] - (j % 3 === 2 ? 62 : 104); w.put(u, v).put(u, v - 22, 1, 1); w.kill(1050);
+    if (s.c >= 3) { sparkle(s.x, s.y, '#fff', 8, 80); return; } s.hearts[s.c++].play('pop').el.querySelector('.b').style.opacity = 1; n++; if (s.c === 3) s.cls('call', false); mood(.8 + .18 * n / N); good(s.x, s.y, n, N, D[j][7], {mute: 1, quiet: n < N - 1}); sound(() => bell(SCALE[Math.round(9 * (n - 1) / (N - 1))] + 12, .3, .14, out)); if (n === 9) { const old = L; later(() => { old.forEach((s, q) => { s.cls('cheer'); s.play('jump', 800); sound(() => voice[q]()); }); }, 1300); later(() => { old.forEach(s => { s.put(s.uv[0], s.uv[1], .1, .5, 0); s.hearts.forEach(h => h.put(h.uv[0], h.uv[1], .1, .5, 0)); [s, ...s.hearts].forEach(o => o.kill(600)); }); L = []; g0 = 3; }, 2500); later(show, 3200); }
+    if (n === 18) { lock = true; quiz = shuffle([3, 4, 5]); quiz.push(quiz[0]); later(() => L.forEach(s => { s.cls('cheer', false); s.hearts.forEach(h => h.put(h.uv[0], h.uv[1], .1, .4, 0)); }), 900); later(who, 1500); } } };
 },
 /* 10 おやすみ（ここだけは、静かに終わる） */
 () => {
-  const N = 10; let n = 0; $('night').style.opacity = 0; $('warm').style.opacity = 0; both(c => c.style.filter = 'brightness(.86)');
+  const N = 20; let n = 0, L = []; $('night').style.opacity = 0; $('warm').style.opacity = 0; both(c => c.style.filter = 'brightness(.86)');
   const moon = spr(170, 170, `<div class="glow" style="--h:#ffe98a;opacity:.12;inset:-60%;transition:opacity 1s,transform 1s"></div>` + svg('-85 -85 170 170', `<circle r="74" fill="#8d8fc4"/><circle class="b" r="74" fill="#ffe98a" style="opacity:.08;transition:opacity 1s"/><g fill="#0001"><circle cx="-34" cy="-34" r="11"/><circle cx="40" cy="-26" r="8"/><circle cx="36" cy="40" r="12"/></g><g fill="none" stroke="#8a6a3a" stroke-width="5" stroke-linecap="round"><path d="M-34-4q10 10 20 0M14-4q10 10 20 0M-9 20q9 9 18 0"/></g><g fill="#ff9d8a" opacity=".5"><circle cx="-42" cy="16" r="9"/><circle cx="42" cy="16" r="9"/></g>`)).put(0, 0);
-  const L = Array.from({length: N}, (_, i) => { const a = (i + .5) / N * TAU, s = spr(70, 70, `<div class="glow" style="--h:#ffe98a"></div>` + svg('-35 -35 70 70', star(0, 0, 26, ['#ffe98a', '#fff6c8', '#ffd9ec'][i % 3]) + `<g transform="scale(.62)"><g class="sleep">${face(0)}</g></g>`), 'float').put(Math.cos(a) * 148, Math.sin(a) * 142); s.el.style.setProperty('--d', -i * .6 + 's'); return s; });
+  const rise = z => { L = Array.from({length: 10}, (_, i) => { const a = (i + (z ? 0 : .5)) / 10 * TAU, s = spr(70, 70, `<div class="glow" style="--h:#ffe98a"></div>` + svg('-35 -35 70 70', star(0, 0, 26, ['#ffe98a', '#fff6c8', '#ffd9ec'][i % 3]) + `<g transform="scale(.62)"><g class="sleep">${face(0)}</g></g>`), 'float').put(Math.cos(a) * 148, Math.sin(a) * 142, .1).put(Math.cos(a) * 148, Math.sin(a) * 142, 1, .8); s.el.style.setProperty('--d', -i * .6 + 's'); return s; }); armHint(); };
+  rise(0);
   return { layout() { let s = ''; for (let i = 0; i < 46; i++) s += `<circle cx="${(i * 137.5) % W}" cy="${(i * 83.3) % (WF - 20)}" r="${1 + i % 3 * .7}" fill="#fff" opacity="${.35 + i % 4 * .15}"/>`; const k = wide ? W * .62 : W * .2;
       $('room').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="ns" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#20266e"/><stop offset="1" stop-color="#6a62c0"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#ns)"/>${s}<path d="M0 ${WF + 4}Q${W * .25} ${WF - 34} ${W * .5} ${WF - 6}T${W} ${WF - 12}V${H}H0Z" fill="#37408f"/><path d="M0 ${WF + 26}Q${W * .3} ${WF - 2} ${W * .62} ${WF + 18}T${W} ${WF + 12}V${H}H0Z" fill="#2c6a78"/></svg>`; },
     hint: () => shuffle(L.filter(s => !s.lit))[0],
-    tap(x, y) { const s = nearest(L.filter(s => !s.lit), x, y, 54 * A.k); if (!s) return; s.lit = 1; const i = ++n; s.cls('float', false).play('pop', 400); point(s.x, s.y, i / N); sparkle(s.x, s.y, '#ffe98a', 10, 80); sound(() => { bell(SCALE[10 - i] , 0, .24, out); bell(SCALE[10 - i] + 7, .12, .06, out); }); armHint();
+    tap(x, y) { const s = nearest(L.filter(s => !s.lit), x, y, 54 * A.k); if (!s) return; s.lit = 1; const i = ++n; s.cls('float', false).play('pop', 400); point(s.x, s.y, i / N); count(s.x, s.y, (i - 1) % 10 + 1); sparkle(s.x, s.y, '#ffe98a', 10, 80); sound(() => { const q = SCALE[9 - Math.round(9 * (i - 1) / (N - 1))]; bell(q, 0, .24, out); bell(q + 7, .12, .06, out); }); armHint();
       later(() => s.put(0, 0, .3, .7, .6), 300); later(() => { s.kill(); moon.play('pop'); moon.el.querySelector('.b').style.opacity = .08 + .92 * i / N; const h = moon.el.querySelector('.glow'); h.style.opacity = .12 + .7 * i / N; h.style.transform = `scale(${1 + .25 * i / N})`; ring(moon.x, moon.y, '#ffe98a', 90); }, 1000);
+      if (i === 10) later(() => rise(1), 1500);
       if (i < N) return;
       later(() => { both(c => c.classList.add('sleepy')); $('gauge').classList.remove('show'); say('おやすみ', '#6a62c0');   // ブラームスの子守歌（1868年）
         sound(() => { melody([[64, .5], [64, .5], [67, 1.5], [64, .5], [64, 1], [67, 2], [64, .5], [67, .5], [72, 1], [71, 1.5], [69, .5], [69, 1], [67, 1], [62, .5], [64, .5], [65, 1], [62, 1], [62, .5], [64, .5], [65, 2], [62, .5], [65, .5], [71, .5], [69, .5], [67, 1], [71, 1], [72, 3]], .62, .3, 'sine', .2); [[0, 1, 3], [0, 4, 3], [0, 7, 3], [1, 10, 3], [1, 13, 3], [1, 16, 3], [1, 19, 3], [0, 22, 3]].forEach(([c, b, d]) => [[48, 64, 67], [55, 65, 71]][c].forEach((q, j) => tone(q, .3 + b * .62 + j * .04, d * .62 + .3, .045, bus, 'sine', .1))); });
@@ -830,14 +938,14 @@ $('toRoom').innerHTML = `<svg viewBox="0 0 40 40">${HOUSE}</svg>おへや`;
 $('again').innerHTML = `<svg viewBox="0 0 40 40"><path d="M32 13A14 14 0 1 0 34 22" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M35 4v12H23Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>もういっかい`;
 const press = (id, f) => $(id).addEventListener('click', () => { if ($(id).classList.contains('show') && !moving) { sound(() => { bell(72, 0, .22, out); bell(67, .1, .16, out); }); f(); } });
 press('back', () => go(-1)); press('toRoom', () => go(-1)); press('again', () => go(cur)); press('reset', () => { done = []; fresh = -1; save(); go(-1); });
-addEventListener('pointerdown', e => { wakeSound(); if (e.target.closest && e.target.closest('.ui')) return; if (phase === 'play' && scene && !moving) scene.tap(e.clientX / S, e.clientY / S); });
-['pointerup', 'touchend', 'click'].forEach(t => addEventListener(t, wakeSound, {passive: true}));   // iPhone は指を離したときに音の許可が出る
+addEventListener('pointerdown', e => { wakeSound(); prime(); if (e.target.closest && e.target.closest('.ui')) return; if (phase === 'play' && scene && !moving) scene.tap(e.clientX / S, e.clientY / S); });
+['pointerup', 'touchend', 'click'].forEach(t => addEventListener(t, () => { wakeSound(); if (t !== 'click' && !primed) prime(); }, {passive: true}));   // iPhone は指を離したときに音の許可が出る
 document.addEventListener('touchstart', e => { if (!e.target.closest('.ui')) e.preventDefault(); }, {passive: false});
 ['touchmove', 'gesturestart', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
 let hid = 0;
-document.addEventListener('visibilitychange', () => { try { if (ac) document.hidden ? ac.suspend() : ac.resume().catch(() => {}); } catch (e) {} if (document.hidden) hid = performance.now(); else if (hid) { scene && scene.shift && scene.shift(performance.now() - hid); hid = 0; } });
+document.addEventListener('visibilitychange', () => { try { if (ac) document.hidden ? ac.suspend() : ac.resume().catch(() => {}); } catch (e) {} if (document.hidden) { hid = performance.now(); hush(); } else if (hid) { scene && scene.shift && scene.shift(performance.now() - hid); hid = 0; } });
 let last = performance.now();
-const loop = now => { const dt = Math.min(.04, Math.max(.001, (now - last) / 1000)); last = now; if (!hid) { if (scene && scene.tick) scene.tick(); drawRays(dt); if (bits.length || loop.dirty) { paint(dt); loop.dirty = bits.length; } } requestAnimationFrame(loop); };
+const loop = now => { const dt = Math.min(.04, Math.max(.001, (now - last) / 1000)); last = now; if (!hid) { if (scene && scene.tick) scene.tick(); drawRays(dt); if (bits.length || bulbOn || bulbs || loop.dirty) { paint(dt); loop.dirty = bits.length; } } requestAnimationFrame(loop); };
 enter(-1); addEventListener('resize', layout); new ResizeObserver(() => layout()).observe($('stage')); requestAnimationFrame(loop);
 }
 </script>
