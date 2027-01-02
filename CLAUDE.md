@@ -25,6 +25,7 @@
 - マヨイ：もうひとりの主人公。ユキは残す。姿は「鬼の娘」＋「雨装」で、傘は場面で開き、移動と戦いではたたむ（`vasuto-tomori/docs/irai-mayoi.md`）。
 - マヨイの体：顔だけ元のまま残し、髪・着物・羽織・袖・すそ・帯・糸巻き・ブーツは Blender で組む（`vasuto-3d/tools/blender/mayoi/`。`kumi.py` 形、`iro.py` 絵、`kao.py` 残す顔の面。ゲーム側は `kumi.ts`）。袖は二層（本人の決定）。左は白地に赤い糸、右は藍の土台に半透明の淡い袖で、右が左より濃く見えること。髪飾りは三日月、目は灰青、ブーツは黒に近い藍、牙と角は小さく（`docs/situ5/14-mayoi-fixed.jpg` で決まり）。形の正本は「設定画 3D Character Model Sheet」（4方向）と `docs/situ5/`。
 - 五人（リノ・エナ・レン・コノハ・マヨイ）：設定画は `vasuto-tomori/docs/situ5/`。進め方は同じ場所の `PROMPT.md`。一人ずつ、`tools/hakaru/situ5.py` で四方向の輪郭を測って直す。報告に三角形・描く回数・絵の枚数と、実スマホ確認の有無を書く。
+- エナの髪と花かんざしは Blender で組む（`vasuto-3d/tools/blender/ena/`、共通の道具は `kihon.py`）。`vasuto-3d/src/people/` の絵と形は格闘ゲームと共用なので変えず、ゲーム側の `src/ji/` に別ファイルで置いて `kumi.ts` で差しかえる。
 - 小物：`vasuto-tomori/src/komono.ts` で体と別の立体に作る。設定画どおり、飾りを足さない・省かない。
 - グラフィック：近景・光・色に集中し、遠くは形と色だけ。実写素材は背景の質感だけに使い、人物には使わない。登録が要る素材（Megascans など）は本人の了解を得てから（`vasuto-tomori/docs/irai-gurafikku.md`）。
 - 武器の五段階：三つの歩み（ほどく・境目を越える・灯りを分ける）が全部そろった時だけ進化。絵は設定画を切り抜いて使う（`vasuto-tomori/src/buki.ts`、`docs/irai-buki.md`）。

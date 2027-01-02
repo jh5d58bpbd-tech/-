@@ -5,7 +5,7 @@ import { Game } from './game'
 import { settle, totonoe } from './totonoe'
 import { shashin } from './shashin'
 // 指で遊ぶ端末と、メモリの少ない端末では、人物の絵を半分の大きさにする（絵のメモリが、約三分の一になる）
-if (matchMedia('(pointer: coarse)').matches || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4) { const u = import.meta.glob<string>('./usu/*.webp', { eager: true, import: 'default', query: '?url' }); USU.pics = Object.fromEntries(Object.entries(u).map(([k, v]) => [k.slice(6, -5), v])) }
+if (matchMedia('(pointer: coarse)').matches || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4) { const u = import.meta.glob<string>('./usu/*.webp', { eager: true, import: 'default', query: '?url' }); USU.pics = { ...Object.fromEntries(Object.entries(u).map(([k, v]) => [k.slice(6, -5), v])), ...USU.pics } }
 const cv = document.querySelector<HTMLCanvasElement>('#view')!, load = document.querySelector<HTMLElement>('#load')!, mute = document.querySelector<HTMLButtonElement>('#mute')!
 settle()
 try {
