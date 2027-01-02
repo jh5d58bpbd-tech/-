@@ -1,0 +1,5 @@
+const {run,sheet}=require('./lib');const F=[];(async()=>{await run('j','2027-01-21T19:05:00',async h=>{const {p,tap,fill,shot,audit,T,day}=h;
+await tap('#hmTodo');await h.W(300);await tap('#pdfBtn');await h.W(400);
+for(let i=0;i<5;i++){if(!await h.vis('#chkIn'))break;const l=(await T('#chkQ')).split('\n')[0];const v=l.includes('登録番号')?'T1234567890123':l.includes('工事場所')?'見本市見本町1-2-3':l.includes('振込先')?'架空銀行 見本支店 普通 1234567 ミホン タロウ':'';console.log('聞かれた',l,'→',v);if(!v)break;await p.locator('#chkIn').scrollIntoViewIfNeeded();if(i==0)F.push(await shot('q'+i));await fill('#chkIn',v);await tap('#chkSave');await h.W(250);}
+F.push(await shot('allok'));const [d]=await Promise.all([p.waitForEvent('download',{timeout:15000}),tap('#chkGo')]);await d.saveAs(process.env.MONTH_DIR+'/inv_M.pdf');console.log(d.suggestedFilename());await h.W(500);F.push(await shot('afterpdf'));console.log('あと',(await p.evaluate(()=>[...document.querySelectorAll('.modal:not([hidden])')].map(x=>x.innerText).join('|'))).slice(0,500));
+});sheet('j.png',F,4);})();

@@ -1,0 +1,3 @@
+const {run,sheet}=require('./lib');const F=[];(async()=>{await run('r','2027-02-26T20:05:00',async h=>{const {p,tap,fill,shot,audit,T,day}=h;
+await tap('#hmUnpaid');await h.W(400);await p.locator('#sumList .row:visible .t').nth(1).tap();await h.W(500);F.push(await shot('open'));await p.locator('#pbMore summary').scrollIntoViewIfNeeded();await tap('#pbMore summary');await h.W(300);F.push(await shot('more'));await audit('一部だけ入金');console.log(await T('#pbMore'));require('fs').writeFileSync(process.env.MONTH_DIR+'/pb.html',await p.evaluate(()=>document.getElementById('pbMore').outerHTML));
+});sheet('r.png',F,3);})();

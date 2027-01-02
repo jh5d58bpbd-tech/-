@@ -1,0 +1,7 @@
+const {run,sheet}=require('./lib');const F=[];(async()=>{await run('b','2027-01-06T18:30:00',async h=>{const {p,tap,fill,shot,audit,T,day}=h;
+await tap('#a2hsLater');F.push(await shot('0106'));await tap('#qk1');console.log('1/6',await T('#toast'));h.taps();
+await tap('nav [data-v="exp"]');await h.W(400);F.push(await shot('exp'));await audit('経費');console.log(await p.$$eval('#eCats button',a=>a.map(x=>x.textContent)),await p.$$eval('#ePays button',a=>a.map(x=>x.textContent)));
+console.log(await p.$$eval('#eSite option',a=>a.map(x=>x.value+' '+x.textContent)));
+await tap('#eCats button:has-text("材料")');await fill('#eAmt',3278);await p.locator('#eAdd').scrollIntoViewIfNeeded();F.push(await shot('exp2'));await p.locator('#eSite').selectOption({label:(await p.$$eval('#eSite option',a=>a.map(x=>x.textContent))).find(x=>x.includes('Aマンション'))});await tap('#eAdd');console.log('exp',await T('#toast'),'taps',h.taps());F.push(await shot('exp3'));
+await day('2027-01-07T20:10:00');F.push(await shot('0107'));await p.locator('#nkChips').scrollIntoViewIfNeeded();await tap('#recMoreS');F.push(await shot('more'));await audit('残業');await tap('#otChips button:has-text("1.5")');F.push(await shot('ot15'));console.log('btn',await T('#recBtn'));await tap('#recBtn');await h.W(300);F.push(await shot('otdone'));console.log(await T('#toast'));console.log(JSON.stringify((await h.S()).days));
+});sheet('b.png',F,5);})();

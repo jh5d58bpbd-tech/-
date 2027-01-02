@@ -1,0 +1,10 @@
+const {run,sheet}=require('./lib');const F=[];(async()=>{await run('t','2027-02-26T20:30:00',async h=>{const {p,tap,fill,shot,audit,T,day}=h;
+await tap('#hmWp');await h.W(400);await p.locator('#wpList button:has-text("払う前の確認")').first().tap();await h.W(400);F.push(await shot('pre'));await audit('払う前の確認');const mod=()=>p.evaluate(()=>[...document.querySelectorAll('.modal:not([hidden])')].map(x=>x.innerText).join('|').replace(/\n+/g,' / '));console.log('確認',await mod());
+const b=p.locator('.modal:visible button');console.log(await b.allTextContents());await p.locator('.modal:visible .mbox').evaluate(e=>e.scrollTo(0,9999));F.push(await shot('pre2'));
+await p.locator('.modal:visible button',{hasText:/払った|支払い済み/}).first().tap();await h.W(500);F.push(await shot('paid'));console.log('toast',await T('#toast'),'|',await mod());console.log((await T('#wpList')).replace(/\n+/g,' / '));
+// 鈴木：チェックだけで
+await p.locator('#wpList :text("支払い済み")').first().scrollIntoViewIfNeeded();await p.locator('#wpList :text("支払い済み")').first().tap();await h.W(500);F.push(await shot('paid2'));console.log('toast',await T('#toast'),'|',await mod());console.log(JSON.stringify((await h.S()).wpays));
+// 支払明細書
+await day('2027-02-26T20:40:00');console.log('HOME',(await T('#homeBox')).replace(/\n+/g,' ').slice(0,300));await tap('nav [data-v="sum"]');await p.locator('#fWpS').tap();await h.W(300);if(await h.vis('#wpAll'))await tap('#wpAll');await p.locator('#wpPeriod').selectOption({index:1});await h.W(300);console.log((await T('#wpSec')).replace(/\n+/g,' / ').slice(0,700));F.push(await shot('wpall'));await p.locator('#wpList button:has-text("支払明細書")').first().tap();await h.W(500);F.push(await shot('stmt'));console.log((await mod()).slice(0,1500));
+const g=p.locator('.modal:visible button',{hasText:'PDF'}).first();if(await g.count()){const [d]=await Promise.all([p.waitForEvent('download',{timeout:12000}),g.tap()]).catch(e=>{console.log(e.message.slice(0,200));return [];});if(d){await d.saveAs(process.env.MONTH_DIR+'/stmt.pdf');console.log(d.suggestedFilename());}}
+});sheet('t.png',F,6);})();
