@@ -37,6 +37,8 @@ vec3 mist(vec3 c,vec3 w){ float f=smoothstep(uLow,uLow-9.,w.y+cl(w.xz*.05+uT*.01
   // 月と松の国は、景色だけを墨に。灯りの色は残す
   vec3 c0=c,sumi=vec3(0.); if(uInk>.01){ float l=dot(c,vec3(.3,.55,.15)),sa=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)); float i=pow(clamp(l*1.75,0.,1.),.8); i=smoothstep(.10,.86,i+(cl(w.xz*.7+w.y*.4)-.5)*.22); vec3 pa=uMist*vec3(1.143,1.154,1.156)*(.93+.14*tn(gl_FragCoord.xy*.12)); vec3 m=mix(vec3(.022,.024,.032),pa,i*.92); c=mix(m,m*.35+c*1.15,smoothstep(.12,.45,c.r-c.b)*.9); sumi=mix(c,pa*(.86+.2*cl(w.xz*.03-uT*.006)),f); c=c0; if(uInk>.99) return sumi; }
   c=mix(c,uMist*(.75+.5*cl(w.xz*.03-uT*.006)),f); return uInk>.01?mix(c,sumi,uInk):c; }`
+/** 人の布・髪・小物・刀のための頭。墨絵の国でも、人の色は変えない */
+export const HITO = HEAD.replace('if(uInk>.01){', 'if(false){').replace('return uInk>.01?mix(c,sumi,uInk):c;', 'return c;')
 
 /** 色を決める：暗がりは藍と深紫へ、灯りの当たる所だけ暖かく。人物は別の塗りなので変わらない。
  *  三次元の光と影は three の仕組みを使い、塗りと灯りだけを差しこむ */

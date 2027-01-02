@@ -262,7 +262,7 @@ if c.get('sugata'): # オリジナルの着物（yoi5.py）を貼る
         if len(s): col[s]=nuru(n,Pq[s,0]/u+500,1200-Pq[s,1]/u,cz-Pq[s,2]/u,Nq[s],col[s],c)
 if c.get('ude'): # 肩の上に写りこんだ紙の白と桃を羽織の藍へ。袖の中の腕は、設定画の灰白の布を巻き、手は肌の色
     for n,sg in(('armL',1),('armR',-1)):
-        s=np.where(pq==names.index(n))[0]; y_=1200-Pq[s,1]/u; q_=col[s]; ai=(q_[:,0]>q_[:,2]*1.6)&(q_.max(1)<175)&(y_<320); a_=np.median(q_[ai],0) if ai.sum()>50 else np.array([128,52,46.]); up_=ss(.42,.80,Nq[s,1])*ss(290,250,y_); hot=ss(196,236,q_.min(1)*.5+q_.max(1)*.5)*ss(330,318,y_)*.8; w_=np.maximum(up_,hot)[:,None]; q_=q_*(1-w_)+a_*(.90+.16*np.clip(Nq[s,2:3],-1,1)+.05*np.sin(y_*.16+Pq[s,2]*60)[:,None])*w_
+        s=np.where(pq==names.index(n))[0]; y_=1200-Pq[s,1]/u; q_=col[s]; ai=(q_[:,0]>q_[:,2]*1.6)&(q_.max(1)<175)&(y_<320); a_=np.median(q_[ai],0) if ai.sum()>50 else np.array([128,52,46.]); up_=ss(.42,.80,Nq[s,1])*ss(222,206,y_); hot=ss(196,236,q_.min(1)*.5+q_.max(1)*.5)*ss(330,318,y_)*.8; w_=np.maximum(up_,hot)[:,None]; q_=q_*(1-w_)+a_*(.90+.16*np.clip(Nq[s,2:3],-1,1)+.05*np.sin(y_*.16+Pq[s,2]*60)[:,None])*w_
         th=np.arctan2(Nq[s,0]*sg,Nq[s,2]); r_=(y_+th*7)/17.; f_=r_-np.floor(r_); nu=np.array([206,196,188.])*(.84+.16*np.sin(np.pi*np.clip(f_*1.15,0,1))**.6)[:,None]*(.9+.1*np.clip(Nq[s,2:3],-1,1)); b_=ss(372,380,y_)[:,None]; uc=ss(322,332,y_)[:,None]; q_=q_*(1-uc)+a_*.72*uc; col[s]=q_*(1-b_)+nu*b_ # 手は komono.ts
     for n,sg in(('legL',1),('legR',-1)): # 足の内がわに写った紙の白を、ズボンの藍へ
         s=np.where(pq==names.index(n))[0]; y_=1200-Pq[s,1]/u; q_=col[s]; uch=ss(.05,-.35,Nq[s,0]*sg)*ss(940,915,y_); ai=(q_[:,0]>q_[:,2]*1.35)&(q_.max(1)<120)&(y_<930); a_=np.median(q_[ai],0); w_=np.maximum(uch*ss(70,115,q_.max(1)),uch*.35)[:,None]; col[s]=q_*(1-w_)+a_*(.92+.10*np.sin(Pq[s,2]/u*.35+y_*.03)[:,None])*w_

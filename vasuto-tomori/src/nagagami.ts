@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, ClampToEdgeWrapping, DoubleSide, Matri
 import type { Texture } from 'three'
 import { B } from '@hito/actors/rig'
 import type { Rig } from '@hito/actors/rig'
-import { HEAD, L } from './look'
+import { HITO, L } from './look'
 import taba from './ji/mayoi_taba.webp?url'
 import suso from './ji/mayoi_suso.webp?url'
 import sode from './ji/mayoi_sode.webp?url'
@@ -24,7 +24,7 @@ const T: Taba[] = []
 let MAT: ShaderMaterial | null = null, TEX: Texture | null = null
 const mat = () => { if (MAT) return MAT; TEX = new TextureLoader().load(taba); TEX.wrapS = TEX.wrapT = ClampToEdgeWrapping; TEX.anisotropy = 4
   return (MAT = new ShaderMaterial({ side: DoubleSide, uniforms: { ...L, uTaba: { value: TEX } }, vertexShader: 'varying vec3 vN,vW; varying vec2 vT; attribute float aR; varying float vR; void main(){ vT=uv; vR=aR; vec4 q=modelMatrix*vec4(position,1.); vW=q.xyz; vN=normal; gl_Position=projectionMatrix*viewMatrix*q; }',
-    fragmentShader: `varying vec3 vN,vW; varying vec2 vT; varying float vR; uniform sampler2D uTaba; ${HEAD} void main(){ vec4 t=texture2D(uTaba,vT); if(t.a<.5) discard; vec3 V=normalize(uEye-vW),N=normalize(vN); float bk=dot(N,V)<0.?1.:0.; if(bk>.5) N=-N;
+    fragmentShader: `varying vec3 vN,vW; varying vec2 vT; varying float vR; uniform sampler2D uTaba; ${HITO} void main(){ vec4 t=texture2D(uTaba,vT); if(t.a<.5) discard; vec3 V=normalize(uEye-vW),N=normalize(vN); float bk=dot(N,V)<0.?1.:0.; if(bk>.5) N=-N;
       vec3 la=lamps(vW,N); float m=max(la.r,max(la.g,la.b)); la=la/max(m,.001)*min(m,1.)*.22; float l=smoothstep(-.45,.75,N.y*.5+N.x*.25+.35); vec3 b0=mix(t.rgb,vec3(dot(t.rgb,vec3(.33)))*vec3(.95,1.,1.10),.14)*1.0; vec3 c=b0*(mix(vec3(.80,.80,.84),vec3(1.02,1.0,.99),l)*mix(.80,1.,smoothstep(0.,.25,vR))*(1.-.22*bk)+la); c+=vec3(.30,.36,.62)*pow(1.-abs(dot(N,V)),3.)*.16; gl_FragColor=vec4(mist(pow(max(c,vec3(0.)),vec3(2.2)),vW),1.);\n#include <colorspace_fragment>\n}` })) }
 const X = new Vector3(), Y = new Vector3(), Z = new Vector3(), M1 = new Matrix4(), M2 = new Matrix4(), TR = new Matrix4()
 export class Nagagami {
@@ -68,7 +68,7 @@ const NUNO: Nuno[] = [], LY = [735, 1072]
 const SS = 10, SR = 5
 let SM: ShaderMaterial | null = null
 const nuno = (url: string, kage = 0.5) => { const t = new TextureLoader().load(url); t.wrapS = t.wrapT = ClampToEdgeWrapping; t.anisotropy = 4; const m = mat().clone(); m.uniforms = { ...L, uTaba: { value: t } }
-  m.fragmentShader = `varying vec3 vN,vW; varying vec2 vT; varying float vR; uniform sampler2D uTaba; ${HEAD} void main(){ vec4 t=texture2D(uTaba,vT); if(t.a<.5) discard; vec3 V=normalize(uEye-vW),N=normalize(vN); float bk=dot(N,V)<0.?1.:0.; if(bk>.5) N=-N; float in_=step(1.5,vR),q=vR-in_*2.;
+  m.fragmentShader = `varying vec3 vN,vW; varying vec2 vT; varying float vR; uniform sampler2D uTaba; ${HITO} void main(){ vec4 t=texture2D(uTaba,vT); if(t.a<.5) discard; vec3 V=normalize(uEye-vW),N=normalize(vN); float bk=dot(N,V)<0.?1.:0.; if(bk>.5) N=-N; float in_=step(1.5,vR),q=vR-in_*2.;
     vec3 la=lamps(vW,N); float m=max(la.r,max(la.g,la.b)); la=la/max(m,.001)*min(m,1.)*.2; float l=smoothstep(-.5,.8,N.y*.5+N.x*.25+N.z*.1+.35); vec3 c=t.rgb*(mix(vec3(.93,.92,.98),vec3(1.10,1.08,1.07),l)*(1.-.34*bk)*(1.-.30*in_)*mix(1.,.90,q)+la); c*=mix(vec3(${kage.toFixed(2)},${kage.toFixed(2)},${Math.min(1, kage + 0.1).toFixed(2)}),vec3(.95),smoothstep(.20,.52,q)); gl_FragColor=vec4(mist(pow(max(c,vec3(0.)),vec3(2.2)),vW),1.);\n#include <colorspace_fragment>\n}`; return m }
 const sm = () => (SM ??= nuno(suso))
 export class Suso {
