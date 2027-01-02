@@ -1,4 +1,4 @@
-import { BufferGeometry, CustomBlending, DoubleSide, Float32BufferAttribute, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Vector3, Vector4 } from 'three'
+import { GreaterDepth, LessEqualDepth, BufferGeometry, CustomBlending, DoubleSide, Float32BufferAttribute, Mesh, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Vector3, Vector4 } from 'three'
 import type { Scene } from 'three'
 import type { C3 } from './build'
 import { L } from './look'
@@ -72,8 +72,10 @@ export class Blaze {
   constructor(private scene: Scene) {}
   put(k: Form, a: C3, b: C3, l: number, f?: Blow['f']) {
     let o = this.pool.find((q) => !q.on); if (!o) { if (this.pool.length > 63) { o = this.pool.reduce((p, q) => (q.t / q.l > p.t / p.l ? q : p)) } else { o = { m: new Mesh(GEO[0], new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms: { uMan: L.uMan, uT: L.uT, uNz: L.uNz, uK: { value: 0 }, uG: { value: 0 }, uS: { value: 0 }, uO: { value: 1 }, uA: { value: new Vector3() }, uB: { value: new Vector3() } }, vertexShader: VS, fragmentShader: FS })), t: 0, l: 1, on: false }; o.m.frustumCulled = false; o.m.renderOrder = 4; this.pool.push(o); this.scene.add(o.m) } }
-    const u = o.m.material.uniforms; o.on = true; o.t = 0; o.l = l; o.f = f; o.m.visible = true; o.m.geometry = GEO[k]; o.m.rotation.set(0, 0, 0); o.m.rotation.order = 'YXZ'; o.m.scale.setScalar(1); u.uK.value = k; u.uO.value = a[0] === 1 && a[1] < 0.3 ? 1 : VEIL[k] * this.dim; u.uG.value = 0; u.uS.value = Math.random() * 40; u.uA.value.set(...a); u.uB.value.set(...b); return o
+    const u = o.m.material.uniforms; o.on = true; o.t = 0; o.l = l; o.f = f; o.m.visible = true; o.m.geometry = GEO[k]; o.m.material.depthFunc = LessEqualDepth; o.m.rotation.set(0, 0, 0); o.m.rotation.order = 'YXZ'; o.m.scale.setScalar(1); u.uK.value = k; u.uO.value = a[0] === 1 && a[1] < 0.3 ? 1 : VEIL[k] * this.dim; u.uG.value = 0; u.uS.value = Math.random() * 40; u.uA.value.set(...a); u.uB.value.set(...b); return o
   }
+  /** 木や物に隠れた所だけ、うすく透けて見せる写し。よける合図が見えなくならないように */
+  suke(o: Blow, a: C3, b: C3, k = 0.5) { const q = this.put(17, a, b, o.l, (w) => { w.m.position.copy(o.m.position); w.m.rotation.copy(o.m.rotation); w.m.scale.copy(o.m.scale); w.m.material.uniforms.uG.value = o.m.material.uniforms.uG.value; if (!o.on) w.t = w.l }); q.m.material.depthFunc = GreaterDepth; q.m.material.uniforms.uO.value = k; q.m.position.copy(o.m.position); q.m.rotation.copy(o.m.rotation); q.m.scale.copy(o.m.scale) }
   ring(p: Vector3, r: number, a: C3, b: C3, l = 0.5, y = 0.12, from = 0.15) { if (!(a[0] === 1 && a[1] < 0.3)) r = Math.min(r, 3.8 + r * 0.32) * (0.62 + 0.25 * this.dim); const o = this.put(1, a, b, l, (q, g) => q.m.scale.setScalar(r * (from + (1 - from) * (1 - Math.pow(1 - g, 2.6))))); o.m.position.set(p.x, p.y + y, p.z); o.m.scale.setScalar(r * from); return o }
   pillar(p: Vector3, r: number, h: number, a: C3, b: C3, l = 1.3) { r *= 0.8; const o = this.put(3, a, b, l, (q, g) => q.m.scale.set(r * (1 - g * 0.5), h * Math.min(1, g * 4), r * (1 - g * 0.5))); o.m.position.copy(p); return o }
   lamp(p: Vector3, k: number, c: C3, l: number) { this.lamps.push({ p: p.clone(), k, c, t: 0, l }); if (this.lamps.length > 12) this.lamps.shift() }
