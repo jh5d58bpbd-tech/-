@@ -109,6 +109,8 @@ body{position:fixed;inset:0;font-family:"Hiragino Maru Gothic ProN","Kosugi Maru
 #cut::before{content:"";position:absolute;inset:0;width:200%;background:repeating-linear-gradient(100deg,#fff0 0 5%,#fff6 6% 7%,#fff0 9% 12%);animation:lines 1.7s linear infinite}
 #cut div{position:absolute;bottom:-4%;height:112%;aspect-ratio:200/172;left:8%}#cut b{position:absolute;right:8%;top:50%;translate:0 -50%;font-weight:900;color:#ff3f86;-webkit-text-stroke:.2em #fff;paint-order:stroke fill;stroke-linejoin:round;white-space:nowrap}
 @keyframes cut{0%{transform:translateX(115%) skewY(-4deg)}20%{transform:translateX(0) skewY(-4deg)}78%{transform:translateX(-3%) skewY(-4deg)}100%{transform:translateX(-115%) skewY(-4deg)}}
+#cut.card{transform:translateX(-120vw);border-width:.14em;border-radius:.6em}#cut.card.go{animation-name:card}#cut.card div{left:50%;translate:-50% 0;bottom:auto;top:3%;height:84%}#cut.card b{right:auto;left:50%;top:80%;translate:-50% -50%}
+@keyframes card{0%{transform:translateX(-120vw) rotate(-3deg)}20%,78%{transform:rotate(-3deg)}100%{transform:translateX(-120vw) rotate(-3deg)}}
 @keyframes lines{to{transform:translateX(-50%)}}
 .kick{animation:kick .42s ease-out}@keyframes kick{40%{transform:scale(1.035)}}
 
@@ -433,7 +435,8 @@ const layout = () => {
   box($('back'), wide ? 10 : 12, 12, 56, 56); gaugeAt = wide ? [82, 30, 108] : [84, 32, W - 122]; box($('gauge'), gaugeAt[0], gaugeAt[1], gaugeAt[2], 17); $('gauge').style.fontSize = 20 * S + 'px';
   const cx = cur < 0 || !wide ? W / 2 : A.cx, my = wide ? 176 : H * .375;
   Object.assign($('word').style, {left: (cx - W / 2) * S + 'px', right: (W / 2 - cx) * S + 'px', top: (wide ? 64 : H * .185) * S + 'px', fontSize: wordSize() * S + 'px'});
-  box($('cut'), 0, wide ? 62 : H * .745, W, wide ? 120 : 138); $('cut').style.left = '-6%'; $('cut').style.width = '112%'; $('cut').style.fontSize = (wide ? 54 : Math.min(52, W / 9)) * S + 'px';
+  { const c = $('cut'), q = (scene && scene.cut && scene.cut()) || (wide ? [3, H - 156, 204] : null);   // 遊ぶ場所を隠さない位置：たて＝下の帯、よこ＝二人の前の小さな札
+    c.classList.toggle('card', !!q); if (q) box(c, q[0], q[1], q[2], q[2] * .7); else { box(c, 0, H * .745, W, 138); c.style.left = '-6%'; c.style.width = '112%'; } c.style.fontSize = (q ? q[2] / 6 : Math.min(52, W / 9)) * S + 'px'; }
   rayAt = [cx, my]; box($('medal'), cx - 62, my - 62, 124, 124);
   Object.assign($('say').style, {left: (cx - W / 2) * S + 'px', right: (W / 2 - cx) * S + 'px', top: (wide ? 60 : H * .2) * S + 'px', fontSize: 58 * S + 'px'});
   ['toRoom', 'again'].forEach((id, i) => Object.assign($(id).style, {left: (cx + (i ? 82 : -82)) * S + 'px', top: (wide ? 312 : H * .375 + 150) * S + 'px', width: 142 * S + 'px', height: 92 * S + 'px', fontSize: 20 * S + 'px'}));
@@ -691,11 +694,12 @@ const GAMES = [
   const halo = HUES.map((h, i) => { const s = spr(196, 196, `<div class="glow" style="--h:${h};inset:0"></div>`, 'idle', 'halos'); s.el.style.setProperty('--d', -(i * .7 % 2.8) + 's'); return s; });
   const L = []; [2, 3, 0, 1, 4, 5, 6, 7, 8, 9].forEach(i => { const s = spr(115, 115, `<div class="art">${svg('-60 -60 120 120', LAMPS[i].art)}</div>`, 'dim' + (LAMPS[i].hang ? ' hang' : '')); s.i = i; s.el.style.setProperty('--d', -(i * .7 % 2.8) + 's'); L[i] = s; });
   /* つづき：ほたるが6ぴきずつ2回出てくる。タップすると月へ帰る */
-  const N = 22, FP = [[[.24, .17], [.76, .2], [.5, .3], [.2, .46], [.8, .48], [.5, .56]], [[.5, .13], [.2, .3], [.8, .3], [.36, .43], [.66, .44], [.5, .62]]], FL = [[[.3, .2], [.7, .2], [.14, .45], [.86, .45], [.36, .6], [.64, .62]], [[.5, .2], [.24, .28], [.76, .28], [.12, .62], [.88, .62], [.5, .56]]];
+  const N = 22, FP = [[[.24, .17], [.76, .2], [.5, .3], [.2, .46], [.8, .48], [.5, .56]], [[.5, .13], [.2, .3], [.8, .3], [.36, .43], [.66, .44], [.5, .62]]], FL = [[[.3, .2], [.7, .2], [.12, .45], [.88, .45], [.24, .68], [.76, .68]], [[.5, .3], [.24, .25], [.76, .25], [.12, .6], [.88, .6], [.36, .46]]];
   let flies = [], wave = -1;
   const fly = () => { wave++; flies = FP[0].map((_, j) => { const f = spr(96, 96, `<div class="glow" style="--h:#d8ff7a;inset:-16%"></div>` + svg('-50 -50 100 100', `<g fill="#fff" opacity=".85"><ellipse cx="-27" cy="-20" rx="21" ry="12" transform="rotate(28 -27 -20)"/><ellipse cx="27" cy="-20" rx="21" ry="12" transform="rotate(-28 27 -20)"/></g><path d="M-8-30q-4-12-12-13M8-30q4-12 12-13" stroke="#5a4a6a" stroke-width="4" fill="none" stroke-linecap="round"/><circle r="31" cy="2" fill="#f4ff9a" stroke="#fff" stroke-width="4"/><g transform="translate(0 2) scale(.86)">${face(0)}</g>`), 'float', 'front'); f.j = j; f.w = wave; f.el.style.setProperty('--d', -j * .5 + 's'); const q = (wide ? FL : FP)[wave][j]; f.at(W / 2, H * .2, .2).at(q[0] * W, q[1] * H, 1, .9); return f; }); armHint(); };
   const shelf = spr(400, 40, '', ''), shelf2 = spr(400, 40, '', '');
   return {
+    cut: () => wide && [W / 2 - 102, H - 156, 204],
     layout() {
       let p, c = W / 2; const board = (s, x, y, w) => { s.el.firstChild.innerHTML = svg('0 0 400 40', `<path d="M24 8v18M${w - 24} 8v18" stroke="#a9693c" stroke-width="6" stroke-linecap="round"/><rect width="${w}" height="12" rx="6" fill="#c98550"/><rect width="${w}" height="5" rx="2.500" fill="#e6ab74"/>`); s.at(x + 200, y + 20); s.el.style.zIndex = -1; };
       if (!wide) {
@@ -740,6 +744,7 @@ const GAMES = [
   const pos = (i, now) => { const p = (now - drops[i].t + FALL) / FALL; return [p, moon[0] + (R[0] - moon[0]) * p, moon[1] + (R[1] - moon[1]) * p]; };
   return {
     shift: ms => { t0 += ms; map = null; },
+    cut: () => wide ? [W / 2 - 284, H - 156, 204] : [Math.max(2, W / 2 - 198), R[1] - 30, 126],   // 光の輪の左、すいの前
     layout() {
       const c = W / 2; let w, x0, x1, y0, dy, sag, f, k;
       if (!wide) { const e = Math.min(H, 900) - 640; w = [c, 180 + e * .16, .86 + e * .0006]; f = H - 30 - e * .16; k = .74 + e * .0004; room(f - 105); R = [c, f - 74]; chara('sui', Math.max(78, c - 130), f, k); chara('bibi', Math.min(W - 76, c + 126), f + 4, k * .9); x0 = 26; x1 = 74; y0 = 112 + e * .04; dy = 56 + e * .1; sag = 26; }
