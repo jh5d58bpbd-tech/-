@@ -1,0 +1,14 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>VASUTO 五人の見くらべ</title>
+<meta name="claude:search" content="VASUTO のゲームに出る五人（リノ・エナ・レン・コノハ・マヨイ）の3Dの体を、設定画と見くらべるページ。人物を選び、正面・斜め・横・後ろ・顔に切り替え、指で回し、歩かせる。三角形の数と描く回数も出る。夜の藍の背景。">
+<style>
+:root{--yoru:#10131c;--kami:#e9e6df;--ai:#3a3f86;--ito:#b8323c}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--yoru);color:var(--kami);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+nav{position:fixed;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px;z-index:2}
+#hito{top:calc(14px + env(safe-area-inset-top))}#muki{bottom:calc(52px + env(safe-area-inset-bottom))}
+button{font:inherit;font-size:16px;min-height:44px;padding:8px 15px;color:var(--kami);background:rgba(20,24,38,.72);border:1px solid rgba(233,230,223,.28);border-radius:3px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ai);border-color:var(--kami)}button:focus-visible{outline:2px solid var(--kami);outline-offset:2px}
+#omo{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;font-size:13px;opacity:.8;z-index:2;font-variant-numeric:tabular-nums}
+#e{position:fixed;right:12px;top:calc(72px + env(safe-area-inset-top));width:min(30vw,250px);z-index:2;border:1px solid rgba(233,230,223,.28);display:block}
+#e{cursor:zoom-in}#e.dai{width:min(96vw,1100px);left:50%;right:auto;top:50%;transform:translate(-50%,-50%);z-index:3;cursor:zoom-out}#e[hidden]{display:none}@media(max-width:640px){button{font-size:14px;padding:8px 11px}#e:not(.dai){width:33vw;top:calc(126px + env(safe-area-inset-top))}}
+</style></head><body><nav id="hito" aria-label="人物"></nav><img id="e" alt="設定画。押すと大きくなる"><nav id="muki" aria-label="見かた"></nav><div id="omo" aria-live="polite">読み込み中</div><script type="module" src="./src/gonin.ts"></script></body></html>
