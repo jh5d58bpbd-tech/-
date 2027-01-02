@@ -46,6 +46,7 @@ import { HASHI, ICHI, MISE, NABE, NEFUDA, TANA, TODOKE, YAGURA, YATAI, ichiFit, 
 import type { Ichi } from './ichi'
 import { CINE, GIVE, LEAN, TOWN, VISIT, WORDS } from './meishi'
 import { NAMES, SEND, open, pack } from './letter'
+import { simau, sirase, totteoku } from './kiroku'
 import { KUSE, pose } from './kuse'
 import { BYE, FRIEND, MATE, PALS, pal } from './tabi'
 import type { Guest } from './letter'
@@ -55,8 +56,8 @@ import type { Seat } from './coop'
 const NA: Record<string, string> = { ...NAMES, moku: 'モク' }
 const GOLD: C3 = [1, 0.62, 0.24], BLUE: C3 = [0.35, 0.75, 1], KEY = 'vasuto-tomori-2', AIR = [1, 2, 3, 0, 4, 5, 6, 7, 7], N = 8, TOWER = 8, ICHIBA = -2, wait = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000))
 /** ask は、章の終わりに選んだ寄り添い方。0 声をかける（光）、1 だまって隣にいる（闇）。null は、まだの国 */
-type Save = { lit: number; hold: number; got: boolean[][]; ask: (number | null)[]; seen: boolean; end: boolean; /** 集めた想いと、七つの道の段 */ soul: number; skill: number[]; /** おぼえた技の数と、のびた力の数 */ waza: number; nobi: number; /** 旅のとちゅうのしるしと、夢を終えたか */ at: Mark | null; yume: boolean; /** 灯りの分け方（0 闇、1 境目、2 光）、もう一度歩いた国の顔、見た名シーン、迎えた旅の人、連れている人 */ give: number[]; walked: number[]; cine: number[]; guests: Guest[]; with: number; /** 見たムービーと、すんだ寄り道（ビット） */ film: number[]; side: number; /** 出会った戦い手と、いま連れている一人 */ pals: string[]; /** さそった人 */ crew: string[]; pal: string; /** 武器の歩み */ buki: Record<string, Ayumi>; /** 国ごとの、ともした灯籠（ビット） */ toro: number[]; /** 国境の市。会った顔ぶれ（ビット）と、届けた数 */ ichi: number; ito: number }
-const fresh = (): Save => ({ lit: 0, hold: 0, got: Array.from({ length: N }, () => [false, false, false]), ask: Array(N).fill(null), seen: false, end: false, soul: 0, skill: Array(PATHS.length).fill(0), nobi: 0, at: null, yume: false, give: [], walked: Array(N).fill(0), cine: [], guests: [], with: -1, film: [], side: 0, pals: [], crew: [], pal: '', waza: 0, buki: {}, toro: Array(N + 1).fill(0), ichi: 0, ito: 0 })
+type Save = { lit: number; hold: number; got: boolean[][]; ask: (number | null)[]; seen: boolean; end: boolean; /** 集めた想いと、七つの道の段 */ soul: number; skill: number[]; /** おぼえた技の数と、のびた力の数 */ waza: number; nobi: number; /** 旅のとちゅうのしるしと、夢を終えたか */ at: Mark | null; yume: boolean; /** 灯りの分け方（0 闇、1 境目、2 光）、もう一度歩いた国の顔、見た名シーン、迎えた旅の人、連れている人 */ give: number[]; walked: number[]; cine: number[]; guests: Guest[]; with: number; /** 見たムービーと、すんだ寄り道（ビット） */ film: number[]; side: number; /** 出会った戦い手と、いま連れている一人 */ pals: string[]; /** さそった人 */ crew: string[]; pal: string; /** 武器の歩み */ buki: Record<string, Ayumi>; /** 国ごとの、ともした灯籠（ビット） */ toro: number[]; /** 国境の市。会った顔ぶれ（ビット）と、届けた数 */ ichi: number; ito: number; /** しまった時刻 */ t: number }
+const fresh = (): Save => ({ lit: 0, hold: 0, got: Array.from({ length: N }, () => [false, false, false]), ask: Array(N).fill(null), seen: false, end: false, soul: 0, skill: Array(PATHS.length).fill(0), nobi: 0, at: null, yume: false, give: [], walked: Array(N).fill(0), cine: [], guests: [], with: -1, film: [], side: 0, pals: [], crew: [], pal: '', waza: 0, buki: {}, toro: Array(N + 1).fill(0), ichi: 0, ito: 0, t: 0 })
 /** 物語の進みから、おぼえているはずの技の数 */
 /** 国の途中のしるし。どの国の、どこまで。読み直しても、ここから始まる */
 type Mark = { id: number; v: number; f: string[]; p: [number, number]; l: boolean }
@@ -65,7 +66,20 @@ const grown = (s: Save) => { const i = s.ask.findIndex((k) => k === null || k ==
 const learned = (s: Save) => { const i = s.ask.findIndex((k) => k === null || k === undefined), d = s.end || i < 0 ? N : i, g = s.got[d] ?? []; return d > 5 ? 10 : d > 4 ? 9 : d > 2 ? 8 : d > 1 ? 7 : d ? (g[1] ? 6 : 5) : g[1] ? 3 : g[0] ? 2 : s.cine.includes(6) ? 1 : 0 }
 /** 武器の歩みが無い、古い保存データ。旅した国の数から、歩んだはずの分をうめる */
 const mukashi = (s: Save): Record<string, Ayumi> => { const d = s.ask.filter((k) => k !== null && k !== undefined).length; if (!d) return {}; const a: Ayumi = [d * 30, d, d * 2, 0]; while (mitita(a)) a[3]++; return { yuki: [...a], moku: [...a], ...(s.film?.includes(F.mayoi) ? { mayoi: [...a] as Ayumi } : {}) } }
-const load = (): Save => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Save | null; if (s && Array.isArray(s.got) && s.got.length === N && Array.isArray(s.ask)) { const v = { ...fresh(), ...s }; v.waza = Math.max(s.waza ?? 0, learned(v)); if (!s.buki) v.buki = mukashi(v); v.skill = Array.from({ length: PATHS.length }, (_, i) => v.skill[i] ?? 0); return v } } catch { /* はじめから */ } return fresh() }
+const totonou = (s: Save | null): Save | null => { if (s && Array.isArray(s.got) && s.got.length === N && Array.isArray(s.ask)) { const v = { ...fresh(), ...s }; v.waza = Math.max(s.waza ?? 0, learned(v)); if (!s.buki) v.buki = mukashi(v); v.skill = Array.from({ length: PATHS.length }, (_, i) => v.skill[i] ?? 0); return v } return null }
+const load = (): Save => { try { return totonou(JSON.parse(localStorage.getItem(KEY) ?? 'null') as Save | null) ?? fresh() } catch { /* はじめから */ } return fresh() }
+/** 外から来たきろく（しるし・置き場）は、形をたしかめてから使う。知らない名前や、おかしな数は、すてる */
+const tasikameru = (q: unknown): Save | null => {
+  if (!q || typeof q !== 'object') return null; const s = q as Record<string, unknown>, v = fresh() as unknown as Record<string, unknown>, num = (x: unknown, lo = 0, hi = 1e6): x is number => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi, nums = (x: unknown, hi = 1e6) => (Array.isArray(x) ? x.filter((n) => num(n, 0, hi)).slice(0, 200) : []), ids = (x: unknown) => (Array.isArray(x) ? [...new Set(x.filter((n): n is string => typeof n === 'string' && !!pal(n)))] : [])
+  if (!Array.isArray(s.got) || s.got.length !== N || !Array.isArray(s.ask) || s.ask.length !== N) return null
+  for (const k in v) if (typeof v[k] === 'number') { if (num(s[k], -1, k === 't' ? 1e14 : 1e6)) v[k] = s[k] } else if (typeof v[k] === 'boolean') v[k] = s[k] === true
+  v.lit = Math.min(N, v.lit as number); v.hold = Math.min(N, v.hold as number); v.got = s.got.map((a) => [0, 1, 2].map((i) => Array.isArray(a) && a[i] === true)); v.ask = s.ask.map((k) => (k === 0 || k === 1 ? k : null)); for (const k of ['skill', 'give', 'walked', 'cine', 'film', 'toro']) v[k] = nums(s[k]); v.skill = (v.skill as number[]).map((n) => Math.min(3, n)); v.give = (v.give as number[]).filter((n) => n < 3).slice(0, N); for (const k of ['walked', 'toro']) { const a = v[k] as number[], n = k === 'toro' ? N + 1 : N; v[k] = Array.from({ length: n }, (_, i) => a[i] ?? 0) }
+  v.pals = ids(s.pals); v.crew = ids(s.crew); v.pal = typeof s.pal === 'string' && pal(s.pal) ? s.pal : ''
+  v.guests = (Array.isArray(s.guests) ? s.guests : []).flatMap((g) => { try { const o = open(pack(g as Guest)); return o ? [o] : [] } catch { return [] } }).slice(0, 6); if ((v.with as number) >= (v.guests as Guest[]).length) v.with = -1
+  const B: Record<string, Ayumi> = {}; if (s.buki && typeof s.buki === 'object') for (const [k, a] of Object.entries(s.buki)) if (BUKI[k] && Array.isArray(a) && a.length === 4 && a.every((n) => num(n))) B[k] = [a[0], a[1], a[2], Math.min(4, a[3])]; v.buki = B
+  const m = s.at as Mark | null; v.at = m && num(m.id, 0, N) && num(m.v, -1, 9) && Array.isArray(m.f) && Array.isArray(m.p) && m.p.every((n) => num(n, -999, 999)) && m.p.length === 2 ? { id: m.id, v: m.v, f: m.f.filter((x) => typeof x === 'string').slice(0, 20), p: [m.p[0], m.p[1]], l: m.l === true } : null
+  return totonou(v as unknown as Save)
+}
 /** 場面に立つ人。姿の無い人は、灯りだけがいる */
 type Actor = { w: Walker | null; name: string; p: Vector3; at: 'A' | 'B' | 'C' | 'P' }
 type Mate = { w: Walker; /** 振ってからの時間と、光か闇か */ pt?: number; /** 連の何手めか */ ci?: number; el?: 'light' | 'dark'; /** 長押しの時間 */ hd?: { el: 'light' | 'dark'; t: number }; /** 早めに押した分を、少しのあいだおぼえておく */ bf?: number; bk?: 'light' | 'dark'; name: string; cd: number; yours: boolean; guest?: Guest; seat?: Seat; no?: number; ch?: number; dash?: number; dcd?: number }
@@ -181,16 +195,20 @@ export class Game {
   /** ほどき終えた戦い */
   private won = new Set<string>()
   /** ここまで来たことを、しるす。戦いが終わるたび、扉がひらくたび、国に着いた時 */
-  private mark(k?: string) { if (!this.land || this.yume_) return; if (k) this.won.add(k); const p = this.me.pos; this.save.at = { id: this.land.id, v: this.visit, f: [...this.won], p: [+p.x.toFixed(1), +p.z.toFixed(1)], l: this.latch }; this.keep() }
+  private mark(k?: string) { if (!this.land || this.yume_) return; if (k) this.won.add(k); const p = this.me.pos; this.save.at = { id: this.land.id, v: this.visit, f: [...this.won], p: [+p.x.toFixed(1), +p.z.toFixed(1)], l: this.latch }; this.keep(); sirase() }
   /** 画面をはなれる時に、しまう */
-  rest() { if (this.save.seen || this.save.yume) this.keep() }
-  private keep() { this.save.hold = this.own; try { localStorage.setItem(KEY, JSON.stringify(this.save)) } catch { /* 保存できない端末でも遊べる */ } }
+  rest() { if (this.state !== 'title' && (this.save.seen || this.save.yume)) this.keep(true) }
+  /** 手で、きろくする。歩いている時だけ、この場所から始まるようにしるす */
+  shirusu() { const here = this.state === 'play' && !!this.land && !this.yume_ && !this.bt.run && !this.bt.fighting && !this.ichi; if (here) { if (!this.won.size && !this.latch) { this.keep(true); return false } this.mark() } else this.rest(); return here }
+  /** 別のきろくに、入れかえる。題の画面へもどる */
+  torikae(q: unknown) { const v = tasikameru(q); if (!v) return false; for (const f of this.folk.splice(0)) if (f.w) this.gone(f.w); this.save = v; this.pad.on = false; this.pad.clear(); this.ui.hud(false); this.home(true); this.place(0, 7.4, Math.PI); this.town.lm.bake(L.uOn.value as Float32Array); this.title(); return true }
+  private keep(now = false) { this.save.hold = this.own; simau(this.save, now) }
   // ---- 場面
   private async fade(f: () => void | Promise<void>) { this.state = 'busy'; this.pad.on = false; this.pad.clear(); this.ui.hud(false); for (let i = 0; i <= 14; i++) { this.view.fade = i / 14; await wait(0.018) } await f(); await wait(0.12); void (async () => { for (let i = 14; i >= 0; i--) { this.view.fade = i / 14; await wait(0.024) } })() }
   private play() { this.state = 'play'; if (this.land) { this.safe = Math.max(this.safe, 2.2); this.bt.calm() } this.pad.on = true; this.ui.hud(true); this.ui.party(this.mates.some((m) => m.yours)); this.ui.lamps(this.save.lit, this.carry); this.ui.soul(this.save.soul, this.can) }
   title() { this.state = 'title'; this.view.fade = 0; this.view.pitch = 0.36; this.view.far = 1.0; this.ui.title(this.save.seen || this.save.yume, () => void this.begin(false), () => void this.begin(true), this.save.at ? THEMES[this.save.at.id].name.split('　')[0] : '') }
   private async begin(anew: boolean) {
-    sound.home(); sound.air(-1); if (anew) { this.save = fresh(); for (const f of this.folk.splice(0)) if (f.w) this.gone(f.w); this.people(); this.shelf.show([]); this.orbs = []; this.lights(); this.town.lm.bake(L.uOn.value as Float32Array) } this.ui.closeTitle(); this.state = 'busy'
+    sound.home(); sound.air(-1); if (anew) { totteoku(this.save); this.save = fresh(); for (const f of this.folk.splice(0)) if (f.w) this.gone(f.w); this.people(); this.shelf.show([]); this.orbs = []; this.lights(); this.town.lm.bake(L.uOn.value as Float32Array) } this.ui.closeTitle(); this.state = 'busy'
     if (!this.save.seen) { sound.play('seal'); if (!this.save.yume) { await this.yume(); this.save.yume = true; this.keep() } if (!this.save.film.includes(F.pro)) await this.roll(F.pro); this.save.seen = true; this.keep(); await this.cine(0); this.save.cine.push(1); this.keep() }
     const m = this.save.at; if (m) { await this.fade(() => { this.enter(m.id, m.v); this.won = new Set(m.f); this.fought = new Set(m.f); if (m.l) { this.latch = true; this.doors(9) } if (m.f.length || m.l) this.place(m.p[0], m.p[1], Math.PI); for (const [i, q] of this.mates.entries()) { q.w.pos.set(this.me.pos.x + (i % 2 ? -1.2 : 1.2), 0, this.me.pos.z + 1.2); this.fit(q.w.pos, 0.3) } }); this.ui.name(THEMES[m.id].name) } else if (this.save.lit > 0) await this.mayoi(); this.play(); this.hint(); }
   /** はじめての人は、旅立ちの前の夜の夢から。歩くこと、しるし、光と闇、陰陽を、手でおぼえる */

@@ -13,7 +13,7 @@ export const settle = () => { const s = TOTONOE, r = document.documentElement; s
 export const yure = () => [0, LV[1], 1][TOTONOE.yure]
 /** 手のひらのふるえ。使えない端末では、何もしない */
 export const furue = (ms: number) => { if (TOTONOE.te && document.body.classList.contains('touch')) try { navigator.vibrate?.(ms) } catch { /* 続ける */ } }
-/** 開いて、閉じるまで待つ。写真をえらぶと true */
+/** 開いて、閉じるまで待つ。えらんだ物を返す */
 export function totonoe(photo: boolean) {
   const b = document.querySelector<HTMLElement>('#tune-in')!, l = b.querySelector('div')!; l.replaceChildren(); b.hidden = false
   for (const k of Object.keys(ROWS) as (keyof T)[]) {
@@ -22,5 +22,5 @@ export function totonoe(photo: boolean) {
     opt.forEach((o, i) => { const q = document.createElement('button'); q.type = 'button'; q.textContent = o; q.setAttribute('aria-pressed', String(TOTONOE[k] === i)); q.onclick = () => { TOTONOE[k] = i; try { localStorage.setItem(KEY, JSON.stringify(TOTONOE)) } catch { /* 覚えられなくてもよい */ } settle(); f.querySelectorAll('button').forEach((e, j) => e.setAttribute('aria-pressed', String(i === j))); sound.play('ui'); if (k === 'te' && i) furue(40) }; f.append(q) }); l.append(f)
   }
   const p = b.querySelector<HTMLButtonElement>('.ok')!, n = b.querySelector<HTMLButtonElement>('.no')!; p.hidden = !photo; n.focus({ preventScroll: true })
-  return new Promise<boolean>((r) => { const end = (v: boolean) => { removeEventListener('keydown', esc, true); b.hidden = true; sound.play('ui'); r(v) }, esc = (e: KeyboardEvent) => { if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false) } }; addEventListener('keydown', esc, true); p.onclick = () => end(true); n.onclick = () => end(false) })
+  return new Promise<'' | 'photo' | 'kiroku'>((r) => { const end = (v: '' | 'photo' | 'kiroku') => { removeEventListener('keydown', esc, true); b.hidden = true; sound.play('ui'); r(v) }, esc = (e: KeyboardEvent) => { if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); end('') } }; addEventListener('keydown', esc, true); p.onclick = () => end('photo'); b.querySelector<HTMLButtonElement>('.log')!.onclick = () => end('kiroku'); n.onclick = () => end('') })
 }
