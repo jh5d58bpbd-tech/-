@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>すいとびびの あかり音ゲー</title>
+<meta name="claude:search" content="3歳くらいの子ども向けの、やさしい音ゲーム。きらきらぼしのメロディーに合わせて、窓の月から光の玉がゆっくり落ちてくる。画面のどこをタップしても玉がはじけて鈴の音が鳴り、部屋に吊るした星にあかりが灯る。黒い長い髪の女の子すいと、黒いトイプードルのびびが踊る。失敗なし、1曲1分以内。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1b2158">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1b2158;
+  touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0;font-family:"Hiragino Maru Gothic ProN","Kosugi Maru","BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif}
+#stage,#stage>*{position:absolute}
+#stage{inset:0;overflow:hidden}
+#stage svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+#room,#night,#warm,#fx,#strings,#stars,#balls{inset:0;width:100%;height:100%;pointer-events:none}
+#night{background:#141a52;transition:opacity 1.2s ease}
+#warm{background:radial-gradient(circle at 50% 42%,#fff6c8cc,#ffe08a55 45%,#fff0 80%);opacity:0;transition:opacity 2.5s ease}
+
+/* 吊るした星 */
+.st,.ball{position:absolute}
+.glow{position:absolute;inset:-75%;border-radius:50%;background:radial-gradient(circle,#fff3c0 0,var(--h) 40%,transparent 70%);opacity:0;transform:scale(.6);transition:opacity .9s,transform .9s}
+.on>.glow{opacity:.8;transform:none}
+.st>.art{position:absolute;inset:0;filter:brightness(.68) saturate(.75);transition:filter .6s}
+.st.on>.art{filter:none;animation:pop .7s ease-out}
+@keyframes pop{30%{transform:scale(1.35)}60%{transform:scale(.92)}}
+
+/* 落ちてくる玉と、受ける輪 */
+.ball{left:0;top:0;will-change:transform,opacity;opacity:0}
+.ball svg,#ready svg{position:relative}
+.ball .glow{inset:-38%;opacity:.75;transform:none;transition:none}
+.ball.hit .glow{opacity:1}
+.wake{opacity:0}.hit .wake{opacity:1}.hit .sleep{opacity:0}
+#ring svg{animation:ring 1.8s ease-in-out infinite}
+#ring{transition:opacity .8s}
+#ring.near .lit{opacity:1}.lit{opacity:0;transition:opacity .25s}
+@keyframes ring{50%{transform:scale(1.05)}}
+#ready{transition:opacity .4s}
+#ready>div{width:100%;height:100%;animation:call 1.8s ease-in-out infinite}
+@keyframes call{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+#ready .glow{inset:-60%;opacity:.95;transform:none}
+
+/* すい・びび */
+.chara{pointer-events:none;transition:filter 1s}
+.chara>div{width:100%;height:100%;transform-origin:50% 100%}
+#sui>div{animation:idle 3.2s ease-in-out infinite}
+#bibi>div{animation:idle 2.8s ease-in-out infinite .5s}
+#sui.hop>div{animation:hop .75s ease-out}
+#bibi.hop>div{animation:hop .6s ease-out .08s}
+.party#sui>div{animation:dance 1s ease-in-out infinite}
+.party#bibi>div{animation:dance .8s ease-in-out infinite .2s}
+@keyframes idle{50%{transform:scale(1.008,.985)}}
+@keyframes hop{0%{transform:scale(1.04,.94)}35%{transform:translateY(-9%) scale(.98,1.03)}70%{transform:translateY(0) scale(1.04,.95)}100%{transform:none}}
+@keyframes dance{0%,100%{transform:scale(1.03,.96)}45%{transform:translateY(-8%) scale(.98,1.02)}85%{transform:scale(1.03,.96)}}
+#tail{transform-origin:150px 168px;animation:wag 1.3s ease-in-out infinite}
+.hop #tail,.party #tail{animation-duration:.42s}
+@keyframes wag{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(17deg)}}
+.lids{opacity:0;animation:blink 4.6s linear infinite}
+#bibi .lids{animation-delay:1.7s}
+@keyframes blink{0%,94%{opacity:0}95%,98%{opacity:1}99%,100%{opacity:0}}
+.up,.joy{opacity:0}
+.cheer .up,.cheer .joy{opacity:1}.cheer .down,.cheer .calm,.cheer .lids{opacity:0;animation:none}
+
+/* 歌っている間は拍に合わせる（2拍＝1.8秒） */
+.sing#sui>div{animation:beat var(--beat) ease-in-out infinite}
+.sing#bibi>div{animation:beat var(--beat) ease-in-out infinite}
+.sing #tail{animation-duration:var(--beat)}
+@keyframes beat{0%,100%{transform:scale(1.02,.975)}45%{transform:translateY(-3.5%) scale(.99,1.015)}85%{transform:scale(1.02,.975)}}
+#sui.hop>div{animation:hop .75s ease-out}#bibi.hop>div{animation:hop .6s ease-out .05s}
+.party#sui>div{animation:dance 1s ease-in-out infinite}.party#bibi>div{animation:dance .8s ease-in-out infinite .2s}
+.hop #tail,.party #tail{animation-duration:.42s}
+
+/* ほめことば */
+#say{left:0;right:0;text-align:center;pointer-events:none;line-height:1;font-weight:900;white-space:nowrap;
+  transform:translateY(-50%)}
+#say span{display:inline-block;opacity:0;color:var(--c);-webkit-text-stroke:.24em #fff;paint-order:stroke fill;
+  stroke-linejoin:round;filter:drop-shadow(0 .06em 0 #27307055)}
+#say span.go{animation:say 1.7s ease-out}
+#say span.stay{animation:sayin .6s ease-out forwards}
+@keyframes say{0%{opacity:0;transform:scale(.5)}14%{opacity:1;transform:scale(1.12)}24%,74%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-.3em)}}
+@keyframes sayin{0%{opacity:0;transform:scale(.5)}60%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:none}}
+
+#again{left:50%;border:0;border-radius:99px;background:#ff6fa5;color:#fff;font:inherit;font-weight:900;white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;gap:.35em;transform:translate(-50%,20%);opacity:0;visibility:hidden;
+  box-shadow:0 .28em 0 #d9457f,0 0 0 .2em #fff;transition:opacity .5s,transform .5s,visibility .5s}
+#again.show{opacity:1;visibility:visible;transform:translate(-50%,-50%)}
+#again svg{width:1.35em!important;height:1.35em!important;flex:none}
+#again:focus-visible{outline:5px solid #2b6fd6;outline-offset:6px}
+@media(prefers-reduced-motion:reduce){.chara>div,#tail,#ring svg{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="room"></div>
+  <div id="night"></div>
+  <div id="warm"></div>
+  <div id="window"></div>
+  <div id="strings"></div>
+  <div id="stars"></div>
+  <div id="sui" class="chara"></div>
+  <div id="bibi" class="chara"></div>
+  <div id="ring"><svg viewBox="-70 -70 140 140"><circle r="56" fill="#fff" opacity=".16"/><circle r="56" fill="none" stroke="#fff" stroke-width="9" opacity=".9"/><circle r="56" fill="none" stroke="#ffe14d" stroke-width="4.5" stroke-dasharray="2 15.600" stroke-linecap="round"/><g class="lit"><circle r="56" fill="#fff3a6" opacity=".35"/><circle r="56" fill="none" stroke="#ffe14d" stroke-width="10"/></g></svg></div>
+  <div id="balls"></div>
+  <div id="ready"><div></div></div>
+  <canvas id="fx"></canvas>
+  <div id="say" aria-live="polite"><span></span></div>
+  <button id="again" type="button"><svg viewBox="0 0 40 40"><path d="M32 13A14 14 0 1 0 34 22" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><path d="M35 4v12H23Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>もういっかい</button>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+
+/* ───────── 歌：きらきらぼし（18世紀フランスの古い旋律）─────────
+   [音の高さ, 拍]。48拍。速さを変えるときは BEAT（1拍の秒数）だけ変える */
+const BEAT = .9;
+const A1 = [[60, 1], [60, 1], [67, 1], [67, 1], [69, 1], [69, 1], [67, 2]], A2 = [[65, 1], [65, 1], [64, 1], [64, 1], [62, 1], [62, 1], [60, 2]];
+const B1 = [[67, 1], [67, 1], [65, 1], [65, 1], [64, 1], [64, 1], [62, 2]];
+const SONG = [...A1, ...A2, ...B1, ...B1, ...A1, ...A2];
+const C = [48, 64, 67], F = [53, 65, 69], G = [55, 62, 71];
+const CHORDS = [C, C, F, C, F, C, G, C, C, F, C, G, C, F, C, G, C, C, F, C, F, C, G, C];   // 2拍ごと
+const INTRO = 4 * BEAT;             // 前奏4拍。1つ目の玉がちょうど落ちてくる長さ
+const FALL = 4 * BEAT;              // 玉が月から輪まで落ちる時間
+const REACH = BEAT * .95;           // 輪と重なる前後これだけずれても成功
+const SONG_END = INTRO + 48 * BEAT;
+const HUE = {60: ['#ff9fc0', '#ff8fc0'], 62: ['#ffb877', '#ffa24d'], 64: ['#ffe27a', '#ffcb45'], 65: ['#a8e6a1', '#7fd98a'], 67: ['#8fdcff', '#6fcbff'], 69: ['#d3b2ff', '#bd90ff']};
+const notes = []; { let t = 0; SONG.forEach(([n, d]) => { notes.push({n, d, beat: t, t: INTRO + t * BEAT}); t += d; }); }
+const drops = notes.filter(o => o.beat % 2 === 0);   // 2拍に1つ。ぜんぶで24個
+const N = drops.length;
+
+/* ───────── 絵：小さな部品 ───────── */
+const star = (x, y, r, fill, extra = '') => {
+  let p = '';
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .52 : r;
+    p += (i ? 'L' : 'M') + (x + Math.cos(a) * q).toFixed(1) + ' ' + (y + Math.sin(a) * q).toFixed(1);
+  }
+  return `<path d="${p}Z" fill="${fill}" stroke="${fill}" stroke-width="${r * .22}" stroke-linejoin="round" ${extra}/>`;
+};
+const paw = (x, y, s, fill) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}"><ellipse cy="3" rx="6" ry="5"/><circle cx="-7" cy="-3" r="2.6"/><circle cx="-2.5" cy="-7" r="2.8"/><circle cx="2.5" cy="-7" r="2.8"/><circle cx="7" cy="-3" r="2.6"/></g>`;
+
+const face = `<g class="sleep" fill="none" stroke="#6b3a2e" stroke-width="3.500" stroke-linecap="round"><path d="M-19-3q6 6 12 0M7-3q6 6 12 0M-4 9q4 3 8 0"/></g>
+  <g class="wake"><path d="M-20-1q6-9 12 0M8-1q6-9 12 0" fill="none" stroke="#6b3a2e" stroke-width="4" stroke-linecap="round"/><path d="M-8 6q8 13 16 0Z" fill="#e2506e" stroke="#6b3a2e" stroke-width="2.500" stroke-linejoin="round"/></g>
+  <g fill="#ff7d93" opacity=".5"><ellipse cx="-25" cy="7" rx="6" ry="4"/><ellipse cx="25" cy="7" rx="6" ry="4"/></g>`;
+const ballArt = (c, h) => `<div class="glow" style="--h:${h}"></div><svg viewBox="-50 -50 100 100"><circle r="44" fill="${c}"/><circle r="36" fill="url(#gCore)"/><circle r="44" fill="none" stroke="#fff" stroke-width="4" opacity=".85"/><path d="M-30-18Q-22-32-8-35" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/>${face}</svg>`;
+
+/* ───────── すい ───────── */
+const SUI = `<svg viewBox="0 0 240 320"><defs>
+  <linearGradient id="sHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37304a"/><stop offset=".45" stop-color="#1d1827"/><stop offset="1" stop-color="#2a2238"/></linearGradient>
+  <linearGradient id="sTeal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35cdc6"/><stop offset="1" stop-color="#16a3a3"/></linearGradient>
+  <linearGradient id="sEye" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1512"/><stop offset=".55" stop-color="#6b3a26"/><stop offset="1" stop-color="#b87444"/></linearGradient>
+  <linearGradient id="sLeg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a3cc4"/><stop offset="1" stop-color="#8a5be6"/></linearGradient></defs>
+  <ellipse cx="120" cy="311" rx="62" ry="8" fill="#1a1440" opacity=".28"/>
+  <path d="M120 10C52 8 28 62 32 116C35 158 12 188 17 232C26 240 32 232 38 226C38 240 44 250 54 254C58 246 64 242 70 240L170 240C176 242 182 246 186 254C196 250 202 240 202 226C208 232 214 240 223 232C228 188 205 158 208 116C212 62 188 8 120 10Z" fill="url(#sHair)" stroke="#675a86" stroke-width="2"/>
+  <g fill="none" stroke="#5d5179" stroke-width="2.5" stroke-linecap="round" opacity=".8"><path d="M42 130C44 168 30 190 32 216M56 190C50 210 52 226 56 240M198 130C196 168 210 190 208 216M184 190C190 210 188 226 184 240"/></g>
+  <!-- 足 -->
+  <path d="M90 236h27l-3 56h-20ZM123 236h27l-4 56h-20Z" fill="url(#sLeg)"/>
+  ${star(101, 262, 4, '#f2e6ff')}${star(139, 274, 4, '#ffe27a')}${star(133, 254, 2.6, '#ffc2d6')}${star(108, 280, 2.6, '#b8ecff')}
+  <g><path d="M93 286h22q3 14 1 20h-34q-3-11 11-20Z" fill="#fff"/><path d="M147 286h-22q-3 14-1 20h34q3-11-11-20Z" fill="#fff"/><path d="M93 286h22l1 7h-28ZM147 286h-22l-1 7h28Z" fill="#35cdc6"/><path d="M82 306h34M124 306h34" stroke="#ff7fb0" stroke-width="5" stroke-linecap="round"/><path d="M93 297l12-2M147 297l-12-2" stroke="#ff7fb0" stroke-width="3" stroke-linecap="round"/></g>
+  <!-- 腕（さげる） -->
+  <g class="down"><path d="M88 176C70 190 62 206 62 222" fill="none" stroke="#1aa9a7" stroke-width="27" stroke-linecap="round"/><path d="M152 176C170 190 178 206 178 222" fill="none" stroke="#1aa9a7" stroke-width="27" stroke-linecap="round"/><circle cx="61" cy="238" r="10" fill="#ffdcc4"/><circle cx="179" cy="238" r="10" fill="#ffdcc4"/><path d="M49 229q12 6 25 1M191 229q-12 6-25 1" stroke="#118a8c" stroke-width="5" fill="none" stroke-linecap="round"/>${star(66, 200, 6, '#ffd84f')}${star(174, 200, 6, '#ffd84f')}</g>
+  <!-- パーカー -->
+  <path d="M80 240Q120 256 160 240L161 249Q120 264 79 249Z" fill="#fff"/>
+  <path d="M86 164C78 192 75 220 76 243Q120 257 164 243C165 220 162 192 154 164Q120 148 86 164Z" fill="url(#sTeal)"/>
+  <path d="M78 234Q120 249 162 234" stroke="#118a8c" stroke-width="3" fill="none"/>
+  <path d="M120 170v76" stroke="#0f8486" stroke-width="2.5"/><path d="M86 226l14-18h12M154 226l-14-18h-12" stroke="#118a8c" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  ${paw(140, 192, .95, '#fff')}
+  <path d="M82 160C84 144 156 144 158 160C158 176 140 182 120 182S82 176 82 160Z" fill="#149597"/><path d="M98 158h44q-4 15-22 17q-18-2-22-17Z" fill="#fff"/>
+  <path d="M109 177v19M131 177v15" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <!-- 腕（ばんざい） -->
+  <g class="up"><path d="M90 180C66 172 48 156 38 134" fill="none" stroke="#1aa9a7" stroke-width="27" stroke-linecap="round"/><path d="M150 180C174 172 192 156 202 134" fill="none" stroke="#1aa9a7" stroke-width="27" stroke-linecap="round"/><path d="M26 131q11-1 20-9M214 131q-11-1-20-9" stroke="#118a8c" stroke-width="5" fill="none" stroke-linecap="round"/><g stroke="#ffdcc4" stroke-width="7" stroke-linecap="round"><path d="M31 116l-10-12M30 114l-2-17M33 114l6-15M36 117l12-8M209 116l10-12M210 114l2-17M207 114l-6-15M204 117l-12-8"/></g><circle cx="32" cy="117" r="10.5" fill="#ffdcc4"/><circle cx="208" cy="117" r="10.5" fill="#ffdcc4"/></g>
+  <!-- 顔 -->
+  <path d="M60 96C60 54 90 40 120 40S180 54 180 96C180 136 150 158 120 158S60 136 60 96Z" fill="#ffe1cb"/>
+  <path d="M84 146Q120 168 156 146Q142 158 120 158T84 146Z" fill="#f7bfa4" opacity=".6"/>
+  <g fill="#ff8f98" opacity=".5"><ellipse cx="79" cy="129" rx="12" ry="7.5"/><ellipse cx="161" cy="129" rx="12" ry="7.5"/></g>
+  <g class="calm">
+    <g><ellipse cx="94" cy="110" rx="13.5" ry="17" fill="#fff"/><ellipse cx="95" cy="111" rx="12" ry="15.5" fill="url(#sEye)"/><circle cx="90.500" cy="104" r="5" fill="#fff"/><circle cx="100" cy="118" r="2.6" fill="#fff"/>
+    <ellipse cx="146" cy="110" rx="13.500" ry="17" fill="#fff"/><ellipse cx="145" cy="111" rx="12" ry="15.500" fill="url(#sEye)"/><circle cx="140.500" cy="104" r="5" fill="#fff"/><circle cx="150" cy="118" r="2.600" fill="#fff"/>
+    <path d="M78 103Q82 91 95 91.500Q105 92 109 100M78 103l-4-2M162 103Q158 91 145 91.500Q135 92 131 100M162 103l4-2" fill="none" stroke="#1d1827" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <path d="M110 137Q120 146 130 137" fill="none" stroke="#a24438" stroke-width="3.400" stroke-linecap="round"/></g>
+  <g class="lids"><path d="M79 93h32v36h-32ZM129 93h32v36h-32Z" fill="#ffe1cb"/><path d="M82 113Q95 122 107 113M133 113Q145 122 158 113" fill="none" stroke="#1d1827" stroke-width="4" stroke-linecap="round"/></g>
+  <g class="joy"><path d="M81 114Q94 96 107 114M133 114Q146 96 159 114" fill="none" stroke="#1d1827" stroke-width="5" stroke-linecap="round"/><path d="M105 130Q120 136 135 130Q134 151 120 151T105 130Z" fill="#b93a48"/><path d="M111 145q9-7 18 0q-4 6-9 6t-9-6Z" fill="#ff8f98"/></g>
+  <circle cx="120" cy="126" r="1.800" fill="#eda183"/>
+  <!-- 前髪 -->
+  <path d="M120 14C72 12 46 46 50 104C50 136 44 164 52 196C66 176 70 146 67 116C70 104 74 96 80 88C84 86 90 82 94 76C95 82 94 86 92 90C102 86 110 78 114 68C118 78 120 84 119 90C130 84 134 76 136 68C142 80 152 88 162 92C160 86 160 82 160 80C168 90 172 102 173 116C170 146 174 176 188 196C196 164 190 136 190 104C194 46 168 12 120 14Z" fill="url(#sHair)"/>
+  <path d="M70 62Q84 40 108 37M128 36Q144 38 156 47" fill="none" stroke="#8d7fb4" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+  <path d="M118 14Q112 2 98 5" fill="none" stroke="#2c2639" stroke-width="3" stroke-linecap="round"/>
+  <g>${star(168, 70, 15, '#e8a91c')}${star(168, 69, 12.5, '#ffe14d')}<circle cx="183" cy="57" r="4.500" fill="#ff7fb0"/><circle cx="187" cy="67" r="3.500" fill="#ffb3d0"/></g>
+</svg>`;
+
+/* ───────── びび（かならず黒） ───────── */
+const fluff = (cx, cy, rx, ry, n, r, fill, rim) => {
+  let s = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}"/>`, rims = '', dots = '', curls = '';
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU, x = (cx + Math.cos(a) * rx).toFixed(1), y = (cy + Math.sin(a) * ry).toFixed(1);
+    rims += `<circle cx="${x}" cy="${y}" r="${r + 1.6}" fill="${rim}"/>`;
+    dots += `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+  }
+  const m = Math.round(n * .8);
+  for (let i = 0; i < m; i++) {
+    const a = i * 2.4, q = Math.sqrt((i + .5) / m) * .95, x = cx + Math.cos(a) * rx * q, y = cy + Math.sin(a) * ry * q, c = r * .42;
+    curls += `M${(x - c).toFixed(1)} ${y.toFixed(1)}a${c} ${c} 0 1 1 ${(c * 1.5).toFixed(1)} ${(c * .8).toFixed(1)}`;
+  }
+  return rims + dots + s + `<path d="${curls}" fill="none" stroke="#4a4456" stroke-width="2" stroke-linecap="round" opacity=".75"/>`;
+};
+const K = '#19161d', RIM = '#6c6480';
+const BIBI = `<svg viewBox="0 0 200 220">
+  <ellipse cx="100" cy="212" rx="62" ry="7" fill="#1a1440" opacity=".28"/>
+  <g id="tail"><path d="M146 172Q160 160 164 148" stroke="${K}" stroke-width="12" stroke-linecap="round"/>${fluff(168, 136, 13, 13, 9, 7, K, RIM)}</g>
+  ${fluff(62, 190, 15, 13, 9, 7, K, RIM)}${fluff(138, 190, 15, 13, 9, 7, K, RIM)}
+  ${fluff(100, 166, 33, 34, 16, 9, K, RIM)}
+  ${fluff(84, 190, 10, 14, 9, 6, K, RIM)}${fluff(116, 190, 10, 14, 9, 6, K, RIM)}
+  <g fill="none" stroke="${RIM}" stroke-width="2" stroke-linecap="round"><path d="M80 205v5M88 205v5M112 205v5M120 205v5"/></g>
+  <path d="M64 134Q100 158 136 134" fill="none" stroke="#ff6fa5" stroke-width="11" stroke-linecap="round"/><path d="M72 137Q100 152 128 137" fill="none" stroke="#ffb3d0" stroke-width="2.500" stroke-linecap="round"/>
+  ${fluff(100, 82, 47, 43, 20, 11, K, RIM)}
+  ${fluff(40, 96, 15, 26, 13, 9, '#100e13', RIM)}${fluff(160, 96, 15, 26, 13, 9, '#100e13', RIM)}
+  <!-- 顔 -->
+  <ellipse cx="100" cy="108" rx="27" ry="20" fill="#2c2833"/>
+  <g class="calm"><circle cx="76" cy="86" r="13" fill="#f6efe9"/><circle cx="124" cy="86" r="13" fill="#f6efe9"/><circle cx="77" cy="87" r="11" fill="#5a3020"/><circle cx="123" cy="87" r="11" fill="#5a3020"/><circle cx="77" cy="87" r="6.500" fill="#170b08"/><circle cx="123" cy="87" r="6.500" fill="#170b08"/><circle cx="73" cy="82" r="4.200" fill="#fff"/><circle cx="119" cy="82" r="4.200" fill="#fff"/><circle cx="81" cy="92" r="2" fill="#fff"/><circle cx="127" cy="92" r="2" fill="#fff"/></g>
+  <g class="lids"><circle cx="76" cy="86" r="14" fill="${K}"/><circle cx="124" cy="86" r="14" fill="${K}"/><path d="M66 88q10 7 20 0M114 88q10 7 20 0" fill="none" stroke="#a79bbd" stroke-width="3.500" stroke-linecap="round"/></g>
+  <g class="joy"><path d="M65 91Q76 74 87 91M113 91Q124 74 135 91" fill="none" stroke="#f6efe9" stroke-width="5" stroke-linecap="round"/></g>
+  <g fill="#ff7d93" opacity=".38"><ellipse cx="62" cy="106" rx="9" ry="5.500"/><ellipse cx="138" cy="106" rx="9" ry="5.500"/></g>
+  <path d="M90 115Q100 121 110 115V126Q109 136 100 136T90 126Z" fill="#ff8fa3"/><path d="M100 120v9" stroke="#e0607c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M82 111Q90 121 100 113Q110 121 118 111" fill="none" stroke="#08070a" stroke-width="3.500" stroke-linecap="round"/>
+  <path d="M89 98Q100 92 111 98Q110 108 100 110Q90 108 89 98Z" fill="#050406"/><ellipse cx="96" cy="99" rx="4" ry="2" fill="#fff" opacity=".7"/>
+  <!-- リボン・鈴 -->
+  <g stroke="#d9457f" stroke-width="2" stroke-linejoin="round"><path d="M122 34C106 14 92 20 95 34S108 50 122 38ZM126 36C138 14 154 18 153 32S140 52 126 42Z" fill="#ff7fb0"/><circle cx="124" cy="37" r="7.500" fill="#ff5f9a"/></g>
+  <g><circle cx="100" cy="155" r="11" fill="#f5b921" stroke="#b67a0b" stroke-width="2"/><path d="M90 155h20M100 158v6" stroke="#8a5806" stroke-width="2.500" stroke-linecap="round"/><ellipse cx="96" cy="149" rx="3.500" ry="2" fill="#fff6c4"/></g>
+</svg>`;
+
+/* ───────── 窓：月と星、海にうかぶ鳥居 ───────── */
+const WINDOW = (() => {
+  let s = '';
+  const P = [[-62,-34],[-40,-64],[-34,-76],[22,-80],[-72,0],[-48,-14],[74,8],[-52,12],[46,2],[70,-50]];
+  P.forEach(([x, y], i) => s += star(x, y, i % 3 ? 3.2 : 5, '#fff6b0', `style="animation:breathe ${3 + i % 4}s ease-in-out -${i}s infinite;transform-origin:${x}px ${y}px"`));
+  return `<svg viewBox="-110 -110 220 220"><defs><clipPath id="wc"><circle r="92"/></clipPath>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f8f"/><stop offset=".6" stop-color="#5a63d0"/><stop offset="1" stop-color="#f3a2cf"/></linearGradient>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7f86e0"/><stop offset="1" stop-color="#3a4aa8"/></linearGradient></defs>
+  <circle r="104" fill="#8c5430"/><circle r="99" fill="#b97a48"/><circle r="93" fill="#8c5430"/>
+  <g clip-path="url(#wc)"><rect x="-95" y="-95" width="190" height="140" fill="url(#sky)"/>
+   <circle cx="0" cy="-34" r="48" fill="#fff3a6" opacity=".18"/><circle cx="0" cy="-34" r="38" fill="#fff3a6" opacity=".25"/>
+   ${s}
+   <circle cx="0" cy="-34" r="29" fill="#ffe98a"/><g fill="none" stroke="#a8742a" stroke-width="2.600" stroke-linecap="round"><path d="M-13-37q4-5 8 0M5-37q4-5 8 0M-5-27q5 6 10 0"/></g><g fill="#ff9d8a" opacity=".6"><circle cx="-15" cy="-29" r="4"/><circle cx="15" cy="-29" r="4"/></g>
+   <path d="M-95 40Q-70 12-42 30Q-20 14 4 34Q36 18 60 32Q80 22 95 36V50H-95Z" fill="#4a4fae"/>
+   <rect x="-95" y="42" width="190" height="55" fill="url(#sea)"/>
+   <g stroke="#fff3a6" stroke-width="3" stroke-linecap="round" opacity=".65"><path d="M4 50h28M10 58h18M0 66h32M12 75h14"/></g>
+   <g stroke="#ff6b5c" stroke-linecap="round" fill="none"><path d="M-62 20Q-38 27-14 20" stroke-width="6"/><path d="M-56 32h36" stroke-width="4"/><path d="M-50 26l-3 34M-26 26l3 34" stroke-width="5"/></g><path d="M-65 17Q-38 24-11 17" stroke="#7d3340" stroke-width="3" fill="none" stroke-linecap="round"/>
+   <g stroke="#ff9d8a" stroke-width="2.500" opacity=".5" stroke-linecap="round"><path d="M-60 65h14M-30 65h14M-52 71h9M-30 71h8"/></g>
+  </g></svg>`;
+})();
+
+/* ───────── 部屋（画面の形にあわせて描く） ───────── */
+const drawRoom = (W, H, floor, shelves) => {
+  let wall = '', boards = '';
+  for (let y = 26, r = 0; y < floor; y += 46, r++) for (let x = r % 2 ? 26 : 52; x < W; x += 52)
+    wall += (x + y) % 3 ? `<circle cx="${x}" cy="${y}" r="3.500" fill="#fff" opacity=".5"/>` : star(x, y, 5, '#fff', 'opacity=".55"');
+  for (let x = -W; x < W * 2; x += 62) boards += `M${W / 2 + (x - W / 2) * .7} ${floor}L${W / 2 + (x - W / 2) * 1.25} ${H}`;
+  const rx = Math.min(W * .47, 300), ry = (H - floor) * .36, cy = floor + (H - floor) * .56;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+   <defs><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd6fb"/><stop offset="1" stop-color="#c9edff"/></linearGradient><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0bd72"/><stop offset="1" stop-color="#ffd997"/></linearGradient></defs>
+   <rect width="${W}" height="${floor}" fill="url(#gw)"/>${wall}
+   <rect y="${floor}" width="${W}" height="${H - floor}" fill="url(#gf)"/><path d="${boards}" stroke="#d99a4e" stroke-width="2" opacity=".55"/>
+   <rect y="${floor - 16}" width="${W}" height="16" fill="#fff"/><rect y="${floor - 3}" width="${W}" height="5" fill="#d99a4e" opacity=".6"/>
+   <ellipse cx="${W / 2}" cy="${cy + 4}" rx="${rx + 2}" ry="${ry + 2}" fill="#d98a4e" opacity=".35"/>
+   ${[['#ff9fc0', 1], ['#fff', .88], ['#ffe27a', .82], ['#fff', .6], ['#ffb9d2', .54]].map(([c, k]) => `<ellipse cx="${W / 2}" cy="${cy}" rx="${rx * k}" ry="${ry * k}" fill="${c}"/>`).join('')}
+   ${shelves.map(([x, y, w]) => `<path d="M${x + 24} ${y + 8}v18q0 6-12 6M${x + w - 24} ${y + 8}v18q0 6 12 6" stroke="#a9693c" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="${x}" y="${y}" width="${w}" height="12" rx="6" fill="#c98550"/><rect x="${x}" y="${y}" width="${w}" height="5" rx="2.500" fill="#e6ab74"/>`).join('')}
+  </svg>`;
+};
+
+/* ───────── 配置 ───────── */
+let S = 1, spots = [], moon = [0, 0], ringAt = [0, 0], BALL = 92;
+const box = (el, x, y, w, h) => Object.assign(el.style, {left: x * S + 'px', top: y * S + 'px', width: w * S + 'px', height: h * S + 'px'});
+const layout = () => {
+  const w = $('stage').clientWidth || 390, h = $('stage').clientHeight || 700, wide = w > h * 1.05;
+  let VW, VH, floor, win, sui, bibi, sayY, btnY, btnW, x0, x1, y0, dy, sag;
+  if (!wide) {
+    VW = 400; VH = 400 * h / w; if (VH < 620) { VH = 620; VW = 620 * w / h; }
+    const c = VW / 2, e = Math.min(VH, 900) - 620;
+    win = [c, 178 + e * .16, .86 + e * .0006];
+    const feet = VH - 30 - e * .16, k = .74 + e * .0004;
+    floor = feet - 105; ringAt = [c, feet - 74];
+    sui = [Math.max(78, c - 130), feet, k]; bibi = [Math.min(VW - 76, c + 126), feet + 4, k * .9];
+    x0 = 26; x1 = 74; y0 = 104 + e * .04; dy = 56 + e * .1; sag = 26; sayY = win[1] + 6; btnY = (win[1] + 104 * win[2] + feet - 302 * k) / 2; btnW = 268;
+  } else {
+    VH = 400; VW = Math.max(620, 400 * w / h); if (VW === 620) VH = 620 * h / w;
+    const c = VW / 2, e = VH - 400, feet = VH - 16 - e * .2, k = .66 + e * .001;
+    win = [c, 124 + e * .15, .74 + e * .0012]; floor = feet - 78; ringAt = [c, feet - 62];
+    sui = [c - 138 - e * .1, feet, k]; bibi = [c + 134 + e * .1, feet + 4, k * .9];
+    x0 = Math.max(40, VW * .07); x1 = Math.max(104, VW * .175); y0 = 96; dy = 54 + e * .16; sag = 20; sayY = win[1]; btnY = ringAt[1] + 14; btnW = 196;
+  }
+  S = w / VW; BALL = 92;
+  moon = [win[0], win[1] - 34 * win[2]];
+  /* 星24個：上に弧で8個、左右に2本ずつ吊るして16個 */
+  const top = [], L = [], R = []; let str = `M0 10Q${VW / 2} ${10 + sag * 2} ${VW} 10`;
+  for (let i = 0; i < 8; i++) { const a = (i + .5) / 8; top.push([a * VW, 10 + sag * 4 * a * (1 - a) + 12]); }
+  [x0, x1].forEach((x, j) => { const a = x / VW, sy = 10 + sag * 4 * a * (1 - a), off = j ? dy * .42 : 0; str += `M${x} ${sy}V${y0 + off + dy * 3}M${VW - x} ${sy}V${y0 + off + dy * 3}`;
+    for (let i = 0; i < 4; i++) { L.push([x, y0 + off + i * dy]); R.push([VW - x, y0 + off + i * dy]); } });
+  spots = []; for (let i = 0; i < 8; i++) spots.push(L[i], top[i % 2 ? 7 - (i >> 1) : i >> 1], R[i]);
+  $('strings').innerHTML = `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="none"><path d="${str}" fill="none" stroke="#e9d3a0" stroke-width="2" opacity=".75"/></svg>`;
+  $('room').innerHTML = drawRoom(VW, VH, floor, []);
+  const q = 220 * win[2]; box($('window'), win[0] - q / 2, win[1] - q / 2, q, q);
+  box($('sui'), sui[0] - 120 * sui[2], sui[1] - 312 * sui[2], 240 * sui[2], 320 * sui[2]);
+  box($('bibi'), bibi[0] - 100 * bibi[2], bibi[1] - 212 * bibi[2], 200 * bibi[2], 220 * bibi[2]);
+  stars.forEach((el, i) => box(el, spots[i][0] - 19, spots[i][1] - 19, 38, 38));
+  box($('ring'), ringAt[0] - 64, ringAt[1] - 64, 128, 128); box($('ready'), ringAt[0] - BALL / 2, ringAt[1] - BALL / 2, BALL, BALL);
+  balls.forEach(b => Object.assign(b.style, {width: BALL * S + 'px', height: BALL * S + 'px'}));
+  $('say').style.top = sayY * S + 'px'; $('say').style.fontSize = 78 * S + 'px';
+  Object.assign($('again').style, {top: btnY * S + 'px', width: btnW * S + 'px', height: btnW * .26 * S + 'px', fontSize: btnW * .116 * S + 'px'});
+  const d = Math.min(2, devicePixelRatio || 1); fx.width = w * d; fx.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
+};
+
+/* ───────── 音：全部その場で計算して作る ───────── */
+const AC = window.AudioContext || window.webkitAudioContext;
+let ac, out, bus;
+const wakeSound = () => {
+  try {
+    if (!ac) {
+      if (!AC) return;
+      ac = new AC(); out = ac.createGain(); out.gain.value = .5;
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600;
+      const cp = ac.createDynamicsCompressor(); cp.threshold.value = -18; cp.ratio.value = 6;
+      out.connect(lp); lp.connect(cp); cp.connect(ac.destination);
+    }
+    if (ac.state !== 'running' && !document.hidden) { const p = ac.resume(); p && p.catch(() => {}); }
+  } catch (e) { ac = null; }   // 音が使えなくても遊びは止めない
+};
+const sound = f => { try { if (ac && ac.state === 'running') f(); } catch (e) {} };
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+const tone = (n, at, len, vol, to, type = 'sine', atk = .012, vib = 0) => {
+  const o = ac.createOscillator(), a = ac.createGain(), t = ac.currentTime + at;
+  o.type = type; o.frequency.value = hz(n);
+  a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vol, t + atk);
+  a.gain.exponentialRampToValueAtTime(.0008, t + len);
+  if (vib) { const v = ac.createOscillator(), vg = ac.createGain(); v.frequency.value = 5; vg.gain.value = hz(n) * vib; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t + len); }
+  o.connect(a); a.connect(to); o.start(t); o.stop(t + len + .05);
+};
+const bell = (n, at, vol, to) => { tone(n, at, 1.5, vol, to); tone(n + 12, at, .8, vol * .28, to); tone(n + 19, at, .4, vol * .1, to); };
+const openBus = () => sound(() => { if (!bus) { bus = ac.createGain(); bus.connect(out); } });
+const closeBus = () => { if (!bus) return; try { bus.gain.setTargetAtTime(0, ac.currentTime, .08); } catch (e) {} bus = null; };
+/* 歌の予定表。時刻になる少し前に1音ずつ予約する */
+const SCORE = [];
+for (let i = 0; i < 4; i++) SCORE.push({t: i * BEAT, f: at => bell([72, 67, 76, 79][i], at, .09, bus)});   // 前奏
+notes.forEach(o => SCORE.push({t: o.t, f: at => { tone(o.n, at, o.d * BEAT + .25, .24, bus, 'triangle', .04, .004); bell(o.n + 12, at, .06, bus); }}));
+CHORDS.forEach((c, i) => SCORE.push({t: INTRO + i * 2 * BEAT, f: at => c.forEach((n, j) => tone(n, at + j * .03, 2 * BEAT + .1, .075, bus, 'sine', .07))}));
+[60, 64, 67, 72, 76, 79, 84].forEach((n, i) => SCORE.push({t: SONG_END + i * .13, f: at => bell(n, at, .13, bus)}));   // 終わりのきらきら
+SCORE.sort((a, b) => a.t - b.t);
+let cursor = 0, map = null;
+const schedule = now => {
+  if (ac && ac.state === 'running') {
+    openBus();
+    const m = ac.currentTime - now; if (map === null || Math.abs(m - map) > .05) map = m;   // 画面の時計と音の時計を合わせる
+    while (cursor < SCORE.length && SCORE[cursor].t < now + .25) { const o = SCORE[cursor++], at = o.t + map - ac.currentTime; if (at > -.12) sound(() => o.f(Math.max(0, at))); }
+  } else { map = null; while (cursor < SCORE.length && SCORE[cursor].t < now - .1) cursor++; }   // 音なしでも歌の時間は進む
+};
+
+/* ───────── きらきら・紙吹雪 ───────── */
+const fx = $('fx'), g = fx.getContext('2d'); let bits = [], raf = 0, last = 0;
+const calmMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const frame = now => {
+  const dt = Math.min(.04, (now - last) / 1000 || .016); last = now;
+  const w = innerWidth, h = innerHeight; g.clearRect(0, 0, w, h);
+  bits = bits.filter(b => b.life > 0 && b.y < h + 40);
+  for (const b of bits) {
+    if (b.wait > 0) { b.wait -= dt; continue; }
+    b.life -= dt; b.vy += b.grav * dt; b.t += dt;
+    b.x += (b.vx + (b.paper ? Math.sin(b.t * 2 + b.r) * 26 * S : 0)) * dt; b.y += b.vy * dt;
+    g.save(); g.translate(b.x, b.y); g.rotate(b.r + b.t * b.spin); g.globalAlpha = Math.min(1, b.life * 1.6); g.fillStyle = b.c;
+    if (b.paper) g.scale(1, .35 + .65 * Math.abs(Math.cos(b.t * 2.2 + b.r)));
+    g.beginPath();
+    if (b.k === 0) for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? b.s * .5 : b.s; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+    else if (b.k === 1) g.arc(0, 0, b.s * .7, 0, TAU); else g.rect(-b.s * .8, -b.s * .5, b.s * 1.6, b.s);
+    g.fill(); g.restore();
+  }
+  raf = bits.length ? requestAnimationFrame(frame) : 0; if (!raf) g.clearRect(0, 0, w, h);
+};
+const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+const sparkle = (x, y, c) => {
+  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + Math.random() * .3, v = (70 + Math.random() * 90) * S;
+    bits.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, grav: 60 * S, s: (5 + Math.random() * 5) * S, c: i % 2 ? '#fff3a6' : c, k: i % 3 ? 0 : 1, r: a, spin: 1.5, t: 0, life: .9 + Math.random() * .3}); }
+  run();
+};
+const confetti = () => {
+  const c = ['#ff7fb0', '#ffe14d', '#6fcbf7', '#fff', '#b18cff', '#7fdcc8'], n = calmMotion ? 40 : 130;
+  for (let i = 0; i < n; i++) bits.push({paper: 1, x: Math.random() * innerWidth, y: -20 - Math.random() * 60, vx: (Math.random() - .5) * 30 * S, vy: (70 + Math.random() * 70) * S, grav: 6, s: (6 + Math.random() * 5) * S, c: c[i % 6], k: i % 3, r: Math.random() * TAU, spin: (Math.random() - .5) * 3, t: 0, life: 14, wait: Math.random() * 6});
+  run();
+};
+
+/* ───────── 遊び ───────── */
+const SC = ['#ffe14d', '#ff9fc0', '#8fdcff', '#d3b2ff'], SG = ['#ffcb45', '#ff8fc0', '#6fcbff', '#bd90ff'];
+const make = (cls, html, parent) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; $(parent).append(d); return d; };
+$('window').innerHTML = `<svg width="0" height="0" style="position:absolute;width:0;height:0"><defs><radialGradient id="gCore"><stop offset="0" stop-color="#fffef0"/><stop offset=".5" stop-color="#fffbe0" stop-opacity=".8"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient></defs></svg>` + WINDOW;
+$('sui').innerHTML = `<div>${SUI}</div>`; $('bibi').innerHTML = `<div>${BIBI}</div>`;
+const stars = drops.map((_, i) => make('st', `<div class="glow" style="--h:${SG[i % 4]}"></div><div class="art"><svg viewBox="-20 -20 40 40">${star(0, 0, 16, SC[i % 4])}${star(0, 0, 9, '#fffbe0')}</svg></div>`, 'stars'));
+const balls = drops.map(o => make('ball', ballArt(...HUE[o.n]), 'balls'));
+$('ready').firstElementChild.innerHTML = ballArt('#ffe27a', '#ffcb45');
+document.documentElement.style.setProperty('--beat', BEAT * 2 + 's');
+
+let phase, t0, hits, state, timers = [], loop = 0, hidAt = 0;
+const later = (f, ms) => timers.push(setTimeout(f, ms));
+const both = f => ['sui', 'bibi'].forEach(c => f($(c)));
+const restart = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
+const clock = () => (performance.now() - t0) / 1000;
+const mood = (k, all) => {
+  $('night').style.opacity = all ? 0 : .8 - .62 * k; $('warm').style.opacity = all ? .5 : 0;
+  both(c => c.style.filter = all ? 'none' : `brightness(${(.84 + .14 * k).toFixed(2)})`);
+};
+const cheer = () => { both(c => { restart(c, 'hop'); c.classList.add('cheer'); }); clearTimeout(cheer.t); cheer.t = setTimeout(() => phase === 'play' && both(c => c.classList.remove('cheer', 'hop')), 800); };
+const ballY = (i, now) => { const p = (now - (drops[i].t - FALL)) / FALL; return [p, moon[0] + (ringAt[0] - moon[0]) * p, moon[1] + (ringAt[1] - moon[1]) * p]; };
+const put = (i, x, y, z, o) => { const s = balls[i].style; s.transform = `translate(${((x - BALL / 2) * S).toFixed(1)}px,${((y - BALL / 2) * S).toFixed(1)}px) scale(${z.toFixed(3)})`; s.opacity = o.toFixed(3); };
+const glowStar = i => stars[i].classList.add('on');
+
+const tick = () => {
+  if (phase !== 'play') { loop = 0; return; }
+  if (hidAt) { loop = requestAnimationFrame(tick); return; }
+  const now = clock(); schedule(now); let near = false;
+  for (let i = 0; i < N; i++) {
+    const st = state[i]; if (st.done) continue;
+    if (st.hit === null) {
+      const [p, x, y] = ballY(i, now); if (p < 0) break;
+      const late = Math.max(0, now - drops[i].t);
+      if (late > REACH) { st.done = true; balls[i].style.opacity = 0; continue; }          // 押さなくても、やさしく消えるだけ
+      if (p > .86) near = true;
+      const q = Math.min(1, p);
+      put(i, x, late ? ringAt[1] : y, (.34 + .66 * Math.min(1, q * 1.5)) * (1 + .25 * late), Math.min(1, p * 6) * (1 - Math.pow(late / REACH, 1.5)));
+    } else {                                                                             // はじけて、星まで飛んでいく
+      const u = (now - st.hit) / .95, [hx, hy] = st.from, [sx, sy] = spots[i];
+      if (u >= 1) { st.done = true; balls[i].style.opacity = 0; glowStar(i); mood(hits / N); continue; }
+      const a = Math.min(1, u / .32), b = Math.max(0, (u - .32) / .68), e = b * b * (3 - 2 * b);
+      put(i, hx + (sx - hx) * e, hy + (sy - hy) * e - Math.sin(e * Math.PI) * 30, b ? 1.2 - .88 * e : 1 + .2 * Math.sin(a * Math.PI / 2), 1);
+    }
+  }
+  $('ring').classList.toggle('near', near);
+  if (now > SONG_END + .1) { finish(); return; }
+  loop = requestAnimationFrame(tick);
+};
+/* 画面のどこでもよい。いま一番近い玉をつける */
+const tap = (x, y) => {
+  if (phase === 'ready') return start();
+  if (phase !== 'play') return;
+  const now = clock(); let best = -1, d = REACH;
+  drops.forEach((o, i) => { const q = Math.abs(now - o.t); if (state[i].hit === null && !state[i].done && q < d) { d = q; best = i; } });
+  if (best < 0) { sparkle(x, y, '#fff'); sound(() => bell(79, 0, .07, out)); return; }   // 玉がないときも、小さく光って応える
+  const [, bx, by] = ballY(best, Math.min(now, drops[best].t));
+  state[best].hit = now; state[best].from = [bx, by]; balls[best].classList.add('hit'); hits++;
+  sparkle(bx * S, by * S, HUE[drops[best].n][1]); cheer();
+  sound(() => { bell(drops[best].n + 12, 0, .34, out); bell(drops[best].n + 19, .08, .08, out); });
+};
+const start = () => {
+  phase = 'play'; t0 = performance.now() + 250; cursor = 0; map = null;
+  $('ready').style.opacity = 0; sparkle(ringAt[0] * S, ringAt[1] * S, '#ffcb45'); both(c => c.classList.add('sing')); cheer();
+  cancelAnimationFrame(loop); loop = requestAnimationFrame(tick);
+};
+const finish = () => {
+  phase = 'end'; loop = 0; $('ring').style.opacity = 0; balls.forEach(b => b.style.opacity = 0);
+  const iv = setInterval(() => { const n = clock(); schedule(n); if (n > SONG_END + 2 || phase !== 'end') clearInterval(iv); }, 60);
+  let w = 0; stars.forEach((s, i) => { if (!s.classList.contains('on')) later(() => glowStar(i), 90 * w++); });   // 残りの星も、順にぜんぶ灯る
+  mood(1, true); confetti();
+  both(c => { c.classList.remove('sing', 'hop'); c.classList.add('cheer', 'party'); });
+  const s = $('say').firstElementChild; s.textContent = 'すごい！'; s.style.setProperty('--c', '#ff5f9a'); s.className = 'stay';
+  later(() => $('again').classList.add('show'), 2600);   // 連打で、見る前に終わらないよう少し待つ
+};
+const reset = () => {
+  timers.forEach(clearTimeout); timers = []; clearTimeout(cheer.t); closeBus();
+  phase = 'ready'; hits = 0; bits = []; state = drops.map(() => ({hit: null, done: false}));
+  stars.forEach(e => e.classList.remove('on')); balls.forEach(b => { b.classList.remove('hit'); b.style.opacity = 0; });
+  both(c => c.classList.remove('cheer', 'hop', 'party', 'sing'));
+  $('say').firstElementChild.className = ''; $('again').classList.remove('show'); $('ring').style.opacity = 1; $('ring').classList.remove('near'); $('ready').style.opacity = 1; mood(0);
+};
+
+addEventListener('pointerdown', e => { wakeSound(); if (!(e.target.closest && e.target.closest('#again'))) tap(e.clientX, e.clientY); });
+/* iPhone は指を離したときに音の許可が出る */
+['pointerup', 'touchend', 'click'].forEach(t => addEventListener(t, wakeSound, {passive: true}));
+addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && phase !== 'end') { wakeSound(); tap(innerWidth / 2, innerHeight / 2); } });
+$('again').addEventListener('click', () => { if ($('again').classList.contains('show')) reset(); });
+/* 拡大・スクロール・長押しメニューを出さない */
+document.addEventListener('touchstart', e => { if (!e.target.closest('#again')) e.preventDefault(); }, {passive: false});
+['touchmove', 'gesturestart', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
+/* ほかの画面に移っている間は、歌も玉も止めて待つ */
+document.addEventListener('visibilitychange', () => {
+  try { if (ac) document.hidden ? ac.suspend() : ac.resume().catch(() => {}); } catch (e) {}
+  if (document.hidden) hidAt = performance.now(); else if (hidAt) { t0 += performance.now() - hidAt; hidAt = 0; map = null; }
+});
+
+addEventListener('resize', layout); new ResizeObserver(() => layout()).observe($('stage'));
+layout(); reset();
+}
+</script>
+</body>
+</html>
