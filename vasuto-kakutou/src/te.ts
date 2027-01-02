@@ -13,4 +13,6 @@ export class Nyuryoku {
   private pad(n: number) { const p = navigator.getGamepads?.()[n]; if (!p) return 0; const b = (i: number) => p.buttons[i]?.pressed, x = p.axes[0] ?? 0, y = p.axes[1] ?? 0; return (x < -0.4 || b(14) ? K.L : 0) | (x > 0.4 || b(15) ? K.R : 0) | (y < -0.55 || b(12) ? K.U : 0) | (y > 0.55 || b(13) ? K.D : 0) | (b(2) ? K.jaku : 0) | (b(3) ? K.kyou : 0) | (b(1) ? K.waza : 0) | (b(5) ? K.nage : 0) | (b(7) ? K.ougi : 0) }
   /** ふたりで遊ぶ時は、矢印は右の人のもの */
   yomu(futari: boolean): [number, number] { let a = this.yubi | this.st | this.pad(0) | this.tap, b = futari ? this.pad(1) : 0; this.tap = 0; for (const c of this.on) { a |= K1[c] ?? 0; if (futari) b |= K2[c] ?? 0; else a |= YA[c] ?? 0 } return [a, b] }
+  /** 見せ場の間に、とばすボタンが押されているかを見る。覚えたボタン（tap）は消さない */
+  sakidori(n: 1 | 2) { let a = this.yubi | this.pad(0) | this.tap; if (n > 1) a |= this.pad(1); for (const c of this.on) { a |= K1[c] ?? 0; if (n > 1) a |= K2[c] ?? 0 } return a }
 }

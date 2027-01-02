@@ -1,0 +1,10 @@
+/** 広さ 20m がまっすぐ平らに取れる所を、国の地形から計算する。node tools/hirosa.cjs 国の番号…（-1 は街）。先に npm run dev -- --port 5199
+ *  出るもの：[x, z, 向き, 高さの差, 道の端までの余り, 物までの近さ, 手前の地面の高まり] */
+const { chromium } = require('playwright');(async()=>{const br=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const ids=process.argv.slice(2).map(Number);
+const p=await br.newPage({viewport:{width:200,height:120}});await p.goto('http://localhost:5199/?debug');await p.waitForFunction(()=>window.ready,null,{timeout:60000});
+for(const id of ids){const r=await p.evaluate(async ([id,F])=>{const L=id<0?null:(await import(F+'land.ts')).makeLand(id),P=L?L.P:(await import(F+'town.ts')).makeTown(),ins=L?L.inside:(x,z)=>17-Math.hypot(x,z)
+ const H=P.hits.filter(h=>!(h.on)),out=[];const clear=(x,z)=>{let m=9;for(const h of H){let d;if('r'in h)d=Math.hypot(h.x-x,h.z-z)-h.r;else{const c=Math.cos(h.ry),s=Math.sin(h.ry),u=(x-h.x)*c-(z-h.z)*s,v=(x-h.x)*s+(z-h.z)*c;d=Math.hypot(Math.max(0,Math.abs(u)-h.w/2),Math.max(0,Math.abs(v)-h.d/2))}m=Math.min(m,d)}return m}
+ for(let x=-34;x<=34;x+=1.5)for(let z=-66;z<=34;z+=1.5){if(ins(x,z)<1)continue;for(let a=0;a<180;a+=10){const A=a*Math.PI/180,dx=Math.cos(A),dz=-Math.sin(A);let lo=9,hi=-9,mi=9,cl=9,n=0;for(let s=-10;s<=10;s+=1){const X=x+dx*s,Z=z+dz*s,h=P.h(X,Z);lo=Math.min(lo,h);hi=Math.max(hi,h);mi=Math.min(mi,ins(X,Z));if(mi<.3)break;cl=Math.min(cl,clear(X,Z));if(cl<.35)break;n++}if(mi<.3||cl<.35||hi-lo>1.3)continue;
+  for(const f of[1,-1]){/* 手前側（カメラ側）の高い地面 */const nx=Math.sin(A)*f,nz=Math.cos(A)*f;let up=0;for(let d=2;d<=13;d+=1.5)for(const s of[-6,0,6])up=Math.max(up,P.h(x+dx*s+nx*d,z+dz*s+nz*d)-(lo+hi)/2);out.push([+x.toFixed(1),+z.toFixed(1),f>0?a:a+180,+(hi-lo).toFixed(2),+mi.toFixed(1),+cl.toFixed(1),+up.toFixed(1)])}}}
+ out.sort((p,q)=>(q[4]+q[5]*.7-q[3]*2-q[6]*.6)-(p[4]+p[5]*.7-p[3]*2-p[6]*.6));return{n:out.length,top:out.slice(0,7)}},[id,'/@fs'+require('path').resolve(__dirname,'../../vasuto-tomori/src')+'/']);console.log(id,r.n,JSON.stringify(r.top))}
+await br.close()})().catch(e=>{console.log(e.message);process.exit(1)})
