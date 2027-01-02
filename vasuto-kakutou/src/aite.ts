@@ -15,7 +15,7 @@ export class Aite {
     this.n = [20, 12, 7][t] + (this.r() * 8 | 0); const osu = (k: number) => { this.press = true; this.n = 6 + (this.r() * 6 | 0) + [16, 7, 2][t]; return (this.hold = k) }
     if (h.ata && h.jo === 'waza' && this.r() < [0.25, 0.6, 0.9][t]) return osu(h.ki >= FULL ? K.ougi : h.te === 'jaku' ? K.kyou : K.waza)
     if (w && o.t < w.de + w.ataru && d < w.nagasa + 500 && this.r() < [0.3, 0.55, 0.8][t]) { this.n = 14; return (this.hold = K.D) }
-    if (b.tama.some((a) => a.who !== i && a.kind === 'nami' && Math.abs(a.x - h.x) < 2300) && this.r() < [0.35, 0.65, 0.9][t]) { this.n = 14; return (this.hold = this.r() < 0.3 ? K.U | mae : K.D) }
+    if (b.tama.some((a) => a.who !== i && a.kind !== 'musubi' && Math.abs(a.x - h.x) < 2300) && this.r() < [0.35, 0.65, 0.9][t]) { this.n = 14; return (this.hold = this.r() < 0.3 ? K.U | mae : K.D) }
     if (b.tama.some((a) => a.who !== i && a.kind === 'musubi' && (a.x - h.x) * h.muki > 0 && Math.abs(a.x - h.x) < 1500) && this.r() < [0.3, 0.6, 0.85][t]) { this.n = 10; return (this.hold = this.r() < 0.75 ? K.U | mae : K.D) }
     if (h.ki >= FULL && d < q.ougi.nagasa * 0.8 && this.r() < [0.2, 0.4, 0.5][t]) return osu(K.ougi)
     if (o.jo === 'mamoru' && d < q.nage.nagasa && this.r() < 0.45) return osu(K.nage)

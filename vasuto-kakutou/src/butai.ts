@@ -26,6 +26,9 @@ type Sugata = { p: Pose; hayai: number; nama?: boolean; koshi?: number }
 /** 人の布と小物には、国の墨の色をかけない（人物の色は変えない決まり） */
 const KESU = { value: 0 }
 const cl = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x), sm = (x: number) => { const t = cl(x); return t * t * (3 - 2 * t) }
+/** うすい布（ミライのすそ）は、表と裏の向きが平均されて真横を向き、全体が「ふち」と見なされて白く光る。面の本当の傾きと大きく食いちがう所だけ、本当の傾きを使う。この舞台の写しだけを替え、元のソースは書きかえない */
+const MUKI_A = 'if(dot(n,v)<0.) n=-n;', MUKI_B = `${MUKI_A} { vec3 g_=normalize(cross(dFdx(vW),dFdy(vW))+1e-12); if(dot(g_,v)<0.) g_=-g_; n=normalize(mix(n,g_,smoothstep(.1,.32,dot(g_,v)-dot(n,v)))); }`
+const mukinaosu = (m: ShaderMaterial) => { if (m.fragmentShader.includes(MUKI_A) && !m.fragmentShader.includes(MUKI_B)) { m.fragmentShader = m.fragmentShader.replace(MUKI_A, MUKI_B); m.needsUpdate = true } }
 export class Butai {
   v: View; w: Walker[] = []; hi = new Hikari(); private places = new Map<number, Place>(); private now: Place | null = null; at = new Vector3(); kaku = 0; private yoko = new Vector3(1, 0, 0); private mae = new Vector3(0, 0, 1)
   private time = 0; private yure = 0; private cam = new Vector3(0, 1.4, 9); private look = new Vector3(0, 1, 0); private was: [number, number] = [-1, -1]; private tk = 0; private sg: (Sugata | null)[] = [null, null]; private ashi = [0, 0]; private men: [Plane, Plane] = [new Plane(), new Plane(new Vector3(0, -1, 0))]
@@ -50,6 +53,7 @@ export class Butai {
       // 型の追いつく速さと、座る・宙にいる時の足を、ここで差しかえる（元の Walker は書きかえない）
       const pose = w.rig.pose.bind(w.rig); w.rig.pose = (p, rate, dt, step) => { const s = this.sg[i]; if (!s) return pose(p, rate, dt, step); let q = p; if (s.nama) { const B = w.rig.binds, r = s.p; q = { ...p, hips: r.hips, legL: r.legL, shinL: r.shinL, footL: r.footL, legR: r.legR, shinR: r.shinR, footR: r.footR, y: r.y, z: r.z }; if (s.koshi) { const drop = (B.legL[1] - B.footL[1]) * 0.2 - B.footL[1] * 0.2; q.y = (r.y ?? 0) * (1 - s.koshi) + (0.17 - B.hips[1] + drop) * s.koshi } } pose(q, s.hayai, dt, s.hayai) }
     } this.was = k; await Promise.all(this.w.map((w) => w.ready))
+    for (const [i, w] of this.w.entries()) if (KATA[k[i]].id === 'neo') mukinaosu(w.rig.mesh.material as ShaderMaterial)
   }
   /** 地面の高さ。足もとは、その場の地面に合わせる */
   private yuka(x: number) { const p = this.sekai(x, 0); return this.now ? this.now.h(p.x, p.z) : 0 }
@@ -79,6 +83,8 @@ export class Butai {
     if (e.t === 'nage') { this.hi.dasu(0, c, x, y, z, 0.6, 0.26); this.yure = 0.5; sound.play('heavy'); sound.body(true, 0.9) }
     if (e.t === 'furu') { const w = waza(h!), m = h!.muki, id = KATA[h!.k].id, n = (w?.nagasa ?? 0) / 1000; if (e.te === 'nage') { sound.play('dodge'); continue } sound.play('swing', e.te === 'jaku' ? 1.25 : 1)
       if (id === 'mayoi' && !w?.tobi) { const r = e.te === 'ougi'; this.hi.ito(c, x + m * 0.35, y + 0.12, x + m * (n + 0.35), y + (r ? 0 : 0.05), z, r ? 0.34 : e.te === 'kyou' ? 0.15 : 0.08, r ? w!.ataru / 60 + 0.3 : 0.24); if (r) { this.hi.ito(c, x + m * 0.3, y + 0.3, x + m * (n + 0.3), y + 0.45, z, 0.16, w!.ataru / 60 + 0.25); this.hi.ito(c, x + m * 0.3, y - 0.1, x + m * (n + 0.3), y - 0.6, z, 0.16, w!.ataru / 60 + 0.25); this.yure = 0.6; sound.play('swirl') } }
+      else if (id === 'neo' && e.te === 'ougi') { const N = 6; for (let j = 0; j < N; j++) for (const g of [1, -1]) this.hi.ito(g > 0 ? c : [0.3, 0.85, 1], x + m * (0.5 + (n * j) / N), y + g * (j % 2 ? 0.5 : -0.3), x + m * (0.5 + (n * (j + 1)) / N), y + g * (j % 2 ? -0.3 : 0.5), z, 0.13, w!.ataru / 60 + 0.2); this.yure = 0.6; sound.play('beam') }
+      else if (id === 'neo' && !w?.tobi) this.hi.dasu(2, c, x + m * 0.55, y, z, e.te === 'kyou' ? 0.62 : 0.34, 0.16, m)
       else if (e.te === 'ougi' && !w!.susumu) { const l = n - 0.1; this.hi.dasu(5, c, x + m * (0.55 + l / 2), y + 0.1, z, 0.6, w!.ataru / 60 + 0.16, m, l / 2 / 0.6); this.yure = 0.6; sound.play('beam') }
       else if (e.te === 'ougi') { this.hi.dasu(2, c, x + m * 0.75, y, z, 0.85, 0.3, m); this.yure = 0.5; sound.play('swirl') }
       else if (id === 'yuki' && !w?.tobi) this.hi.dasu(0, c, x + m * (e.te === 'kyou' ? 0.95 : 0.8), y + 0.12, z, e.te === 'kyou' ? 0.42 : 0.24, 0.2)
@@ -89,7 +95,9 @@ export class Butai {
   private tsuzuki(b: Ba, dt: number) {
     if (this.hani) for (const i of [0, 1]) for (const q of hako(b, i)) this.hi.dasu(11, q.seme ? [1, 0.35, 0.3] : [0.4, 0.8, 1], (q.x0 + q.x1) / 2000, this.at.y + (q.y0 + q.y1) / 2000, 0.5, (q.y1 - q.y0) / 2000, 1e-3, 1, (q.x1 - q.x0) / (q.y1 - q.y0))
     this.tk += dt; if (this.tk < 0.045) return; this.tk = 0; const l = 0.05 * 1.4, gy = this.at.y
-    for (const t of b.tama) { const c = this.iro(b, t.who), x = t.x / 1000, h = b.h[t.who]; if (t.kind === 'nami') { this.hi.dasu(3, c, x, gy + 1.05, 0.3, 0.4, l, Math.sign(t.v)); continue } const y = this.yuka(x) + 0.22, on = t.t > t.wait; this.hi.dasu(4, c, x, y, 0.3, on ? 0.46 : 0.26, l); if (h.te === 'waza' && h.jo === 'waza' && t.t < 26) this.hi.ito(c, ...this.te(t.who, h), x, y, 0.35, 0.05, l) }
+    for (const t of b.tama) { const c = this.iro(b, t.who), x = t.x / 1000, h = b.h[t.who]; if (t.kind === 'nami') { this.hi.dasu(3, c, x, gy + 1.05, 0.3, 0.4, l, Math.sign(t.v)); continue }
+      // 跳ねる光：ひし形が、折れ線の尾を引いて、行ってもどる
+      if (t.kind === 'hane') { const g = Math.sign(t.v), z = (n: number) => gy + 1.05 + 0.2 * Math.abs(((((x + n) * 0.9) % 2) + 2) % 2 - 1) * 2 - 0.2; this.hi.dasu(9, c, x, z(0), 0.3, 0.3, l, g); const e = KATA[h.k].te.waza.tobi!.life >> 1, ita = (Math.abs(t.v) / 1000) * (t.t < e ? t.t : t.t - e); for (let n = 0; n < 3 && (n + 1) * 0.34 <= ita; n++) this.hi.ito(c, x - g * n * 0.34, z(-g * n * 0.34), x - g * (n + 1) * 0.34, z(-g * (n + 1) * 0.34), 0.3, 0.06 - n * 0.015, l); continue } const y = this.yuka(x) + 0.22, on = t.t > t.wait; this.hi.dasu(4, c, x, y, 0.3, on ? 0.46 : 0.26, l); if (h.te === 'waza' && h.jo === 'waza' && t.t < 26) this.hi.ito(c, ...this.te(t.who, h), x, y, 0.35, 0.05, l) }
     // 勝った人が、灯りを分ける
     if (b.kachi >= 0 && (b.men === 'kimari' || b.men === 'owari')) { const p = b.h[b.kachi], q = b.h[1 - b.kachi]; if (p.jo === 'katsu' && q.jo === 'suwaru') { const k = sm((p.t - 26) / 66), [tx, ty] = this.te(b.kachi, p), x0 = tx + p.muki * 0.08, x1 = q.x / 1000 + q.muki * 0.34, y0 = ty + 0.1, y1 = this.yuka(x1) + 0.62; this.hi.dasu(10, [1, 0.74, 0.36], x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * 0.55, 0.4, 0.26 + 0.02 * Math.sin(this.time * 5), l); if (k > 0) this.hi.dasu(10, [1, 0.74, 0.36], x0, y0, 0.4, 0.24, l) } }
   }

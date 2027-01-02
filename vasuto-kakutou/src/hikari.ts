@@ -15,7 +15,7 @@ const mat = () => new ShaderMaterial({ transparent: true, depthWrite: false, dep
   else if(k<4.5){ float q=.34+.20*cos(a*2.+t*2.)*cos(a*3.); o=g(r-q,.035)+g(r-.14,.03); w=o*.3; d=.8; }
   else if(k<5.5){ float h=.30*sin(3.14*min(1.,t*1.15+.06)); o=g(v.y,h+.02)*smoothstep(-1.,-.97,v.x)*smoothstep(1.,.9,v.x)*step(t,.98); w=g(v.y,h*.45+.005)*o; d=.4; }
   else if(k<6.5){ float e=cos(a); o=(g(r-.74,.05)+.18*smoothstep(.74,.5,r)*smoothstep(.1,.6,r)*(.5+.5*cos(r*40.)))*smoothstep(.05,.55,e)*f; w=g(r-.74,.022)*smoothstep(.2,.7,e)*f; d=.8; }
-  else if(k<7.5){ float x=v.x*.5+.5,u=min(1.,t*3.2),l=smoothstep(u+.02,u-.02,x),b=sin(x*3.14); for(float i=-1.;i<1.5;i+=1.) o+=g(v.y-i*.42*b*cos(x*9.+t*5.+i),.085)*l; o*=min(1.,f*2.); w=o*.25; d=.9; m=1.; }
+  else if(k<7.5){ float x=v.x*.5+.5,u=min(1.,t*8.),l=smoothstep(u+.02,u-.02,x),b=sin(x*3.14); for(float i=-1.;i<1.5;i+=1.) o+=g(v.y-i*.42*b*cos(x*9.+t*5.+i),.085)*l; o*=min(1.,f*2.); w=o*.25; d=.9; m=1.; }
   else if(k<8.5){ float h=.85-.55*min(1.,t*1.8); o=(g(length(p-vec2(h*.55,0.))-.34,.045)+g(length(p+vec2(h*.55,0.))-.34,.045))*min(1.,f*1.6); w=o*.45; d=.8; }
   else if(k<9.5){ float q=abs(p.x)*1.25+abs(p.y)-.45-.35*t; o=(g(q,.05)+g(q+.18,.03)*.6)*f; w=g(q,.022)*f; d=.8; }
   else if(k<10.5){ o=g(r,.34)*.9+g(r,.75)*.28; w=g(r,.17); d=.25; }

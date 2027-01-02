@@ -1,0 +1,15 @@
+/** 強さの釣り合いをさがす。node tools/tsuriai.ts 秒数 たね。技の表の数字を少しずつ変えて試し、組み合わせごとの勝つ割合が五分に近づいた物だけ残す。
+ *  人柄（出る速さ・とどく長さ）は動かさず、減らす灯り・もどり・はじめの灯りだけを、元の数字の近くで変える。「つよい」を主に、「ふつう」も少し見る（速い人は上手い同士で、重い人は慣れない同士で強くなりやすい）。答え合わせは、別のたねで行う */
+import { KATA } from '../src/kata.ts'
+import { hajimeru, susumeru } from '../src/tatakai.ts'
+import { Aite } from '../src/aite.ts'
+const SEC = +(process.argv[2] ?? 45), T0 = Date.now(); let rs = +(process.argv[3] ?? 1); const rnd = () => { rs = (Math.imul(rs, 1103515245) + 12345) >>> 0; return rs / 4294967296 }
+const play = (a: number, b: number, s: number, t: 1 | 2) => { const g = hajimeru(a, b), p = new Aite(t, s), q = new Aite(t, s * 7 + 3); while (g.men !== 'owari' && g.f < 21600) susumeru(g, p.think(g, 0), q.think(g, 1)); return g.kachi < 0 ? 0.5 : g.kachi === 0 ? 1 : 0 }
+const n = KATA.length, hyo = (N: number, base: number, t: 1 | 2) => { const m = KATA.map(() => KATA.map(() => 0.5)); for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { let w = 0; for (let i = 0; i < N; i++) { const s = (base + i) * 131 + a * 17 + b; w += i % 2 ? play(a, b, s, t) : 1 - play(b, a, s, t) } m[a][b] = w / N; m[b][a] = 1 - w / N } return m }
+/** 五分からのずれ。組み合わせの大きな偏りと、全体の偏りを重く見る */
+const zure = (m: number[][]) => { let z = 0; m.forEach((r, a) => { const av = r.reduce((x, y, b) => x + (a === b ? 0 : y), 0) / (n - 1) - 0.5; z += av * av * 6; r.forEach((v) => { z += Math.max(0, Math.abs(v - 0.5) - 0.06) ** 2 }) }); return z }
+type Me = { get: () => number; set: (v: number) => void; lo: number; hi: number; st: number; na: string }; const me: Me[] = []
+for (const k of KATA) { me.push({ get: () => k.akari, set: (v) => { k.akari = v }, lo: k.akari - 80, hi: k.akari + 80, st: 20, na: `${k.id}.akari` }); for (const [t, w] of Object.entries(k.te)) for (const [f, r, st] of [['ryoku', 0.22, 3], ['modoru', 0.25, 1], ['katamari', 0.2, 1]] as const) { if (t === 'nage' && f !== 'ryoku') continue; const v0 = w[f]; me.push({ get: () => w[f], set: (v) => { w[f] = v }, lo: Math.round(v0 * (1 - r)), hi: Math.round(v0 * (1 + r)), st, na: `${k.id}.${t}.${f}` }) } }
+const moto = me.map((q) => q.get()); const haka = () => zure(hyo(14, 1, 1)) * 0.15 + zure(hyo(44, 1, 2)); let best = haka(), c = 0
+while (Date.now() - T0 < SEC * 1000) { const ch = Array.from({ length: 1 + (rnd() * 3 | 0) }, () => me[rnd() * me.length | 0]), old = ch.map((q) => q.get()); for (const q of ch) q.set(Math.max(q.lo, Math.min(q.hi, q.get() + (rnd() < 0.5 ? -1 : 1) * q.st * (1 + (rnd() * 2 | 0))))); c++; const z = haka(); if (z < best) best = z; else ch.forEach((_, i) => ch[ch.length - 1 - i].set(old[ch.length - 1 - i])) }
+const m = [hyo(110, 9000, 1), hyo(110, 9000, 2)]; console.log(JSON.stringify({ zure: +best.toFixed(3), kotae: +m.reduce((a, q) => a + zure(q), 0).toFixed(3), c, hyo: KATA.map((k, a) => k.name + m.map((q) => `  ${q[a].map((v, b) => (a === b ? '―' : String(Math.round(v * 100)))).join(' ')}  全体${Math.round((q[a].reduce((x, y) => x + y, -0.5) / (n - 1)) * 100)}`).join('  ｜')), kae: me.map((q, i) => (q.get() !== moto[i] ? `${q.na}=${q.get()}` : '')).filter(Boolean) }, null, 1))
