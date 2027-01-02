@@ -71,7 +71,7 @@ async()=>{const st=base({days:[D('d1','2026-11-10','s1',3,20000),D('d2','2026-11
   await p.click('nav [data-v="rec"]');await p.waitForTimeout(100);await p.click('#hmWp');await p.waitForTimeout(200);chk('C6 外注支払い待ちを押すと、振込の一覧へ',await vis(p,'#v-sum')&&await p.evaluate(()=>document.getElementById('wpTitle').closest('details').open));
   await p.click('nav [data-v="rec"]');await p.waitForTimeout(100);await p.click('#hmUnpaid');await p.waitForTimeout(200);chk('C7 入金待ちを押すと、請求書の一覧へ',await vis(p,'#v-inv')&&await p.evaluate(()=>document.getElementById('fList').open));await c.close();
   const st2=base({workers:[],wdays:[],days:[D('d1','2026-12-23','s1',1,20000)]});const [c2,p2]=await open({state:st2});
-  chk('C8 外注さんがいない人には、外注の行を出さない・何もなければ「なし」',!(await vis(p2,'#hmWp'))&&(await T(p2,'#hmTodoN'))==='なし'&&(await T(p2,'#hmTodoS')).includes('次の締め日は 12/31'),await T(p2,'#hmTodoS'));await c2.close();},
+  chk('C8 外注さんがいない人には、外注の行を出さない・未請求がなければ「なし」と、今の締めの分（v33）',!(await vis(p2,'#hmWp'))&&(await T(p2,'#hmTodoN'))==='なし'&&(await T(p2,'#hmTodoS')).includes('今の締めの分 22,000円（1日）')&&(await T(p2,'#hmTodoS')).includes('締め日 12/31'),await T(p2,'#hmTodoS'));await c2.close();},
 // ===== D お知らせの4段階（3日前・前日・当日・超過）× 4つの期限 =====
 async()=>{const K={
   '入金予定日':[n=>base({invoices:[inv('i1',ad(TD,n),99000)]}),/入金予定日/,{3:'もうすぐ入金予定日',1:'明日が入金予定日',0:'今日が入金予定日','-1':'入金予定日をすぎています'},'#hmUnpaidS',{3:'予定日まであと3日',1:'！明日が予定日',0:'！今日が予定日','-1':'⚠ 予定日を1日すぎ'}],

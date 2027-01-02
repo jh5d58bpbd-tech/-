@@ -22,4 +22,5 @@ R['外注合計税抜']=sum(a for *_,a in sub);R['経費']=sum(e[2] for e in EX)
 R['残り（売上税抜−外注税抜−経費）']=R['売上税抜']-R['外注合計税抜']-R['経費']
 for s in SITE:
     a=sum(x for d,t,x in me if t==s);b=sum(x for d,t,w,x in sub if t==s);c=sum(x for d,t,x in EX if t==s);R['現場'+s]={'売上':a,'外注':b,'経費':c,'残り':a-b-c}
+json.dump({'ME':ME,'SUB':SUB,'EX':EX,'SITE':SITE,'U':U,'W':W},open(__import__('os').environ.get('MONTH_DIR','/tmp')+'/hand_rows.json','w'),ensure_ascii=False)
 json.dump(R,open(__import__('os').environ.get('MONTH_DIR','/tmp')+'/hand.json','w'),ensure_ascii=False,indent=1);print(json.dumps(R,ensure_ascii=False,indent=1))

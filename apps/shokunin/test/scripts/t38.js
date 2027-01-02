@@ -32,12 +32,12 @@ async()=>{const cases=[
   ['S3 外注さんの1日と半日を取りちがえない',base({days:[D('d1','2026-12-23','s1',1,20000)],wdays:[W('r1','2026-12-23','s1','w1',1,15000),W('r2','2026-12-23','s1','w2',0.5,14000)]}),{me:[['s1',1,20000,0]],w:[['s1','w1',1,15000,0],['s1','w2',0.5,14000,0]]}],
   ['S4 外注さんの現場が自分とちがう：外注さんの現場のまま',base({days:[D('d1','2026-12-23','s1',1,20000)],wdays:[W('r1','2026-12-23','s2','w1',1,15000)]}),{me:[['s1',1,20000,0]],w:[['s2','w1',1,15000,0]]}],
   ['S5 昨日は外注さんだけ：自分の出面を足さない',base({days:[D('d1','2026-12-10','s1',1,20000)],wdays:[W('r1','2026-12-23','s2','w1',1,15000)]}),{me:[],w:[['s2','w1',1,15000,0]]}],
-  ['S6 残業も同じ（ボタンにも出る）',base({days:[D('d1','2026-12-23','s1',1,20000,{ot:2,otUnit:3000})]}),{me:[['s1',1,20000,2]],w:[]}],
+  ['S6 残業は写さない（v33）',base({days:[D('d1','2026-12-23','s1',1,20000,{ot:2,otUnit:3000})]}),{me:[['s1',1,20000,0]],w:[]}],
   ['S7 単価・日当を変えたあとは、今の単価で',base({days:[D('d1','2026-12-23','s1',1,18000)],wdays:[W('r1','2026-12-23','s1','w1',1,12000)]}),{me:[['s1',1,20000,0]],w:[['s1','w1',1,15000,0]]}]];
   for(const [n,st,want] of cases){const [c,p]=await open({at:AT,state:st});const lab=await T(p,'#qk1');await p.click('#qk1');await p.waitForTimeout(250);const got=today(await S(p));
     chk(n,JSON.stringify(got)===JSON.stringify(want)&&lab.includes('昨日と同じ'),[lab,got]);
     if(n.startsWith('S3'))chk('S3b ボタンに「田中（1日）・佐藤（半日）」',lab.includes('田中（1日）・佐藤（半日）'),lab);
-    if(n.startsWith('S6'))chk('S6b ボタンに「残業2時間」',lab.includes('残業2時間'),lab);
+    if(n.startsWith('S6'))chk('S6b ボタンにも残業を出さない（v33）',!lab.includes('残業'),lab);
     if(n.startsWith('S3')){await p.click('#undoBtn');await p.waitForTimeout(200);const g=today(await S(p));chk('S3c 取り消すと、今日の分だけ全部消える',g.me.length===0&&g.w.length===0&&(await S(p)).days.length===1,g);}
     await c.close();}},
 async()=>{let [c,p]=await open({at:AT,state:base({days:[D('d1','2026-12-19','s1',1,20000)]})});let lab=await T(p,'#qk1');

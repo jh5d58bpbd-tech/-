@@ -75,7 +75,8 @@ await p.click('#waChips [data-wa="0.5"]');await p.click('#recMoreS');await p.cli
 await setDate(p,D3);
 await p.locator('#siteChips [data-s]',{hasText:'B邸'}).click();
 await p.locator('#wChips [data-w]',{hasText:'田中'}).click();await p.locator('#wChips [data-w]',{hasText:'佐藤'}).click();
-await p.click('#waChips [data-wa="1"]');await p.click('#recMoreS');await p.click('#otChips [data-o="1"]');await p.click('#recBtn');
+await p.click('#waChips [data-wa="1"]');await p.click('#recMoreS');await p.click('#otChips [data-o="1"]');await p.waitForTimeout(80);
+chk('W9b (v33) 残業単価が空の佐藤さんだけ、残業代の付け方を聞く',(await txt(p,'#otS')).includes('佐藤 健さん'));await p.click('#otNone');await p.click('#recBtn');
 st=await S(p);
 chk('W10 外注の出面4件',st.wdays.length===4,st.wdays.map(r=>[r.date,r.amount,r.ot]));
 // 自分の出面：12/01・12/02 A邸 1人工
@@ -99,7 +100,7 @@ chk('W15 外注の支払い欄が出る',await vis(p,'#wpSec'));
 const wl=await txt(p,'#wpList');
 const tanaka=await p.locator('#wpList .row',{hasText:'田中'}).textContent(),sato=await p.locator('#wpList .row',{hasText:'佐藤'}).textContent();
 chk('W16 田中：1.5日・残業2時間・26,500円',tanaka.includes('出面日数 1.5日（1日×1・半日×1）')&&tanaka.includes('残業2時間')&&tanaka.includes('26,500円'),tanaka);
-chk('W17 佐藤：2日・残業1時間・24,000円・残業単価なしの注意',sato.includes('出面日数 2日')&&sato.includes('残業1時間')&&sato.includes('24,000円')&&sato.includes('残業は時間だけ'),sato);
+chk('W17 佐藤：2日・残業1時間・24,000円・「付けない」を選んだので注意は出さない（v33）',sato.includes('出面日数 2日')&&sato.includes('残業1時間')&&sato.includes('24,000円')&&!sato.includes('残業代が0円')&&!sato.includes('残業は時間だけ'),sato);
 chk('W18 合計 55,550円・未払い 55,550円（税抜50,500円に外注さんごとの消費税を足した額）',(await txt(p,'#wpTotal')).includes('55,550円')&&(await txt(p,'#wpTotal')).includes('うち未払い 55,550円'),await txt(p,'#wpTotal'));
 // 現場ごとの利益
 const pa=await p.locator('#siteNet .row',{hasText:'A邸'}).textContent(),pb=await p.locator('#siteNet .row',{hasText:'B邸'}).textContent();
@@ -139,7 +140,7 @@ await p.click('#undoBtn');chk('W32 削除の取り消し',(await S(p)).wdays.len
 await setDate(p,D2);const bd=(await S(p)).days.length,bw=(await S(p)).wdays.length;
 await p.click('#recMoreS');await p.click('#copyBtn');st=await S(p);
 const ct=await txt(p,'#toast');
-chk('W33 昨日と同じ：自分＋外注をコピー（支払い済みの人は除く）',st.days.length===bd+1&&st.wdays.length===bw+1&&ct.includes('自分1件・外注1件')&&ct.includes('田中 一郎さん（支払い済み）'),ct);
+chk('W33 昨日と同じ：足りない人だけコピー（支払い済みの人・もう記録がある人は除く＝v33）',st.days.length===bd&&st.wdays.length===bw+1&&ct.includes('外注1件')&&ct.includes('自分（もう記録あり）')&&ct.includes('田中 一郎さん（支払い済み）'),ct);
 await p.click('#undoBtn');st=await S(p);chk('W34 コピーの取り消し',st.days.length===bd&&st.wdays.length===bw);
 // カレンダー
 await p.click('#modeCal');

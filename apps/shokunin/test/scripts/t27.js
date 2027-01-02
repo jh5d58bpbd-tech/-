@@ -98,12 +98,14 @@ await p.locator('#m3Btns button',{hasText:'追加する'}).click();await p.waitF
 chk('D8 外注さんも「追加する」で2件',st.wdays.length===2&&(await txt(p,'#toast')).includes('記録しました'));
 await undo(p);
 await p.click('#qkBtn');await p.waitForTimeout(150);
-chk('D9 今日の出面の画面でも、同じ現場なら一言',await p.locator('#qkHad').evaluate(e=>e.classList.contains('dupq'))&&(await txt(p,'#qkHad')).includes('追加する／上書きする'),await txt(p,'#qkHad'));
+chk('D9a (v33) もう記録した人は外してある',(await txt(p,'#qkNote')).includes('もう記録した人は外してあります')&&!(await p.locator('#qkHad').evaluate(e=>e.classList.contains('dupq'))));await p.click('#qkMe [data-qn="1"]');await p.waitForTimeout(80);
+chk('D9 今日の出面の画面でも、同じ現場なら一言',await p.locator('#qkHad').evaluate(e=>e.classList.contains('dupq'))&&(await txt(p,'#qkHad')).includes('上書きする／追加する'),await txt(p,'#qkHad'));
 await p.click('#qkSites [data-qs="s2"]');await p.waitForTimeout(100);
 chk('D10 現場を変えると普通の案内に戻る',!(await p.locator('#qkHad').evaluate(e=>e.classList.contains('dupq'))));
 await p.click('#qkNo');
 // ===== W 外注さんのチップ =====
 chk('W1 外注さんのチップにチェックの四角',(await p.locator('#wChips .chip.wk .cb').count())===2);
+chk('W1b (v33) もう記録した人は外れて「記録済み」と出る',(await txt(p,'#wChips [data-w="w1"]')).includes('記録済み 1日')&&(await p.locator('#wChips .sel').count())===0);await p.click('#wChips [data-w="w1"]');await p.waitForTimeout(80);
 const wsel=await p.locator('#wChips [data-w="w1"]').evaluate(e=>({sel:e.classList.contains('sel'),ap:e.getAttribute('aria-pressed'),t:e.textContent}));
 chk('W2 選んだ人は塗りつぶし・✓の文字は使わない',wsel.sel&&wsel.ap==='true'&&!wsel.t.includes('✓'),wsel);
 chk('W3 何人選んでいるか出る',(await txt(p,'#wSelN')).includes('1人を選んでいます'));

@@ -53,11 +53,11 @@ await p.click('#recBtn',{force:true});await p.waitForTimeout(100);st=await S(p);
 await p.click('#wChips [data-w="w1"]');await p.click('#wChips [data-w="w2"]');await p.waitForTimeout(80);
 chk('D15 選ぶと金額つきのボタン（15,000＋14,000＝29,000円・税抜）',!(await p.locator('#recBtn').evaluate(e=>e.classList.contains('off')))&&(await txt(p,'#recBtn')).includes('29,000円（税抜）'),await txt(p,'#recBtn'));
 await p.click('#recBtn');await p.waitForTimeout(150);st=await S(p);chk('D16 2人分を記録',st.wdays.length===2);
-await p.waitForTimeout(1600);await p.click('#wChips [data-w="w2"]');await p.waitForTimeout(80);await p.click('#recBtn');await p.waitForTimeout(150);
+await p.waitForTimeout(1600);chk('D16b (v33) 記録した2人は外れている',(await p.locator('#wChips .sel').count())===0);await p.click('#wChips [data-w="w1"]');await p.waitForTimeout(80);await p.click('#recBtn');await p.waitForTimeout(150);
 chk('D17 外注さんも同じ人・同じ日・同じ現場なら聞く',await vis(p,'#m3')&&(await txt(p,'#m3Msg')).includes('田中'));
 await m3(p,'上書きする');st=await S(p);chk('D18 外注の上書き：田中さんは1件のまま',st.wdays.filter(r=>r.workerId==='w1').length===1&&st.wdays.length===2);
 // 今日の出面のシート
-await p.click('#qkBtn');await p.waitForTimeout(150);await p.click('#qkSites [data-qs="s2"]');await p.waitForTimeout(80);await p.click('#qkGo');await p.waitForTimeout(150);
+await p.click('#qkBtn');await p.waitForTimeout(150);await p.click('#qkSites [data-qs="s2"]');await p.waitForTimeout(80);await p.click('#qkMe [data-qn="1"]');await p.waitForTimeout(80);await p.click('#qkGo');await p.waitForTimeout(150);
 chk('D19 今日の出面のシートでも、記録する前に聞く',await vis(p,'#m3'));
 await m3(p,'やめる');st=await S(p);chk('D20 やめると増えない',st.days.filter(d=>d.siteId==='s2').length===1);
 chk('D21 横にはみ出さない',(await over(p))<=0);
@@ -74,17 +74,16 @@ chk('C3 現場が2つなら明細を現場ごとにまとめる',JSON.stringify(
 await p.click('#pdfBtn');await p.waitForTimeout(150);
 chk('C4 PDFの前に「出す前の確認」',await vis(p,'#chkSheet'));
 let L=await p.$$eval('#chkList li',a=>a.map(x=>x.textContent));
-chk('C5 6項目＋名前：宛名OK・登録番号/工事場所2つ/振込先は未入力・内訳は自動・期限OK',L.length===8&&L[0].includes('✓')&&L[1].includes('✓')&&L[2].includes('未入力')&&L[3].includes('自動')&&L[4].includes('未入力')&&L[5].includes('未入力')&&L[6].includes('未入力')&&L[7].includes('✓'),L);
+chk('C5 6項目＋名前：宛名OK・登録番号/振込先は未入力・工事場所2つは空欄でも出せる（v33）・内訳は自動・期限OK',L.length===8&&L[0].includes('✓')&&L[1].includes('✓')&&L[2].includes('未入力')&&L[3].includes('自動')&&L[4].startsWith('空欄')&&L[5].startsWith('空欄')&&L[5].includes('書かなくても出せます')&&L[6].includes('未入力')&&L[7].includes('✓'),L);
 chk('C6 足りないものを1つずつ聞く（最初は登録番号）',(await txt(p,'#chkQ label')).includes('登録番号'));
 await p.fill('#chkIn','T123');await p.click('#chkSave');await p.waitForTimeout(100);
 chk('C7 登録番号の形がちがうと止める',(await txt(p,'#toast')).includes('13桁')&&(await S(p)).me.reg==='');
 await p.fill('#chkIn','t1234567890123');await p.click('#chkSave');await p.waitForTimeout(150);
-chk('C8 入れると次（工事場所 A邸）へ・保存される',(await S(p)).me.reg==='T1234567890123'&&(await txt(p,'#chkQ label')).includes('A邸'));
-await p.fill('#chkIn','〇〇市A町1-1');await p.click('#chkSave');await p.waitForTimeout(150);
-chk('C9 工事場所を入れると、後ろの請求書にもすぐ出る',(await txt(p,'#invView')).includes('A邸 足場：〇〇市A町1-1')&&(await S(p)).sites[0].addr==='〇〇市A町1-1');
+chk('C8 入れると次（振込先）へ・保存される・工事場所は聞かない（v33）',(await S(p)).me.reg==='T1234567890123'&&(await txt(p,'#chkQ label')).includes('振込先'));
+chk('C9 登録番号を入れると、後ろの請求書にもすぐ出る',(await txt(p,'#invView')).includes('T1234567890123'));
 await p.click('#chkSkip');await p.waitForTimeout(100);
-chk('C10 「あとで入れる」でとばせる（次は振込先）',(await txt(p,'#chkQ label')).includes('振込先'));
-chk('C11 宛名と名前があれば「このまま作る」を押せる',!(await p.locator('#chkGo').isDisabled())&&(await txt(p,'#chkGo')).includes('このまま'));
+chk('C10 「あとで入れる」でとばせる（もう聞くものはない）',!(await vis(p,'#chkQ'))&&(await S(p)).chkNo.bank===1);
+chk('C11 宛名と名前があれば作れる',!(await p.locator('#chkGo').isDisabled())&&(await txt(p,'#chkGo'))==='PDFを作る');
 const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#chkGo')]);
 chk('C12 このまま作る→PDFができる',(await dl.suggestedFilename()).endsWith('.pdf')&&!(await vis(p,'#chkSheet')));
 await p.waitForTimeout(300);
@@ -148,7 +147,7 @@ chk('P1 前の版の請求書にも入金の記録の欄を足す（pays・源�
 await p.click('nav [data-v="inv"]');await p.waitForTimeout(100);await p.selectOption('#invPeriod',LK);await p.waitForTimeout(150);
 st=await S(p);chk('P2 開くと、その時の中身をとっておく',!!st.invoices[0].snap&&st.invoices[0].snap.sub===60000);
 chk('P2b 開いただけでは操作の履歴に残らない（中身をとっておくのは操作ではない）',!(st.hist||[]).some(h=>h.m.includes('請求書を直した')),(st.hist||[]).map(h=>h.m));
-await p.click('#pbMore summary');await p.fill('#pbAmt','30000');await p.click('#pbAdd');await p.waitForTimeout(150);
+await p.fill('#pbGot','30000');await p.click('#pbWhy [data-pw="later"]');await p.click('#paidBtn');await p.waitForTimeout(150);/* v33：一部入金は「入った額」から */
 chk('P3 一部入金30,000円→残り36,000円・「一部入金」',(await txt(p,'#pbRest'))==='36,000円'&&(await txt(p,'.paybox .tag'))==='一部入金');
 await p.click('#pbMore summary');await p.click('#pbKind [data-pk="値引き"]');await p.fill('#pbAmt','1100');await p.click('#pbAdd');await p.waitForTimeout(150);
 chk('P4 値引き1,100円→残り34,900円',(await txt(p,'#pbRest'))==='34,900円');

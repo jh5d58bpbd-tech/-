@@ -77,9 +77,9 @@ const names=async()=>{const [c,p]=await open(U,base({staff:[{id:'me',name:'自�
   await p.click('#stChips [data-st="me"]');chk('N10 従業員だけでも記録できる',(await T(p,'#recBtn')).includes('高橋を記録')&&(await T(p,'#recBtn')).includes('18,000円'),await T(p,'#recBtn'));
   await p.click('#recBtn');await W(p);await p.click('#stChips [data-st="'+hi+'"]');chk('N11 だれも選ばないと、押しても入らない',(await T(p,'#recBtn')).includes('だれの出面か'));await p.click('#recBtn',{force:true});chk('N11b 件数はそのまま',(await S(p)).days.length===1);
   await p.click('#stChips [data-st="me"]');await W(p,1700);await p.click('#recBtn');await W(p);chk('N12 同じ日・同じ現場でも、人がちがえば二重とは言わない',(await S(p)).days.length===2&&!(await vis(p,'#m3')));
-  await W(p,1700);chk('N13 同じ人なら、押す前に知らせる',(await T(p,'#dupNote')).includes('自分は、この日・この現場は、もう記録があります'),await T(p,'#dupNote'));
-  await p.click('#nkChips [data-n="0.5"]');await p.click('#recBtn');await W(p);chk('N14 聞いてから入れる',await vis(p,'#m3')&&(await T(p,'#m3Msg')).includes('自分'));
-  await p.locator('#m3Btns button').nth(1).click();await W(p);s=await S(p);chk('N15 上書きは、その人の分だけ（高橋の記録は残る）',s.days.length===2&&s.days.find(d=>d.who==='me').ninku===0.5&&s.days.find(d=>d.who===hi).ninku===1,s.days);
+  await W(p,1700);chk('N13a v33：正しく記録した直後は、赤い注意を出さない',!(await vis(p,'#dupNote')));
+  await p.click('#nkChips [data-n="0.5"]');await W(p);chk('N13 同じ人でもう1回選び直したら、押す前に知らせる',(await T(p,'#dupNote')).includes('自分は、この日・この現場は、もう記録があります'),await T(p,'#dupNote'));await p.click('#recBtn');await W(p);chk('N14 聞いてから入れる',await vis(p,'#m3')&&(await T(p,'#m3Msg')).includes('自分'));
+  await p.locator('#m3Btns button',{hasText:'上書きする'}).click();await W(p);s=await S(p);chk('N15 上書きは、その人の分だけ（高橋の記録は残る）',s.days.length===2&&s.days.find(d=>d.who==='me').ninku===0.5&&s.days.find(d=>d.who===hi).ninku===1,s.days);
   // 次の日は、前回いた人を選んである
   await c.close();
   const [c2,q]=await open(U,base({days:[D('a','2027-01-06','s1','me',1,25000),D('b','2027-01-07','s1','me',1,25000),D('b2','2027-01-07','s1','w1',1,18000),D('e','2027-01-05','s2','w1',1,17000)]}));
@@ -171,7 +171,7 @@ const quick=async()=>{const yd=[D('a','2027-01-07','s1','me',1,25000),D('b','202
   [c,p]=await open(H,base({days:[D('a','2027-01-07','s1','me',1,25000),D('b','2027-01-07','s3','w1',1,18000)]}));await p.click('#qkBtn');await W(p);chk('Q13 2つの現場の日は、現場ごとに人が分かれる',(await T(p,'#qkRows')).includes('自分 1人工')&&(await T(p,'#qkRows')).includes('高橋 1人工')&&(await T(p,'#qkTot')).includes('自分・高橋 各1人工'),[await T(p,'#qkRows'),await T(p,'#qkTot')]);
   await p.click('#qkGo');await W(p);s=await S(p);chk('Q14 まとめて記録',s.days.length===4&&s.days[2].siteId==='s1'&&s.days[2].who==='me'&&s.days[3].siteId==='s3'&&s.days[3].who==='w1',s.days);await c.close();
   // 請求済みの締めには入らない
-  [c,p]=await open(H,base({days:[D('a','2026-12-28','s1','me',1,25000),D('b','2026-12-28','s1','w1',1,18000)],invoices:[{id:'i1',clientId:'c1',key:'2026-12',issued:'2026-12-29',due:'2027-01-31',sub:43000,total:47300,paid:null}]}),{at:'2026-12-30T19:00:00'});await p.click('#qk1');await W(p);chk('Q15 請求済みの締めには入れない',(await S(p)).days.length===2&&(await T(p,'#toast')).includes('請求書を作成済み'),await T(p,'#toast'));await c.close();};
+  [c,p]=await open(H,base({days:[D('a','2026-12-28','s1','me',1,25000),D('b','2026-12-28','s1','w1',1,18000)],invoices:[{id:'i1',clientId:'c1',key:'2026-12',issued:'2026-12-29',due:'2027-01-31',sub:43000,total:47300,paid:null}]}),{at:'2026-12-30T19:00:00'});await p.click('#qk1');await W(p);chk('Q15 請求済みの締めには、だまって入れない（v33：どこに入れるか聞く）',(await S(p)).days.length===2&&(await vis(p,'#m3'))&&(await T(p,'#m3')).includes('次の締めに入れる'),await T(p,'#m3'));await c.close();};
 
 // ===== V 見た目・はじめの設定・バックアップ =====
 const view=async()=>{let [c,p]=await open(U,null);let s;await p.fill('#wzName','見本工業');await p.click('#wzNext');await W(p);await p.click('#onbWiz');await W(p);

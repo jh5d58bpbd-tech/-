@@ -38,12 +38,12 @@ await p.click('#undoBtn');chk('B8 削除を取り消すと戻る',(await S(p)).d
 // C 最近使った順
 await later(p);await p.click('#setBtn');await p.evaluate(()=>{const d=document.getElementById('setMore');if(d)d.open=true;});await p.fill('#sName','B邸');await p.click('#sAdd');await later(p);await p.click('nav [data-v="rec"]');
 let first=await p.locator('#siteChips [data-s]').first().textContent();chk('C1 追加した現場が先頭',first.startsWith('B邸'),first);
-await p.locator('#siteChips [data-s]').nth(1).click();await p.click('#recBtn');await p.waitForTimeout(100);if(await p.locator('#m3').isVisible())await p.locator('#m3Btns button').first().click();/* v23：同じ日・同じ現場なら「追加する」 */
+await p.locator('#siteChips [data-s]').nth(1).click();await p.click('#recBtn');await p.waitForTimeout(100);if(await p.locator('#m3').isVisible())await p.locator('#m3Btns button',{hasText:'追加する'}).click();/* v23：同じ日・同じ現場なら「追加する」 */
 first=await p.locator('#siteChips [data-s]').first().textContent();chk('C2 記録した現場が先頭',first.startsWith('A邸'),first);
 // 残業・昨日と同じ
-await p.click('#recMoreS');await p.click('#otChips [data-o="2"]');
+await p.click('#recMoreS');await p.click('#otChips [data-o="2"]');if(await p.locator('#otSheet').isVisible())await p.click('#otNone');/* v33：初めての残業は付け方を聞く */
 chk('F1 残業を選ぶと折りたたみ見出しに出る',(await p.textContent('#recMoreS')).includes('2時間'));
-await p.click('#recBtn');await p.waitForTimeout(100);if(await p.locator('#m3').isVisible())await p.locator('#m3Btns button').first().click();st=await S(p);chk('F2 残業つきで記録',st.days.some(d=>d.ot===2));
+await p.click('#recBtn');await p.waitForTimeout(100);if(await p.locator('#m3').isVisible())await p.locator('#m3Btns button',{hasText:'追加する'}).click();st=await S(p);chk('F2 残業つきで記録',st.days.some(d=>d.ot===2));
 const t=new Date();const y=new Date(t);y.setDate(t.getDate()+1);const ymd=d=>d.toISOString().slice(0,10);
 await p.fill('#recDate',ymd(new Date(t.getFullYear(),t.getMonth(),t.getDate()+1,12)));await p.dispatchEvent('#recDate','change');
 await p.click('#recMoreS');await p.click('#copyBtn');st=await S(p);
