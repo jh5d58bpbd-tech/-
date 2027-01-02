@@ -57,7 +57,7 @@ export class Foe {
   /** くずれて、大きな隙ができる */
   crack(s: number) { if (!this.live) return; this.st = 'back'; this.t = 0; this.gap = s; this.stun = Math.max(this.stun, s * 0.7); this.seen = false }
   get left() { return (this.shells.length - 1 + this.hp / this.max) / this.n0 }
-  private mark(dt: number, w: number) { const u = this.sg.material.uniforms, on = this.live && !this.born && !this.fog && LOOK.cute > 0.5; u.uN.value = Math.min(8, this.shells.length); for (let i = 0; i < 8; i++) u.uQ.value[i] = this.shells[i] === 'gold' ? 1 : 0; u.uA.value += ((on ? 1 : 0) - u.uA.value) * Math.min(1, dt * 8); u.uB.value = Math.max(this.pop, this.hit * 0.6, w * (0.5 + 0.5 * Math.sin(this.t * 22))); this.sg.visible = u.uA.value > 0.02 && this.shells.length > 0; this.sg.position.set(this.pos.x, this.m.position.y + (this.body && this.big ? 3.7 : this.k.tall * (this.sort === 'chibi' ? 1.05 : 1) + 0.62), this.pos.z) }
+  private mark(dt: number, w: number) { const u = this.sg.material.uniforms, on = this.live && !this.born && !this.fog && LOOK.ba < 0.5; u.uN.value = Math.min(8, this.shells.length); for (let i = 0; i < 8; i++) u.uQ.value[i] = this.shells[i] === 'gold' ? 1 : 0; u.uA.value += ((on ? 1 : 0) - u.uA.value) * Math.min(1, dt * 8); u.uB.value = Math.max(this.pop, this.hit * 0.6, w * (0.5 + 0.5 * Math.sin(this.t * 22))); this.sg.visible = u.uA.value > 0.02 && this.shells.length > 0; this.sg.position.set(this.pos.x, this.m.position.y + (this.body && this.big ? 3.7 : this.k.tall * (this.sort === 'chibi' ? 1.05 : 1) + 0.62), this.pos.z) }
   private tint() { const c = this.shells[0]; if (c) this.sp.material.uniforms.uC.value.set(...HUE[c]) }
   private to(s: typeof this.st) { this.st = s; this.t = 0 }
   /** ための長さ */
